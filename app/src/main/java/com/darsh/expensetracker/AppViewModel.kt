@@ -5,6 +5,7 @@ import androidx.lifecycle.viewModelScope
 import com.darsh.expensetracker.core.common.AppLockPolicy
 import com.darsh.expensetracker.core.database.SettingsStore
 import com.darsh.expensetracker.core.database.SettingsStore.Key
+import com.darsh.expensetracker.feature.transactions.data.CategoryRepository
 import dagger.hilt.android.lifecycle.HiltViewModel
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
@@ -20,7 +21,15 @@ import javax.inject.Inject
  * The lock rules themselves are in AppLockPolicy (tested in core:common).
  */
 @HiltViewModel
-class AppViewModel @Inject constructor(private val settings: SettingsStore) : ViewModel() {
+class AppViewModel @Inject constructor(
+    private val settings: SettingsStore,
+    categories: CategoryRepository,
+) : ViewModel() {
+
+    init {
+        // The starting categories are created on first launch (spec 2.2). Later launches do nothing.
+        viewModelScope.launch { categories.ensureStarterSet() }
+    }
 
     // Starts locked, so nothing shows until the lock check has run.
     private val _locked = MutableStateFlow(true)

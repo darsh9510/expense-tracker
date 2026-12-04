@@ -3,6 +3,7 @@ package com.darsh.expensetracker.core.database
 import android.content.Context
 import androidx.room.Room
 import com.darsh.expensetracker.core.database.dao.AccountDao
+import com.darsh.expensetracker.core.database.dao.CategoryDao
 import com.darsh.expensetracker.core.database.dao.SettingsDao
 import com.darsh.expensetracker.core.database.dao.TransactionDao
 import dagger.Module
@@ -38,4 +39,7 @@ object DatabaseModule {
 
     @Provides
     fun provideTransactionDao(db: AppDatabase): TransactionDao = db.transactionDao()
+
+    @Provides
+    fun provideCategoryDao(db: AppDatabase): CategoryDao = db.categoryDao()
 }

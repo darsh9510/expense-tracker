@@ -40,6 +40,26 @@ enum class AppIcon(@DrawableRes val res: Int) {
     Check(R.drawable.ic_check),
     Delete(R.drawable.ic_delete),
     ChevronRight(R.drawable.ic_chevron_right),
+
+    // Categories (spec 2.2) and tags (spec 2.3).
+    Food(R.drawable.ic_food),
+    Transport(R.drawable.ic_transport),
+    Shopping(R.drawable.ic_shopping),
+    Bills(R.drawable.ic_bills),
+    Health(R.drawable.ic_health),
+    Entertainment(R.drawable.ic_entertainment),
+    Education(R.drawable.ic_education),
+    PersonalCare(R.drawable.ic_personal_care),
+    Gifts(R.drawable.ic_gifts),
+    Travel(R.drawable.ic_travel),
+    Category(R.drawable.ic_category),
+    Salary(R.drawable.ic_salary),
+    Family(R.drawable.ic_family),
+    Interest(R.drawable.ic_interest),
+    Cashback(R.drawable.ic_cashback),
+    Income(R.drawable.ic_income),
+    Tag(R.drawable.ic_tag),
+    Subcategory(R.drawable.ic_subcategory),
 }
 
 @Composable
