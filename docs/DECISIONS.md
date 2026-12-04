@@ -9,6 +9,17 @@ Every important decision, newest first. Each entry says what was decided, why, a
 
 ---
 
+## D-13: Keep the app small
+**Date:** 4 December 2026 · **Status:** Active
+
+**Decision:** Both builds are shrunk by R8, which removes every library class the app never uses. The APK contains only the 64-bit ARM code the Samsung S25 uses. CI fails any build whose daily APK is over **15 MB**, so the size can't creep back up unnoticed.
+
+**Why:** Build 23 was 36 MB (45 MB for the test build) for an empty shell. 27 MB of that was unused library code (mostly Compose), and 6 MB was copies of the encryption library for processors the S25 doesn't have. Darsh flagged the size.
+
+**Affects:** `app/build.gradle.kts`, `app/proguard-rules.pro`, `.github/workflows/build.yml`, ARCHITECTURE.md section 8.
+
+---
+
 ## D-12: Copy-ready WhatsApp statement per person
 **Date:** 4 December 2026 · **Status:** Active
 
