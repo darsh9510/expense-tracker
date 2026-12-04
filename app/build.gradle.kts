@@ -1,6 +1,8 @@
 plugins {
     alias(libs.plugins.android.application)
     alias(libs.plugins.kotlin.compose)
+    alias(libs.plugins.ksp)
+    alias(libs.plugins.hilt)
 }
 
 // Signing: CI passes the release key through environment variables (from GitHub secrets).
@@ -58,6 +60,22 @@ android {
 }
 
 dependencies {
+    implementation(project(":core:common"))
+    implementation(project(":core:database"))
+    implementation(project(":core:designsystem"))
+    implementation(project(":feature:transactions"))
+    implementation(project(":feature:accounts"))
+    implementation(project(":feature:splits"))
+    implementation(project(":feature:investments"))
+    implementation(project(":feature:subscriptions"))
+    implementation(project(":feature:planning"))
+    implementation(project(":feature:reports"))
+    implementation(project(":feature:ai"))
+    implementation(project(":feature:sync"))
+
+    implementation(libs.hilt.android)
+    ksp(libs.hilt.compiler)
+
     implementation(libs.androidx.core.ktx)
     implementation(libs.androidx.activity.compose)
     implementation(libs.androidx.lifecycle.runtime.ktx)
