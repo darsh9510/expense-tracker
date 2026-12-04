@@ -9,7 +9,11 @@ val signingStoreFile: String? = System.getenv("SIGNING_STORE_FILE")
 
 android {
     namespace = "com.darsh.expensetracker"
-    compileSdk = 37
+    compileSdk {
+        version = release(37) {
+            minorApiLevel = 2
+        }
+    }
 
     defaultConfig {
         applicationId = "com.darsh.expensetracker"
