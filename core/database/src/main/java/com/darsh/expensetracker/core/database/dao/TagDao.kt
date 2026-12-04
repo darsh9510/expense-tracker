@@ -47,6 +47,20 @@ interface TagDao {
     @Upsert
     suspend fun upsertLink(link: TransactionTagEntity)
 
+    /** The link between an entry and a tag, even one that was removed. There is at most one (unique index). */
+    @Query("SELECT * FROM transaction_tags WHERE transaction_id = :transactionId AND tag_id = :tagId LIMIT 1")
+    suspend fun getLink(transactionId: String, tagId: String): TransactionTagEntity?
+
+    /** Brings back removed [intoId] links on entries that carry [fromId], so a merge can reuse them. */
+    @Query(
+        """
+        UPDATE transaction_tags SET is_deleted = 0, deleted_at = NULL, updated_at = :now, sync_status = 'PENDING'
+        WHERE tag_id = :intoId AND is_deleted = 1
+          AND transaction_id IN (SELECT transaction_id FROM transaction_tags WHERE tag_id = :fromId AND is_deleted = 0)
+        """,
+    )
+    suspend fun reviveForMerge(fromId: String, intoId: String, now: Long)
+
     /** The tag ids on one entry. */
     @Query("SELECT tag_id FROM transaction_tags WHERE transaction_id = :transactionId AND is_deleted = 0")
     suspend fun tagIdsOf(transactionId: String): List<String>
@@ -73,6 +87,7 @@ interface TagDao {
         """
         UPDATE transaction_tags SET tag_id = :intoId, updated_at = :now, sync_status = 'PENDING'
         WHERE tag_id = :fromId AND is_deleted = 0
+          AND transaction_id NOT IN (SELECT transaction_id FROM transaction_tags WHERE tag_id = :intoId)
         """,
     )
     suspend fun repoint(fromId: String, intoId: String, now: Long)
@@ -87,6 +102,8 @@ interface TagDao {
     /** Moves every entry of [from] to [intoId] and removes [from], in one step. */
     @Transaction
     suspend fun merge(from: TagEntity, intoId: String, now: Long) {
+        // Each entry and tag pair has only one row (unique index), so reuse removed rows rather than add new ones.
+        reviveForMerge(from.id, intoId, now)
         dropOverlap(from.id, intoId, now)
         repoint(from.id, intoId, now)
         upsert(from.copy(isDeleted = true, deletedAt = now, updatedAt = now, syncStatus = SyncStatus.PENDING))

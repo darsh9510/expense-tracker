@@ -36,10 +36,24 @@ class TagRepository @Inject constructor(private val dao: TagDao) {
 
     /** Puts a tag on an entry. Does nothing if it's already there. */
     suspend fun tagEntry(transactionId: String, tagId: String, now: Long = System.currentTimeMillis()) {
-        if (tagId in dao.tagIdsOf(transactionId)) return
+        val existing = dao.getLink(transactionId, tagId)
+        if (existing != null) {
+            // Only one row per entry and tag is allowed, so a removed tag is brought back rather than added again.
+            if (existing.isDeleted) {
+                dao.upsertLink(existing.copy(isDeleted = false, deletedAt = null, updatedAt = now, syncStatus = SyncStatus.PENDING))
+            }
+            return
+        }
         dao.upsertLink(
             TransactionTagEntity(id = UUID.randomUUID().toString(), createdAt = now, updatedAt = now, transactionId = transactionId, tagId = tagId),
         )
+    }
+
+    /** Takes a tag off an entry. Neither the tag nor the entry is deleted. */
+    suspend fun untagEntry(transactionId: String, tagId: String, now: Long = System.currentTimeMillis()) {
+        val link = dao.getLink(transactionId, tagId) ?: return
+        if (link.isDeleted) return
+        dao.upsertLink(link.copy(isDeleted = true, deletedAt = now, updatedAt = now, syncStatus = SyncStatus.PENDING))
     }
 
     suspend fun tagIdsOf(transactionId: String): List<String> = dao.tagIdsOf(transactionId)

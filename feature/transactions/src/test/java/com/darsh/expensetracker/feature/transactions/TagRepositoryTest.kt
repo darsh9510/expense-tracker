@@ -104,4 +104,28 @@ class TagRepositoryTest {
         repo.tagEntry(e, t)
         assertEquals(listOf(t), repo.tagIdsOf(e))
     }
+
+    // Issue #17: transaction_tags allows one row per entry and tag, so re-adding or merging must reuse removed rows.
+
+    @Test fun takingATagOffAndPuttingItBackWorks() = runTest {
+        val e = entry()
+        val goa = repo.findOrCreate("goa")!!
+        repo.tagEntry(e, goa)
+        repo.untagEntry(e, goa)
+        assertEquals(emptyList<String>(), repo.tagIdsOf(e))
+        repo.tagEntry(e, goa)
+        assertEquals(listOf(goa), repo.tagIdsOf(e))
+    }
+
+    @Test fun mergingIntoATagThatWasTakenOffTheSameEntryWorks() = runTest {
+        val e = entry()
+        val a = repo.findOrCreate("a")!!
+        val b = repo.findOrCreate("b")!!
+        repo.tagEntry(e, b)
+        repo.untagEntry(e, b)
+        repo.tagEntry(e, a)
+        repo.merge(a, b)
+        assertEquals(listOf(b), repo.tagIdsOf(e))
+        assertEquals(listOf("b"), repo.observe().first().map { it.name })
+    }
 }
