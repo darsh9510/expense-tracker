@@ -13,6 +13,8 @@ import com.darsh.expensetracker.feature.accounts.ui.AccountsViewModel
 import com.darsh.expensetracker.feature.transactions.ui.CategoriesScreen
 import com.darsh.expensetracker.feature.transactions.ui.CategoriesViewModel
 import com.darsh.expensetracker.feature.transactions.ui.CategoryEditScreen
+import com.darsh.expensetracker.feature.transactions.ui.TagsScreen
+import com.darsh.expensetracker.feature.transactions.ui.TagsViewModel
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -58,6 +60,7 @@ fun AppShell(viewModel: AppViewModel, deviceSecure: Boolean, confirmIdentity: (o
     var route by rememberSaveable { mutableStateOf<String?>(null) }
     val accountsViewModel: AccountsViewModel = hiltViewModel()
     val categoriesViewModel: CategoriesViewModel = hiltViewModel()
+    val tagsViewModel: TagsViewModel = hiltViewModel()
 
     route?.let { r ->
         BackHandler { route = parentOf(r) }
@@ -71,6 +74,7 @@ fun AppShell(viewModel: AppViewModel, deviceSecure: Boolean, confirmIdentity: (o
             r == ROUTE_ACCOUNT_NEW -> AccountEditScreen(accountsViewModel, accountId = null, onDone = { route = ROUTE_ACCOUNTS })
             r.startsWith("$ROUTE_ACCOUNT_EDIT:") ->
                 AccountEditScreen(accountsViewModel, accountId = r.substringAfter(":"), onDone = { route = ROUTE_ACCOUNTS })
+            r == ROUTE_TAGS -> TagsScreen(tagsViewModel, onBack = { route = null })
             r == ROUTE_CATEGORIES -> CategoriesScreen(
                 viewModel = categoriesViewModel,
                 onBack = { route = null },
@@ -124,7 +128,7 @@ fun AppShell(viewModel: AppViewModel, deviceSecure: Boolean, confirmIdentity: (o
     ) { padding ->
         Box(Modifier.padding(padding).fillMaxSize()) {
             when (current) {
-                Screen.Settings -> SettingsScreen(viewModel, deviceSecure, confirmIdentity)
+                Screen.Settings -> SettingsScreen(viewModel, deviceSecure, confirmIdentity, onOpenTags = { route = ROUTE_TAGS })
                 Screen.Home -> Column {
                     // v0.2 screens stay behind the developer switch until v0.2 is released.
                     if (showUnfinished) {
@@ -143,6 +147,7 @@ private const val ROUTE_ACCOUNTS = "accounts"
 private const val ROUTE_ACCOUNT_NEW = "account_new"
 private const val ROUTE_ACCOUNT_EDIT = "account_edit"
 private const val ROUTE_CATEGORIES = "categories"
+private const val ROUTE_TAGS = "tags"
 private const val ROUTE_CATEGORY_NEW = "category_new"
 private const val ROUTE_CATEGORY_EDIT = "category_edit"
 

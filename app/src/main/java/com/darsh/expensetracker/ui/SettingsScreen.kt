@@ -1,5 +1,6 @@
 package com.darsh.expensetracker.ui
 
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -26,7 +27,12 @@ import com.darsh.expensetracker.core.designsystem.Spacing
 
 /** Settings in v0.1: the app lock, the version and (test build only) the developer switch. */
 @Composable
-fun SettingsScreen(viewModel: AppViewModel, deviceSecure: Boolean, confirmIdentity: (onSuccess: () -> Unit) -> Unit) {
+fun SettingsScreen(
+    viewModel: AppViewModel,
+    deviceSecure: Boolean,
+    confirmIdentity: (onSuccess: () -> Unit) -> Unit,
+    onOpenTags: () -> Unit = {},
+) {
     val lockEnabled by viewModel.lockEnabled.collectAsStateWithLifecycle()
     val showUnfinished by viewModel.showUnfinished.collectAsStateWithLifecycle()
 
@@ -68,6 +74,13 @@ fun SettingsScreen(viewModel: AppViewModel, deviceSecure: Boolean, confirmIdenti
                 AppCard {
                     Text(
                         "Sample unfinished entry · In progress",
+                        modifier = Modifier.padding(Spacing.md),
+                        style = MaterialTheme.typography.bodyLarge,
+                    )
+                }
+                AppCard(modifier = Modifier.clickable(onClick = onOpenTags)) {
+                    Text(
+                        "Tags · In progress",
                         modifier = Modifier.padding(Spacing.md),
                         style = MaterialTheme.typography.bodyLarge,
                     )
