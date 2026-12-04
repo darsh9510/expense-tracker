@@ -42,6 +42,7 @@ import com.darsh.expensetracker.core.common.Screen
 import com.darsh.expensetracker.core.common.ShellNavigation
 import com.darsh.expensetracker.core.designsystem.AppIcon
 import com.darsh.expensetracker.core.designsystem.AppIconView
+import com.darsh.expensetracker.core.designsystem.NavLabel
 import com.darsh.expensetracker.core.designsystem.Spacing
 
 /**
@@ -119,7 +120,7 @@ fun AppShell(viewModel: AppViewModel, deviceSecure: Boolean, confirmIdentity: (o
                             selected = tab == current,
                             onClick = { currentName = tab.name },
                             icon = { AppIconView(iconOf(tab), contentDescription = null) },
-                            label = { Text(titleOf(tab)) },
+                            label = { NavLabel(titleOf(tab)) },
                         )
                     }
                 }
