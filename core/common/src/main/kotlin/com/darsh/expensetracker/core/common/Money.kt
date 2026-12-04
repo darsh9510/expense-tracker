@@ -1,0 +1,75 @@
+package com.darsh.expensetracker.core.common
+
+/**
+ * Money is always a whole number of paise (₹12.50 = 1250), never a decimal (CLAUDE.md).
+ * This turns paise into ₹ text with Indian grouping (₹1,23,456.50) and back.
+ * Spec: specs/v0.1/1.7-rupee-formatting.md.
+ */
+object Money {
+    /** The largest amount allowed: ₹9,99,99,99,999.99 (about ₹1,000 crore). */
+    const val MAX_PAISE: Long = 999_999_999_999L
+
+    private const val SYMBOL = "₹"
+    private const val MINUS = "−" // a proper minus sign, wider than a hyphen
+    private const val LAKH_PAISE = 1_00_000_00L
+    private const val CRORE_PAISE = 1_00_00_000_00L
+
+    /** For lists: ₹500 for whole rupees, ₹12.50 otherwise. */
+    fun formatList(paise: Long): String = format(paise, alwaysShowPaise = false)
+
+    /** For detail views: always two decimals, ₹500.00. */
+    fun formatDetail(paise: Long): String = format(paise, alwaysShowPaise = true)
+
+    /** For tight spaces: ₹1.2L (lakh) and ₹3.4Cr (crore). Below one lakh it is the list format. */
+    fun formatShort(paise: Long): String {
+        val sign = if (paise < 0) MINUS else ""
+        val abs = Math.abs(paise)
+        if (abs < LAKH_PAISE) return formatList(paise)
+        // Tenths of a lakh, rounded half up. If that reaches 100 lakh, show crore instead.
+        val tenthsOfLakh = (abs * 10 + LAKH_PAISE / 2) / LAKH_PAISE
+        if (tenthsOfLakh < 1000) return sign + SYMBOL + tenths(tenthsOfLakh) + "L"
+        val tenthsOfCrore = (abs * 10 + CRORE_PAISE / 2) / CRORE_PAISE
+        return sign + SYMBOL + tenths(tenthsOfCrore) + "Cr"
+    }
+
+    /**
+     * Reads typed text as paise. Accepts "1,23,456.5", "₹ 500" and ".5".
+     * Returns null for anything else: negatives, more than two decimals, text, or above [MAX_PAISE].
+     */
+    fun parse(input: String): Long? {
+        val cleaned = input.replace(SYMBOL, "").replace(",", "").replace(" ", "").trim()
+        if (cleaned.isEmpty() || !cleaned.all { it.isDigit() || it == '.' }) return null
+        val parts = cleaned.split('.')
+        if (parts.size > 2) return null
+        val rupeeText = parts[0].ifEmpty { "0" }
+        val paiseText = if (parts.size == 2) parts[1] else ""
+        if (paiseText.length > 2 || (parts.size == 2 && paiseText.isEmpty() && parts[0].isEmpty())) return null
+        if (rupeeText.length > 10) return null
+        val rupees = rupeeText.toLongOrNull() ?: return null
+        val paise = paiseText.padEnd(2, '0').toLong()
+        val total = rupees * 100 + paise
+        return if (total > MAX_PAISE) null else total
+    }
+
+    private fun format(paise: Long, alwaysShowPaise: Boolean): String {
+        val sign = if (paise < 0) MINUS else ""
+        val abs = Math.abs(paise)
+        val rupees = abs / 100
+        val rest = abs % 100
+        val decimals = if (alwaysShowPaise || rest != 0L) "." + rest.toString().padStart(2, '0') else ""
+        return sign + SYMBOL + groupIndian(rupees) + decimals
+    }
+
+    /** 1234567 -> "12,34,567": the last three digits, then groups of two. */
+    private fun groupIndian(rupees: Long): String {
+        val digits = rupees.toString()
+        if (digits.length <= 3) return digits
+        val last3 = digits.takeLast(3)
+        val head = digits.dropLast(3)
+        val groups = head.reversed().chunked(2).map { it.reversed() }.reversed()
+        return groups.joinToString(",") + "," + last3
+    }
+
+    private fun tenths(value: Long): String =
+        if (value % 10 == 0L) (value / 10).toString() else "${value / 10}.${value % 10}"
+}
