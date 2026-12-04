@@ -3,14 +3,19 @@ package com.darsh.expensetracker.feature.transactions.data
 import com.darsh.expensetracker.core.database.SettingsStore
 import com.darsh.expensetracker.core.database.dao.AccountDao
 import com.darsh.expensetracker.core.database.dao.AccountWithBalance
+import com.darsh.expensetracker.core.database.dao.EntryListRow
 import com.darsh.expensetracker.core.database.dao.TransactionDao
 import com.darsh.expensetracker.core.database.entity.SyncStatus
 import com.darsh.expensetracker.core.database.entity.TransactionEntity
 import com.darsh.expensetracker.feature.transactions.domain.EntryForm
+import com.darsh.expensetracker.feature.transactions.domain.EntryList
+import com.darsh.expensetracker.feature.transactions.domain.EntryRow
 import com.darsh.expensetracker.feature.transactions.domain.EntryType
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.map
+import java.time.LocalDate
+import java.time.YearMonth
 import java.util.UUID
 import javax.inject.Inject
 import javax.inject.Singleton
@@ -28,6 +33,21 @@ class EntryRepository @Inject constructor(
 ) {
     /** Accounts that can take a new entry: not archived. */
     fun observeAccounts(): Flow<List<AccountWithBalance>> = accounts.observeWithBalances().map { list -> list.filter { !it.isArchived } }
+
+    /** A month's entries, newest first (spec 2.13). One month at a time keeps the list quick. */
+    fun observeMonth(month: YearMonth): Flow<List<EntryRow>> {
+        val (from, to) = EntryList.monthRange(month)
+        return dao.observeBetween(from, to).map { rows -> rows.map { it.toRow() } }
+    }
+
+    /** The latest entries up to today, for Home. */
+    fun observeRecent(limit: Int, today: String = LocalDate.now().toString()): Flow<List<EntryRow>> =
+        dao.observeRecent(today, limit).map { rows -> rows.map { it.toRow() } }
+
+    private fun EntryListRow.toRow() = EntryRow(
+        id, type, amountPaise, mySharePaise, date, time, note, categoryId, categoryName, subcategoryName,
+        categoryIcon, categoryColor, accountName, toAccountName,
+    )
 
     /** The account used on the last saved entry, preselected next time. */
     suspend fun lastAccountId(): String? = settings.getString(SettingsStore.Key.LastEntryAccountId).ifEmpty { null }

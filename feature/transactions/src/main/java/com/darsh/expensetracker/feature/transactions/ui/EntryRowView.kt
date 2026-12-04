@@ -1,0 +1,81 @@
+package com.darsh.expensetracker.feature.transactions.ui
+
+import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Text
+import androidx.compose.runtime.Composable
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.dp
+import com.darsh.expensetracker.core.common.Money
+import com.darsh.expensetracker.core.designsystem.AppIcon
+import com.darsh.expensetracker.core.designsystem.AppTheme
+import com.darsh.expensetracker.core.designsystem.AppIconView
+import com.darsh.expensetracker.core.designsystem.Spacing
+import com.darsh.expensetracker.feature.transactions.domain.EntryForm
+import com.darsh.expensetracker.feature.transactions.domain.EntryRow
+import java.time.LocalDate
+
+/**
+ * One entry in a list: category icon, category, note and account, and the amount
+ * (red for spending, green for income, grey for transfers between your own accounts).
+ */
+@Composable
+fun EntryRowView(e: EntryRow, onClick: () -> Unit, modifier: Modifier = Modifier) {
+    val grey = MaterialTheme.colorScheme.onSurfaceVariant
+    Row(
+        modifier.fillMaxWidth().clip(MaterialTheme.shapes.medium).clickable(onClick = onClick)
+            .padding(vertical = Spacing.sm, horizontal = Spacing.sm),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        val bg = if (e.isTransfer) MaterialTheme.colorScheme.surfaceVariant else hexColor(e.categoryColor ?: "#455A64")
+        Box(Modifier.size(40.dp).clip(CircleShape).background(bg), contentAlignment = Alignment.Center) {
+            AppIconView(
+                if (e.isTransfer) AppIcon.Transactions else categoryIcon(e.categoryIcon ?: "Category"),
+                null, size = 22.dp, tint = if (e.isTransfer) grey else Color.White,
+            )
+        }
+        Spacer(Modifier.width(Spacing.md))
+        Column(Modifier.weight(1f)) {
+            val title = when {
+                e.isTransfer -> "Transfer"
+                e.subcategoryName != null -> "${e.categoryName} · ${e.subcategoryName}"
+                else -> e.categoryName ?: "No category"
+            }
+            Text(title, style = MaterialTheme.typography.bodyLarge, fontWeight = FontWeight.Medium, maxLines = 1, overflow = TextOverflow.Ellipsis)
+            val detail = listOfNotNull(
+                e.note,
+                if (e.isTransfer) "${e.accountName} to ${e.toAccountName}" else e.accountName,
+            ).joinToString(" · ")
+            Text(detail, style = MaterialTheme.typography.bodySmall, color = grey, maxLines = 1, overflow = TextOverflow.Ellipsis)
+            if (EntryForm.isUpcoming(e.date, LocalDate.now().toString())) {
+                Text("Upcoming", style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.primary)
+            }
+        }
+        Spacer(Modifier.width(Spacing.sm))
+        Text(
+            text = (if (e.isIncome) "+" else "") + Money.formatList(e.mySharePaise),
+            color = when {
+                e.isTransfer -> grey
+                e.isIncome -> AppTheme.money.income
+                else -> AppTheme.money.expense
+            },
+            fontWeight = FontWeight.SemiBold,
+            maxLines = 1,
+        )
+    }
+}

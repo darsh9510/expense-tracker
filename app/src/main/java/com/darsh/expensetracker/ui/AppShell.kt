@@ -15,6 +15,11 @@ import com.darsh.expensetracker.feature.transactions.ui.CategoriesViewModel
 import com.darsh.expensetracker.feature.transactions.ui.CategoryEditScreen
 import com.darsh.expensetracker.feature.transactions.ui.EntryScreen
 import com.darsh.expensetracker.feature.transactions.ui.EntryViewModel
+import com.darsh.expensetracker.feature.transactions.ui.HomeContent
+import com.darsh.expensetracker.feature.transactions.ui.ListViewModel
+import com.darsh.expensetracker.feature.transactions.ui.TransactionsScreen
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
 import com.darsh.expensetracker.feature.transactions.ui.TagsScreen
 import androidx.compose.material3.FloatingActionButton
 import androidx.compose.material3.SnackbarDuration
@@ -72,6 +77,7 @@ fun AppShell(viewModel: AppViewModel, deviceSecure: Boolean, confirmIdentity: (o
     val categoriesViewModel: CategoriesViewModel = hiltViewModel()
     val tagsViewModel: TagsViewModel = hiltViewModel()
     val entryViewModel: EntryViewModel = hiltViewModel()
+    val listViewModel: ListViewModel = hiltViewModel()
     val snackbar = remember { SnackbarHostState() }
     val scope = rememberCoroutineScope()
     val afterSave = { saved: com.darsh.expensetracker.feature.transactions.data.SavedEntry ->
@@ -161,12 +167,28 @@ fun AppShell(viewModel: AppViewModel, deviceSecure: Boolean, confirmIdentity: (o
         Box(Modifier.padding(padding).fillMaxSize()) {
             when (current) {
                 Screen.Settings -> SettingsScreen(viewModel, deviceSecure, confirmIdentity, onOpenTags = { route = ROUTE_TAGS })
-                Screen.Home -> Column {
-                    // v0.2 screens stay behind the developer switch until v0.2 is released.
-                    if (showUnfinished) {
+                // v0.2 screens stay behind the developer switch until v0.2 is released.
+                Screen.Home -> if (showUnfinished) {
+                    Column(Modifier.verticalScroll(rememberScrollState())) {
                         InProgressLink("Accounts", AppIcon.Bank) { route = ROUTE_ACCOUNTS }
                         InProgressLink("Categories", AppIcon.Category) { route = ROUTE_CATEGORIES }
+                        HomeContent(
+                            viewModel = listViewModel,
+                            onOpenAccounts = { route = ROUTE_ACCOUNTS },
+                            onOpenEntry = { id -> route = "$ROUTE_ENTRY_EDIT:$id" },
+                            onSeeAll = { currentName = Screen.Transactions.name },
+                        )
                     }
+                } else {
+                    Placeholder(current)
+                }
+                Screen.Transactions -> if (showUnfinished) {
+                    TransactionsScreen(
+                        viewModel = listViewModel,
+                        onAdd = { route = ROUTE_ENTRY_NEW },
+                        onOpen = { id -> route = "$ROUTE_ENTRY_EDIT:$id" },
+                    )
+                } else {
                     Placeholder(current)
                 }
                 else -> Placeholder(current)
