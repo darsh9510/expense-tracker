@@ -22,9 +22,12 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.unit.dp
 import com.darsh.expensetracker.AppViewModel
 import com.darsh.expensetracker.core.common.Screen
 import com.darsh.expensetracker.core.common.ShellNavigation
+import com.darsh.expensetracker.core.designsystem.AppIcon
+import com.darsh.expensetracker.core.designsystem.AppIconView
 import com.darsh.expensetracker.core.designsystem.Spacing
 
 /**
@@ -50,7 +53,7 @@ fun AppShell(viewModel: AppViewModel, deviceSecure: Boolean, confirmIdentity: (o
                 actions = {
                     if (current == Screen.Home) {
                         IconButton(onClick = { previousName = currentName; currentName = Screen.Settings.name }) {
-                            Text("⚙", style = MaterialTheme.typography.titleLarge)
+                            AppIconView(AppIcon.Settings, contentDescription = "Settings")
                         }
                     }
                 },
@@ -63,7 +66,7 @@ fun AppShell(viewModel: AppViewModel, deviceSecure: Boolean, confirmIdentity: (o
                         NavigationBarItem(
                             selected = tab == current,
                             onClick = { currentName = tab.name },
-                            icon = { Text(iconOf(tab)) },
+                            icon = { AppIconView(iconOf(tab), contentDescription = null) },
                             label = { Text(titleOf(tab)) },
                         )
                     }
@@ -87,7 +90,7 @@ private fun Placeholder(screen: Screen) {
         horizontalAlignment = Alignment.CenterHorizontally,
         verticalArrangement = Arrangement.Center,
     ) {
-        Text(iconOf(screen), style = MaterialTheme.typography.displayMedium)
+        AppIconView(iconOf(screen), contentDescription = null, size = 64.dp, tint = MaterialTheme.colorScheme.primary)
         Text(
             "${titleOf(screen)} is coming in ${releaseOf(screen)}.",
             style = MaterialTheme.typography.titleMedium,
@@ -106,13 +109,13 @@ private fun titleOf(screen: Screen) = when (screen) {
     Screen.Settings -> "Settings"
 }
 
-private fun iconOf(screen: Screen) = when (screen) {
-    Screen.Home -> "🏠"
-    Screen.Transactions -> "🧾"
-    Screen.People -> "👥"
-    Screen.Plan -> "🎯"
-    Screen.Reports -> "📊"
-    Screen.Settings -> "⚙"
+private fun iconOf(screen: Screen): AppIcon = when (screen) {
+    Screen.Home -> AppIcon.Home
+    Screen.Transactions -> AppIcon.Transactions
+    Screen.People -> AppIcon.People
+    Screen.Plan -> AppIcon.Plan
+    Screen.Reports -> AppIcon.Reports
+    Screen.Settings -> AppIcon.Settings
 }
 
 /** The release each tab's content arrives in (docs/PLAN.md). */

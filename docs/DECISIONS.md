@@ -9,6 +9,28 @@ Every important decision, newest first. Each entry says what was decided, why, a
 
 ---
 
+## D-12: Copy-ready WhatsApp statement per person
+**Date:** 4 December 2026 · **Status:** Active
+
+**Decision:** The WhatsApp reminder (v0.3, feature 3.9) also gives a per person, copy-ready statement: every unsettled entry with its date, description, category and that person's share, then the total owed, with a Copy button as well as "Open WhatsApp".
+
+**Why:** Darsh's idea, so friends can see exactly what they owe and why. It reuses the ledger and transactions, so it needs no database change and adds only a few hours to 3.9.
+
+**Affects:** PLAN.md v0.3 (feature 3.9, Done when, Backlog).
+
+---
+
+## D-11: Icons come from Material Symbols, never emoji
+**Date:** 4 December 2026 · **Status:** Active
+
+**Decision:** Every icon in the app comes from Google's Material Symbols (Outlined) pack, stored as vector drawables in `core/designsystem` and used through `AppIcon`. Emoji are never used as icons. A test fails the build if an emoji appears in the app's code or resources.
+
+**Why:** Darsh asked for proper icons after testing v0.1. Emoji look different on every phone and don't match the app's colours.
+
+**Affects:** CLAUDE.md, `core/designsystem`, every screen.
+
+---
+
 ## D-10: Merge gate without GitHub branch protection
 **Date:** 4 December 2026 · **Status:** Active
 

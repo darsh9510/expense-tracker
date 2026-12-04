@@ -27,5 +27,6 @@ The requirements are in `docs/README.md`. Darsh also keeps copies of these docs 
 - Database changes are additive numbered migrations with a migration test. Never use `fallbackToDestructiveMigration`.
 - Room schemas are exported to `core/database/schemas/` and committed.
 - The AI never receives notes or raw entries, only summaries.
+- Icons come from Material Symbols via `AppIcon` in `core/designsystem`. Never emoji (D-11, enforced by a test).
 - Never commit signing keys, passwords or API keys.
 - Explain things to Darsh in plain English: he has no app development experience.
