@@ -1,0 +1,33 @@
+package com.darsh.expensetracker.core.database
+
+import android.content.Context
+import androidx.room.Room
+import com.darsh.expensetracker.core.database.dao.SettingsDao
+import dagger.Module
+import dagger.Provides
+import dagger.hilt.InstallIn
+import dagger.hilt.android.qualifiers.ApplicationContext
+import dagger.hilt.components.SingletonComponent
+import net.zetetic.database.sqlcipher.SupportOpenHelperFactory
+import javax.inject.Singleton
+
+/** Hands the encrypted database and its DAOs to the rest of the app. */
+@Module
+@InstallIn(SingletonComponent::class)
+object DatabaseModule {
+
+    @Provides
+    @Singleton
+    fun provideDatabase(@ApplicationContext context: Context): AppDatabase {
+        System.loadLibrary("sqlcipher")
+        val passphrase = DatabaseKeyProvider(context).getPassphrase()
+        return Room.databaseBuilder(context, AppDatabase::class.java, AppDatabase.NAME)
+            .openHelperFactory(SupportOpenHelperFactory(passphrase))
+            .addMigrations(*Migrations.ALL)
+            // Never add fallbackToDestructiveMigration(): it would wipe all data (CLAUDE.md).
+            .build()
+    }
+
+    @Provides
+    fun provideSettingsDao(db: AppDatabase): SettingsDao = db.settingsDao()
+}

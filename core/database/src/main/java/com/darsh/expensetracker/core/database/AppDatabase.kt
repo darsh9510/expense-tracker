@@ -1,0 +1,60 @@
+package com.darsh.expensetracker.core.database
+
+import androidx.room.Database
+import androidx.room.RoomDatabase
+import com.darsh.expensetracker.core.database.dao.SettingsDao
+import com.darsh.expensetracker.core.database.entity.*
+
+/**
+ * The on-phone database. Every table from docs/DATABASE.md exists from version 1 (decision D-06).
+ *
+ * Rules (CLAUDE.md): changes are additive numbered migrations listed in [Migrations.ALL],
+ * each with a test, and the schema of every version is exported to core/database/schemas/.
+ */
+@Database(
+    version = AppDatabase.VERSION,
+    exportSchema = true,
+    entities = [
+        AccountEntity::class,
+        CreditCardEntity::class,
+        CategoryEntity::class,
+        TagEntity::class,
+        TransactionEntity::class,
+        TransactionTagEntity::class,
+        TransactionHistoryEntity::class,
+        RecurringRuleEntity::class,
+        TemplateEntity::class,
+        PersonEntity::class,
+        EventEntity::class,
+        SplitEntity::class,
+        SplitShareEntity::class,
+        LedgerEntryEntity::class,
+        SubscriptionEntity::class,
+        IncomeSourceEntity::class,
+        FundEntity::class,
+        NavHistoryEntity::class,
+        SipEntity::class,
+        SipVersionEntity::class,
+        SipVersionFundEntity::class,
+        FundTransactionEntity::class,
+        BudgetEntity::class,
+        BudgetAlertEntity::class,
+        SavingsGoalEntity::class,
+        GoalContributionEntity::class,
+        NetWorthSnapshotEntity::class,
+        AiReportEntity::class,
+        AiChatMessageEntity::class,
+        SettingEntity::class,
+        ReminderEntity::class,
+        SyncStateEntity::class,
+        SyncTombstoneEntity::class,
+    ],
+)
+abstract class AppDatabase : RoomDatabase() {
+    abstract fun settingsDao(): SettingsDao
+
+    companion object {
+        const val VERSION = 1
+        const val NAME = "expense_tracker.db"
+    }
+}
