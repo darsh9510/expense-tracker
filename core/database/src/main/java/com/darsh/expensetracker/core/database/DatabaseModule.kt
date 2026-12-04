@@ -5,6 +5,7 @@ import androidx.room.Room
 import com.darsh.expensetracker.core.database.dao.AccountDao
 import com.darsh.expensetracker.core.database.dao.CategoryDao
 import com.darsh.expensetracker.core.database.dao.SettingsDao
+import com.darsh.expensetracker.core.database.dao.TagDao
 import com.darsh.expensetracker.core.database.dao.TransactionDao
 import dagger.Module
 import dagger.Provides
@@ -42,4 +43,7 @@ object DatabaseModule {
 
     @Provides
     fun provideCategoryDao(db: AppDatabase): CategoryDao = db.categoryDao()
+
+    @Provides
+    fun provideTagDao(db: AppDatabase): TagDao = db.tagDao()
 }
