@@ -32,6 +32,7 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.PrimaryTabRow
+import androidx.compose.material3.RadioButton
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.SuggestionChip
 import androidx.compose.material3.Tab
@@ -57,7 +58,10 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import com.darsh.expensetracker.core.common.Money
 import com.darsh.expensetracker.core.database.dao.AccountWithBalance
+import com.darsh.expensetracker.core.database.entity.TransactionEntity
+import com.darsh.expensetracker.core.designsystem.AppTheme
 import com.darsh.expensetracker.core.designsystem.AmountField
 import com.darsh.expensetracker.core.designsystem.AppIcon
 import com.darsh.expensetracker.core.designsystem.AppIconView
@@ -66,6 +70,7 @@ import com.darsh.expensetracker.core.designsystem.PrimaryButton
 import com.darsh.expensetracker.core.designsystem.SectionHeading
 import com.darsh.expensetracker.core.designsystem.Spacing
 import com.darsh.expensetracker.feature.transactions.data.SavedEntry
+import com.darsh.expensetracker.feature.transactions.domain.CategoryItem
 import com.darsh.expensetracker.feature.transactions.domain.CategoryRules
 import com.darsh.expensetracker.feature.transactions.domain.EntryForm
 import com.darsh.expensetracker.feature.transactions.domain.EntryType
@@ -82,8 +87,17 @@ import java.time.format.DateTimeFormatter
  */
 @OptIn(ExperimentalMaterial3Api::class, ExperimentalLayoutApi::class)
 @Composable
-fun EntryScreen(viewModel: EntryViewModel, entryId: String?, onSaved: (SavedEntry) -> Unit, onClose: () -> Unit) {
-    LaunchedEffect(entryId) { viewModel.start(entryId) }
+fun EntryScreen(
+    viewModel: EntryViewModel,
+    entryId: String?,
+    onSaved: (SavedEntry) -> Unit,
+    onClose: () -> Unit,
+    refundOf: String? = null,
+    onAddRefund: (expenseId: String) -> Unit = {},
+) {
+    LaunchedEffect(entryId, refundOf) { viewModel.start(entryId, refundOf) }
+    val recentExpenses by viewModel.recentExpenses.collectAsStateWithLifecycle()
+    val refundInfo by viewModel.refundInfo.collectAsStateWithLifecycle()
     val loadedId by viewModel.loadedId.collectAsStateWithLifecycle()
     val form by viewModel.form.collectAsStateWithLifecycle()
     val message by viewModel.message.collectAsStateWithLifecycle()
@@ -107,7 +121,7 @@ fun EntryScreen(viewModel: EntryViewModel, entryId: String?, onSaved: (SavedEntr
     Scaffold(
         topBar = {
             CenterAlignedTopAppBar(
-                title = { Text(if (entryId == null) "New entry" else "Edit entry") },
+                title = { Text(if (entryId != null) "Edit entry" else if (refundOf != null) "New refund" else "New entry") },
                 navigationIcon = { IconButton(onClick = leave) { AppIconView(AppIcon.Close, "Close") } },
                 actions = {
                     if (entryId != null) {
@@ -182,6 +196,9 @@ fun EntryScreen(viewModel: EntryViewModel, entryId: String?, onSaved: (SavedEntr
                 AccountChips("To", accounts.filter { it.id != form.accountId }, form.toAccountId) { id ->
                     viewModel.update { it.copy(toAccountId = id) }
                 }
+            } else if (form.type == EntryType.REFUND) {
+                AccountChips("Back to account", accounts, form.accountId) { id -> viewModel.update { it.copy(accountId = id) } }
+                RefundOfPicker(recentExpenses, categories, form.refundOfId, onPick = { viewModel.pickRefundOf(it) })
             } else {
                 AccountChips(if (form.type == EntryType.INCOME) "Into account" else "Paid from", accounts, form.accountId) { id ->
                     viewModel.update { it.copy(accountId = id) }
@@ -245,6 +262,20 @@ fun EntryScreen(viewModel: EntryViewModel, entryId: String?, onSaved: (SavedEntr
 
             message?.let { Text(it, color = MaterialTheme.colorScheme.error, style = MaterialTheme.typography.bodyMedium) }
             PrimaryButton(text = "Save", onClick = { viewModel.save(entryId, onSaved) }, modifier = Modifier.fillMaxWidth())
+
+            // On a saved expense: how much came back, and a way to record a refund (spec 2.6).
+            refundInfo?.let { (refunded, total) ->
+                if (refunded > 0) {
+                    Text(
+                        "Refunded ${Money.formatList(refunded)} of ${Money.formatList(total)}",
+                        style = MaterialTheme.typography.bodyMedium,
+                        color = AppTheme.money.income,
+                    )
+                }
+                if (entryId != null && refunded < total) {
+                    OutlinedButton(onClick = { onAddRefund(entryId) }, modifier = Modifier.fillMaxWidth()) { Text("Add refund") }
+                }
+            }
         }
     }
 
@@ -308,5 +339,36 @@ private fun AccountChips(title: String, accounts: List<AccountWithBalance>, sele
     }
     FlowRow(horizontalArrangement = Arrangement.spacedBy(Spacing.sm)) {
         accounts.forEach { a -> FilterChip(selected = selected == a.id, onClick = { onPick(a.id) }, label = { Text(a.name) }) }
+    }
+}
+
+/** Picks the expense a refund belongs to, or none for cashback on its own (spec 2.6). */
+@Composable
+private fun RefundOfPicker(
+    expenses: List<TransactionEntity>,
+    categories: List<CategoryItem>,
+    selected: String?,
+    onPick: (String?) -> Unit,
+) {
+    SectionHeading("Refund of")
+    val names = categories.associate { it.id to it.name }
+    Column {
+        PickRow("Nothing: it's cashback or a reward", selected == null) { onPick(null) }
+        expenses.take(15).forEach { e ->
+            val label = listOfNotNull(names[e.categoryId], e.note).joinToString(" · ").ifEmpty { "Expense" }
+            val day = LocalDate.parse(e.date).format(DateTimeFormatter.ofPattern("d MMM"))
+            PickRow("$day  $label  ${Money.formatList(e.amountPaise)}", selected == e.id) { onPick(e.id) }
+        }
+    }
+}
+
+@Composable
+private fun PickRow(text: String, selected: Boolean, onClick: () -> Unit) {
+    Row(
+        Modifier.fillMaxWidth().clip(MaterialTheme.shapes.small).clickable(onClick = onClick).padding(vertical = Spacing.xs),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        RadioButton(selected = selected, onClick = onClick)
+        Text(text, style = MaterialTheme.typography.bodyMedium, maxLines = 1, overflow = TextOverflow.Ellipsis)
     }
 }

@@ -138,4 +138,64 @@ class EntryRepositoryTest {
         assertTrue(repo.save(null, f).isFailure)
         assertEquals(20_000_00L, balance("bank"))
     }
+
+    // Spec 2.6: refunds and cashback.
+
+    private suspend fun shopping1999(): String =
+        repo.save(null, form("1999").copy(categoryId = "cat_shopping", date = "2026-12-03")).getOrThrow().id
+
+    private fun refundOf(expense: String?, amount: String, account: String = "bank", date: String = "2026-12-10") =
+        EntryForm(type = EntryType.REFUND, amountText = amount, accountId = account, refundOfId = expense, date = date)
+
+    @Test fun aShopping1999ExpenseWithA499RefundShowsShoppingAs1500() = runTest {
+        val e = shopping1999()
+        repo.save(null, refundOf(e, "499", account = "bank")).getOrThrow()
+        val month = java.time.YearMonth.of(2026, 12)
+        val s = com.darsh.expensetracker.feature.transactions.domain.EntryList.summary(
+            repo.observeMonth(month).first(), repo.observeRefundsOfMonth(month).first(),
+        )
+        assertEquals(1_500_00L, s.topCategories.single { it.categoryId == "cat_shopping" }.paise)
+        assertEquals(1_500_00L, s.spentPaise)
+        assertEquals(20_499_00L, balance("bank")) // refunded to a different account
+    }
+
+    @Test fun aSecondRefundAboveTheRemaining1500IsRefused() = runTest {
+        val e = shopping1999()
+        repo.save(null, refundOf(e, "499")).getOrThrow()
+        val r = repo.save(null, refundOf(e, "1500.01"))
+        assertEquals("Only ₹1,500 of this expense is left to refund.", r.exceptionOrNull()?.message)
+        repo.save(null, refundOf(e, "1500")).getOrThrow()
+    }
+
+    @Test fun aRefundInALaterMonthLowersTheOriginalMonth() = runTest {
+        val e = shopping1999()
+        repo.save(null, refundOf(e, "499", date = "2027-01-05")).getOrThrow()
+        val dec = java.time.YearMonth.of(2026, 12)
+        val jan = java.time.YearMonth.of(2027, 1)
+        val decSpent = com.darsh.expensetracker.feature.transactions.domain.EntryList.summary(
+            repo.observeMonth(dec).first(), repo.observeRefundsOfMonth(dec).first(),
+        ).spentPaise
+        val janSummary = com.darsh.expensetracker.feature.transactions.domain.EntryList.summary(
+            repo.observeMonth(jan).first(), repo.observeRefundsOfMonth(jan).first(),
+        )
+        assertEquals(1_500_00L, decSpent)
+        assertEquals(0L, janSummary.spentPaise)
+        assertEquals(0L, janSummary.incomePaise)
+    }
+
+    @Test fun standaloneCashbackOf50RaisesTheAccountAndShowsUnderCashback() = runTest {
+        val saved = repo.save(null, refundOf(null, "50", account = "cash")).getOrThrow()
+        assertEquals(1_050_00L, balance("cash"))
+        assertEquals("cat_cashback", db.transactionDao().get(saved.id)!!.categoryId)
+    }
+
+    @Test fun trashingAnExpenseTakesItsRefundsWithIt() = runTest {
+        val e = shopping1999()
+        val r = repo.save(null, refundOf(e, "499")).getOrThrow()
+        repo.moveToTrash(e, now = 42)
+        val refund = db.transactionDao().get(r.id)!!
+        assertTrue(refund.isDeleted)
+        assertEquals(42L, refund.deletedAt)
+        assertEquals(20_000_00L, balance("bank"))
+    }
 }

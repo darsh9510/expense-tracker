@@ -41,9 +41,10 @@ import java.time.format.DateTimeFormatter
 @Composable
 fun HomeContent(viewModel: ListViewModel, onOpenAccounts: () -> Unit, onOpenEntry: (String) -> Unit, onSeeAll: () -> Unit) {
     val thisMonth by viewModel.thisMonth.collectAsStateWithLifecycle()
+    val thisMonthRefunds by viewModel.thisMonthRefunds.collectAsStateWithLifecycle()
     val recent by viewModel.recent.collectAsStateWithLifecycle()
     val accounts by viewModel.accounts.collectAsStateWithLifecycle()
-    val summary = EntryList.summary(thisMonth)
+    val summary = EntryList.summary(thisMonth, thisMonthRefunds)
 
     Column(Modifier.padding(horizontal = Spacing.md), verticalArrangement = Arrangement.spacedBy(Spacing.sm)) {
         AppCard(Modifier.fillMaxWidth()) {

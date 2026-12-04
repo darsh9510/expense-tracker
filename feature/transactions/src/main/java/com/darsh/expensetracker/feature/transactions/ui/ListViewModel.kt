@@ -28,6 +28,13 @@ class ListViewModel @Inject constructor(entries: EntryRepository) : ViewModel() 
     val monthEntries: StateFlow<List<EntryRow>?> = _month.flatMapLatest { entries.observeMonth(it) }
         .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), null)
 
+    /** Refunds of the shown month's expenses, whenever they arrived (spec 2.6). */
+    val monthRefunds: StateFlow<List<EntryRow>> = _month.flatMapLatest { entries.observeRefundsOfMonth(it) }
+        .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), emptyList())
+
+    val thisMonthRefunds: StateFlow<List<EntryRow>> = entries.observeRefundsOfMonth(YearMonth.now())
+        .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), emptyList())
+
     /** Home always shows the current month. */
     val thisMonth: StateFlow<List<EntryRow>> = entries.observeMonth(YearMonth.now())
         .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), emptyList())

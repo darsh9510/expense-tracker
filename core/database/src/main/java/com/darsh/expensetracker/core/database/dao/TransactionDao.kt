@@ -32,7 +32,7 @@ interface TransactionDao {
     @Query(
         """
         SELECT t.id, t.type, t.amount_paise AS amountPaise, t.my_share_paise AS mySharePaise, t.date, t.time, t.note,
-               t.category_id AS categoryId, c.name AS categoryName, s.name AS subcategoryName,
+               t.refund_of_id AS refundOfId, t.category_id AS categoryId, c.name AS categoryName, s.name AS subcategoryName,
                c.icon AS categoryIcon, c.color AS categoryColor,
                a.name AS accountName, b.name AS toAccountName
         FROM transactions t
@@ -50,7 +50,7 @@ interface TransactionDao {
     @Query(
         """
         SELECT t.id, t.type, t.amount_paise AS amountPaise, t.my_share_paise AS mySharePaise, t.date, t.time, t.note,
-               t.category_id AS categoryId, c.name AS categoryName, s.name AS subcategoryName,
+               t.refund_of_id AS refundOfId, t.category_id AS categoryId, c.name AS categoryName, s.name AS subcategoryName,
                c.icon AS categoryIcon, c.color AS categoryColor,
                a.name AS accountName, b.name AS toAccountName
         FROM transactions t
@@ -64,6 +64,47 @@ interface TransactionDao {
         """,
     )
     fun observeRecent(toDate: String, limit: Int): Flow<List<EntryListRow>>
+
+    /**
+     * Refunds of expenses dated between two days, whenever the refund itself arrived, with the
+     * original expense's category. They lower the month the money was spent in (spec 2.6).
+     */
+    @Query(
+        """
+        SELECT r.id, r.type, r.amount_paise AS amountPaise, r.my_share_paise AS mySharePaise, r.date, r.time, r.note,
+               r.refund_of_id AS refundOfId, o.category_id AS categoryId, c.name AS categoryName, s.name AS subcategoryName,
+               c.icon AS categoryIcon, c.color AS categoryColor, a.name AS accountName, NULL AS toAccountName
+        FROM transactions r
+        JOIN transactions o ON o.id = r.refund_of_id
+        LEFT JOIN categories c ON c.id = o.category_id
+        LEFT JOIN categories s ON s.id = o.subcategory_id
+        LEFT JOIN accounts a ON a.id = r.account_id
+        WHERE r.is_deleted = 0 AND o.is_deleted = 0 AND r.type = 'REFUND' AND o.date BETWEEN :fromDate AND :toDate
+        """,
+    )
+    fun observeRefundsOfExpensesBetween(fromDate: String, toDate: String): Flow<List<EntryListRow>>
+
+    /** How much of an expense has been refunded so far, leaving out [exceptId] (the refund being edited). */
+    @Query(
+        """
+        SELECT COALESCE(SUM(amount_paise), 0) FROM transactions
+        WHERE refund_of_id = :expenseId AND type = 'REFUND' AND is_deleted = 0 AND id != :exceptId
+        """,
+    )
+    suspend fun refundedSoFar(expenseId: String, exceptId: String): Long
+
+    /** Live refunds of an expense, so they can go to Trash with it. */
+    @Query("SELECT * FROM transactions WHERE refund_of_id = :expenseId AND type = 'REFUND' AND is_deleted = 0")
+    suspend fun refundsOf(expenseId: String): List<TransactionEntity>
+
+    /** Recent expenses up to [toDate], for picking the one a refund belongs to. */
+    @Query(
+        """
+        SELECT * FROM transactions WHERE type = 'EXPENSE' AND is_deleted = 0 AND date <= :toDate
+        ORDER BY date DESC, (time IS NULL) ASC, time DESC, created_at DESC LIMIT :limit
+        """,
+    )
+    suspend fun recentExpenses(toDate: String, limit: Int): List<TransactionEntity>
 }
 
 /** One row of the entry list, with the names it shows (spec 2.13). */
@@ -75,6 +116,7 @@ data class EntryListRow(
     val date: String,
     val time: String?,
     val note: String?,
+    val refundOfId: String?,
     val categoryId: String?,
     val categoryName: String?,
     val subcategoryName: String?,
