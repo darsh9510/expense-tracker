@@ -1,0 +1,109 @@
+# Expense Tracker: Decision Log
+
+Every important decision, newest first. Each entry says what was decided, why, and what it affects.
+
+**Rules for this file:**
+- Old entries are never edited or deleted.
+- If a decision changes, add a new entry that says which entry it replaces, and mark the old one *Replaced by D-xx*.
+- Numbers only go up (D-01, D-02, ...).
+
+---
+
+## D-09: Build setup details
+**Date:** 4 December 2026 · **Status:** Active
+
+**Decision:** The app id is `com.darsh.expensetracker`. It runs on Android 12 and newer (minSdk 31), targets Android 16 (API 36) and compiles against API 37.2, which the current Compose libraries need. There are two builds, both signed with the same key: the **test build** (`-test.apk`, shows the developer switch) and the **daily build**. Either installs over the other and keeps the data. Every push to `main` publishes a pre-release named `build-N`, and every `v*` tag publishes a full release. One workflow does all of it, so the build number only goes up. The signing key was made on 4 December 2026. Darsh keeps the private copy in `signing_key_PRIVATE` in his project folder, and GitHub holds it as four repository secrets.
+
+**Why:** Darsh's Samsung S25 runs a recent Android, so supporting very old versions adds work for nothing. Matching keys are what let updates install over the app.
+
+**Affects:** `.github/workflows/build.yml`, `app/build.gradle.kts`, PLAN.md v0.1 (features 1.1 and 1.2).
+
+---
+
+## D-08: Database schema approved
+**Date:** 4 December 2026 · **Status:** Active
+
+**Decision:** The schema in `DATABASE.md` is approved: 33 tables covering every README feature, phone and cloud. It adds a fifth internal transaction type, `DEBT`, for loans and settle ups (not spending or income, created only by the Loan and Settle up screens). Every transaction has a "my share" amount, so only your share of a split counts as spending. SIP changes are kept as dated versions, which is the SIP history. NAV history stays on the phone only.
+
+**Why:** Darsh reviewed the draft and approved it on 4 December 2026, as planned in D-06.
+
+**Affects:** DATABASE.md, every release from v0.2 onwards.
+
+---
+
+## D-07: Build with specs, tests and small changes
+**Date:** 4 December 2026 · **Status:** Active
+
+**Decision:** Every feature gets an approved spec, tests written from the spec, its own branch and change, and a test APK. GitHub Actions blocks merging when a test fails. Bugs go to GitHub Issues and are fixed in patch versions (such as v0.2.1), each starting with a test that reproduces the bug. New ideas go to the Backlog in PLAN.md. A `CLAUDE.md` rule file, this decision log and `DATABASE.md` are kept current every release. Unfinished screens are hidden behind a developer switch.
+
+**Why:** Darsh found that changing the schema after a feature is built is messy, and asked how to keep fixes and new features clean when building with AI. These are the current common practices (see the report *Building with AI: practices and plan changes*).
+
+**Affects:** PLAN.md ("How we work", v0.1, every release's Done when, Backlog), ARCHITECTURE.md (sections 5, 9, 10, 11).
+
+---
+
+## D-06: Design the full database in v0.1
+**Date:** 4 December 2026 · **Status:** Active
+
+**Decision:** The complete schema for every feature, on the phone and in the cloud, is designed in v0.1, reviewed by Darsh and written to `DATABASE.md`. All phone tables are created in v0.1. Later releases only add tables or columns, using safe expand and contract steps if anything ever has to be renamed or removed.
+
+**Why:** The requirements are final, so the whole data model can be designed now. Reshaping data after features are built is messy and risky.
+
+**Replaces:** the earlier plan of creating tables release by release.
+
+**Affects:** PLAN.md (v0.1, v0.3, v0.7), ARCHITECTURE.md (section 5).
+
+---
+
+## D-05: Login is built in v0.7, with cloud sync
+**Date:** 4 December 2026 · **Status:** Active
+
+**Decision:** Email or Google login arrives in v0.7, together with Supabase sync.
+
+**Why:** The app works fully offline until sync exists, so login has nothing to do before v0.7.
+
+**Affects:** PLAN.md (v0.7), ARCHITECTURE.md (section 9).
+
+---
+
+## D-04: Ten release stages
+**Date:** 4 December 2026 · **Status:** Active
+
+**Decision:** v0.1 foundation, v0.2 core money, v0.3 splits, v0.4 bills and income, v0.5 reports, v0.6 planning and investments, v0.7 cloud sync and login, v0.8 AI, v0.9 polish, v1.0. Each is tagged, released as a signed APK and serves as a rollback point.
+
+**Why:** Each stage is usable on its own and builds on the one before it.
+
+**Affects:** PLAN.md.
+
+---
+
+## D-03: Security and sync defaults
+**Date:** 4 December 2026 · **Status:** Active
+
+**Decision:** An encrypted local database, sync conflicts resolved by last edit wins, Supabase Row Level Security, login with email or Google, and the AI sees summaries only.
+
+**Why:** Accepted by Darsh when locking the architecture. These are simple and safe for a single user and ready for more users later.
+
+**Affects:** ARCHITECTURE.md (sections 5 to 7).
+
+---
+
+## D-02: Architecture and stack
+**Date:** 4 December 2026 · **Status:** Active
+
+**Decision:** A local first Android app in Kotlin with Jetpack Compose, Room (encrypted), Hilt, WorkManager and Vico. Clean Architecture + MVVM with feature modules. Money is stored as paise. Every row has a UUID, timestamps, a deleted flag and a user id. One ledger table handles splits, loans and settle-ups. Supabase provides sync and login, and one Edge Function holds the AI key and calls Gemini Flash, with Groq as fallback. Builds come from GitHub Actions as signed APKs. No Android Studio.
+
+**Why:** Works offline, costs nothing at this scale, keeps the AI key off the phone, and can grow to more users without a rebuild.
+
+**Affects:** ARCHITECTURE.md.
+
+---
+
+## D-01: Functional requirements final
+**Date:** 3 December 2026 · **Status:** Active
+
+**Decision:** The requirements in README.md are final. SMS reading is for later. Out of scope: receipt photos, debt simplification, automatic category suggestions, XIRR and LLM market analysis.
+
+**Why:** Agreed by Darsh after the requirements discussion.
+
+**Affects:** README.md.

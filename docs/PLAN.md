@@ -1,0 +1,580 @@
+# Expense Tracker: Build Plan
+
+**Created:** 4 December 2026
+**Companion files:**
+- `README.md`: what the app does (functional requirements).
+- `ARCHITECTURE.md`: how the app is built (technical design).
+- `PLAN.md` (this file): the order we build it in, release by release.
+- `DECISIONS.md`: every locked decision, with the reason and date.
+- `DATABASE.md` (written in v0.1): every table, phone and cloud, with a diagram.
+- `CLAUDE.md` (in the code, from v0.1): the short rule file the AI reads at the start of every session.
+- `specs/` (in the code, from v0.1): one short spec per feature, approved before it is built.
+
+This is the working plan for both of us. Claude builds, Darsh installs, tests and approves. Tick the boxes as we go, so either of us can open this file at any time and see exactly where we are.
+
+---
+
+## Contents
+
+1. [How we work](#how-we-work)
+2. [Release overview](#release-overview)
+3. [v0.1 Foundation](#v01-foundation)
+4. [v0.2 Core money](#v02-core-money)
+5. [v0.3 Splits, people and loans](#v03-splits-people-and-loans)
+6. [v0.4 Bills and income](#v04-bills-and-income)
+7. [v0.5 Reports and views](#v05-reports-and-views)
+8. [v0.6 Planning and investments](#v06-planning-and-investments)
+9. [v0.7 Cloud sync and login](#v07-cloud-sync-and-login)
+10. [v0.8 AI](#v08-ai)
+11. [v0.9 Polish](#v09-polish)
+12. [v1.0 First complete release](#v10-first-complete-release)
+13. [Backlog](#backlog)
+14. [Requirement map](#requirement-map)
+15. [Later and out of scope](#later-and-out-of-scope)
+
+---
+
+## How we work
+
+The rules below keep fixes and new features from getting messy. They come from current practice for building software with AI (see the report *Building with AI: practices and plan changes*, 4 December 2026).
+
+### Every feature (one feature = one change)
+
+Each numbered feature in a release goes through these steps on its own. A release's *Flow* is the order its features go through them.
+
+1. **Spec.** Claude writes a short spec in `specs/`: what the feature does, its edge cases (for example the leftover paisa when ₹100 is split three ways) and how to check it. Darsh approves it before any code is written.
+2. **Tests first.** Claude writes automatic tests from the spec's checks.
+3. **Build.** Claude writes the code on its own branch (a working copy, so the stable version is never touched) until the tests pass. Unfinished screens stay hidden behind the developer switch.
+4. **Automatic checks.** GitHub Actions runs every test in the project and builds a test APK. If any test fails, nothing can be merged.
+5. **Check on the phone.** Darsh installs the test APK and checks the feature against its spec.
+6. **Merge and record.** The branch is merged. If anything changed from the spec or plan, the spec, `DECISIONS.md` and this file are updated in the same change.
+
+### Every release
+
+1. **Agree the scope.** We read the release's section below and confirm nothing has changed.
+2. **Build each feature** with the steps above, in the release's *Flow* order.
+3. **Release test.** Darsh runs the release's *Test checklist* on the full release APK.
+4. **Release.** Once every *Done when* item is ticked, the release is tagged (for example `v0.3`) and published on GitHub Releases.
+5. **Learn.** Claude walks Darsh through what was built and why.
+
+### Standard checks (part of every release's *Done when*)
+
+- Every feature in the release has an approved spec and passing tests.
+- GitHub Actions is green: all tests pass, including the database migration tests.
+- `PLAN.md` boxes are ticked, and `DECISIONS.md`, `DATABASE.md` and `CLAUDE.md` are up to date.
+
+### Bugs
+
+- Bugs are logged as GitHub Issues, one per bug, with steps to reproduce.
+- Every fix starts with a test that reproduces the bug, then the fix, through the same feature steps.
+- Fixes ship as **patch versions** (for example `v0.2.1`): same signing key, same rollback rule, no new features.
+- A bug that loses or miscounts money is fixed before any new feature work continues.
+
+### New ideas and changes of mind
+
+- A new idea is added to the [Backlog](#backlog) and placed into a future release. It is never added to a feature that is being built.
+- A change to something already decided gets a new entry in `DECISIONS.md` saying what replaces what and why.
+
+### Database rules
+
+- All tables are designed in v0.1 (`DATABASE.md`), for both the phone and the cloud, and created on the phone in v0.1.
+- Later changes only add (new tables or columns). If something ever has to be renamed or removed, it is done in safe steps: add the new one, copy the data, switch the app, and remove the old one only in a later release.
+- Room saves the schema of every database version in Git, and an automatic test upgrades every old version to the new one and checks the data.
+- The setting that wipes data when a migration is missing is never used.
+
+**Rollback rule for all releases:** every release APK is signed with the same key, so you can always install the previous release from GitHub Releases. The database only ever moves forward through migrations, so before installing a release that changes the database, take a backup (available from v0.2) in case you need to go back.
+
+---
+
+## Release overview
+
+| Release | Theme | What you can do after it |
+|---|---|---|
+| v0.1 | Foundation | Install a locked, empty app with dark mode, built automatically by GitHub. |
+| v0.2 | Core money | Track every expense, income, transfer and refund across your accounts, and search, undo, restore and back up. |
+| v0.3 | Splits | Split bills, track loans, see who owes whom and send WhatsApp reminders. |
+| v0.4 | Bills and income | Manage credit card cycles, subscriptions, salary and allowance, with reminders. |
+| v0.5 | Reports | See where money goes with charts, calendar, net worth and CSV or PDF export. |
+| v0.6 | Planning and investments | Set budgets and goals, see safe to spend, track SIPs with live NAV and 80C. |
+| v0.7 | Cloud sync | Sign in and have your data safely copied to the cloud. |
+| v0.8 | AI | Get a monthly AI spending report and chat with your data. |
+| v0.9 | Polish | Use the widget, quick add and daily reminder, in a faster, cleaner app. |
+| v1.0 | Complete | Use the finished app every day with confidence. |
+
+---
+
+## v0.1 Foundation
+
+**Goal:** a working, installable app skeleton with the building pipeline, the database and the security in place. No money features yet, but everything later releases stand on.
+
+### Features
+
+| # | Feature | What we build | Outcome for you |
+|---|---|---|---|
+| 1.1 | GitHub repository | Private repo with the code, branches and release tags. | The code is safe and every version is recorded. |
+| 1.2 | Automatic APK builds | GitHub Actions workflow that builds and signs the APK and publishes it to Releases. A signing key, stored as a GitHub secret. | You download the APK from GitHub on your phone and install it. No Android Studio. |
+| 1.3 | Module structure | Empty feature modules (transactions, accounts, splits, investments, subscriptions, planning, reports, AI, sync) and core modules (database, design system, utilities), wired with Hilt. | Later features slot in without disturbing others. |
+| 1.4 | Full database design | `DATABASE.md`: the complete schema for every feature in the README, with a table diagram and a plain English description of each table, designed and reviewed together before building. It also covers the matching Supabase cloud tables, which are created in v0.7. Tables: accounts, categories and subcategories, tags, transactions (with refund links), recurring rules, templates, edit history, people, events, the ledger for splits, loans and settlements, credit card cycles, subscriptions, income sources, SIPs, funds and NAV history, budgets, savings goals, reminders, settings, and sync metadata. Relationships and indexes (date, category, account) included. | The whole data model is settled on day one, so later releases don't reshape your data. |
+| 1.5 | Encrypted local database | All the tables above created in Room, encrypted, each with the shared row fields (UUID, created, updated, deleted flag, user id), with migration support for small later additions. | Your data is unreadable outside the app, and every table is ready for its feature. |
+| 1.6 | Design system | Colours, fonts, spacing, common buttons, cards and inputs. Light and **dark mode** following the phone setting. | A consistent look on every screen, and dark mode from day one. |
+| 1.7 | Rupee formatting | Money stored as paise, shown as ₹ with Indian grouping (₹1,23,456.50). | Amounts always look right and add up exactly. |
+| 1.8 | Fingerprint lock | Biometric lock on opening the app, with phone PIN as fallback. Toggle in settings. | Nobody can open your finances without your fingerprint. |
+| 1.9 | App shell | Bottom navigation with placeholder tabs (Home, Transactions, People, Plan, Reports) and a Settings screen. | You can move around the app's future layout. |
+| 1.10 | AI rule file | `CLAUDE.md` in the code: build and test commands, the hard rules (money in paise, layer rules, additive migrations only, never the data-wiping setting) and "read PLAN.md, ARCHITECTURE.md, DECISIONS.md and DATABASE.md first". Kept short. | Every build session follows the same rules, so the code doesn't drift. |
+| 1.11 | Decision log | `DECISIONS.md` carried into the code, with every decision made so far. | The reason behind every choice is always on record. |
+| 1.12 | Spec template | A `specs/` folder with a one page template: behaviour, edge cases, checks. | Every feature starts from an agreed spec. |
+| 1.13 | Tests and CI gate | Test setup for the domain layer and the database, run by GitHub Actions on every change. Merging is blocked when a test fails. | Old features can't silently break when new ones arrive. |
+| 1.14 | Migration safety | Room schema export saved in Git, a migration test that upgrades every old version, and the data-wiping fallback switched off. | Updates can never silently lose your data. |
+| 1.15 | Developer switch | A hidden setting that shows unfinished screens on test builds only. Release builds never show them. | Half built features never appear in your daily app. |
+
+### Flow
+
+1. Create the repo and the GitHub Actions build. Prove that an empty app builds and installs.
+2. Create the signing key and store it safely (Darsh keeps a private copy too).
+3. Add `CLAUDE.md`, `DECISIONS.md` and the `specs/` template to the code.
+4. Add the test setup and make GitHub Actions block merging when a test fails.
+5. Add the modules and Hilt wiring.
+6. Design the full database schema in `DATABASE.md`, phone and cloud, and review it with Darsh.
+7. Create every table in the encrypted database, with the shared row fields and indexes, plus the schema export and migration test.
+8. Add the design system and dark mode.
+9. Add the fingerprint lock.
+10. Add the navigation shell, settings and the developer switch.
+
+### Done when
+
+- [ ] Standard checks pass (see [How we work](#how-we-work)).
+- [ ] Pushing code produces a signed APK on GitHub Releases automatically.
+- [ ] The APK installs on the S25 and opens behind a fingerprint prompt.
+- [ ] Dark mode switches with the phone setting.
+- [ ] Installing a newer test build over the old one keeps the app (same signing key).
+- [ ] The full schema is approved by Darsh and every table exists in the database.
+- [ ] A deliberately failing test blocks a merge on GitHub.
+- [ ] `CLAUDE.md`, `DECISIONS.md`, `DATABASE.md` and the spec template are in the code.
+
+### Test checklist for Darsh
+
+- Install, open, unlock with fingerprint, cancel the fingerprint and use PIN.
+- Switch the phone between light and dark mode.
+- Tap through every tab.
+
+---
+
+## v0.2 Core money
+
+**Goal:** the heart of the app. You can record and manage all your everyday money in it, and stop using anything else for basic tracking.
+
+### Features
+
+| # | Feature | What we build | Outcome for you |
+|---|---|---|---|
+| 2.1 | Accounts | Create, edit and archive accounts: cash, bank, credit card, UPI wallet, investment. Icon, colour, opening balance, live balance. | See the balance of every account at a glance. |
+| 2.2 | Categories | Editable categories and subcategories with icon and colour, with a sensible starting set. | Organise spending your way. |
+| 2.3 | Tags | Free tags on any entry (for example `office`, `80C`). | Group entries across categories. |
+| 2.4 | Expense and income | Add, edit and delete entries with amount, date, time, category, subcategory, account, note and tags. | Log any spend or income in seconds. |
+| 2.5 | Transfer | Move money between two accounts without counting it as spending. | Paying a card bill or topping up UPI keeps balances right. |
+| 2.6 | Refund and cashback | Link a refund to its original expense, reducing it. Standalone cashback too. | Returns and cashback don't inflate your spending. |
+| 2.7 | Recurring entries | Rules such as "every month on the 1st". Entries are created automatically by a background job. | Regular entries appear by themselves. |
+| 2.8 | Quick templates | Save a filled entry (for example "Metro ₹40") and reuse it with one tap. | Frequent entries take one tap. |
+| 2.9 | Edit history | Every change to an entry is recorded and viewable. | See what an entry looked like before. |
+| 2.10 | Undo | Undo the last add, edit or delete from a snackbar. | Mistakes are fixed instantly. |
+| 2.11 | Trash | Deleted entries go to Trash, with restore and permanent delete. | Nothing is lost by accident. |
+| 2.12 | Search | Search all entries by text, amount range and date range. | Find any past entry quickly. |
+| 2.13 | Transaction list and home | Day-grouped list of entries, and a simple Home with month total and account balances. | One place to see recent activity. |
+| 2.14 | Backup and restore | Export the whole database to an encrypted file in phone storage, and restore from it. | A safety net before every upgrade and before cloud sync exists. |
+
+### Flow
+
+1. Accounts, then categories and tags (entries need them).
+2. Expense and income entry screen, then the transaction list and home.
+3. Transfers, then refunds and cashback.
+4. Edit history, undo and trash.
+5. Search.
+6. Templates, then recurring entries with the background job.
+7. Backup and restore.
+
+### Done when
+
+- [ ] Standard checks pass (see [How we work](#how-we-work)).
+- [ ] All four transaction types work and every account balance is correct after a mix of them.
+- [ ] A refund reduces its original expense's effect on totals.
+- [ ] A recurring entry appears on its date even if the app wasn't opened.
+- [ ] Undo, edit history, trash restore and permanent delete all work.
+- [ ] Search finds entries by text, amount range and dates.
+- [ ] A backup restored on a fresh install brings everything back.
+
+### Test checklist for Darsh
+
+- Use the app for real for a few days alongside whatever you use today, and compare totals.
+- Make a backup, uninstall, reinstall, restore.
+
+---
+
+## v0.3 Splits, people and loans
+
+**Goal:** track shared spending and money between you and friends, so every balance is clear.
+
+### Features
+
+| # | Feature | What we build | Outcome for you |
+|---|---|---|---|
+| 3.1 | People | A list of people with a name and an optional phone number (picked from contacts). | Add friends once and reuse them. |
+| 3.2 | Ledger | The logic that writes every split, loan and settlement to the single "who owes whom" table created in v0.1. | Balances are always calculated, never typed, so they can't drift. |
+| 3.3 | Split a bill you paid | Choose people and split equally, by exact amounts, by shares or by percent. Only your share counts as your expense. The rest is owed to you. | Your reports show what you really spent. |
+| 3.4 | Bill someone else paid | Record a bill another person paid, with your share owed to them. | Your share is your expense and the debt is tracked. |
+| 3.5 | Events | Group splits under an event (for example "Goa trip") with its total and who owes what. | See a whole trip's money in one place. |
+| 3.6 | Loans | Money lent and borrowed outside bills. | Personal loans are tracked with everything else. |
+| 3.7 | Per person balance | Net amount with each person across all splits, loans and settlements, with the full history. | Know exactly where you stand with everyone. |
+| 3.8 | Settle up | Record full or partial repayments, linked to an account. | Partial payments are handled and balances update. |
+| 3.9 | WhatsApp reminder | Opens WhatsApp with a ready message listing what is owed and why. | Remind a friend politely in one tap. |
+
+### Flow
+
+1. People, then the ledger logic.
+2. Split a bill you paid (equal first, then exact, shares, percent).
+3. Bills others paid.
+4. Per person balance screen.
+5. Settle up with partial payments.
+6. Loans.
+7. Events.
+8. WhatsApp reminder.
+
+### Done when
+
+- [ ] Standard checks pass (see [How we work](#how-we-work)).
+- [ ] All four split methods give correct shares, including rounding to the paisa.
+- [ ] Only your share appears as spending in totals.
+- [ ] Balances are correct after a mix of splits, loans and partial settlements.
+- [ ] An event shows its total and per person amounts.
+- [ ] The WhatsApp message opens with the right breakdown.
+
+### Test checklist for Darsh
+
+- Re-enter a real past trip or dinner and compare with what actually happened.
+
+---
+
+## v0.4 Bills and income
+
+**Goal:** handle the money that repeats: credit card cycles, subscriptions, salary and allowance, with reminders so nothing is missed.
+
+### Features
+
+| # | Feature | What we build | Outcome for you |
+|---|---|---|---|
+| 4.1 | Notifications | A reminder system using WorkManager and Android notifications, with notification permission. | The app can remind you of things. |
+| 4.2 | Credit card cycle | Statement date and due date on credit card accounts. Billed amount (last statement) and unbilled amount (since). | Know exactly what to pay and what's coming. |
+| 4.3 | Card due reminder | Reminder a chosen number of days before the due date. | No missed card payments. |
+| 4.4 | Subscriptions | Name, amount, billing cycle, next due date and account. Auto-creates the expense when due. | Every subscription in one list. |
+| 4.5 | Subscription reminders | Reminder before renewal. | Cancel before you're charged, if you want to. |
+| 4.6 | Subscription total | Total monthly cost of all subscriptions (yearly ones divided by 12). | See what subscriptions really cost you. |
+| 4.7 | Salary | Fixed monthly salary set up as a recurring income entry. | Salary appears automatically each month. |
+| 4.8 | Dad allowance | A dedicated income category, logged manually with a variable amount, tracked as its own line. | Allowance is always visible separately. |
+
+### Flow
+
+1. Notification system.
+2. Credit card cycle, then the card reminder.
+3. Subscriptions, reminders and monthly total.
+4. Salary as recurring income and the allowance category.
+
+### Done when
+
+- [ ] Standard checks pass (see [How we work](#how-we-work)).
+- [ ] Billed and unbilled amounts match a real card statement.
+- [ ] Card and subscription reminders arrive on time, even after a phone restart.
+- [ ] Salary appears on its date automatically.
+- [ ] Allowance shows separately from salary.
+
+### Test checklist for Darsh
+
+- Enter your real cards and subscriptions and compare with your bank and card apps.
+
+---
+
+## v0.5 Reports and views
+
+**Goal:** understand your money: where it goes, how it changes and what you're worth.
+
+### Features
+
+| # | Feature | What we build | Outcome for you |
+|---|---|---|---|
+| 5.1 | Periods | Weekly, monthly, yearly and custom range, with comparison to the previous period. | See whether this month is better or worse than last. |
+| 5.2 | Category breakdown | Donut and bar charts (Vico) by category and subcategory. | See where the money goes. |
+| 5.3 | Trends | Spending over time per category or overall. | Spot spending creeping up. |
+| 5.4 | Top spends | Biggest entries in the period. | Find the expenses that matter most. |
+| 5.5 | Income vs expense and savings rate | Side by side income and expense, and the percentage saved. Allowance shown as its own income line. | Know how much you actually save. |
+| 5.6 | Calendar view | A month calendar with daily spending, tap a day to see its entries. | See heavy days at a glance. |
+| 5.7 | Net worth | Total of all accounts, investments and money owed to or by you, month over month. | Watch your wealth grow. |
+| 5.8 | Filters | Filter every report by account, category, tag and person. | Answer specific questions, like "what did I spend with Rahul?". |
+| 5.9 | Export | CSV and PDF export of entries and reports, shared through Android's share sheet. | Keep records or send them anywhere. |
+
+### Flow
+
+1. Period selector and comparison logic.
+2. Category breakdown, trends, top spends.
+3. Income vs expense and savings rate.
+4. Filters across all reports.
+5. Calendar view.
+6. Net worth with monthly snapshots.
+7. CSV export, then PDF export.
+
+### Done when
+
+- [ ] Standard checks pass (see [How we work](#how-we-work)).
+- [ ] Report totals match the transaction list for the same period and filters.
+- [ ] Comparisons with the previous period are correct.
+- [ ] Net worth matches the sum of account balances and balances with people.
+- [ ] CSV opens correctly in a spreadsheet and the PDF looks clean.
+
+### Test checklist for Darsh
+
+- Pick a past month and check the report against your own sums.
+
+**Note:** until v0.6, investments in net worth use the amount invested. From v0.6 they use the live NAV value.
+
+---
+
+## v0.6 Planning and investments
+
+**Goal:** look forward: plan spending, save for goals and track SIPs properly.
+
+### Features
+
+| # | Feature | What we build | Outcome for you |
+|---|---|---|---|
+| 6.1 | Category budgets | Monthly budget per category, progress bars, alerts at 80% and 100%. | Know before you overspend. |
+| 6.2 | Savings goals | Goal with target amount and date, money set aside, progress. | Watch progress towards a goal. |
+| 6.3 | Safe to spend | Money left this month after upcoming bills, subscriptions, SIPs and goal savings. Shown on Home. | One number that says what you can spend freely. |
+| 6.4 | Upcoming bills | A 30 day timeline of card dues, subscriptions, SIPs and recurring entries. | No surprises in the next month. |
+| 6.5 | SIP schedules | Fund, amount, date and account, with an automatic entry or a reminder (your choice per SIP). | SIPs are tracked without manual entry. |
+| 6.6 | SIP history | A record of every change to a SIP's amount or fund split over time. | See how your investing changed. |
+| 6.7 | Live NAV | Daily download of the AMFI NAV file, keeping only your funds. Current value and returns per SIP and in total. | Know what your investments are worth today. |
+| 6.8 | 80C tax helper | Tag items as 80C and see the financial year total against the ₹1.5 lakh limit. | Know how much 80C room is left. |
+
+### Flow
+
+1. Budgets and alerts.
+2. Savings goals.
+3. SIP schedules and history.
+4. AMFI NAV download job and current values.
+5. Upcoming bills timeline (needs cards, subscriptions and SIPs).
+6. Safe to spend (needs everything above).
+7. 80C helper.
+8. Switch net worth to NAV values.
+
+### Done when
+
+- [ ] Standard checks pass (see [How we work](#how-we-work)).
+- [ ] Budget alerts fire once each at 80% and 100%.
+- [ ] Safe to spend is correct when checked by hand.
+- [ ] NAV updates daily and values match a fund app.
+- [ ] 80C total resets each financial year (April to March).
+
+### Test checklist for Darsh
+
+- Enter your real SIPs and compare values with your fund app or Kuvera, Groww etc.
+
+---
+
+## v0.7 Cloud sync and login
+
+**Goal:** your data is safely copied to the cloud and survives a lost or reset phone.
+
+### Features
+
+| # | Feature | What we build | Outcome for you |
+|---|---|---|---|
+| 7.1 | Supabase project | Free Supabase project with the cloud tables already designed in `DATABASE.md` in v0.1, and Row Level Security on every table. | A private cloud copy only you can access. |
+| 7.2 | Login | Sign in with email or Google. The app still works offline after the first sign in. | One account ties your data to you. |
+| 7.3 | Pending changes | Every local change is marked as pending until uploaded. | Offline changes are never lost. |
+| 7.4 | Sync engine | Pushes pending changes and pulls newer ones. Runs after each change when online and every few hours. Last edit wins on conflicts. | Data stays in step without you thinking about it. |
+| 7.5 | First upload | Uploads all existing local data on first sign in. | Everything from v0.2 onwards goes to the cloud. |
+| 7.6 | Restore from cloud | On a fresh install, sign in and download everything. | Phone lost or reset, data back. |
+| 7.7 | Sync status | Last synced time and a manual "sync now" in settings. | You can see that it works. |
+
+### Flow
+
+1. Create Supabase, the tables from `DATABASE.md` and the Row Level Security rules.
+2. Login screens.
+3. Pending change tracking.
+4. Push, then pull, then conflict handling.
+5. First upload and restore from cloud.
+6. Sync status in settings.
+
+### Done when
+
+- [ ] Standard checks pass (see [How we work](#how-we-work)).
+- [ ] Data entered offline uploads when back online.
+- [ ] A fresh install restores everything after sign in.
+- [ ] A different test account cannot see your rows.
+- [ ] Editing the same entry in two places keeps the latest edit.
+
+### Test checklist for Darsh
+
+- Take a backup first. Turn on flight mode, add entries, turn it off, check Supabase.
+- Uninstall, reinstall, sign in and check everything is back.
+
+---
+
+## v0.8 AI
+
+**Goal:** an AI that explains your spending and answers questions, without ever seeing raw entries.
+
+### Features
+
+| # | Feature | What we build | Outcome for you |
+|---|---|---|---|
+| 8.1 | Edge Function | One Supabase cloud function that holds the AI keys and calls Gemini Flash, falling back to Groq. | The AI key never sits on your phone. |
+| 8.2 | Summary builder | Turns your data into totals by category, period, account and person, with no notes or descriptions. | The AI gets only summaries, protecting your privacy. |
+| 8.3 | Monthly report | Generated automatically at month end, with suggestions on where to cut back. Saved in the app. | A monthly money review without effort. |
+| 8.4 | On demand report | Generate a report for any period with a button. | Ask for a review whenever you want. |
+| 8.5 | AI chat | Ask questions such as "How much did I spend on food in October?" and get answers from your summaries. | Talk to your data in plain language. |
+| 8.6 | Limits and errors | Friendly messages when offline or the free limit is reached. | The app never breaks when the AI is unavailable. |
+
+### Flow
+
+1. Edge Function with Gemini, then Groq fallback.
+2. Summary builder, reviewed together for privacy.
+3. On demand report, then the automatic monthly report.
+4. AI chat.
+5. Offline and limit handling.
+
+### Done when
+
+- [ ] Standard checks pass (see [How we work](#how-we-work)).
+- [ ] Reports and chat answers match your real numbers.
+- [ ] Inspecting what is sent shows summaries only, no notes or descriptions.
+- [ ] Turning Gemini off makes Groq answer instead.
+
+### Test checklist for Darsh
+
+- Ask the chat five questions you already know the answers to.
+
+---
+
+## v0.9 Polish
+
+**Goal:** make the app quicker to use every day, and tidy, fast and reliable.
+
+### Features
+
+| # | Feature | What we build | Outcome for you |
+|---|---|---|---|
+| 9.1 | Home screen widget | Shows today's or this month's spending and safe to spend, with an add button. | Check your money without opening the app. |
+| 9.2 | Quick add | Fast entry from the widget, an app shortcut (long press the icon) and a notification action. | Log an expense in a couple of seconds. |
+| 9.3 | Daily reminder | Notification at a time you choose to log the day's expenses. Skipped if you already logged today. | Build the habit without nagging. |
+| 9.4 | Automatic clean up | Empty trash and old edit history after a set time (default 90 days). Keep only the last few local backups. | Storage stays small. |
+| 9.5 | Performance | Check speed with several years of test data, add indexes where needed. | The app stays instant. |
+| 9.6 | Finishing touches | Empty states, loading states, error messages, animations, accessibility and an app icon. | It feels like a finished app. |
+
+### Flow
+
+1. Quick add, then the widget.
+2. Daily reminder.
+3. Clean up jobs.
+4. Performance testing with large data.
+5. Finishing touches across every screen.
+
+### Done when
+
+- [ ] Standard checks pass (see [How we work](#how-we-work)).
+- [ ] Widget and quick add work from the home screen.
+- [ ] Daily reminder arrives and is skipped when you already logged.
+- [ ] Screens stay fast with ten years of test data.
+
+### Test checklist for Darsh
+
+- Use the app daily for a week and list anything annoying.
+
+---
+
+## v1.0 First complete release
+
+**Goal:** a stable app you rely on every day.
+
+### Steps
+
+1. Fix everything from the v0.9 week of use.
+2. Run every earlier *Done when* checklist again.
+3. Full backup and restore test, and a full cloud restore test.
+4. Update `README.md`, `ARCHITECTURE.md`, `DATABASE.md`, `DECISIONS.md`, `CLAUDE.md` and this file to match what was built.
+5. Tag `v1.0` and publish the release.
+
+### Done when
+
+- [ ] Standard checks pass (see [How we work](#how-we-work)).
+- [ ] Every requirement in the map below is ticked.
+- [ ] No open GitHub Issues that lose or miscount money.
+- [ ] Darsh signs it off.
+
+---
+
+## Backlog
+
+New ideas that come up while building go here, never into the feature being built. Each one gets a release before work starts.
+
+| Date | Idea | Release |
+|---|---|---|
+| | *(empty)* | |
+
+---
+
+## Requirement map
+
+Every requirement in `README.md`, and the release that delivers it.
+
+| README section | Requirement | Release |
+|---|---|---|
+| 1 Transactions | Expense, income, transfer, refund or cashback (refund reduces original) | v0.2 |
+| 1 Transactions | Fields: amount, date, time, category, subcategory, account, note, tags | v0.2 |
+| 1 Transactions | Editable categories with subcategories, icon, colour | v0.2 |
+| 1 Transactions | Editable accounts with types, icon, colour, opening and live balance | v0.2 |
+| 1 Transactions | Recurring entries and quick templates | v0.2 |
+| 1 Transactions | Edit history and undo | v0.2 |
+| 1 Transactions | Trash with restore and permanent delete | v0.2 |
+| 2 Search | Search by text, amount range and date | v0.2 |
+| 3 Credit cards | Statement and due date, billed and unbilled, due reminder | v0.4 |
+| 4 Splits | Split equally, exact, shares, percent | v0.3 |
+| 4 Splits | Only own share counts as expense | v0.3 |
+| 4 Splits | Bills others paid | v0.3 |
+| 4 Splits | Events | v0.3 |
+| 4 Splits | Loans lent and borrowed | v0.3 |
+| 4 Splits | Per person balance | v0.3 |
+| 4 Splits | Settle up with partial payments | v0.3 |
+| 4 Splits | WhatsApp reminder | v0.3 |
+| 5 Income | Salary as recurring entry | v0.4 |
+| 5 Income | Dad allowance, variable, own line in reports | v0.4 (line in reports v0.5) |
+| 6 SIPs | SIP schedules with auto entry or reminder | v0.6 |
+| 6 SIPs | SIP amount and fund history | v0.6 |
+| 6 SIPs | Live NAV from AMFI, value and returns | v0.6 |
+| 6 SIPs | 80C tax helper | v0.6 |
+| 7 Subscriptions | Fields, renewal reminder, monthly total | v0.4 |
+| 8 Planning | Budgets with 80% and 100% alerts | v0.6 |
+| 8 Planning | Savings goals | v0.6 |
+| 8 Planning | Safe to spend | v0.6 |
+| 8 Planning | Upcoming bills, next 30 days | v0.6 |
+| 9 Reports | Periods and custom ranges with comparison | v0.5 |
+| 9 Reports | Category, trends, top spends, income vs expense, savings rate | v0.5 |
+| 9 Reports | Calendar view | v0.5 |
+| 9 Reports | Net worth month over month | v0.5 (NAV values from v0.6) |
+| 9 Reports | Filters by account, category, tag, person | v0.5 |
+| 9 Reports | CSV and PDF export | v0.5 |
+| 10 AI | Monthly or on demand report with suggestions | v0.8 |
+| 10 AI | AI chat | v0.8 |
+| 10 AI | Free hosted LLM API, summaries only | v0.8 |
+| 11 Basics | Offline first | v0.1 onwards |
+| 11 Basics | Cloud sync | v0.7 |
+| 11 Basics | Home screen widget and quick add | v0.9 |
+| 11 Basics | Fingerprint lock | v0.1 |
+| 11 Basics | Backup and restore | v0.2 (cloud copy v0.7) |
+| 11 Basics | Dark mode | v0.1 |
+| 11 Basics | Indian rupee default | v0.1 |
+| 11 Basics | Daily log reminder | v0.9 |
+
+---
+
+## Later and out of scope
+
+- **Later (after v1.0):** automatic reading of bank SMS messages.
+- **Out of scope:** receipt photos, debt simplification, automatic category suggestions, XIRR, LLM market analysis.
