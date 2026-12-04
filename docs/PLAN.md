@@ -123,7 +123,7 @@ Each numbered feature in a release goes through these steps on its own. A releas
 | 1.10 | AI rule file | `CLAUDE.md` in the code: build and test commands, the hard rules (money in paise, layer rules, additive migrations only, never the data-wiping setting) and "read PLAN.md, ARCHITECTURE.md, DECISIONS.md and DATABASE.md first". Kept short. | Every build session follows the same rules, so the code doesn't drift. |
 | 1.11 | Decision log | `DECISIONS.md` carried into the code, with every decision made so far. | The reason behind every choice is always on record. |
 | 1.12 | Spec template | A `specs/` folder with a one page template: behaviour, edge cases, checks. | Every feature starts from an agreed spec. |
-| 1.13 | Tests and CI gate | Test setup for the domain layer and the database, run by GitHub Actions on every change. Merging is blocked when a test fails. | Old features can't silently break when new ones arrive. |
+| 1.13 | Tests and CI gate | Test setup for the domain layer and the database, run by GitHub Actions on every change. A pull request turns red when a test fails, and is never merged red (D-10). | Old features can't silently break when new ones arrive. |
 | 1.14 | Migration safety | Room schema export saved in Git, a migration test that upgrades every old version, and the data-wiping fallback switched off. | Updates can never silently lose your data. |
 | 1.15 | Developer switch | A hidden setting that shows unfinished screens on test builds only. Release builds never show them. | Half built features never appear in your daily app. |
 
@@ -142,14 +142,14 @@ Each numbered feature in a release goes through these steps on its own. A releas
 
 ### Done when
 
-- [ ] Standard checks pass (see [How we work](#how-we-work)).
-- [ ] Pushing code produces a signed APK on GitHub Releases automatically.
-- [ ] The APK installs on the S25 and opens behind a fingerprint prompt.
-- [ ] Dark mode switches with the phone setting.
-- [ ] Installing a newer test build over the old one keeps the app (same signing key).
-- [ ] The full schema is approved by Darsh and every table exists in the database.
-- [ ] A deliberately failing test blocks a merge on GitHub.
-- [ ] `CLAUDE.md`, `DECISIONS.md`, `DATABASE.md` and the spec template are in the code.
+- [x] Standard checks pass (see [How we work](#how-we-work)).
+- [x] Pushing code produces a signed APK on GitHub Releases automatically.
+- [x] The APK installs on the S25 and opens behind a fingerprint prompt.
+- [x] Dark mode switches with the phone setting.
+- [x] Installing a newer test build over the old one keeps the app (same signing key).
+- [x] The full schema is approved by Darsh and every table exists in the database.
+- [x] A failing check turns the pull request red, and Claude doesn't merge it (D-10 replaces "blocks a merge on GitHub").
+- [x] `CLAUDE.md`, `DECISIONS.md`, `DATABASE.md` and the spec template are in the code.
 
 ### Test checklist for Darsh
 
@@ -225,7 +225,7 @@ Each numbered feature in a release goes through these steps on its own. A releas
 | 3.6 | Loans | Money lent and borrowed outside bills. | Personal loans are tracked with everything else. |
 | 3.7 | Per person balance | Net amount with each person across all splits, loans and settlements, with the full history. | Know exactly where you stand with everyone. |
 | 3.8 | Settle up | Record full or partial repayments, linked to an account. | Partial payments are handled and balances update. |
-| 3.9 | WhatsApp reminder | Opens WhatsApp with a ready message listing what is owed and why. | Remind a friend politely in one tap. |
+| 3.9 | WhatsApp reminder and statement | Opens WhatsApp with a ready message, or copies it, for one person. The message lists every unsettled entry with its date, description, category and that person's share, then the total owed (added 4 December 2026, D-12). | Remind a friend politely in one tap, with a breakdown they can check. |
 
 ### Flow
 
@@ -245,7 +245,8 @@ Each numbered feature in a release goes through these steps on its own. A releas
 - [ ] Only your share appears as spending in totals.
 - [ ] Balances are correct after a mix of splits, loans and partial settlements.
 - [ ] An event shows its total and per person amounts.
-- [ ] The WhatsApp message opens with the right breakdown.
+- [ ] The WhatsApp message opens with the right breakdown: each entry's date, description, category and share, and the total.
+- [ ] The Copy button puts the same message on the clipboard, ready to paste.
 
 ### Test checklist for Darsh
 
@@ -516,7 +517,7 @@ New ideas that come up while building go here, never into the feature being buil
 
 | Date | Idea | Release |
 |---|---|---|
-| | *(empty)* | |
+| 4 Dec 2026 | Per person, copy-ready WhatsApp statement listing each entry's date, description, category and share, plus the total owed. Uses existing data, no database change. | v0.3, as part of 3.9 (D-12) |
 
 ---
 
