@@ -14,7 +14,7 @@ The requirements are in `docs/README.md`. Darsh also keeps copies of these docs 
 ## How we work
 1. One feature = one spec in `specs/` (from `specs/_TEMPLATE.md`), approved by Darsh before code.
 2. Tests first, written from the spec's checks.
-3. One branch and one pull request per feature. CI must be green to merge.
+3. One branch and one pull request per feature. Never merge a pull request unless every check is green (D-10: GitHub can't enforce this on a free private repo).
 4. Unfinished screens are hidden behind the developer switch.
 5. Bugs: a GitHub Issue, then a failing test that reproduces it, then the fix, shipped as a patch version (v0.x.y).
 6. New ideas go to the Backlog in `docs/PLAN.md`, never into the feature being built.

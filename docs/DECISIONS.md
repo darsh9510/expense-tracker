@@ -9,6 +9,17 @@ Every important decision, newest first. Each entry says what was decided, why, a
 
 ---
 
+## D-10: Merge gate without GitHub branch protection
+**Date:** 4 December 2026 · **Status:** Active
+
+**Decision:** The repository stays private on the free GitHub plan, which doesn't enforce branch protection on private repositories. GitHub Actions still runs every test on every pull request and shows a red X when one fails. Claude never merges a pull request whose checks are not green. This replaces "GitHub blocks the merge" in PLAN.md and ARCHITECTURE.md section 10.
+
+**Why:** Darsh is the only user and Claude does all the merging, so this gives the same protection without paying for GitHub Pro or making the code public. Chosen by Darsh on 4 December 2026.
+
+**Affects:** PLAN.md v0.1 (feature 1.13 and the Done when item about a failing test), CLAUDE.md.
+
+---
+
 ## D-09: Build setup details
 **Date:** 4 December 2026 · **Status:** Active
 
