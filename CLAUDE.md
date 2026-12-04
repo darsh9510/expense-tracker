@@ -1,0 +1,31 @@
+# CLAUDE.md
+
+Rules for any AI session working on this code. Keep this file short.
+
+## Read first
+`docs/PLAN.md` (where we are and how we work), `docs/ARCHITECTURE.md`, `docs/DECISIONS.md`, `docs/DATABASE.md`.
+The requirements are in `docs/README.md`. Darsh also keeps copies of these docs in his project folder on his PC: keep both in step.
+
+## Commands
+- No Android SDK is needed locally: GitHub Actions builds everything (`.github/workflows/build.yml`).
+- Tests: `./gradlew test`. Build: `./gradlew assembleDebug assembleRelease`.
+- `debug` is the test build (shows the developer switch). `release` is the daily app. Both are signed with the same key.
+
+## How we work
+1. One feature = one spec in `specs/` (from `specs/_TEMPLATE.md`), approved by Darsh before code.
+2. Tests first, written from the spec's checks.
+3. One branch and one pull request per feature. Never merge a pull request unless every check is green (D-10: GitHub can't enforce this on a free private repo).
+4. Unfinished screens are hidden behind the developer switch.
+5. Bugs: a GitHub Issue, then a failing test that reproduces it, then the fix, shipped as a patch version (v0.x.y).
+6. New ideas go to the Backlog in `docs/PLAN.md`, never into the feature being built.
+7. Every decision gets a new dated entry in `docs/DECISIONS.md`. Old entries are never edited.
+
+## Hard rules
+- Money is always `Long` paise. Never `Float` or `Double` for money.
+- Layers: UI -> ViewModel -> domain -> data. The domain layer has no Android imports.
+- Every table has the shared columns from `docs/DATABASE.md` section 1.
+- Database changes are additive numbered migrations with a migration test. Never use `fallbackToDestructiveMigration`.
+- Room schemas are exported to `core/database/schemas/` and committed.
+- The AI never receives notes or raw entries, only summaries.
+- Never commit signing keys, passwords or API keys.
+- Explain things to Darsh in plain English: he has no app development experience.
