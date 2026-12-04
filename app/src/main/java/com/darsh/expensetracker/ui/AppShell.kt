@@ -1,6 +1,15 @@
 package com.darsh.expensetracker.ui
 
 import androidx.activity.compose.BackHandler
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import com.darsh.expensetracker.core.designsystem.AppCard
+import com.darsh.expensetracker.feature.accounts.ui.AccountEditScreen
+import com.darsh.expensetracker.feature.accounts.ui.AccountsScreen
+import com.darsh.expensetracker.feature.accounts.ui.AccountsViewModel
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -40,6 +49,27 @@ fun AppShell(viewModel: AppViewModel, deviceSecure: Boolean, confirmIdentity: (o
     var currentName by rememberSaveable { mutableStateOf(Screen.Home.name) }
     var previousName by rememberSaveable { mutableStateOf<String?>(null) }
     val current = Screen.valueOf(currentName)
+    val showUnfinished by viewModel.showUnfinished.collectAsStateWithLifecycle()
+
+    // Screens opened on top of the tabs, such as Accounts. Saved as text like "account_edit:<id>".
+    var route by rememberSaveable { mutableStateOf<String?>(null) }
+    val accountsViewModel: AccountsViewModel = hiltViewModel()
+
+    route?.let { r ->
+        BackHandler { route = parentOf(r) }
+        when {
+            r == ROUTE_ACCOUNTS -> AccountsScreen(
+                viewModel = accountsViewModel,
+                onBack = { route = null },
+                onAdd = { route = ROUTE_ACCOUNT_NEW },
+                onEdit = { id -> route = "$ROUTE_ACCOUNT_EDIT:$id" },
+            )
+            r == ROUTE_ACCOUNT_NEW -> AccountEditScreen(accountsViewModel, accountId = null, onDone = { route = ROUTE_ACCOUNTS })
+            r.startsWith("$ROUTE_ACCOUNT_EDIT:") ->
+                AccountEditScreen(accountsViewModel, accountId = r.substringAfter(":"), onDone = { route = ROUTE_ACCOUNTS })
+        }
+        return
+    }
 
     // Back goes Home from any tab. On Home it isn't handled here, so the phone leaves the app.
     BackHandler(enabled = current != Screen.Home) {
@@ -77,8 +107,39 @@ fun AppShell(viewModel: AppViewModel, deviceSecure: Boolean, confirmIdentity: (o
         Box(Modifier.padding(padding).fillMaxSize()) {
             when (current) {
                 Screen.Settings -> SettingsScreen(viewModel, deviceSecure, confirmIdentity)
+                Screen.Home -> Column {
+                    // v0.2 screens stay behind the developer switch until v0.2 is released.
+                    if (showUnfinished) {
+                        InProgressLink("Accounts", AppIcon.Bank) { route = ROUTE_ACCOUNTS }
+                    }
+                    Placeholder(current)
+                }
                 else -> Placeholder(current)
             }
+        }
+    }
+}
+
+private const val ROUTE_ACCOUNTS = "accounts"
+private const val ROUTE_ACCOUNT_NEW = "account_new"
+private const val ROUTE_ACCOUNT_EDIT = "account_edit"
+
+/** Where the back button goes from a screen opened on top of the tabs. */
+private fun parentOf(route: String): String? = when {
+    route == ROUTE_ACCOUNTS -> null
+    route == ROUTE_ACCOUNT_NEW || route.startsWith("$ROUTE_ACCOUNT_EDIT:") -> ROUTE_ACCOUNTS
+    else -> null
+}
+
+/** A link to an unfinished screen, shown only with the developer switch on. */
+@Composable
+private fun InProgressLink(title: String, icon: AppIcon, onClick: () -> Unit) {
+    AppCard(modifier = Modifier.padding(Spacing.md).clickable(onClick = onClick)) {
+        Row(Modifier.padding(Spacing.md), verticalAlignment = Alignment.CenterVertically) {
+            AppIconView(icon, null)
+            Text("  $title", style = MaterialTheme.typography.bodyLarge, modifier = Modifier.weight(1f))
+            Text("In progress", style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.primary)
+            AppIconView(AppIcon.ChevronRight, null)
         }
     }
 }
@@ -86,7 +147,7 @@ fun AppShell(viewModel: AppViewModel, deviceSecure: Boolean, confirmIdentity: (o
 @Composable
 private fun Placeholder(screen: Screen) {
     Column(
-        modifier = Modifier.fillMaxSize().padding(Spacing.lg),
+        modifier = Modifier.fillMaxWidth().padding(Spacing.lg),
         horizontalAlignment = Alignment.CenterHorizontally,
         verticalArrangement = Arrangement.Center,
     ) {
