@@ -1,31 +1,85 @@
 package com.darsh.expensetracker
 
+import android.os.Build
 import android.os.Bundle
-import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
-import androidx.compose.foundation.layout.Box
-import androidx.compose.foundation.layout.fillMaxSize
-import androidx.compose.material3.Surface
-import androidx.compose.material3.Text
-import androidx.compose.ui.Alignment
-import androidx.compose.ui.Modifier
+import androidx.activity.viewModels
+import androidx.biometric.BiometricManager
+import androidx.biometric.BiometricManager.Authenticators.BIOMETRIC_STRONG
+import androidx.biometric.BiometricManager.Authenticators.DEVICE_CREDENTIAL
+import androidx.biometric.BiometricPrompt
+import androidx.core.content.ContextCompat
+import androidx.fragment.app.FragmentActivity
+import androidx.compose.runtime.getValue
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.darsh.expensetracker.core.designsystem.ExpenseTrackerTheme
+import com.darsh.expensetracker.ui.AppShell
+import com.darsh.expensetracker.ui.LockedScreen
 import dagger.hilt.android.AndroidEntryPoint
 
+/**
+ * The app's only activity. It shows the lock screen until the fingerprint (or phone PIN)
+ * is accepted, then the app shell (spec 1.8).
+ */
 @AndroidEntryPoint
-class MainActivity : ComponentActivity() {
+class MainActivity : FragmentActivity() {
+
+    private val viewModel: AppViewModel by viewModels()
+
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         enableEdgeToEdge()
+        // Hide the app's preview in the recent apps list, so balances never show there.
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) setRecentsScreenshotEnabled(false)
+
         setContent {
             ExpenseTrackerTheme {
-                Surface(modifier = Modifier.fillMaxSize()) {
-                    Box(contentAlignment = Alignment.Center) {
-                        Text("Expense Tracker ${BuildConfig.VERSION_NAME}")
-                    }
+                val locked by viewModel.locked.collectAsStateWithLifecycle()
+                if (locked) {
+                    LockedScreen(onUnlockClick = { authenticate(onSuccess = viewModel::onUnlocked) })
+                } else {
+                    AppShell(
+                        viewModel = viewModel,
+                        deviceSecure = isDeviceSecure(),
+                        confirmIdentity = { onSuccess -> authenticate(onSuccess) },
+                    )
                 }
             }
         }
+    }
+
+    override fun onStart() {
+        super.onStart()
+        viewModel.onAppStart(deviceSecure = isDeviceSecure())
+    }
+
+    override fun onStop() {
+        super.onStop()
+        viewModel.onAppStop()
+    }
+
+    private fun isDeviceSecure(): Boolean =
+        BiometricManager.from(this).canAuthenticate(AUTHENTICATORS) == BiometricManager.BIOMETRIC_SUCCESS
+
+    /** Shows the system fingerprint prompt, which also offers the phone's PIN, pattern or password. */
+    private fun authenticate(onSuccess: () -> Unit) {
+        val prompt = BiometricPrompt(
+            this,
+            ContextCompat.getMainExecutor(this),
+            object : BiometricPrompt.AuthenticationCallback() {
+                override fun onAuthenticationSucceeded(result: BiometricPrompt.AuthenticationResult) = onSuccess()
+            },
+        )
+        val info = BiometricPrompt.PromptInfo.Builder()
+            .setTitle(getString(R.string.lock_prompt_title))
+            .setSubtitle(getString(R.string.lock_prompt_subtitle))
+            .setAllowedAuthenticators(AUTHENTICATORS)
+            .build()
+        prompt.authenticate(info)
+    }
+
+    private companion object {
+        const val AUTHENTICATORS = BIOMETRIC_STRONG or DEVICE_CREDENTIAL
     }
 }
