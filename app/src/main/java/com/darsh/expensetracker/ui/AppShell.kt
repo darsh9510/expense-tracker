@@ -10,6 +10,9 @@ import com.darsh.expensetracker.core.designsystem.AppCard
 import com.darsh.expensetracker.feature.accounts.ui.AccountEditScreen
 import com.darsh.expensetracker.feature.accounts.ui.AccountsScreen
 import com.darsh.expensetracker.feature.accounts.ui.AccountsViewModel
+import com.darsh.expensetracker.feature.transactions.ui.CategoriesScreen
+import com.darsh.expensetracker.feature.transactions.ui.CategoriesViewModel
+import com.darsh.expensetracker.feature.transactions.ui.CategoryEditScreen
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -54,6 +57,7 @@ fun AppShell(viewModel: AppViewModel, deviceSecure: Boolean, confirmIdentity: (o
     // Screens opened on top of the tabs, such as Accounts. Saved as text like "account_edit:<id>".
     var route by rememberSaveable { mutableStateOf<String?>(null) }
     val accountsViewModel: AccountsViewModel = hiltViewModel()
+    val categoriesViewModel: CategoriesViewModel = hiltViewModel()
 
     route?.let { r ->
         BackHandler { route = parentOf(r) }
@@ -67,6 +71,20 @@ fun AppShell(viewModel: AppViewModel, deviceSecure: Boolean, confirmIdentity: (o
             r == ROUTE_ACCOUNT_NEW -> AccountEditScreen(accountsViewModel, accountId = null, onDone = { route = ROUTE_ACCOUNTS })
             r.startsWith("$ROUTE_ACCOUNT_EDIT:") ->
                 AccountEditScreen(accountsViewModel, accountId = r.substringAfter(":"), onDone = { route = ROUTE_ACCOUNTS })
+            r == ROUTE_CATEGORIES -> CategoriesScreen(
+                viewModel = categoriesViewModel,
+                onBack = { route = null },
+                onAdd = { parentId -> route = "$ROUTE_CATEGORY_NEW:${parentId.orEmpty()}" },
+                onEdit = { id -> route = "$ROUTE_CATEGORY_EDIT:$id" },
+            )
+            r.startsWith("$ROUTE_CATEGORY_NEW:") -> CategoryEditScreen(
+                categoriesViewModel, categoryId = null, parentId = r.substringAfter(":").ifEmpty { null },
+                onDone = { route = ROUTE_CATEGORIES },
+            )
+            r.startsWith("$ROUTE_CATEGORY_EDIT:") -> CategoryEditScreen(
+                categoriesViewModel, categoryId = r.substringAfter(":"), parentId = null,
+                onDone = { route = ROUTE_CATEGORIES },
+            )
         }
         return
     }
@@ -111,6 +129,7 @@ fun AppShell(viewModel: AppViewModel, deviceSecure: Boolean, confirmIdentity: (o
                     // v0.2 screens stay behind the developer switch until v0.2 is released.
                     if (showUnfinished) {
                         InProgressLink("Accounts", AppIcon.Bank) { route = ROUTE_ACCOUNTS }
+                        InProgressLink("Categories", AppIcon.Category) { route = ROUTE_CATEGORIES }
                     }
                     Placeholder(current)
                 }
@@ -123,11 +142,15 @@ fun AppShell(viewModel: AppViewModel, deviceSecure: Boolean, confirmIdentity: (o
 private const val ROUTE_ACCOUNTS = "accounts"
 private const val ROUTE_ACCOUNT_NEW = "account_new"
 private const val ROUTE_ACCOUNT_EDIT = "account_edit"
+private const val ROUTE_CATEGORIES = "categories"
+private const val ROUTE_CATEGORY_NEW = "category_new"
+private const val ROUTE_CATEGORY_EDIT = "category_edit"
 
 /** Where the back button goes from a screen opened on top of the tabs. */
 private fun parentOf(route: String): String? = when {
     route == ROUTE_ACCOUNTS -> null
     route == ROUTE_ACCOUNT_NEW || route.startsWith("$ROUTE_ACCOUNT_EDIT:") -> ROUTE_ACCOUNTS
+    route.startsWith("$ROUTE_CATEGORY_NEW:") || route.startsWith("$ROUTE_CATEGORY_EDIT:") -> ROUTE_CATEGORIES
     else -> null
 }
 
