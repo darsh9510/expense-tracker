@@ -1,0 +1,297 @@
+package com.darsh.expensetracker.feature.transactions.ui
+
+import androidx.activity.compose.BackHandler
+import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.ExperimentalLayoutApi
+import androidx.compose.foundation.layout.FlowRow
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.imePadding
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.text.KeyboardActions
+import androidx.compose.foundation.text.KeyboardOptions
+import androidx.compose.foundation.verticalScroll
+import androidx.compose.material3.AlertDialog
+import androidx.compose.material3.CenterAlignedTopAppBar
+import androidx.compose.material3.DatePicker
+import androidx.compose.material3.DatePickerDialog
+import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.material3.FilterChip
+import androidx.compose.material3.IconButton
+import androidx.compose.material3.InputChip
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.OutlinedButton
+import androidx.compose.material3.OutlinedTextField
+import androidx.compose.material3.PrimaryTabRow
+import androidx.compose.material3.Scaffold
+import androidx.compose.material3.SuggestionChip
+import androidx.compose.material3.Tab
+import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
+import androidx.compose.material3.TimePicker
+import androidx.compose.material3.rememberDatePickerState
+import androidx.compose.material3.rememberTimePickerState
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.focus.FocusRequester
+import androidx.compose.ui.focus.focusRequester
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.text.input.ImeAction
+import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.dp
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import com.darsh.expensetracker.core.designsystem.AmountField
+import com.darsh.expensetracker.core.designsystem.AppIcon
+import com.darsh.expensetracker.core.designsystem.AppIconView
+import com.darsh.expensetracker.core.designsystem.AppTextField
+import com.darsh.expensetracker.core.designsystem.PrimaryButton
+import com.darsh.expensetracker.core.designsystem.SectionHeading
+import com.darsh.expensetracker.core.designsystem.Spacing
+import com.darsh.expensetracker.feature.transactions.data.SavedEntry
+import com.darsh.expensetracker.feature.transactions.domain.CategoryRules
+import com.darsh.expensetracker.feature.transactions.domain.EntryForm
+import com.darsh.expensetracker.feature.transactions.domain.EntryType
+import com.darsh.expensetracker.feature.transactions.domain.TagRules
+import java.time.Instant
+import java.time.LocalDate
+import java.time.LocalTime
+import java.time.ZoneOffset
+import java.time.format.DateTimeFormatter
+
+/**
+ * Add or edit an expense or income (spec 2.4). [entryId] null means a new entry.
+ * [onSaved] gets what changed, so the caller can offer Undo.
+ */
+@OptIn(ExperimentalMaterial3Api::class, ExperimentalLayoutApi::class)
+@Composable
+fun EntryScreen(viewModel: EntryViewModel, entryId: String?, onSaved: (SavedEntry) -> Unit, onClose: () -> Unit) {
+    LaunchedEffect(entryId) { viewModel.start(entryId) }
+    val loadedId by viewModel.loadedId.collectAsStateWithLifecycle()
+    val form by viewModel.form.collectAsStateWithLifecycle()
+    val message by viewModel.message.collectAsStateWithLifecycle()
+    val categories by viewModel.categories.collectAsStateWithLifecycle()
+    val accounts by viewModel.accounts.collectAsStateWithLifecycle()
+    val allTags by viewModel.allTags.collectAsStateWithLifecycle()
+
+    var askDiscard by remember { mutableStateOf(false) }
+    var pickingDate by remember { mutableStateOf(false) }
+    var pickingTime by remember { mutableStateOf(false) }
+    var tagText by remember { mutableStateOf("") }
+    val amountFocus = remember { FocusRequester() }
+
+    val ready = loadedId == entryId
+    val leave = { if (viewModel.hasChanges) askDiscard = true else onClose() }
+    BackHandler(onBack = leave)
+
+    // A new entry opens with the amount box focused, so the number keyboard comes up straight away.
+    LaunchedEffect(ready) { if (ready && entryId == null) runCatching { amountFocus.requestFocus() } }
+
+    Scaffold(
+        topBar = {
+            CenterAlignedTopAppBar(
+                title = { Text(if (entryId == null) "New entry" else "Edit entry") },
+                navigationIcon = { IconButton(onClick = leave) { AppIconView(AppIcon.Close, "Close") } },
+                actions = {
+                    if (entryId != null) {
+                        IconButton(onClick = { viewModel.moveToTrash(entryId, onClose) }) { AppIconView(AppIcon.Delete, "Move to Trash") }
+                    }
+                },
+            )
+        },
+    ) { padding ->
+        if (!ready) return@Scaffold
+        Column(
+            Modifier.padding(padding).fillMaxSize().imePadding().verticalScroll(rememberScrollState()).padding(Spacing.md),
+            verticalArrangement = Arrangement.spacedBy(Spacing.sm),
+        ) {
+            PrimaryTabRow(selectedTabIndex = form.type.ordinal) {
+                EntryType.entries.forEach { t ->
+                    Tab(selected = t == form.type, onClick = { viewModel.update { it.withType(t) } }, text = { Text(t.label) })
+                }
+            }
+
+            AmountField(
+                value = form.amountText,
+                onValueChange = { v -> viewModel.update { it.copy(amountText = v) } },
+                label = "Amount",
+                modifier = Modifier.focusRequester(amountFocus),
+            )
+
+            SectionHeading("Category")
+            val groups = CategoryRules.tree(categories, form.type.categoryKind, forPicker = true)
+            FlowRow(horizontalArrangement = Arrangement.spacedBy(Spacing.xs), verticalArrangement = Arrangement.spacedBy(Spacing.sm)) {
+                groups.forEach { g ->
+                    val c = g.category
+                    val selected = form.categoryId == c.id
+                    Column(
+                        Modifier.width(76.dp).clip(MaterialTheme.shapes.medium)
+                            .clickable { viewModel.update { it.withCategory(c.id) } }
+                            .padding(vertical = Spacing.xs),
+                        horizontalAlignment = Alignment.CenterHorizontally,
+                    ) {
+                        Box(
+                            Modifier.size(44.dp).clip(CircleShape)
+                                .background(if (selected) hexColor(c.color) else MaterialTheme.colorScheme.surfaceVariant),
+                            contentAlignment = Alignment.Center,
+                        ) {
+                            AppIconView(categoryIcon(c.icon), null, tint = if (selected) Color.White else hexColor(c.color))
+                        }
+                        Text(
+                            c.name, style = MaterialTheme.typography.labelSmall, maxLines = 2, textAlign = TextAlign.Center,
+                            overflow = TextOverflow.Ellipsis, modifier = Modifier.padding(top = 2.dp),
+                        )
+                    }
+                }
+            }
+            val subs = groups.firstOrNull { it.category.id == form.categoryId }?.subcategories.orEmpty()
+            if (subs.isNotEmpty()) {
+                FlowRow(horizontalArrangement = Arrangement.spacedBy(Spacing.sm)) {
+                    subs.forEach { s ->
+                        FilterChip(
+                            selected = form.subcategoryId == s.id,
+                            onClick = { viewModel.update { it.copy(subcategoryId = if (it.subcategoryId == s.id) null else s.id) } },
+                            label = { Text(s.name) },
+                        )
+                    }
+                }
+            }
+
+            SectionHeading(if (form.type == EntryType.INCOME) "Into account" else "Paid from")
+            if (accounts.isEmpty()) {
+                Text("Add an account first, from Accounts on Home.", color = MaterialTheme.colorScheme.onSurfaceVariant)
+            } else {
+                FlowRow(horizontalArrangement = Arrangement.spacedBy(Spacing.sm)) {
+                    accounts.forEach { a ->
+                        FilterChip(
+                            selected = form.accountId == a.id,
+                            onClick = { viewModel.update { it.copy(accountId = a.id) } },
+                            label = { Text(a.name) },
+                        )
+                    }
+                }
+            }
+
+            SectionHeading("When")
+            Row(horizontalArrangement = Arrangement.spacedBy(Spacing.sm), verticalAlignment = Alignment.CenterVertically) {
+                OutlinedButton(onClick = { pickingDate = true }) {
+                    AppIconView(AppIcon.Calendar, null, size = 18.dp)
+                    Text("  " + LocalDate.parse(form.date).format(DateTimeFormatter.ofPattern("d MMM yyyy")))
+                }
+                OutlinedButton(onClick = { pickingTime = true }) {
+                    AppIconView(AppIcon.Time, null, size = 18.dp)
+                    Text("  " + (form.time?.let { LocalTime.parse(it).format(DateTimeFormatter.ofPattern("h:mm a")) } ?: "No time"))
+                }
+            }
+            if (EntryForm.isUpcoming(form.date, EntryViewModel.today())) {
+                Text("Upcoming", style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.primary)
+            }
+
+            AppTextField(value = form.note, onValueChange = { v -> viewModel.update { it.copy(note = v) } }, label = "Note (optional)")
+
+            SectionHeading("Tags")
+            if (form.tags.isNotEmpty()) {
+                FlowRow(horizontalArrangement = Arrangement.spacedBy(Spacing.sm)) {
+                    form.tags.forEach { t ->
+                        InputChip(
+                            selected = false,
+                            onClick = { viewModel.update { it.withoutTag(t) } },
+                            label = { Text(t) },
+                            trailingIcon = { AppIconView(AppIcon.Close, "Remove $t", size = 16.dp) },
+                        )
+                    }
+                }
+            }
+            val addTag = { text: String ->
+                // "goa" picks an existing "Goa" rather than making a second tag (spec 2.3).
+                val name = TagRules.existing(text, allTags)?.name ?: text
+                viewModel.update { it.withTag(name) }
+                tagText = ""
+            }
+            OutlinedTextField(
+                value = tagText,
+                onValueChange = { tagText = it },
+                label = { Text("Add a tag") },
+                singleLine = true,
+                keyboardOptions = KeyboardOptions(imeAction = ImeAction.Done),
+                keyboardActions = KeyboardActions(onDone = { addTag(tagText) }),
+                modifier = Modifier.fillMaxWidth(),
+            )
+            val suggestions = TagRules.suggestions(tagText, allTags).filter { s -> form.tags.none { TagRules.sameName(it, s.name) } }
+            if (suggestions.isNotEmpty()) {
+                FlowRow(horizontalArrangement = Arrangement.spacedBy(Spacing.sm)) {
+                    suggestions.forEach { s -> SuggestionChip(onClick = { addTag(s.name) }, label = { Text(s.name) }) }
+                }
+            }
+
+            message?.let { Text(it, color = MaterialTheme.colorScheme.error, style = MaterialTheme.typography.bodyMedium) }
+            PrimaryButton(text = "Save", onClick = { viewModel.save(entryId, onSaved) }, modifier = Modifier.fillMaxWidth())
+        }
+    }
+
+    if (askDiscard) {
+        AlertDialog(
+            onDismissRequest = { askDiscard = false },
+            title = { Text("Discard changes?") },
+            text = { Text("What you typed here won't be saved.") },
+            confirmButton = { TextButton(onClick = { askDiscard = false; onClose() }) { Text("Discard") } },
+            dismissButton = { TextButton(onClick = { askDiscard = false }) { Text("Keep editing") } },
+        )
+    }
+
+    if (pickingDate) {
+        val state = rememberDatePickerState(
+            initialSelectedDateMillis = LocalDate.parse(form.date).atStartOfDay().toInstant(ZoneOffset.UTC).toEpochMilli(),
+        )
+        DatePickerDialog(
+            onDismissRequest = { pickingDate = false },
+            confirmButton = {
+                TextButton(onClick = {
+                    state.selectedDateMillis?.let { ms ->
+                        val day = Instant.ofEpochMilli(ms).atZone(ZoneOffset.UTC).toLocalDate().toString()
+                        viewModel.update { it.copy(date = day) }
+                    }
+                    pickingDate = false
+                }) { Text("OK") }
+            },
+            dismissButton = { TextButton(onClick = { pickingDate = false }) { Text("Cancel") } },
+        ) { DatePicker(state = state) }
+    }
+
+    if (pickingTime) {
+        val now = form.time?.let(LocalTime::parse) ?: LocalTime.now()
+        val state = rememberTimePickerState(initialHour = now.hour, initialMinute = now.minute)
+        AlertDialog(
+            onDismissRequest = { pickingTime = false },
+            title = { Text("Time") },
+            text = { TimePicker(state = state) },
+            confirmButton = {
+                TextButton(onClick = {
+                    viewModel.update { it.copy(time = LocalTime.of(state.hour, state.minute).format(EntryViewModel.TIME)) }
+                    pickingTime = false
+                }) { Text("OK") }
+            },
+            dismissButton = {
+                // Without a time, the entry sorts to the end of its day (spec 2.4).
+                TextButton(onClick = { viewModel.update { it.copy(time = null) }; pickingTime = false }) { Text("No time") }
+            },
+        )
+    }
+}
+

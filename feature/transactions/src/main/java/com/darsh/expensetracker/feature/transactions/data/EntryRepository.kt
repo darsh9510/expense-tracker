@@ -1,0 +1,104 @@
+package com.darsh.expensetracker.feature.transactions.data
+
+import com.darsh.expensetracker.core.database.SettingsStore
+import com.darsh.expensetracker.core.database.dao.AccountDao
+import com.darsh.expensetracker.core.database.dao.AccountWithBalance
+import com.darsh.expensetracker.core.database.dao.TransactionDao
+import com.darsh.expensetracker.core.database.entity.SyncStatus
+import com.darsh.expensetracker.core.database.entity.TransactionEntity
+import com.darsh.expensetracker.feature.transactions.domain.EntryForm
+import com.darsh.expensetracker.feature.transactions.domain.EntryType
+import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.flow.map
+import java.util.UUID
+import javax.inject.Inject
+import javax.inject.Singleton
+
+/** What a save changed, kept so "Undo" can put it back. */
+data class SavedEntry(val id: String, val before: TransactionEntity?, val tagIdsBefore: List<String>)
+
+/** Saves and loads expenses and income (spec 2.4). */
+@Singleton
+class EntryRepository @Inject constructor(
+    private val dao: TransactionDao,
+    private val tags: TagRepository,
+    private val settings: SettingsStore,
+    private val accounts: AccountDao,
+) {
+    /** Accounts that can take a new entry: not archived. */
+    fun observeAccounts(): Flow<List<AccountWithBalance>> = accounts.observeWithBalances().map { list -> list.filter { !it.isArchived } }
+
+    /** The account used on the last saved entry, preselected next time. */
+    suspend fun lastAccountId(): String? = settings.getString(SettingsStore.Key.LastEntryAccountId).ifEmpty { null }
+
+    /** A saved entry as a form, for editing. Null if it's gone or isn't an expense or income. */
+    suspend fun load(id: String): EntryForm? {
+        val t = dao.get(id) ?: return null
+        if (t.isDeleted || (t.type != "EXPENSE" && t.type != "INCOME")) return null
+        val tagNames = tags.observe().first().associate { it.id to it.name }
+        return EntryForm(
+            type = EntryType.from(t.type),
+            amountText = EntryForm.amountText(t.amountPaise),
+            categoryId = t.categoryId,
+            subcategoryId = t.subcategoryId,
+            accountId = t.accountId,
+            date = t.date,
+            time = t.time,
+            note = t.note.orEmpty(),
+            tags = tags.tagIdsOf(id).mapNotNull(tagNames::get),
+        )
+    }
+
+    /**
+     * Saves a new entry ([id] null) or changes one. Returns what changed, or the message to show.
+     * For expenses and income, my share is the whole amount (splits come in v0.3).
+     */
+    suspend fun save(id: String?, form: EntryForm, now: Long = System.currentTimeMillis()): Result<SavedEntry> {
+        val valid = when (val r = form.validate()) {
+            is EntryForm.Result.Invalid -> return Result.failure(IllegalArgumentException(r.message))
+            is EntryForm.Result.Valid -> r
+        }
+        val before = id?.let { dao.get(it) }
+        val tagIdsBefore = id?.let { tags.tagIdsOf(it) }.orEmpty()
+        val entry = before?.copy(
+            type = form.type.name, amountPaise = valid.amountPaise, mySharePaise = valid.amountPaise,
+            date = form.date, time = form.time, accountId = form.accountId, categoryId = form.categoryId,
+            subcategoryId = form.subcategoryId, note = valid.note, updatedAt = now, syncStatus = SyncStatus.PENDING,
+        ) ?: TransactionEntity(
+            id = UUID.randomUUID().toString(), createdAt = now, updatedAt = now,
+            type = form.type.name, amountPaise = valid.amountPaise, mySharePaise = valid.amountPaise,
+            date = form.date, time = form.time, accountId = form.accountId, toAccountId = null,
+            categoryId = form.categoryId, subcategoryId = form.subcategoryId, note = valid.note,
+            direction = null, personId = null, paidByPersonId = null, refundOfId = null,
+            recurringRuleId = null, subscriptionId = null, incomeSourceId = null, sipId = null,
+        )
+        dao.upsert(entry)
+        setTags(entry.id, valid.tags.mapNotNull { tags.findOrCreate(it, now) }, now)
+        form.accountId?.let { settings.set(SettingsStore.Key.LastEntryAccountId, it, now) }
+        return Result.success(SavedEntry(entry.id, before, tagIdsBefore))
+    }
+
+    /** Puts things back as they were before [saved]. A brand-new entry disappears completely. */
+    suspend fun undo(saved: SavedEntry, now: Long = System.currentTimeMillis()) {
+        if (saved.before == null) {
+            dao.deleteTagLinksForGood(saved.id)
+            dao.deleteForGood(saved.id)
+        } else {
+            dao.upsert(saved.before.copy(updatedAt = now, syncStatus = SyncStatus.PENDING))
+            setTags(saved.id, saved.tagIdsBefore, now)
+        }
+    }
+
+    /** Delete moves the entry to Trash, where it can be restored (spec 2.11). */
+    suspend fun moveToTrash(id: String, now: Long = System.currentTimeMillis()) {
+        val t = dao.get(id) ?: return
+        dao.upsert(t.copy(isDeleted = true, deletedAt = now, updatedAt = now, syncStatus = SyncStatus.PENDING))
+    }
+
+    private suspend fun setTags(transactionId: String, wanted: List<String>, now: Long) {
+        val current = tags.tagIdsOf(transactionId)
+        current.filter { it !in wanted }.forEach { tags.untagEntry(transactionId, it, now) }
+        wanted.filter { it !in current }.forEach { tags.tagEntry(transactionId, it, now) }
+    }
+}

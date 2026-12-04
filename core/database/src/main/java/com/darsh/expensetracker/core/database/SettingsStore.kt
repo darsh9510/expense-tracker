@@ -20,11 +20,15 @@ class SettingsStore @Inject constructor(private val dao: SettingsDao) {
         AppLockEnabled("app_lock_enabled", "true", DEVICE),
         AppLockTimeoutSeconds("app_lock_timeout_seconds", "60", DEVICE),
         DevShowUnfinished("dev_show_unfinished", "false", DEVICE),
+        /** The account picked on the last saved entry, preselected next time (spec 2.4). */
+        LastEntryAccountId("last_entry_account_id", "", DEVICE),
     }
 
     fun observeBoolean(key: Key): Flow<Boolean> = dao.observe(key.key).map { (it?.value ?: key.default).toBoolean() }
 
     suspend fun getBoolean(key: Key): Boolean = (dao.get(key.key)?.value ?: key.default).toBoolean()
+
+    suspend fun getString(key: Key): String = dao.get(key.key)?.value ?: key.default
 
     suspend fun getLong(key: Key): Long = (dao.get(key.key)?.value ?: key.default).toLongOrNull() ?: key.default.toLong()
 

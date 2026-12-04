@@ -1,0 +1,64 @@
+package com.darsh.expensetracker.feature.transactions
+
+import com.darsh.expensetracker.feature.transactions.domain.EntryForm
+import com.darsh.expensetracker.feature.transactions.domain.EntryType
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
+import org.junit.Assert.assertNull
+import org.junit.Assert.assertTrue
+import org.junit.Test
+
+/** Checks from specs/v0.2/2.4-expense-income.md that need no database. */
+class EntryFormTest {
+    private val ok = EntryForm(amountText = "250", categoryId = "cat_food", accountId = "cash", date = "2026-12-05")
+
+    private fun message(f: EntryForm) = (f.validate() as EntryForm.Result.Invalid).message
+
+    @Test fun aCompleteFormIsValid() {
+        val r = ok.copy(note = "  chai ", tags = listOf("Goa ", "goa", "office")).validate() as EntryForm.Result.Valid
+        assertEquals(250_00L, r.amountPaise)
+        assertEquals("chai", r.note)
+        assertEquals(listOf("Goa", "office"), r.tags)
+        assertNull((ok.validate() as EntryForm.Result.Valid).note)
+    }
+
+    @Test fun savingWithNoAmountZeroNoCategoryOrNoAccountIsRefusedWithAClearMessage() {
+        assertEquals("Enter an amount.", message(ok.copy(amountText = "")))
+        assertEquals("The amount must be more than ₹0.", message(ok.copy(amountText = "0")))
+        assertEquals("The amount must be more than ₹0.", message(ok.copy(amountText = "0.00")))
+        assertEquals("That amount doesn't look right.", message(ok.copy(amountText = "12.345")))
+        assertEquals("Pick a category.", message(ok.copy(categoryId = null)))
+        assertEquals("Pick an account.", message(ok.copy(accountId = null)))
+    }
+
+    @Test fun switchingTypeClearsTheCategory() {
+        val f = ok.copy(subcategoryId = "cat_food_snacks").withType(EntryType.INCOME)
+        assertNull(f.categoryId)
+        assertNull(f.subcategoryId)
+        assertEquals(ok, ok.withType(EntryType.EXPENSE))
+    }
+
+    @Test fun pickingAnotherCategoryClearsTheSubcategory() {
+        val f = ok.copy(subcategoryId = "cat_food_snacks")
+        assertEquals("cat_food_snacks", f.withCategory("cat_food").subcategoryId)
+        assertNull(f.withCategory("cat_travel").subcategoryId)
+    }
+
+    @Test fun tagsAreKeptOnceCaseIgnored() {
+        val f = ok.withTag("Goa").withTag(" goa ").withTag("").withTag("office")
+        assertEquals(listOf("Goa", "office"), f.tags)
+        assertEquals(listOf("office"), f.withoutTag("GOA").tags)
+    }
+
+    @Test fun futureDatesAreUpcoming() {
+        assertTrue(EntryForm.isUpcoming("2026-12-06", today = "2026-12-05"))
+        assertFalse(EntryForm.isUpcoming("2026-12-05", today = "2026-12-05"))
+    }
+
+    @Test fun savedAmountsBecomeEditableText() {
+        assertEquals("250", EntryForm.amountText(250_00))
+        assertEquals("250.5", EntryForm.amountText(250_50))
+        assertEquals("250.05", EntryForm.amountText(250_05))
+        assertEquals("0.99", EntryForm.amountText(99))
+    }
+}

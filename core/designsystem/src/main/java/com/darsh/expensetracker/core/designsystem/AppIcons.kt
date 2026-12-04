@@ -60,6 +60,11 @@ enum class AppIcon(@DrawableRes val res: Int) {
     Income(R.drawable.ic_income),
     Tag(R.drawable.ic_tag),
     Subcategory(R.drawable.ic_subcategory),
+
+    // Entry screen (spec 2.4).
+    Close(R.drawable.ic_close),
+    Time(R.drawable.ic_time),
+    Calendar(R.drawable.ic_calendar),
 }
 
 @Composable
