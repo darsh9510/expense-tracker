@@ -24,6 +24,7 @@ android {
 }
 
 dependencies {
+    implementation(project(":core:common"))
     implementation(platform(libs.compose.bom))
     api(libs.compose.ui)
     api(libs.compose.material3)
