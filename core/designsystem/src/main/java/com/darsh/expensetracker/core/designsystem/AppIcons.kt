@@ -25,6 +25,21 @@ enum class AppIcon(@DrawableRes val res: Int) {
     Reports(R.drawable.ic_reports),
     Settings(R.drawable.ic_settings),
     Lock(R.drawable.ic_lock),
+    Bank(R.drawable.ic_bank),
+    Cash(R.drawable.ic_cash),
+    CreditCard(R.drawable.ic_credit_card),
+    Wallet(R.drawable.ic_wallet),
+    Investment(R.drawable.ic_investment),
+    Add(R.drawable.ic_add),
+    Edit(R.drawable.ic_edit),
+    Archive(R.drawable.ic_archive),
+    Unarchive(R.drawable.ic_unarchive),
+    ArrowUp(R.drawable.ic_arrow_up),
+    ArrowDown(R.drawable.ic_arrow_down),
+    Back(R.drawable.ic_arrow_back),
+    Check(R.drawable.ic_check),
+    Delete(R.drawable.ic_delete),
+    ChevronRight(R.drawable.ic_chevron_right),
 }
 
 @Composable
