@@ -61,4 +61,23 @@ class EntryFormTest {
         assertEquals("250.05", EntryForm.amountText(250_05))
         assertEquals("0.99", EntryForm.amountText(99))
     }
+
+    // Spec 2.5: transfers.
+    private val transfer = EntryForm(type = EntryType.TRANSFER, amountText = "5000", accountId = "bank", toAccountId = "card", date = "2026-12-05")
+
+    @Test fun aTransferNeedsNoCategory() {
+        assertEquals(5_000_00L, (transfer.validate() as EntryForm.Result.Valid).amountPaise)
+    }
+
+    @Test fun fromAndToBeingTheSameIsRefused() {
+        assertEquals("From and To must be different accounts.", message(transfer.copy(toAccountId = "bank")))
+        assertEquals("Pick the account the money goes to.", message(transfer.copy(toAccountId = null)))
+    }
+
+    @Test fun switchingToTransferDropsCategoryAndTagsAndBackDropsTo() {
+        val t = ok.copy(tags = listOf("goa")).withType(EntryType.TRANSFER)
+        assertNull(t.categoryId)
+        assertEquals(emptyList<String>(), t.tags)
+        assertNull(transfer.withType(EntryType.EXPENSE).toAccountId)
+    }
 }

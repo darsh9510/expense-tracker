@@ -55,7 +55,7 @@ class EntryRepository @Inject constructor(
     /** A saved entry as a form, for editing. Null if it's gone or isn't an expense or income. */
     suspend fun load(id: String): EntryForm? {
         val t = dao.get(id) ?: return null
-        if (t.isDeleted || (t.type != "EXPENSE" && t.type != "INCOME")) return null
+        if (t.isDeleted || EntryType.entries.none { it.name == t.type }) return null
         val tagNames = tags.observe().first().associate { it.id to it.name }
         return EntryForm(
             type = EntryType.from(t.type),
@@ -63,6 +63,7 @@ class EntryRepository @Inject constructor(
             categoryId = t.categoryId,
             subcategoryId = t.subcategoryId,
             accountId = t.accountId,
+            toAccountId = t.toAccountId,
             date = t.date,
             time = t.time,
             note = t.note.orEmpty(),
@@ -72,7 +73,8 @@ class EntryRepository @Inject constructor(
 
     /**
      * Saves a new entry ([id] null) or changes one. Returns what changed, or the message to show.
-     * For expenses and income, my share is the whole amount (splits come in v0.3).
+     * My share is the whole amount (splits come in v0.3). A transfer has no category,
+     * so it never counts as spending or income.
      */
     suspend fun save(id: String?, form: EntryForm, now: Long = System.currentTimeMillis()): Result<SavedEntry> {
         val valid = when (val r = form.validate()) {
@@ -83,12 +85,12 @@ class EntryRepository @Inject constructor(
         val tagIdsBefore = id?.let { tags.tagIdsOf(it) }.orEmpty()
         val entry = before?.copy(
             type = form.type.name, amountPaise = valid.amountPaise, mySharePaise = valid.amountPaise,
-            date = form.date, time = form.time, accountId = form.accountId, categoryId = form.categoryId,
-            subcategoryId = form.subcategoryId, note = valid.note, updatedAt = now, syncStatus = SyncStatus.PENDING,
+            date = form.date, time = form.time, accountId = form.accountId, toAccountId = form.toAccountId,
+            categoryId = form.categoryId, subcategoryId = form.subcategoryId, note = valid.note, updatedAt = now, syncStatus = SyncStatus.PENDING,
         ) ?: TransactionEntity(
             id = UUID.randomUUID().toString(), createdAt = now, updatedAt = now,
             type = form.type.name, amountPaise = valid.amountPaise, mySharePaise = valid.amountPaise,
-            date = form.date, time = form.time, accountId = form.accountId, toAccountId = null,
+            date = form.date, time = form.time, accountId = form.accountId, toAccountId = form.toAccountId,
             categoryId = form.categoryId, subcategoryId = form.subcategoryId, note = valid.note,
             direction = null, personId = null, paidByPersonId = null, refundOfId = null,
             recurringRuleId = null, subscriptionId = null, incomeSourceId = null, sipId = null,
