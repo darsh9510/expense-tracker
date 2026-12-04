@@ -1,0 +1,70 @@
+package com.darsh.expensetracker
+
+import androidx.lifecycle.ViewModel
+import androidx.lifecycle.viewModelScope
+import com.darsh.expensetracker.core.common.AppLockPolicy
+import com.darsh.expensetracker.core.database.SettingsStore
+import com.darsh.expensetracker.core.database.SettingsStore.Key
+import dagger.hilt.android.lifecycle.HiltViewModel
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.SharingStarted
+import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.map
+import kotlinx.coroutines.flow.stateIn
+import kotlinx.coroutines.launch
+import javax.inject.Inject
+
+/**
+ * App-wide state: whether the app is locked, and the settings shown in Settings.
+ * The lock rules themselves are in AppLockPolicy (tested in core:common).
+ */
+@HiltViewModel
+class AppViewModel @Inject constructor(private val settings: SettingsStore) : ViewModel() {
+
+    // Starts locked, so nothing shows until the lock check has run.
+    private val _locked = MutableStateFlow(true)
+    val locked: StateFlow<Boolean> = _locked.asStateFlow()
+
+    private var wentToBackgroundAt: Long? = null
+
+    val lockEnabled: StateFlow<Boolean> =
+        settings.observeBoolean(Key.AppLockEnabled).stateIn(viewModelScope, SharingStarted.Eagerly, true)
+
+    /** Unfinished screens show only in the test build, and only with the switch on. */
+    val showUnfinished: StateFlow<Boolean> =
+        settings.observeBoolean(Key.DevShowUnfinished)
+            .map { it && DevFeatures.AVAILABLE }
+            .stateIn(viewModelScope, SharingStarted.Eagerly, false)
+
+    /** Called whenever the app comes to the front. */
+    fun onAppStart(deviceSecure: Boolean, now: Long = System.currentTimeMillis()) {
+        viewModelScope.launch {
+            val shouldLock = AppLockPolicy.shouldLock(
+                enabled = settings.getBoolean(Key.AppLockEnabled),
+                deviceSecure = deviceSecure,
+                wentToBackgroundAt = wentToBackgroundAt,
+                now = now,
+                timeoutMs = settings.getLong(Key.AppLockTimeoutSeconds) * 1000,
+            )
+            if (shouldLock) {
+                _locked.value = true
+            } else if (wentToBackgroundAt == null || !_locked.value) {
+                _locked.value = false
+            }
+        }
+    }
+
+    /** Called whenever the app goes to the background. Only an unlocked app starts the timer. */
+    fun onAppStop(now: Long = System.currentTimeMillis()) {
+        if (!_locked.value) wentToBackgroundAt = now
+    }
+
+    fun onUnlocked() {
+        _locked.value = false
+    }
+
+    fun setLockEnabled(enabled: Boolean) = viewModelScope.launch { settings.set(Key.AppLockEnabled, enabled.toString()) }
+
+    fun setShowUnfinished(show: Boolean) = viewModelScope.launch { settings.set(Key.DevShowUnfinished, show.toString()) }
+}
