@@ -23,6 +23,12 @@ android {
         targetSdk = 36
         versionCode = (System.getenv("VERSION_CODE") ?: "1").toInt()
         versionName = System.getenv("VERSION_NAME") ?: "0.1.0-dev"
+
+        // Only the processor family the Samsung S25 uses (64-bit ARM). This drops three
+        // unused copies of the database encryption library (D-13).
+        ndk {
+            abiFilters += listOf("arm64-v8a")
+        }
     }
 
     signingConfigs {
@@ -39,11 +45,17 @@ android {
     buildTypes {
         // "debug" is the test build: it shows the developer switch.
         // Both build types use the same key, so either installs over the other and keeps data.
+        // R8 removes every library class the app never uses and shrinks the rest (D-13).
         debug {
+            isMinifyEnabled = true
+            isShrinkResources = true
+            proguardFiles(getDefaultProguardFile("proguard-android-optimize.txt"), "proguard-rules.pro")
             if (signingStoreFile != null) signingConfig = signingConfigs.getByName("release")
         }
         release {
-            isMinifyEnabled = false
+            isMinifyEnabled = true
+            isShrinkResources = true
+            proguardFiles(getDefaultProguardFile("proguard-android-optimize.txt"), "proguard-rules.pro")
             if (signingStoreFile != null) signingConfig = signingConfigs.getByName("release")
         }
     }
@@ -51,6 +63,12 @@ android {
     compileOptions {
         sourceCompatibility = JavaVersion.VERSION_17
         targetCompatibility = JavaVersion.VERSION_17
+    }
+
+    packaging {
+        resources {
+            excludes += listOf("DebugProbesKt.bin", "META-INF/*.version", "META-INF/**/*.kotlin_module", "kotlin/**")
+        }
     }
 
     buildFeatures {

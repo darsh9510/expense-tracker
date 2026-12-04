@@ -88,6 +88,17 @@ jobs:
           cp app/build/outputs/apk/release/*.apk "out/expense-tracker-${VERSION_NAME}.apk"
           ls -l out
 
+      - name: Check the app size
+        # Size budget (D-13): the daily APK must stay under 15 MB.
+        run: |
+          size=$(stat -c %s "out/expense-tracker-${VERSION_NAME}.apk")
+          echo "Daily APK: $((size / 1024)) KB" | tee -a "$GITHUB_STEP_SUMMARY"
+          echo "Test APK: $(( $(stat -c %s "out/expense-tracker-${VERSION_NAME}-test.apk") / 1024 )) KB" | tee -a "$GITHUB_STEP_SUMMARY"
+          if [ "$size" -gt $((15 * 1024 * 1024)) ]; then
+            echo "::error::The daily APK is over the 15 MB budget."
+            exit 1
+          fi
+
       - uses: actions/upload-artifact@v5
         with:
           name: apks-${{ env.VERSION_NAME }}
