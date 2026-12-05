@@ -30,7 +30,7 @@ import org.robolectric.annotation.Config
 import java.time.LocalDate
 import java.time.YearMonth
 
-/** Spec 4.7 and 4.8 checks with a real database. */
+/** Spec 4.7 checks with a real database. */
 @RunWith(AndroidJUnit4::class)
 @Config(sdk = [35])
 class IncomeRepositoryTest {
@@ -47,7 +47,7 @@ class IncomeRepositoryTest {
         val categories = CategoryRepository(db.categoryDao())
         categories.ensureStarterSet()
         recurring = RecurringRepository(db.recurringDao(), entries, categories)
-        income = IncomeRepository(db.incomeSourceDao(), recurring, settings)
+        income = IncomeRepository(db.incomeSourceDao(), recurring)
         db.accountDao().upsert(
             AccountEntity(
                 id = "hdfc", createdAt = 1, updatedAt = 1, name = "HDFC", type = "BANK", icon = "Bank", color = "#2E7D32",
@@ -111,23 +111,6 @@ class IncomeRepositoryTest {
         income.stopSalary(LocalDate.of(2027, 1, 15), today = LocalDate.of(2027, 1, 15))
         runDays(LocalDate.of(2027, 1, 16), LocalDate.of(2027, 3, 2))
         assertEquals(listOf("2027-01-01" to 50_000_00L), salaries())
-    }
-
-    @Test fun allowanceIsThereFromTheStartAndLoggedPerMonth() = runTest {
-        income.ensureAllowance()
-        income.ensureAllowance()
-        assertEquals(1, db.incomeSourceDao().all().count { it.categoryId == Income.ALLOWANCE_CATEGORY })
-        assertFalse(income.allowanceLoggedIn(YearMonth.of(2026, 12)))
-        db.transactionDao().upsert(
-            com.darsh.expensetracker.core.database.entity.TransactionEntity(
-                id = "a1", createdAt = 1, updatedAt = 1, type = "INCOME", amountPaise = 5_000_00, mySharePaise = 5_000_00,
-                date = "2026-12-03", time = null, accountId = "hdfc", toAccountId = null, categoryId = Income.ALLOWANCE_CATEGORY,
-                subcategoryId = null, note = null, direction = null, personId = null, paidByPersonId = null, refundOfId = null,
-                recurringRuleId = null, subscriptionId = null, incomeSourceId = null, sipId = null,
-            ),
-        )
-        assertTrue(income.allowanceLoggedIn(YearMonth.of(2026, 12)))
-        assertEquals(5_000_00L, Income.line(income.observeEntries().first(), Income.ALLOWANCE_CATEGORY, YearMonth.of(2026, 12)).monthPaise)
     }
 
     @Test fun aRuleMadeByHandCanBecomeTheSalary() = runTest {

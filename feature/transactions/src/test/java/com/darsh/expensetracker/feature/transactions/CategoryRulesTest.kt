@@ -28,13 +28,13 @@ class CategoryRulesTest {
         assertEquals(listOf("Movies", "Subscriptions", "Outings"), names["Entertainment"])
         listOf("Education", "Personal care", "Gifts", "Travel", "Other").forEach { assertEquals(emptyList<String>(), names[it]) }
         val income = StarterCategories.all.filter { it.kind == CategoryKind.INCOME }.map { it.name }
-        assertEquals(listOf("Salary", "Allowance from dad", "Interest", "Cashback and rewards", "Other income"), income)
+        assertEquals(listOf("Salary", "Interest", "Cashback and rewards", "Other income"), income)
     }
 
     @Test fun starterIdsAreUnique() {
         val ids = StarterCategories.all.flatMap { listOf(it.id) + it.subcategories.map { s -> s.first } }
         assertEquals(ids.size, ids.toSet().size)
-        assertEquals(16 + 19, ids.size)
+        assertEquals(15 + 19, ids.size)
     }
 
     @Test fun sameNameUnderTheSameParentIsRefusedCaseIgnored() {
@@ -59,11 +59,11 @@ class CategoryRulesTest {
         assertEquals(emptyList<CategoryItem>(), CategoryRules.moveTargets(all.first(), all))
     }
 
-    @Test fun salaryAndAllowanceCanNeverBeDeleted() {
+    @Test fun salaryCanNeverBeDeletedButAnOldAllowanceCategoryCan() {
         val salary = item(StarterCategories.SALARY_ID, "Salary", kind = CategoryKind.INCOME)
-        val allowance = item(StarterCategories.ALLOWANCE_ID, "Pocket money", kind = CategoryKind.INCOME)
+        val allowance = item("cat_allowance", "Allowance from dad", kind = CategoryKind.INCOME)
         assertFalse(CategoryRules.canDelete(salary, listOf(salary)))
-        assertFalse(CategoryRules.canDelete(allowance, listOf(allowance)))
+        assertTrue(CategoryRules.canDelete(allowance, listOf(allowance)))
         val empty = item("x", "Unused")
         assertTrue(CategoryRules.canDelete(empty, listOf(empty)))
         assertFalse(CategoryRules.canDelete(item("y", "Used", entries = 1), emptyList()))

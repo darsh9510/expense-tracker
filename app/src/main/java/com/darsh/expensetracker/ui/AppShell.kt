@@ -325,21 +325,13 @@ fun AppShell(viewModel: AppViewModel, deviceSecure: Boolean, confirmIdentity: (o
                     )
                 }
             }
-            // Salary and allowance (specs 4.7 and 4.8).
+            // Your salary (spec 4.7).
             r == ROUTE_INCOME -> IncomeScreen(
                 incomeViewModel,
                 onBack = { route = null },
                 onEditSalary = { route = ROUTE_INCOME_SALARY },
-                onLogAllowance = { route = ROUTE_INCOME_ALLOWANCE },
-                notificationsAllowed = notificationsAllowed,
-                onAllowNotifications = askForNotifications,
             )
             r == ROUTE_INCOME_SALARY -> SalaryScreen(incomeViewModel, onDone = { route = ROUTE_INCOME })
-            // "Log allowance", from the Income screen or its monthly reminder.
-            r == ROUTE_INCOME_ALLOWANCE -> {
-                val prefill = remember { incomeViewModel.allowancePrefill() }
-                EntryScreen(entryViewModel, entryId = null, prefill = prefill, onSaved = { route = ROUTE_INCOME }, onClose = { route = ROUTE_INCOME })
-            }
             r == ROUTE_EVENTS -> EventsScreen(
                 eventsViewModel,
                 onBack = { route = null },
@@ -537,8 +529,6 @@ private const val ROUTE_REMIND = "remind"
 private const val ROUTE_SUBSCRIPTIONS = "subscriptions"
 private const val ROUTE_INCOME = "income"
 private const val ROUTE_INCOME_SALARY = "income_salary"
-// Matches the route in Income.allowanceReminder, which its notification opens.
-private const val ROUTE_INCOME_ALLOWANCE = "income_allowance"
 private const val ROUTE_SUBSCRIPTION_NEW = "subscription_new"
 // These two match SubscriptionRepository.ROUTE and ROUTE_PAY, which notifications open.
 private const val ROUTE_SUBSCRIPTION = "subscription"
@@ -548,7 +538,7 @@ private const val ROUTE_SUB_PAY = "sub_pay"
 private fun parentOf(route: String): String? = when {
     route == ROUTE_ACCOUNTS -> null
     route == ROUTE_ACCOUNT_NEW || route.startsWith("$ROUTE_ACCOUNT_EDIT:") || route.startsWith("$ROUTE_CARD:") -> ROUTE_ACCOUNTS
-    route == ROUTE_INCOME_SALARY || route == ROUTE_INCOME_ALLOWANCE -> ROUTE_INCOME
+    route == ROUTE_INCOME_SALARY -> ROUTE_INCOME
     route == ROUTE_SUBSCRIPTION_NEW || route.startsWith("$ROUTE_SUBSCRIPTION:") -> ROUTE_SUBSCRIPTIONS
     route.startsWith("$ROUTE_SUB_PAY:") -> "$ROUTE_SUBSCRIPTION:${route.substringAfter(":")}"
     route.startsWith("$ROUTE_PAY_CARD:") -> "$ROUTE_CARD:${route.substringAfter(":").substringBefore(":")}"

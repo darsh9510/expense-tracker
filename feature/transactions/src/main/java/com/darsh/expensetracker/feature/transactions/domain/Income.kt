@@ -1,15 +1,10 @@
 package com.darsh.expensetracker.feature.transactions.domain
 
 import com.darsh.expensetracker.core.common.Money
-import com.darsh.expensetracker.core.common.Notice
-import com.darsh.expensetracker.core.common.PlannedReminder
-import com.darsh.expensetracker.core.common.ReminderChannel
-import com.darsh.expensetracker.core.common.Reminders
 import java.time.LocalDate
 import java.time.YearMonth
-import java.time.ZoneId
 
-/** One income entry, for the Income screen's totals (specs 4.7 and 4.8). */
+/** One income entry, for the Income screen's totals (spec 4.7). */
 data class IncomeEntry(val date: String, val amountPaise: Long, val categoryId: String?)
 
 /** A line on the Income screen: this month's and this year's total, and the latest amounts. */
@@ -24,11 +19,9 @@ data class SalaryForm(
     val fromMonth: YearMonth,
 )
 
-/** The income rules of specs 4.7 and 4.8. Pure, so tested without a phone. */
+/** The income rules of spec 4.7. Pure, so tested without a phone. */
 object Income {
     const val SALARY_CATEGORY = StarterCategories.SALARY_ID
-    const val ALLOWANCE_CATEGORY = StarterCategories.ALLOWANCE_ID
-    const val ALLOWANCE_KIND = "ALLOWANCE_LOG"
 
     /** Totals for one category: entries in [month], in its year, and the latest three, newest first. */
     fun line(entries: List<IncomeEntry>, categoryId: String, month: YearMonth): IncomeLine {
@@ -66,16 +59,4 @@ object Income {
     /** The day before the new salary starts: where the old rule ends. */
     fun oldRuleEnds(newStart: LocalDate): LocalDate = newStart.minusDays(1)
 
-    /**
-     * The "log your allowance" reminder (spec 4.8): on [day] each month, skipped once an allowance entry
-     * is logged that month. [day] null means off.
-     */
-    fun allowanceReminder(day: Int?, loggedThisMonth: Boolean, today: LocalDate, zone: ZoneId): PlannedReminder? {
-        if (day == null || loggedThisMonth) return null
-        val date = Recurring.dayIn(YearMonth.from(today), day)
-        return PlannedReminder(
-            ALLOWANCE_KIND, "allowance", Reminders.fireAt(date, zone),
-            Notice(ReminderChannel.INCOME, "Allowance", "Has your allowance come this month? Tap to log it.", "income_allowance"),
-        )
-    }
 }

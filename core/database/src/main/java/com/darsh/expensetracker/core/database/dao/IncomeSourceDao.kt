@@ -29,13 +29,4 @@ interface IncomeSourceDao {
         """,
     )
     fun observeEntries(categoryIds: List<String>): Flow<List<IncomeEntryRow>>
-
-    /** How many income entries in [categoryId] fall in the month starting with [monthPrefix] ("2026-12"). */
-    @Query(
-        """
-        SELECT COUNT(*) FROM transactions
-        WHERE is_deleted = 0 AND type = 'INCOME' AND category_id = :categoryId AND date LIKE :monthPrefix || '%'
-        """,
-    )
-    suspend fun countInMonth(categoryId: String, monthPrefix: String): Int
 }

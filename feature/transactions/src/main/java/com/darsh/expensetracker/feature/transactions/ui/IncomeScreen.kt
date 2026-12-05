@@ -13,12 +13,10 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.CenterAlignedTopAppBar
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.FilterChip
-import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Scaffold
-import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
@@ -49,19 +47,15 @@ import java.time.format.DateTimeFormatter
 private val DAY = DateTimeFormatter.ofPattern("d MMM yyyy")
 private val MONTH = DateTimeFormatter.ofPattern("MMMM yyyy")
 
-/** Salary and allowance, each on its own line with this month's and this year's total (specs 4.7 and 4.8). */
+/** Your salary, with this month's and this year's total (spec 4.7). */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun IncomeScreen(
     viewModel: IncomeViewModel,
     onBack: () -> Unit,
     onEditSalary: () -> Unit,
-    onLogAllowance: () -> Unit,
-    notificationsAllowed: Boolean = true,
-    onAllowNotifications: () -> Unit = {},
 ) {
     val state by viewModel.state.collectAsStateWithLifecycle()
-    val reminderDay by viewModel.reminderDay.collectAsStateWithLifecycle()
     Scaffold(
         topBar = {
             CenterAlignedTopAppBar(
@@ -94,48 +88,6 @@ fun IncomeScreen(
                     Totals(s.salaryLine)
                     Row(horizontalArrangement = Arrangement.spacedBy(Spacing.sm)) {
                         OutlinedButton(onClick = onEditSalary) { Text(if (s.salary == null) "Set up salary" else "Change salary") }
-                    }
-                }
-            }
-
-            // Allowance (spec 4.8).
-            AppCard {
-                Column(Modifier.padding(Spacing.md), verticalArrangement = Arrangement.spacedBy(Spacing.xs)) {
-                    Text(s.allowance?.name ?: "Allowance from dad", style = MaterialTheme.typography.titleMedium)
-                    Totals(s.allowanceLine)
-                    if (s.allowanceLine.latest.isNotEmpty()) {
-                        Text(
-                            "Latest: " + s.allowanceLine.latest.joinToString(", ") {
-                                Money.formatList(it.amountPaise) + " on " + LocalDate.parse(it.date).format(DateTimeFormatter.ofPattern("d MMM"))
-                            },
-                            style = MaterialTheme.typography.bodySmall,
-                            color = MaterialTheme.colorScheme.onSurfaceVariant,
-                        )
-                    }
-                    PrimaryButton(text = "Log allowance", onClick = onLogAllowance, modifier = Modifier.fillMaxWidth())
-                    HorizontalDivider()
-                    Row(verticalAlignment = Alignment.CenterVertically) {
-                        Text("Remind me to log it", modifier = Modifier.weight(1f), style = MaterialTheme.typography.bodyLarge)
-                        Switch(
-                            checked = reminderDay != null,
-                            onCheckedChange = { on ->
-                                viewModel.setReminderDay(if (on) 1 else null)
-                                if (on && !notificationsAllowed) onAllowNotifications()
-                            },
-                        )
-                    }
-                    reminderDay?.let { day ->
-                        Row(verticalAlignment = Alignment.CenterVertically) {
-                            Text("On the " + ordinal(day) + ", unless it's logged already", modifier = Modifier.weight(1f), style = MaterialTheme.typography.bodyMedium)
-                            IconButton(onClick = { viewModel.setReminderDay(if (day == 1) 31 else day - 1) }) { AppIconView(AppIcon.Remove, "Earlier") }
-                            IconButton(onClick = { viewModel.setReminderDay(if (day == 31) 1 else day + 1) }) { AppIconView(AppIcon.Add, "Later") }
-                        }
-                        if (!notificationsAllowed) {
-                            Row(verticalAlignment = Alignment.CenterVertically) {
-                                Text("Notifications are off", modifier = Modifier.weight(1f), color = MaterialTheme.colorScheme.error)
-                                TextButton(onClick = onAllowNotifications) { Text("Turn on") }
-                            }
-                        }
                     }
                 }
             }
