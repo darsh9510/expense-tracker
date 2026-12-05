@@ -17,20 +17,25 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.darsh.expensetracker.AppViewModel
 import com.darsh.expensetracker.BuildConfig
 import com.darsh.expensetracker.DevFeatures
 import com.darsh.expensetracker.core.designsystem.AppCard
+import com.darsh.expensetracker.core.designsystem.AppIcon
+import com.darsh.expensetracker.core.designsystem.AppIconView
 import com.darsh.expensetracker.core.designsystem.SectionHeading
 import com.darsh.expensetracker.core.designsystem.Spacing
 
-/** Settings in v0.1: the app lock, the version and (test build only) the developer switch. */
+/** Settings: your money's lists, backup and Trash, the app lock, the version and (test build only) the developer switch. */
 @Composable
 fun SettingsScreen(
     viewModel: AppViewModel,
     deviceSecure: Boolean,
     confirmIdentity: (onSuccess: () -> Unit) -> Unit,
+    onOpenAccounts: () -> Unit = {},
+    onOpenCategories: () -> Unit = {},
     onOpenTags: () -> Unit = {},
     onOpenTrash: () -> Unit = {},
     onOpenTemplates: () -> Unit = {},
@@ -44,6 +49,19 @@ fun SettingsScreen(
         modifier = Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(Spacing.md),
         verticalArrangement = Arrangement.spacedBy(Spacing.sm),
     ) {
+        SectionHeading("Your money")
+        SettingsLink("Accounts", AppIcon.Bank, onOpenAccounts)
+        SettingsLink("Categories", AppIcon.Category, onOpenCategories)
+        SettingsLink("Tags", AppIcon.Tag, onOpenTags)
+        SettingsLink("Templates", AppIcon.Template, onOpenTemplates)
+        SettingsLink("Recurring entries", AppIcon.Repeat, onOpenRecurring)
+
+        HorizontalDivider()
+        SectionHeading("Your data")
+        SettingsLink("Backup and restore", AppIcon.Backup, onOpenBackup)
+        SettingsLink("Trash", AppIcon.Delete, onOpenTrash)
+
+        HorizontalDivider()
         SectionHeading("Security")
         SwitchRow(
             title = "Fingerprint lock",
@@ -82,43 +100,21 @@ fun SettingsScreen(
                         style = MaterialTheme.typography.bodyLarge,
                     )
                 }
-                AppCard(modifier = Modifier.clickable(onClick = onOpenTags)) {
-                    Text(
-                        "Tags · In progress",
-                        modifier = Modifier.padding(Spacing.md),
-                        style = MaterialTheme.typography.bodyLarge,
-                    )
-                }
-                AppCard(modifier = Modifier.clickable(onClick = onOpenBackup)) {
-                    Text(
-                        "Backup · In progress",
-                        modifier = Modifier.padding(Spacing.md),
-                        style = MaterialTheme.typography.bodyLarge,
-                    )
-                }
-                AppCard(modifier = Modifier.clickable(onClick = onOpenRecurring)) {
-                    Text(
-                        "Recurring · In progress",
-                        modifier = Modifier.padding(Spacing.md),
-                        style = MaterialTheme.typography.bodyLarge,
-                    )
-                }
-                AppCard(modifier = Modifier.clickable(onClick = onOpenTemplates)) {
-                    Text(
-                        "Templates · In progress",
-                        modifier = Modifier.padding(Spacing.md),
-                        style = MaterialTheme.typography.bodyLarge,
-                    )
-                }
-                AppCard(modifier = Modifier.clickable(onClick = onOpenTrash)) {
-                    Text(
-                        "Trash · In progress",
-                        modifier = Modifier.padding(Spacing.md),
-                        style = MaterialTheme.typography.bodyLarge,
-                    )
-                }
             }
         }
+    }
+}
+
+/** A row that opens one of the app's lists. */
+@Composable
+private fun SettingsLink(title: String, icon: AppIcon, onClick: () -> Unit) {
+    Row(
+        Modifier.fillMaxWidth().clip(MaterialTheme.shapes.medium).clickable(onClick = onClick).padding(vertical = Spacing.md, horizontal = Spacing.xs),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        AppIconView(icon, null, tint = MaterialTheme.colorScheme.primary)
+        Text(title, style = MaterialTheme.typography.bodyLarge, modifier = Modifier.weight(1f).padding(start = Spacing.md))
+        AppIconView(AppIcon.ChevronRight, null, tint = MaterialTheme.colorScheme.onSurfaceVariant)
     }
 }
 

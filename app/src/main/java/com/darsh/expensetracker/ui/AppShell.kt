@@ -83,7 +83,6 @@ fun AppShell(viewModel: AppViewModel, deviceSecure: Boolean, confirmIdentity: (o
     var currentName by rememberSaveable { mutableStateOf(Screen.Home.name) }
     var previousName by rememberSaveable { mutableStateOf<String?>(null) }
     val current = Screen.valueOf(currentName)
-    val showUnfinished by viewModel.showUnfinished.collectAsStateWithLifecycle()
 
     // Screens opened on top of the tabs, such as Accounts. Saved as text like "account_edit:<id>".
     var route by rememberSaveable { mutableStateOf<String?>(null) }
@@ -221,8 +220,8 @@ fun AppShell(viewModel: AppViewModel, deviceSecure: Boolean, confirmIdentity: (o
         },
         snackbarHost = { SnackbarHost(snackbar) },
         floatingActionButton = {
-            // The "+" for a new entry, on Home and Transactions (spec 2.4). Behind the developer switch for now.
-            if (showUnfinished && (current == Screen.Home || current == Screen.Transactions)) {
+            // The "+" for a new entry, on Home and Transactions (spec 2.4).
+            if (current == Screen.Home || current == Screen.Transactions) {
                 FloatingActionButton(onClick = { route = ROUTE_ENTRY_NEW }) { AppIconView(AppIcon.Add, "Add entry") }
             }
         },
@@ -243,32 +242,21 @@ fun AppShell(viewModel: AppViewModel, deviceSecure: Boolean, confirmIdentity: (o
     ) { padding ->
         Box(Modifier.padding(padding).fillMaxSize()) {
             when (current) {
-                Screen.Settings -> SettingsScreen(viewModel, deviceSecure, confirmIdentity, onOpenTags = { route = ROUTE_TAGS }, onOpenTrash = { route = ROUTE_TRASH }, onOpenTemplates = { route = ROUTE_TEMPLATES }, onOpenRecurring = { route = ROUTE_RECURRING }, onOpenBackup = { route = ROUTE_BACKUP })
-                // v0.2 screens stay behind the developer switch until v0.2 is released.
-                Screen.Home -> if (showUnfinished) {
-                    Column(Modifier.verticalScroll(rememberScrollState())) {
-                        InProgressLink("Accounts", AppIcon.Bank) { route = ROUTE_ACCOUNTS }
-                        InProgressLink("Categories", AppIcon.Category) { route = ROUTE_CATEGORIES }
-                        HomeContent(
-                            viewModel = listViewModel,
-                            onOpenAccounts = { route = ROUTE_ACCOUNTS },
-                            onOpenEntry = { id -> route = "$ROUTE_ENTRY_EDIT:$id" },
-                            onSeeAll = { currentName = Screen.Transactions.name },
-                        )
-                    }
-                } else {
-                    Placeholder(current)
-                }
-                Screen.Transactions -> if (showUnfinished) {
-                    TransactionsScreen(
+                Screen.Settings -> SettingsScreen(viewModel, deviceSecure, confirmIdentity, onOpenAccounts = { route = ROUTE_ACCOUNTS }, onOpenCategories = { route = ROUTE_CATEGORIES }, onOpenTags = { route = ROUTE_TAGS }, onOpenTrash = { route = ROUTE_TRASH }, onOpenTemplates = { route = ROUTE_TEMPLATES }, onOpenRecurring = { route = ROUTE_RECURRING }, onOpenBackup = { route = ROUTE_BACKUP })
+                Screen.Home -> Column(Modifier.verticalScroll(rememberScrollState())) {
+                    HomeContent(
                         viewModel = listViewModel,
-                        onAdd = { route = ROUTE_ENTRY_NEW },
-                        onOpen = { id -> route = "$ROUTE_ENTRY_EDIT:$id" },
-                        onSearch = { route = ROUTE_SEARCH },
+                        onOpenAccounts = { route = ROUTE_ACCOUNTS },
+                        onOpenEntry = { id -> route = "$ROUTE_ENTRY_EDIT:$id" },
+                        onSeeAll = { currentName = Screen.Transactions.name },
                     )
-                } else {
-                    Placeholder(current)
                 }
+                Screen.Transactions -> TransactionsScreen(
+                    viewModel = listViewModel,
+                    onAdd = { route = ROUTE_ENTRY_NEW },
+                    onOpen = { id -> route = "$ROUTE_ENTRY_EDIT:$id" },
+                    onSearch = { route = ROUTE_SEARCH },
+                )
                 else -> Placeholder(current)
             }
         }
@@ -303,18 +291,6 @@ private fun parentOf(route: String): String? = when {
     else -> null
 }
 
-/** A link to an unfinished screen, shown only with the developer switch on. */
-@Composable
-private fun InProgressLink(title: String, icon: AppIcon, onClick: () -> Unit) {
-    AppCard(modifier = Modifier.padding(Spacing.md).clickable(onClick = onClick)) {
-        Row(Modifier.padding(Spacing.md), verticalAlignment = Alignment.CenterVertically) {
-            AppIconView(icon, null)
-            Text("  $title", style = MaterialTheme.typography.bodyLarge, modifier = Modifier.weight(1f))
-            Text("In progress", style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.primary)
-            AppIconView(AppIcon.ChevronRight, null)
-        }
-    }
-}
 
 @Composable
 private fun Placeholder(screen: Screen) {

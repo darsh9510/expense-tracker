@@ -79,6 +79,9 @@ enum class AppIcon(@DrawableRes val res: Int) {
 
     // Recurring entries (spec 2.7).
     Repeat(R.drawable.ic_repeat),
+
+    // Backup (spec 2.14).
+    Backup(R.drawable.ic_backup),
 }
 
 @Composable
