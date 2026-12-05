@@ -7,6 +7,8 @@ import com.darsh.expensetracker.core.database.entity.NetWorthSnapshotEntity
 import com.darsh.expensetracker.core.database.entity.SyncStatus
 import com.darsh.expensetracker.feature.reports.domain.NetWorth
 import com.darsh.expensetracker.feature.reports.domain.NetWorthMath
+import com.darsh.expensetracker.feature.reports.domain.NwHolding
+import com.darsh.expensetracker.feature.reports.domain.NwNav
 import com.darsh.expensetracker.feature.reports.domain.NwAccount
 import com.darsh.expensetracker.feature.reports.domain.NwLine
 import com.darsh.expensetracker.feature.reports.domain.NwMove
@@ -32,8 +34,12 @@ class NetWorthRepository @Inject constructor(private val dao: ReportDao) {
 
     /** The last 12 month ends, oldest first, the current month as of now. Worked out from entries, so always correct. */
     fun observeHistory(today: LocalDate = LocalDate.now()): Flow<List<Pair<YearMonth, NetWorth>>> =
-        combine(dao.observeNwAccounts(), dao.observeNwMoves(), dao.observeNwLines()) { a, m, l ->
-            NetWorthMath.history(today, a.map { it.toAccount() }, m.map { it.toMove() }, l.map { it.toLine() })
+        combine(dao.observeNwAccounts(), dao.observeNwMoves(), dao.observeNwLines(), dao.observeNwHoldings(), dao.observeNwNavs()) { a, m, l, h, n ->
+            NetWorthMath.history(
+                today, a.map { it.toAccount() }, m.map { it.toMove() }, l.map { it.toLine() },
+                holdings = h.map { NwHolding(it.accountId, it.fundId, it.kind == "SELL", LocalDate.parse(it.date), it.unitsX10000, it.amountPaise) },
+                navs = n.map { NwNav(it.fundId, LocalDate.parse(it.date), it.navX10000) },
+            )
         }
 
     /**
