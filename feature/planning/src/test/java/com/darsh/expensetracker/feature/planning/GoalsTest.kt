@@ -61,4 +61,21 @@ class GoalsTest {
         assertEquals(0L, Goals.planLeftThisMonth(goal(70_000_00, 0, null, plan = 3_000_00, added = 4_000_00)))
         assertEquals(0L, Goals.planLeftThisMonth(goal(70_000_00, 0, null, plan = 3_000_00, status = Goals.DONE)))
     }
+
+    @Test fun timeToReachAtTheMonthlyPlan() {
+        // ₹60,000 left at ₹5,000 a month: December 2026 to November 2027.
+        assertEquals("At ₹5,000 a month: 12 months, around November 2027", Goals.timeToReachText(goal(70_000_00, 10_000_00, null, plan = 5_000_00), today))
+        // This month's ₹5,000 already added: 11 more months, still November 2027.
+        assertEquals("At ₹5,000 a month: 11 months, around November 2027", Goals.timeToReachText(goal(70_000_00, 15_000_00, null, plan = 5_000_00, added = 5_000_00), today))
+        // Only this month's plan is left.
+        assertEquals("At ₹5,000 a month: this month", Goals.timeToReachText(goal(70_000_00, 66_000_00, null, plan = 5_000_00), today))
+    }
+
+    @Test fun timeToReachWithoutAPlan() {
+        assertEquals("Add a monthly plan to see when you'll reach it", Goals.timeToReachText(goal(70_000_00, 0, null), today))
+        // With a date the suggestion already says when: no extra line.
+        assertNull(Goals.timeToReachText(goal(70_000_00, 0, LocalDate.of(2027, 5, 31)), today))
+        assertNull(Goals.timeToReachText(goal(70_000_00, 70_000_00, null, plan = 5_000_00), today))
+        assertNull(Goals.timeToReachText(goal(70_000_00, 0, null, plan = 5_000_00, status = Goals.CANCELLED), today))
+    }
 }

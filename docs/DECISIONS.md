@@ -9,6 +9,36 @@ Every important decision, newest first. Each entry says what was decided, why, a
 
 ---
 
+## D-22: Goals show how long they take
+**Date:** 5 December 2026 · **Status:** Active
+
+**Decision:** Each active goal with a monthly plan shows how long the rest takes at that plan, and around which month it is reached. The goal screen shows the same line while you type the plan. Added to spec 6.2 at Darsh's request after he tried the v0.6 test app. A fuller tax feature for the financial year (April to March) goes to the Backlog.
+
+**Why:** Darsh asked for it on 5 December 2026. It uses data the app already has: no database change.
+
+**Affects:** `feature/planning` (`Goals.timeToReachText`, goal card and goal screen), spec 6.2, PLAN.md Backlog.
+
+---
+
+## D-21: How planning and investments work (v0.6)
+**Date:** 5 December 2026 · **Status:** Active
+
+**Decision:**
+- **First internet use.** Once a day (and when you tap Refresh) the app downloads AMFI's public NAV file, `portal.amfiindia.com/spages/NAVAll.txt`, with Android's own web client (no library, D-13). Nothing about you is sent. Only your funds' NAVs are saved (`nav_history`, phone only); the full list is kept in memory only while you search for a fund. The app gets the INTERNET permission for this.
+- **Database version 3.** New optional column `funds.account_id`: the investment account a fund sits in. Net worth values that account at units × the newest NAV; investment accounts without funds (PPF, FD) keep their balance. Migration 2 → 3 only adds the column, with a migration test.
+- **SIP instalments** are transfers from the paying account to the fund's investment account, plus the units bought per fund. Units are worked out from that day's NAV, or filled in once it arrives (AMFI publishes in the evening), and can be corrected from your statement. Changing a SIP's amount or split adds a version from a date you pick.
+- **Budgets** are per top-level category (subcategories roll up) or for all spending, with the same money rules as Home and Reports (D-20). Alerts are checked by the 9 AM job and right after spending changes, and each level fires once per category per month (`budget_alerts`), even if the limit changes.
+- **Goals** are notes of intent: adding or taking back money never moves money between accounts.
+- **Upcoming bills** come from each feature through a shared `UpcomingSource` list (cards, subscriptions, SIPs, recurring rules), so each keeps its own date rules.
+- **Safe to spend** = cash, bank and UPI money that counts in net worth − everything owed on cards − subscriptions, SIPs and recurring expenses still due this month − goal plans not yet set aside this month. Salary still to come is not added.
+- **80C** adds up entries with an 80C tag (once each, your share, lowered by their refunds) and ELSS purchases, April to March, against ₹1.5 lakh.
+
+**Why:** Darsh approved specs 6.1 to 6.8 on 5 December 2026. One small additive database change; the app stays well under 15 MB.
+
+**Affects:** `feature/planning`, `feature/investments`, `feature/reports` (net worth), `feature/accounts`, `feature/subscriptions`, `feature/transactions` (upcoming sources, Home slot), `core/common` (`Upcoming`, reminder channels), `core/database` (`PlanningDao`, `InvestmentDao`, `ReportDao`, migration 2 → 3), app manifest (INTERNET), DATABASE.md.
+
+---
+
 ## D-20: How reports work out their numbers (v0.5)
 **Date:** 5 December 2026 · **Status:** Active
 

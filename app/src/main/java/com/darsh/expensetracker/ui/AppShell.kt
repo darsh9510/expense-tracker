@@ -125,8 +125,7 @@ fun AppShell(viewModel: AppViewModel, deviceSecure: Boolean, confirmIdentity: (o
     var currentName by rememberSaveable { mutableStateOf(Screen.Home.name) }
     var previousName by rememberSaveable { mutableStateOf<String?>(null) }
     val current = Screen.valueOf(currentName)
-    // v0.6 screens stay behind the developer switch until v0.6 is released.
-    val showUnfinished by viewModel.showUnfinished.collectAsStateWithLifecycle()
+    // New screens stay behind the developer switch until their release (none right now: v0.6 is released).
 
     // Screens opened on top of the tabs, such as Accounts. Saved as text like "account_edit:<id>".
     var route by rememberSaveable { mutableStateOf<String?>(null) }
@@ -534,10 +533,8 @@ fun AppShell(viewModel: AppViewModel, deviceSecure: Boolean, confirmIdentity: (o
                         onOpenEntry = { id -> route = "$ROUTE_OPEN:$id" },
                         onSeeAll = { currentName = Screen.Transactions.name },
                         belowTotals = {
-                            if (showUnfinished) {
-                                SafeToSpendCard(planViewModel)
-                                UpcomingPreview(planViewModel, onOpen = { r -> route = r }, onSeeAll = { currentName = Screen.Plan.name })
-                            }
+                            SafeToSpendCard(planViewModel)
+                            UpcomingPreview(planViewModel, onOpen = { r -> route = r }, onSeeAll = { currentName = Screen.Plan.name })
                         },
                     )
                 }
@@ -549,17 +546,13 @@ fun AppShell(viewModel: AppViewModel, deviceSecure: Boolean, confirmIdentity: (o
                 )
                 Screen.People -> PeopleContent(peopleViewModel, onOpen = { id -> route = "$ROUTE_PERSON:$id" }, onOpenEvents = { route = ROUTE_EVENTS })
                 Screen.Reports -> ReportsScreen(reportsViewModel, onOpenEntry = { id -> route = "$ROUTE_OPEN:$id" })
-                Screen.Plan -> if (showUnfinished) {
-                    PlanScreen(
-                        planViewModel,
-                        onOpenBudget = { id -> route = "$ROUTE_BUDGET:${id ?: BudgetRepository.ALL}" },
-                        onAddGoal = { route = ROUTE_GOAL_NEW },
-                        onOpenGoal = { id -> route = "$ROUTE_GOAL:$id" },
-                        onOpenRoute = { r -> route = r },
-                    )
-                } else {
-                    Placeholder(current)
-                }
+                Screen.Plan -> PlanScreen(
+                    planViewModel,
+                    onOpenBudget = { id -> route = "$ROUTE_BUDGET:${id ?: BudgetRepository.ALL}" },
+                    onAddGoal = { route = ROUTE_GOAL_NEW },
+                    onOpenGoal = { id -> route = "$ROUTE_GOAL:$id" },
+                    onOpenRoute = { r -> route = r },
+                )
             }
         }
     }
@@ -637,24 +630,6 @@ private fun parentOf(route: String): String? = when {
     else -> null
 }
 
-
-@Composable
-private fun Placeholder(screen: Screen) {
-    Column(
-        modifier = Modifier.fillMaxWidth().padding(Spacing.lg),
-        horizontalAlignment = Alignment.CenterHorizontally,
-        verticalArrangement = Arrangement.Center,
-    ) {
-        AppIconView(iconOf(screen), contentDescription = null, size = 64.dp, tint = MaterialTheme.colorScheme.primary)
-        Text(
-            "${titleOf(screen)} is coming in ${releaseOf(screen)}.",
-            style = MaterialTheme.typography.titleMedium,
-            textAlign = TextAlign.Center,
-            modifier = Modifier.padding(top = Spacing.md),
-        )
-    }
-}
-
 private fun titleOf(screen: Screen) = when (screen) {
     Screen.Home -> "Home"
     Screen.Transactions -> "Transactions"
@@ -671,13 +646,4 @@ private fun iconOf(screen: Screen): AppIcon = when (screen) {
     Screen.Plan -> AppIcon.Plan
     Screen.Reports -> AppIcon.Reports
     Screen.Settings -> AppIcon.Settings
-}
-
-/** The release each tab's content arrives in (docs/PLAN.md). */
-private fun releaseOf(screen: Screen) = when (screen) {
-    Screen.Home, Screen.Transactions -> "v0.2"
-    Screen.People -> "v0.3"
-    Screen.Reports -> "v0.5"
-    Screen.Plan -> "v0.6"
-    Screen.Settings -> "v0.1"
 }

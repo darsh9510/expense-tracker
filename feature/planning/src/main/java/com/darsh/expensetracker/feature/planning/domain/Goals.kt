@@ -77,6 +77,26 @@ object Goals {
         }
     }
 
+    /**
+     * How long the rest of the goal takes at its monthly plan (spec 6.2):
+     * "At ₹5,000 a month: 12 months, around November 2027". This month counts while its plan isn't fully added.
+     * Null for finished or reached goals, and for goals with a date but no plan (the suggestion already says when).
+     */
+    fun timeToReachText(goal: Goal, today: LocalDate): String? {
+        if (!goal.isActive || goal.leftPaise <= 0) return null
+        val plan = goal.monthlyPlanPaise?.takeIf { it > 0 }
+            ?: return if (goal.targetDate == null) "Add a monthly plan to see when you'll reach it" else null
+        val thisMonth = YearMonth.from(today)
+        val leftThisMonth = (plan - goal.addedThisMonthPaise).coerceAtLeast(0)
+        val rest = goal.leftPaise - leftThisMonth
+        val prefix = "At " + Money.formatList(plan) + " a month: "
+        if (rest <= 0) return prefix + "this month"
+        val more = (rest + plan - 1) / plan
+        val months = more + (if (leftThisMonth > 0) 1 else 0)
+        val finish = thisMonth.plusMonths(more)
+        return prefix + months + (if (months == 1L) " month" else " months") + ", around " + finish.format(MONTH)
+    }
+
     /** Checks an amount to take back: no more than is saved. */
     fun canTakeBack(amountPaise: Long, savedPaise: Long): Boolean = amountPaise in 1..savedPaise
 

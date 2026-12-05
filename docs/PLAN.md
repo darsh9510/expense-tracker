@@ -381,7 +381,7 @@ The other *Done when* boxes are ticked once you have run this checklist on the v
 
 ### Done when
 
-- [ ] Standard checks pass (see [How we work](#how-we-work)).
+- [x] Standard checks pass (see [How we work](#how-we-work)).
 - [ ] Budget alerts fire once each at 80% and 100%.
 - [ ] Safe to spend is correct when checked by hand.
 - [ ] NAV updates daily and values match a fund app.
@@ -389,7 +389,15 @@ The other *Done when* boxes are ticked once you have run this checklist on the v
 
 ### Test checklist for Darsh
 
-- Enter your real SIPs and compare values with your fund app or Kuvera, Groww etc.
+- Add your investment account (for example Groww) under Accounts, then add your funds in Settings > Investments with the units you already own, and your real SIPs.
+- Compare each fund's value with your fund app (Kuvera, Groww etc.) after the next morning's NAV update.
+- Set a budget for one category and add entries past 80% and past 100%: one notification each.
+- Add a goal with a date and add some money to it: your account balances don't change.
+- Tap Safe to spend on Home and check each line of the sum by hand.
+- Check that Plan > Next 30 days lists your card bill, subscriptions, SIPs and salary.
+- Mark a tag as 80C in Settings > Tags, tag an entry with it, and check the 80C card on the Plan tab.
+
+The other *Done when* boxes are ticked once you have run this checklist on the v0.6 release. Each one is already checked by automatic tests on every build.
 
 ---
 
@@ -533,6 +541,7 @@ New ideas that come up while building go here, never into the feature being buil
 | Date | Idea | Release |
 |---|---|---|
 | 4 Dec 2026 | Per person, copy-ready WhatsApp statement listing each entry's date, description, category and share, plus the total owed. Uses existing data, no database change. | v0.3, as part of 3.9 (D-12) |
+| 5 Dec 2026 | Tax for the financial year (April to March), beyond the 80C helper. Darsh will decide the details after the current releases are built. | To be decided |
 
 ---
 

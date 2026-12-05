@@ -80,6 +80,9 @@ internal fun GoalCard(goal: Goal, viewModel: PlanViewModel, onOpen: () -> Unit) 
                 style = MaterialTheme.typography.bodySmall,
                 color = if (Goals.statusText(goal, viewModel.today()) == "Overdue") AppTheme.money.expense else MaterialTheme.colorScheme.onSurfaceVariant,
             )
+            Goals.timeToReachText(goal, viewModel.today())?.let { line ->
+                Text(line, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+            }
             if (goal.isActive) {
                 Row(horizontalArrangement = Arrangement.spacedBy(Spacing.sm)) {
                     OutlinedButton(onClick = { viewModel.startMoney(goal.id, adding = true) }) { Text("Add money") }
@@ -159,6 +162,9 @@ fun GoalEditScreen(viewModel: PlanViewModel, goalId: String?, onDone: () -> Unit
                     Text(Goals.suggestionText(plan, date, viewModel.today()), Modifier.weight(1f), style = MaterialTheme.typography.bodySmall)
                     TextButton(onClick = { viewModel.editGoal { it.copy(planText = (plan / 100).toString()) } }) { Text("Use") }
                 }
+            }
+            viewModel.timeToReach(f)?.let { line ->
+                Text(line, style = MaterialTheme.typography.bodyMedium)
             }
             Text(
                 "Safe to spend keeps your monthly plan aside until you add that money to the goal.",

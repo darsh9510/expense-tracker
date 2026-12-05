@@ -60,8 +60,7 @@ fun SettingsScreen(
         SettingsLink("Recurring entries", AppIcon.Repeat, onOpenRecurring)
         SettingsLink("Subscriptions", AppIcon.Subscription, onOpenSubscriptions)
         SettingsLink("Income", AppIcon.Income, onOpenIncome)
-        // v0.6 (spec 6.5): behind the developer switch until the v0.6 release.
-        if (showUnfinished) SettingsLink("Investments", AppIcon.Investment, onOpenInvestments)
+        SettingsLink("Investments", AppIcon.Investment, onOpenInvestments)
 
         HorizontalDivider()
         SectionHeading("Your data")
