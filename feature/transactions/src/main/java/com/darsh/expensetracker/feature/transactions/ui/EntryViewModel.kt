@@ -8,6 +8,9 @@ import com.darsh.expensetracker.feature.transactions.data.CategoryRepository
 import com.darsh.expensetracker.feature.transactions.data.EntryRepository
 import com.darsh.expensetracker.feature.transactions.data.SavedEntry
 import com.darsh.expensetracker.feature.transactions.data.TagRepository
+import com.darsh.expensetracker.feature.transactions.data.TemplateRepository
+import com.darsh.expensetracker.feature.transactions.domain.TemplateItem
+import com.darsh.expensetracker.feature.transactions.domain.Templates
 import com.darsh.expensetracker.feature.transactions.domain.CategoryItem
 import com.darsh.expensetracker.feature.transactions.domain.EntryForm
 import com.darsh.expensetracker.feature.transactions.domain.EntryType
@@ -29,16 +32,21 @@ import javax.inject.Inject
 @HiltViewModel
 class EntryViewModel @Inject constructor(
     private val entries: EntryRepository,
-    categories: CategoryRepository,
+    private val categoryRepo: CategoryRepository,
     tags: TagRepository,
+    private val templateRepo: TemplateRepository,
 ) : ViewModel() {
 
     val categories: StateFlow<List<CategoryItem>> =
-        categories.observe().stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), emptyList())
+        categoryRepo.observe().stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), emptyList())
     val accounts: StateFlow<List<AccountWithBalance>> =
         entries.observeAccounts().stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), emptyList())
     val allTags: StateFlow<List<TagItem>> =
         tags.observe().stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), emptyList())
+
+    /** Quick templates, most used first (spec 2.8). */
+    val templates: StateFlow<List<TemplateItem>> =
+        templateRepo.observe().stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), emptyList())
 
     private val _form = MutableStateFlow(EntryForm(date = today()))
     val form: StateFlow<EntryForm> = _form.asStateFlow()
@@ -113,6 +121,50 @@ class EntryViewModel @Inject constructor(
         entries.save(id, _form.value)
             .onSuccess { opened = _form.value; onSaved(it) }
             .onFailure { _message.value = it.message }
+    }
+
+    /** The form a template fills in today. An archived account or category is left empty to pick again. */
+    private suspend fun formFrom(t: TemplateItem, date: String, time: String?): EntryForm {
+        val liveAccounts = entries.observeAccounts().first().map { it.id }.toSet()
+        val liveCategories = categoryRepo.observe().first().filter { !it.isArchived }.map { it.id }.toSet()
+        return Templates.fill(t.draft, date, time, liveAccounts, liveCategories)
+    }
+
+    /** Tap on a template: fills the form, keeping the date and time already chosen. */
+    fun useTemplate(t: TemplateItem) = viewModelScope.launch {
+        val f = _form.value
+        _form.value = formFrom(t, f.date, f.time)
+        _message.value = null
+        templateRepo.countUse(t.id)
+    }
+
+    /**
+     * Long press on a template: saves it straight away for today (spec 2.8).
+     * If something is missing (no amount, or an archived account), the form opens instead to finish it.
+     */
+    fun quickAdd(t: TemplateItem, onSaved: (SavedEntry) -> Unit) = viewModelScope.launch {
+        val f = formFrom(t, today(), LocalTime.now().format(TIME))
+        templateRepo.countUse(t.id)
+        if (f.validate() is EntryForm.Result.Valid) {
+            entries.save(null, f).onSuccess { opened = f; onSaved(it) }.onFailure { _form.value = f; _message.value = it.message }
+        } else {
+            _form.value = f
+            _message.value = "\"${t.name}\" needs a few details first. Fill them in and tap Save."
+        }
+    }
+
+    /** A name to suggest when saving the form as a template, such as "Metro and bus ₹40". */
+    fun suggestedTemplateName(): String {
+        val f = _form.value
+        val cats = categories.value
+        return Templates.suggestedName(
+            Templates.draftOf(f), cats.firstOrNull { it.id == f.categoryId }?.name, cats.firstOrNull { it.id == f.subcategoryId }?.name,
+        )
+    }
+
+    /** Saves the form as a template. [onDone] gets null when saved, or why it couldn't be. */
+    fun saveAsTemplate(name: String, onDone: (String?) -> Unit) = viewModelScope.launch {
+        templateRepo.create(name, Templates.draftOf(_form.value)).onSuccess { onDone(null) }.onFailure { onDone(it.message) }
     }
 
     fun undo(saved: SavedEntry) = viewModelScope.launch { entries.undo(saved) }

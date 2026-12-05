@@ -2,7 +2,10 @@ package com.darsh.expensetracker.feature.transactions.ui
 
 import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.background
+import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.combinedClickable
+import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -35,6 +38,7 @@ import androidx.compose.material3.PrimaryTabRow
 import androidx.compose.material3.RadioButton
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.SuggestionChip
+import androidx.compose.material3.Surface
 import androidx.compose.material3.Tab
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
@@ -53,6 +57,8 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.hapticfeedback.HapticFeedbackType
+import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
@@ -105,6 +111,10 @@ fun EntryScreen(
     val categories by viewModel.categories.collectAsStateWithLifecycle()
     val accounts by viewModel.accounts.collectAsStateWithLifecycle()
     val allTags by viewModel.allTags.collectAsStateWithLifecycle()
+    val templates by viewModel.templates.collectAsStateWithLifecycle()
+    var templateName by remember { mutableStateOf<String?>(null) }
+    var templateError by remember { mutableStateOf<String?>(null) }
+    var templateSaved by remember { mutableStateOf(false) }
 
     var askDiscard by remember { mutableStateOf(false) }
     var pickingDate by remember { mutableStateOf(false) }
@@ -137,6 +147,20 @@ fun EntryScreen(
             Modifier.padding(padding).fillMaxSize().imePadding().verticalScroll(rememberScrollState()).padding(Spacing.md),
             verticalArrangement = Arrangement.spacedBy(Spacing.sm),
         ) {
+            // Quick templates for a new entry: tap fills the form, long press saves it for today (spec 2.8).
+            if (entryId == null && refundOf == null && templates.isNotEmpty()) {
+                Row(Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(Spacing.sm)) {
+                    templates.forEach { t ->
+                        TemplateChip(t.name, onTap = { viewModel.useTemplate(t) }, onLongPress = { viewModel.quickAdd(t, onSaved) })
+                    }
+                }
+                Text(
+                    "Tap a template to fill the form. Press and hold to add it straight away.",
+                    style = MaterialTheme.typography.labelSmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                )
+            }
+
             PrimaryTabRow(selectedTabIndex = form.type.ordinal) {
                 EntryType.entries.forEach { t ->
                     Tab(selected = t == form.type, onClick = { viewModel.update { it.withType(t) } }, text = { Text(t.label) })
@@ -264,6 +288,16 @@ fun EntryScreen(
             message?.let { Text(it, color = MaterialTheme.colorScheme.error, style = MaterialTheme.typography.bodyMedium) }
             PrimaryButton(text = "Save", onClick = { viewModel.save(entryId, onSaved) }, modifier = Modifier.fillMaxWidth())
 
+            if (refundOf == null) {
+                TextButton(
+                    onClick = { templateError = null; templateSaved = false; templateName = viewModel.suggestedTemplateName() },
+                    modifier = Modifier.fillMaxWidth(),
+                ) {
+                    AppIconView(AppIcon.Template, null, size = 18.dp)
+                    Text(if (templateSaved) "  Saved as template" else "  Save as template")
+                }
+            }
+
             if (entryId != null) {
                 TextButton(onClick = { onOpenHistory(entryId) }, modifier = Modifier.fillMaxWidth()) {
                     AppIconView(AppIcon.History, null, size = 18.dp)
@@ -285,6 +319,35 @@ fun EntryScreen(
                 }
             }
         }
+    }
+
+    templateName?.let { name ->
+        AlertDialog(
+            onDismissRequest = { templateName = null },
+            title = { Text("Save as template") },
+            text = {
+                Column(verticalArrangement = Arrangement.spacedBy(Spacing.sm)) {
+                    Text("Leave the amount empty if it changes each time, and you'll only type the amount.")
+                    OutlinedTextField(
+                        value = name,
+                        onValueChange = { templateName = it; templateError = null },
+                        label = { Text("Name") },
+                        singleLine = true,
+                        isError = templateError != null,
+                        supportingText = templateError?.let { e -> { Text(e) } },
+                        modifier = Modifier.fillMaxWidth(),
+                    )
+                }
+            },
+            confirmButton = {
+                TextButton(onClick = {
+                    viewModel.saveAsTemplate(name) { error ->
+                        if (error == null) { templateName = null; templateSaved = true } else templateError = error
+                    }
+                }) { Text("Save") }
+            },
+            dismissButton = { TextButton(onClick = { templateName = null }) { Text("Cancel") } },
+        )
     }
 
     if (askDiscard) {
@@ -378,5 +441,24 @@ private fun PickRow(text: String, selected: Boolean, onClick: () -> Unit) {
     ) {
         RadioButton(selected = selected, onClick = onClick)
         Text(text, style = MaterialTheme.typography.bodyMedium, maxLines = 1, overflow = TextOverflow.Ellipsis)
+    }
+}
+
+/** A template chip that knows a tap from a long press. */
+@OptIn(ExperimentalFoundationApi::class)
+@Composable
+private fun TemplateChip(name: String, onTap: () -> Unit, onLongPress: () -> Unit) {
+    val haptics = LocalHapticFeedback.current
+    Surface(
+        shape = MaterialTheme.shapes.small,
+        color = MaterialTheme.colorScheme.secondaryContainer,
+        contentColor = MaterialTheme.colorScheme.onSecondaryContainer,
+        modifier = Modifier.clip(MaterialTheme.shapes.small).combinedClickable(
+            onClick = onTap,
+            onLongClick = { haptics.performHapticFeedback(HapticFeedbackType.LongPress); onLongPress() },
+            onLongClickLabel = "Add straight away",
+        ),
+    ) {
+        Text(name, style = MaterialTheme.typography.labelLarge, maxLines = 1, modifier = Modifier.padding(horizontal = 12.dp, vertical = 8.dp))
     }
 }

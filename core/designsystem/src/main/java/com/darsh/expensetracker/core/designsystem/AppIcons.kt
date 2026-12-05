@@ -73,6 +73,9 @@ enum class AppIcon(@DrawableRes val res: Int) {
     // Search (spec 2.12).
     Search(R.drawable.ic_search),
     Filter(R.drawable.ic_filter),
+
+    // Templates (spec 2.8).
+    Template(R.drawable.ic_template),
 }
 
 @Composable
