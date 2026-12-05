@@ -194,7 +194,7 @@ Each numbered feature in a release goes through these steps on its own. A releas
 
 ### Done when
 
-- [ ] Standard checks pass (see [How we work](#how-we-work)).
+- [x] Standard checks pass (see [How we work](#how-we-work)).
 - [ ] All four transaction types work and every account balance is correct after a mix of them.
 - [ ] A refund reduces its original expense's effect on totals.
 - [ ] A recurring entry appears on its date even if the app wasn't opened.
@@ -206,6 +206,8 @@ Each numbered feature in a release goes through these steps on its own. A releas
 
 - Use the app for real for a few days alongside whatever you use today, and compare totals.
 - Make a backup, uninstall, reinstall, restore.
+
+The other *Done when* boxes are ticked once you have run this checklist on the v0.2 release. Each one is already checked by automatic tests on every build.
 
 ---
 
