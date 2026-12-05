@@ -35,7 +35,7 @@ class EntryRepositoryTest {
         val context = ApplicationProvider.getApplicationContext<Context>()
         db = Room.inMemoryDatabaseBuilder(context, AppDatabase::class.java).allowMainThreadQueries().build()
         tags = TagRepository(db.tagDao())
-        repo = EntryRepository(db.transactionDao(), tags, SettingsStore(db.settingsDao()), db.accountDao())
+        repo = EntryRepository(db.transactionDao(), tags, SettingsStore(db.settingsDao()), db.accountDao(), db.historyDao())
         account("cash", 1_000_00)
         account("bank", 20_000_00)
         account("card", -8_000_00) // a credit card owing ₹8,000 (stored negative, spec 2.1)
@@ -97,10 +97,10 @@ class EntryRepositoryTest {
         assertEquals(listOf("Office"), repo.load(saved.id)!!.tags)
     }
 
-    @Test fun undoOfANewEntryRemovesItCompletely() = runTest {
+    @Test fun undoOfANewEntryMovesItToTrash() = runTest {
         val saved = repo.save(null, form("250").copy(tags = listOf("goa"))).getOrThrow()
         repo.undo(saved)
-        assertNull(db.transactionDao().get(saved.id))
+        assertTrue(db.transactionDao().get(saved.id)!!.isDeleted)
         assertEquals(1_000_00L, balance("cash"))
     }
 

@@ -94,6 +94,7 @@ fun EntryScreen(
     onClose: () -> Unit,
     refundOf: String? = null,
     onAddRefund: (expenseId: String) -> Unit = {},
+    onOpenHistory: (entryId: String) -> Unit = {},
 ) {
     LaunchedEffect(entryId, refundOf) { viewModel.start(entryId, refundOf) }
     val recentExpenses by viewModel.recentExpenses.collectAsStateWithLifecycle()
@@ -125,7 +126,7 @@ fun EntryScreen(
                 navigationIcon = { IconButton(onClick = leave) { AppIconView(AppIcon.Close, "Close") } },
                 actions = {
                     if (entryId != null) {
-                        IconButton(onClick = { viewModel.moveToTrash(entryId, onClose) }) { AppIconView(AppIcon.Delete, "Move to Trash") }
+                        IconButton(onClick = { viewModel.moveToTrash(entryId) { saved -> if (saved != null) onSaved(saved) else onClose() } }) { AppIconView(AppIcon.Delete, "Move to Trash") }
                     }
                 },
             )
@@ -262,6 +263,13 @@ fun EntryScreen(
 
             message?.let { Text(it, color = MaterialTheme.colorScheme.error, style = MaterialTheme.typography.bodyMedium) }
             PrimaryButton(text = "Save", onClick = { viewModel.save(entryId, onSaved) }, modifier = Modifier.fillMaxWidth())
+
+            if (entryId != null) {
+                TextButton(onClick = { onOpenHistory(entryId) }, modifier = Modifier.fillMaxWidth()) {
+                    AppIconView(AppIcon.History, null, size = 18.dp)
+                    Text("  Edit history")
+                }
+            }
 
             // On a saved expense: how much came back, and a way to record a refund (spec 2.6).
             refundInfo?.let { (refunded, total) ->

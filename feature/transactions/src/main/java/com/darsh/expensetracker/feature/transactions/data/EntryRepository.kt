@@ -4,13 +4,18 @@ import com.darsh.expensetracker.core.database.SettingsStore
 import com.darsh.expensetracker.core.database.dao.AccountDao
 import com.darsh.expensetracker.core.database.dao.AccountWithBalance
 import com.darsh.expensetracker.core.database.dao.EntryListRow
+import com.darsh.expensetracker.core.database.dao.HistoryDao
 import com.darsh.expensetracker.core.database.dao.TransactionDao
 import com.darsh.expensetracker.core.database.entity.SyncStatus
+import com.darsh.expensetracker.core.database.entity.SyncTombstoneEntity
+import com.darsh.expensetracker.core.database.entity.TransactionHistoryEntity
 import com.darsh.expensetracker.core.database.entity.TransactionEntity
 import com.darsh.expensetracker.feature.transactions.domain.EntryForm
 import com.darsh.expensetracker.feature.transactions.domain.EntryList
 import com.darsh.expensetracker.feature.transactions.domain.EntryRow
 import com.darsh.expensetracker.feature.transactions.domain.EntryType
+import com.darsh.expensetracker.feature.transactions.domain.HistoryAction
+import com.darsh.expensetracker.feature.transactions.domain.HistoryVersion
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.map
@@ -20,16 +25,36 @@ import java.util.UUID
 import javax.inject.Inject
 import javax.inject.Singleton
 
-/** What a save changed, kept so "Undo" can put it back. */
-data class SavedEntry(val id: String, val before: TransactionEntity?, val tagIdsBefore: List<String>)
+/**
+ * The last add, edit or delete, kept so "Undo" can put it back (spec 2.10).
+ * [before] and [tagIdsBefore] are the entry as it was before an edit.
+ */
+data class SavedEntry(
+    val id: String,
+    val action: HistoryAction,
+    val before: TransactionEntity? = null,
+    val tagIdsBefore: List<String> = emptyList(),
+) {
+    /** The bar's text: "Saved", "Updated" or "Moved to Trash". */
+    val message: String get() = when (action) {
+        HistoryAction.CREATE -> "Saved"
+        HistoryAction.EDIT -> "Updated"
+        HistoryAction.DELETE -> "Moved to Trash"
+        HistoryAction.RESTORE -> "Restored"
+    }
+}
 
-/** Saves and loads expenses and income (spec 2.4). */
+/** An entry in Trash with when it was deleted (spec 2.11). */
+data class TrashItem(val row: EntryRow, val deletedAt: Long?)
+
+/** Saves and loads entries, with their edit history, Undo and Trash (specs 2.4 to 2.11). */
 @Singleton
 class EntryRepository @Inject constructor(
     private val dao: TransactionDao,
     private val tags: TagRepository,
     private val settings: SettingsStore,
     private val accounts: AccountDao,
+    private val history: HistoryDao,
 ) {
     /** Accounts that can take a new entry: not archived. */
     fun observeAccounts(): Flow<List<AccountWithBalance>> = accounts.observeWithBalances().map { list -> list.filter { !it.isArchived } }
@@ -131,30 +156,126 @@ class EntryRepository @Inject constructor(
         dao.upsert(entry)
         setTags(entry.id, valid.tags.mapNotNull { tags.findOrCreate(it, now) }, now)
         form.accountId?.let { settings.set(SettingsStore.Key.LastEntryAccountId, it, now) }
-        return Result.success(SavedEntry(entry.id, before, tagIdsBefore))
+        val action = if (before == null) HistoryAction.CREATE else HistoryAction.EDIT
+        record(entry, action, now)
+        return Result.success(SavedEntry(entry.id, action, before, tagIdsBefore))
     }
 
-    /** Puts things back as they were before [saved]. A brand-new entry disappears completely. */
+    /**
+     * Undoes the last action exactly (spec 2.10): an add goes to Trash (still recoverable),
+     * an edit gets its old values and tags back, and a delete comes back out of Trash.
+     */
     suspend fun undo(saved: SavedEntry, now: Long = System.currentTimeMillis()) {
-        if (saved.before == null) {
-            dao.deleteTagLinksForGood(saved.id)
-            dao.deleteForGood(saved.id)
-        } else {
-            dao.upsert(saved.before.copy(updatedAt = now, syncStatus = SyncStatus.PENDING))
-            setTags(saved.id, saved.tagIdsBefore, now)
+        when (saved.action) {
+            HistoryAction.CREATE -> moveToTrash(saved.id, now)
+            HistoryAction.EDIT -> {
+                val old = saved.before ?: return
+                val restored = old.copy(updatedAt = now, syncStatus = SyncStatus.PENDING)
+                dao.upsert(restored)
+                setTags(saved.id, saved.tagIdsBefore, now)
+                record(restored, HistoryAction.EDIT, now)
+            }
+            HistoryAction.DELETE -> restore(saved.id, now)
+            HistoryAction.RESTORE -> moveToTrash(saved.id, now)
         }
     }
 
     /**
      * Delete moves the entry to Trash, where it can be restored (spec 2.11).
-     * An expense takes its refunds with it, with the same time, so restoring can bring both back (spec 2.6).
+     * An expense takes its refunds with it, with the same time, so restoring brings both back (spec 2.6).
      */
-    suspend fun moveToTrash(id: String, now: Long = System.currentTimeMillis()) {
-        val t = dao.get(id) ?: return
+    suspend fun moveToTrash(id: String, now: Long = System.currentTimeMillis()): SavedEntry? {
+        val t = dao.get(id) ?: return null
+        if (t.isDeleted) return null
         val refunds = if (t.type == "EXPENSE") dao.refundsOf(id) else emptyList()
         (listOf(t) + refunds).forEach {
-            dao.upsert(it.copy(isDeleted = true, deletedAt = now, updatedAt = now, syncStatus = SyncStatus.PENDING))
+            val trashed = it.copy(isDeleted = true, deletedAt = now, updatedAt = now, syncStatus = SyncStatus.PENDING)
+            dao.upsert(trashed)
+            record(trashed, HistoryAction.DELETE, now)
         }
+        return SavedEntry(id, HistoryAction.DELETE)
+    }
+
+    /**
+     * Brings an entry back from Trash with its tags (spec 2.11). An expense brings back the refunds
+     * that went with it; a refund whose expense is in Trash brings the expense back too.
+     */
+    suspend fun restore(id: String, now: Long = System.currentTimeMillis()) {
+        val t = dao.get(id) ?: return
+        if (!t.isDeleted) return
+        val group = mutableListOf(t)
+        val original = t.refundOfId?.let { dao.get(it) }?.takeIf { it.isDeleted }
+        if (original != null) group += original
+        val expense = original ?: t.takeIf { it.type == "EXPENSE" }
+        if (expense?.deletedAt != null) group += dao.refundsTrashedWith(expense.id, expense.deletedAt!!)
+        group.distinctBy { it.id }.forEach {
+            val back = it.copy(isDeleted = false, deletedAt = null, updatedAt = now, syncStatus = SyncStatus.PENDING)
+            dao.upsert(back)
+            record(back, HistoryAction.RESTORE, now)
+        }
+    }
+
+    /** Entries in Trash, most recently deleted first. */
+    fun observeTrash(): Flow<List<TrashItem>> = dao.observeTrash().map { rows ->
+        rows.map {
+            TrashItem(
+                EntryRow(
+                    it.id, it.type, it.amountPaise, it.mySharePaise, it.date, it.time, it.note, it.refundOfId,
+                    it.categoryId, it.categoryName, it.subcategoryName, it.categoryIcon, it.categoryColor,
+                    it.accountName, it.toAccountName,
+                ),
+                it.deletedAt,
+            )
+        }
+    }
+
+    /**
+     * Removes an entry in Trash for good (spec 2.11), with its tag links. An expense takes its refunds
+     * with it. Each removed row is written to `sync_tombstones` so a later sync can't bring it back.
+     * Its edit history stays for 90 days (spec 2.9).
+     */
+    suspend fun deleteForever(id: String, now: Long = System.currentTimeMillis()) {
+        val t = dao.get(id) ?: return
+        if (!t.isDeleted) return
+        val rows = listOf(t) + if (t.type == "EXPENSE") dao.allRefundsOf(id) else emptyList()
+        rows.forEach { row ->
+            dao.tagLinkIds(row.id).forEach { history.insertTombstone(SyncTombstoneEntity("transaction_tags", it, now)) }
+            dao.deleteTagLinksForGood(row.id)
+            dao.deleteForGood(row.id)
+            history.insertTombstone(SyncTombstoneEntity("transactions", row.id, now))
+        }
+    }
+
+    /** Deletes everything in Trash for good. */
+    suspend fun emptyTrash(now: Long = System.currentTimeMillis()) {
+        dao.trashIds().forEach { deleteForever(it, now) }
+    }
+
+    /** An entry's versions, oldest first (spec 2.9). */
+    fun observeHistory(id: String): Flow<List<HistoryVersion>> = history.observe(id).map { rows ->
+        rows.map { HistoryVersion(it.version, HistoryAction.from(it.action), it.createdAt, SnapshotCodec.decode(it.snapshot)) }
+    }
+
+    /** Makes the entry look like [version] again. This is saved as a new edit (spec 2.9). */
+    suspend fun restoreVersion(id: String, version: Int, now: Long = System.currentTimeMillis()): Result<SavedEntry> {
+        val row = history.get(id, version) ?: return Result.failure(IllegalArgumentException("That version is gone."))
+        return save(id, SnapshotCodec.decode(row.snapshot).toForm(), now)
+    }
+
+    /** Every account name, archived ones included, for describing history. */
+    fun observeAllAccountNames(): Flow<Map<String, String>> =
+        accounts.observeWithBalances().map { list -> list.associate { it.id to it.name } }
+
+    /** Writes the next version of an entry's history: a full copy with its tag names. */
+    private suspend fun record(t: TransactionEntity, action: HistoryAction, now: Long, automatic: Boolean = false) {
+        val tagNames = tags.observe().first().associate { it.id to it.name }
+        val snapshot = SnapshotCodec.of(t, tags.tagIdsOf(t.id).mapNotNull(tagNames::get), automatic)
+        history.insert(
+            TransactionHistoryEntity(
+                id = UUID.randomUUID().toString(), createdAt = now, updatedAt = now, transactionId = t.id,
+                version = history.lastVersion(t.id) + 1, action = action.name, snapshot = SnapshotCodec.encode(snapshot),
+            ),
+        )
     }
 
     private suspend fun setTags(transactionId: String, wanted: List<String>, now: Long) {
