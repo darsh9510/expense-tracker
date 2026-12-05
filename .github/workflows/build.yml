@@ -140,3 +140,18 @@ jobs:
             gh release create "$GITHUB_REF_NAME" "out/expense-tracker-${VERSION_NAME}.apk" \
               --title "$GITHUB_REF_NAME" --generate-notes
           fi
+
+          # Spec 2.14: when this release changes the database, say "Back up first" at the top of its notes.
+          schemas=core/database/schemas/com.darsh.expensetracker.core.database.AppDatabase
+          now_version=$(ls "$schemas" | sed 's/\.json$//' | sort -n | tail -1)
+          previous=$(gh release list --exclude-pre-releases --limit 20 --json tagName -q '.[].tagName' | grep -vx "$GITHUB_REF_NAME" | head -1 || true)
+          if [ -n "$previous" ]; then
+            git fetch --depth=1 origin "refs/tags/$previous:refs/tags/$previous"
+            old_version=$(git ls-tree --name-only "$previous" "$schemas/" | sed 's|.*/||; s/\.json$//' | sort -n | tail -1)
+            if [ "${now_version:-0}" -gt "${old_version:-0}" ]; then
+              notes=$(gh release view "$GITHUB_REF_NAME" --json body -q .body)
+              printf '**Back up first.** This update changes the database (version %s to %s). Before installing it, open Settings › Backup and tap "Back up now".\n\n%s\n' \
+                "$old_version" "$now_version" "$notes" > "$RUNNER_TEMP/notes.md"
+              gh release edit "$GITHUB_REF_NAME" --notes-file "$RUNNER_TEMP/notes.md"
+            fi
+          fi

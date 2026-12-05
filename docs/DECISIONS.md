@@ -9,6 +9,17 @@ Every important decision, newest first. Each entry says what was decided, why, a
 
 ---
 
+## D-16: How backups work
+**Date:** 5 December 2026 · **Status:** Active
+
+**Decision:** A backup (spec 2.14) is a copy of every table's rows, not a copy of the database file. It is compressed and locked with AES-256-GCM, using a key made from the backup password with PBKDF2 (310,000 rounds). Restoring deletes every row and puts the backup's rows back in one step, so a failure changes nothing. Before a restore, the current data is saved to a private file locked with this phone's database key, and Settings › Backup offers "Undo the last restore". When a release changes the database, the release workflow adds "Back up first" to the top of its notes.
+
+**Why:** The database file is locked with a key that only this phone has, so a file copy couldn't be opened on a new phone. Copying rows also lets a backup from an older version restore on a newer one with no extra code, because database changes only ever add tables and optional columns (D-06).
+
+**Affects:** `core/common` (`BackupCrypto`), `core/database` (`DatabaseBackup`), Settings › Backup, `.github/workflows/build.yml`.
+
+---
+
 ## D-15: Recurring entries: several week days, a daily background job, and reminders
 **Date:** 5 December 2026 · **Status:** Active
 
