@@ -57,6 +57,7 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import com.darsh.expensetracker.core.database.dao.AccountWithBalance
 import com.darsh.expensetracker.core.designsystem.AmountField
 import com.darsh.expensetracker.core.designsystem.AppIcon
 import com.darsh.expensetracker.core.designsystem.AppIconView
@@ -134,57 +135,56 @@ fun EntryScreen(viewModel: EntryViewModel, entryId: String?, onSaved: (SavedEntr
                 modifier = Modifier.focusRequester(amountFocus),
             )
 
-            SectionHeading("Category")
-            val groups = CategoryRules.tree(categories, form.type.categoryKind, forPicker = true)
-            FlowRow(horizontalArrangement = Arrangement.spacedBy(Spacing.xs), verticalArrangement = Arrangement.spacedBy(Spacing.sm)) {
-                groups.forEach { g ->
-                    val c = g.category
-                    val selected = form.categoryId == c.id
-                    Column(
-                        Modifier.width(76.dp).clip(MaterialTheme.shapes.medium)
-                            .clickable { viewModel.update { it.withCategory(c.id) } }
-                            .padding(vertical = Spacing.xs),
-                        horizontalAlignment = Alignment.CenterHorizontally,
-                    ) {
-                        Box(
-                            Modifier.size(44.dp).clip(CircleShape)
-                                .background(if (selected) hexColor(c.color) else MaterialTheme.colorScheme.surfaceVariant),
-                            contentAlignment = Alignment.Center,
+            val kind = form.type.categoryKind
+            if (kind != null) {
+                SectionHeading("Category")
+                val groups = CategoryRules.tree(categories, kind, forPicker = true)
+                FlowRow(horizontalArrangement = Arrangement.spacedBy(Spacing.xs), verticalArrangement = Arrangement.spacedBy(Spacing.sm)) {
+                    groups.forEach { g ->
+                        val c = g.category
+                        val selected = form.categoryId == c.id
+                        Column(
+                            Modifier.width(76.dp).clip(MaterialTheme.shapes.medium)
+                                .clickable { viewModel.update { it.withCategory(c.id) } }
+                                .padding(vertical = Spacing.xs),
+                            horizontalAlignment = Alignment.CenterHorizontally,
                         ) {
-                            AppIconView(categoryIcon(c.icon), null, tint = if (selected) Color.White else hexColor(c.color))
+                            Box(
+                                Modifier.size(44.dp).clip(CircleShape)
+                                    .background(if (selected) hexColor(c.color) else MaterialTheme.colorScheme.surfaceVariant),
+                                contentAlignment = Alignment.Center,
+                            ) {
+                                AppIconView(categoryIcon(c.icon), null, tint = if (selected) Color.White else hexColor(c.color))
+                            }
+                            Text(
+                                c.name, style = MaterialTheme.typography.labelSmall, maxLines = 2, textAlign = TextAlign.Center,
+                                overflow = TextOverflow.Ellipsis, modifier = Modifier.padding(top = 2.dp),
+                            )
                         }
-                        Text(
-                            c.name, style = MaterialTheme.typography.labelSmall, maxLines = 2, textAlign = TextAlign.Center,
-                            overflow = TextOverflow.Ellipsis, modifier = Modifier.padding(top = 2.dp),
-                        )
                     }
                 }
-            }
-            val subs = groups.firstOrNull { it.category.id == form.categoryId }?.subcategories.orEmpty()
-            if (subs.isNotEmpty()) {
-                FlowRow(horizontalArrangement = Arrangement.spacedBy(Spacing.sm)) {
-                    subs.forEach { s ->
-                        FilterChip(
-                            selected = form.subcategoryId == s.id,
-                            onClick = { viewModel.update { it.copy(subcategoryId = if (it.subcategoryId == s.id) null else s.id) } },
-                            label = { Text(s.name) },
-                        )
+                val subs = groups.firstOrNull { it.category.id == form.categoryId }?.subcategories.orEmpty()
+                if (subs.isNotEmpty()) {
+                    FlowRow(horizontalArrangement = Arrangement.spacedBy(Spacing.sm)) {
+                        subs.forEach { s ->
+                            FilterChip(
+                                selected = form.subcategoryId == s.id,
+                                onClick = { viewModel.update { it.copy(subcategoryId = if (it.subcategoryId == s.id) null else s.id) } },
+                                label = { Text(s.name) },
+                            )
+                        }
                     }
                 }
             }
 
-            SectionHeading(if (form.type == EntryType.INCOME) "Into account" else "Paid from")
-            if (accounts.isEmpty()) {
-                Text("Add an account first, from Accounts on Home.", color = MaterialTheme.colorScheme.onSurfaceVariant)
+            if (form.type == EntryType.TRANSFER) {
+                AccountChips("From", accounts, form.accountId) { id -> viewModel.update { it.copy(accountId = id) } }
+                AccountChips("To", accounts.filter { it.id != form.accountId }, form.toAccountId) { id ->
+                    viewModel.update { it.copy(toAccountId = id) }
+                }
             } else {
-                FlowRow(horizontalArrangement = Arrangement.spacedBy(Spacing.sm)) {
-                    accounts.forEach { a ->
-                        FilterChip(
-                            selected = form.accountId == a.id,
-                            onClick = { viewModel.update { it.copy(accountId = a.id) } },
-                            label = { Text(a.name) },
-                        )
-                    }
+                AccountChips(if (form.type == EntryType.INCOME) "Into account" else "Paid from", accounts, form.accountId) { id ->
+                    viewModel.update { it.copy(accountId = id) }
                 }
             }
 
@@ -205,38 +205,41 @@ fun EntryScreen(viewModel: EntryViewModel, entryId: String?, onSaved: (SavedEntr
 
             AppTextField(value = form.note, onValueChange = { v -> viewModel.update { it.copy(note = v) } }, label = "Note (optional)")
 
-            SectionHeading("Tags")
-            if (form.tags.isNotEmpty()) {
-                FlowRow(horizontalArrangement = Arrangement.spacedBy(Spacing.sm)) {
-                    form.tags.forEach { t ->
-                        InputChip(
-                            selected = false,
-                            onClick = { viewModel.update { it.withoutTag(t) } },
-                            label = { Text(t) },
-                            trailingIcon = { AppIconView(AppIcon.Close, "Remove $t", size = 16.dp) },
-                        )
+            // A transfer is just money moving between your accounts: no tags (spec 2.5).
+            if (form.type != EntryType.TRANSFER) {
+                SectionHeading("Tags")
+                if (form.tags.isNotEmpty()) {
+                    FlowRow(horizontalArrangement = Arrangement.spacedBy(Spacing.sm)) {
+                        form.tags.forEach { t ->
+                            InputChip(
+                                selected = false,
+                                onClick = { viewModel.update { it.withoutTag(t) } },
+                                label = { Text(t) },
+                                trailingIcon = { AppIconView(AppIcon.Close, "Remove $t", size = 16.dp) },
+                            )
+                        }
                     }
                 }
-            }
-            val addTag = { text: String ->
-                // "goa" picks an existing "Goa" rather than making a second tag (spec 2.3).
-                val name = TagRules.existing(text, allTags)?.name ?: text
-                viewModel.update { it.withTag(name) }
-                tagText = ""
-            }
-            OutlinedTextField(
-                value = tagText,
-                onValueChange = { tagText = it },
-                label = { Text("Add a tag") },
-                singleLine = true,
-                keyboardOptions = KeyboardOptions(imeAction = ImeAction.Done),
-                keyboardActions = KeyboardActions(onDone = { addTag(tagText) }),
-                modifier = Modifier.fillMaxWidth(),
-            )
-            val suggestions = TagRules.suggestions(tagText, allTags).filter { s -> form.tags.none { TagRules.sameName(it, s.name) } }
-            if (suggestions.isNotEmpty()) {
-                FlowRow(horizontalArrangement = Arrangement.spacedBy(Spacing.sm)) {
-                    suggestions.forEach { s -> SuggestionChip(onClick = { addTag(s.name) }, label = { Text(s.name) }) }
+                val addTag = { text: String ->
+                    // "goa" picks an existing "Goa" rather than making a second tag (spec 2.3).
+                    val name = TagRules.existing(text, allTags)?.name ?: text
+                    viewModel.update { it.withTag(name) }
+                    tagText = ""
+                }
+                OutlinedTextField(
+                    value = tagText,
+                    onValueChange = { tagText = it },
+                    label = { Text("Add a tag") },
+                    singleLine = true,
+                    keyboardOptions = KeyboardOptions(imeAction = ImeAction.Done),
+                    keyboardActions = KeyboardActions(onDone = { addTag(tagText) }),
+                    modifier = Modifier.fillMaxWidth(),
+                )
+                val suggestions = TagRules.suggestions(tagText, allTags).filter { s -> form.tags.none { TagRules.sameName(it, s.name) } }
+                if (suggestions.isNotEmpty()) {
+                    FlowRow(horizontalArrangement = Arrangement.spacedBy(Spacing.sm)) {
+                        suggestions.forEach { s -> SuggestionChip(onClick = { addTag(s.name) }, label = { Text(s.name) }) }
+                    }
                 }
             }
 
@@ -295,3 +298,15 @@ fun EntryScreen(viewModel: EntryViewModel, entryId: String?, onSaved: (SavedEntr
     }
 }
 
+@OptIn(ExperimentalLayoutApi::class)
+@Composable
+private fun AccountChips(title: String, accounts: List<AccountWithBalance>, selected: String?, onPick: (String) -> Unit) {
+    SectionHeading(title)
+    if (accounts.isEmpty()) {
+        Text("Add an account first, from Accounts on Home.", color = MaterialTheme.colorScheme.onSurfaceVariant)
+        return
+    }
+    FlowRow(horizontalArrangement = Arrangement.spacedBy(Spacing.sm)) {
+        accounts.forEach { a -> FilterChip(selected = selected == a.id, onClick = { onPick(a.id) }, label = { Text(a.name) }) }
+    }
+}

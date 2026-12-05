@@ -2,10 +2,12 @@ package com.darsh.expensetracker.feature.transactions.domain
 
 import com.darsh.expensetracker.core.common.Money
 
-/** Expense or income: the two kinds of entry the entry screen makes (spec 2.4). */
-enum class EntryType(val label: String, val categoryKind: CategoryKind) {
+/** The kinds of entry the entry screen makes: expense and income (spec 2.4), transfer (spec 2.5). */
+enum class EntryType(val label: String, val categoryKind: CategoryKind?) {
     EXPENSE("Expense", CategoryKind.EXPENSE),
-    INCOME("Income", CategoryKind.INCOME);
+    INCOME("Income", CategoryKind.INCOME),
+    /** Money between two of your own accounts. No category, never spending or income. */
+    TRANSFER("Transfer", null);
 
     companion object {
         fun from(value: String): EntryType = entries.firstOrNull { it.name == value } ?: EXPENSE
@@ -22,6 +24,8 @@ data class EntryForm(
     val categoryId: String? = null,
     val subcategoryId: String? = null,
     val accountId: String? = null,
+    /** Only for transfers: the account the money goes to. [accountId] is where it comes from. */
+    val toAccountId: String? = null,
     val date: String,
     val time: String? = null,
     val note: String = "",
@@ -32,22 +36,37 @@ data class EntryForm(
         data class Invalid(val message: String) : Result
     }
 
-    /** The rules from spec 2.4: amount above ₹0, a category and an account. */
+    /**
+     * The rules: amount above ₹0, then a category and an account (spec 2.4),
+     * or for a transfer two different accounts (spec 2.5).
+     */
     fun validate(): Result {
         val paise = Money.parse(amountText.trim())
         return when {
             amountText.isBlank() -> Result.Invalid("Enter an amount.")
             paise == null -> Result.Invalid("That amount doesn't look right.")
             paise <= 0 -> Result.Invalid("The amount must be more than ₹0.")
+            type == EntryType.TRANSFER && accountId == null -> Result.Invalid("Pick the account the money comes from.")
+            type == EntryType.TRANSFER && toAccountId == null -> Result.Invalid("Pick the account the money goes to.")
+            type == EntryType.TRANSFER && toAccountId == accountId -> Result.Invalid("From and To must be different accounts.")
+            type == EntryType.TRANSFER -> Result.Valid(paise, note.trim().ifEmpty { null }, emptyList())
             categoryId == null -> Result.Invalid("Pick a category.")
             accountId == null -> Result.Invalid("Pick an account.")
             else -> Result.Valid(paise, note.trim().ifEmpty { null }, cleanTags(tags))
         }
     }
 
-    /** Switching between Expense and Income clears the category, which belongs to one kind only. */
+    /**
+     * Switching type clears the category, which belongs to one kind only.
+     * Leaving Transfer clears the To account; a transfer has no category or tags.
+     */
     fun withType(newType: EntryType): EntryForm =
-        if (newType == type) this else copy(type = newType, categoryId = null, subcategoryId = null)
+        if (newType == type) this
+        else copy(
+            type = newType, categoryId = null, subcategoryId = null,
+            toAccountId = if (newType == EntryType.TRANSFER) toAccountId else null,
+            tags = if (newType == EntryType.TRANSFER) emptyList() else tags,
+        )
 
     /** Picking a top-level category clears a subcategory of a different one. */
     fun withCategory(id: String): EntryForm = copy(categoryId = id, subcategoryId = if (id == categoryId) subcategoryId else null)

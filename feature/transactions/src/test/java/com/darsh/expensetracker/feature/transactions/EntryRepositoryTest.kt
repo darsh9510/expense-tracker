@@ -38,6 +38,7 @@ class EntryRepositoryTest {
         repo = EntryRepository(db.transactionDao(), tags, SettingsStore(db.settingsDao()), db.accountDao())
         account("cash", 1_000_00)
         account("bank", 20_000_00)
+        account("card", -8_000_00) // a credit card owing ₹8,000 (stored negative, spec 2.1)
     }
 
     @After
@@ -117,5 +118,24 @@ class EntryRepositoryTest {
         assertTrue(db.transactionDao().get(saved.id)!!.isDeleted)
         assertEquals(1_000_00L, balance("cash"))
         assertNull(repo.load(saved.id))
+    }
+
+    // Spec 2.5: transfers.
+
+    @Test fun transfer5000FromBankToCardMovesMoneyAndSpendingIsUnchanged() = runTest {
+        val f = EntryForm(type = EntryType.TRANSFER, amountText = "5000", accountId = "bank", toAccountId = "card", date = "2026-12-05")
+        val saved = repo.save(null, f).getOrThrow()
+        assertEquals(15_000_00L, balance("bank"))
+        assertEquals(-3_000_00L, balance("card"))
+        val month = repo.observeMonth(java.time.YearMonth.of(2026, 12)).first()
+        assertEquals(0L, com.darsh.expensetracker.feature.transactions.domain.EntryList.summary(month).spentPaise)
+        assertEquals(0L, com.darsh.expensetracker.feature.transactions.domain.EntryList.summary(month).incomePaise)
+        assertEquals("card", repo.load(saved.id)!!.toAccountId)
+    }
+
+    @Test fun aTransferToTheSameAccountIsRefused() = runTest {
+        val f = EntryForm(type = EntryType.TRANSFER, amountText = "5000", accountId = "bank", toAccountId = "bank", date = "2026-12-05")
+        assertTrue(repo.save(null, f).isFailure)
+        assertEquals(20_000_00L, balance("bank"))
     }
 }
