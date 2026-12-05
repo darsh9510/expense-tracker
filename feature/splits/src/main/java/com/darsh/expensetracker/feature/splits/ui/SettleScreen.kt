@@ -53,8 +53,17 @@ import java.time.format.DateTimeFormatter
  */
 @OptIn(ExperimentalMaterial3Api::class, ExperimentalLayoutApi::class)
 @Composable
-fun SettleScreen(viewModel: SettleViewModel, personId: String?, settleId: String?, onSaved: (String) -> Unit, onClose: () -> Unit) {
+fun SettleScreen(
+    viewModel: SettleViewModel,
+    personId: String?,
+    settleId: String?,
+    onSaved: (String) -> Unit,
+    onClose: () -> Unit,
+    /** The caller already started the form (a new loan). */
+    started: Boolean = false,
+) {
     LaunchedEffect(personId, settleId) {
+        if (started) return@LaunchedEffect
         if (settleId != null) viewModel.startEdit(settleId) else if (personId != null) viewModel.startNew(personId)
     }
     val form by viewModel.form.collectAsStateWithLifecycle()
@@ -63,12 +72,24 @@ fun SettleScreen(viewModel: SettleViewModel, personId: String?, settleId: String
     val accounts by viewModel.accounts.collectAsStateWithLifecycle()
     val message by viewModel.message.collectAsStateWithLifecycle()
     val warning by viewModel.warning.collectAsStateWithLifecycle()
+    val people by viewModel.people.collectAsStateWithLifecycle()
     var pickingDate by remember { mutableStateOf(false) }
+    var pickingPerson by remember { mutableStateOf(false) }
+    val loan = form?.isLoan == true
+    val who = name.ifEmpty { "them" }
 
     Scaffold(
         topBar = {
             CenterAlignedTopAppBar(
-                title = { Text(if (name.isEmpty()) "Settle up" else "Settle up with $name") },
+                title = {
+                    Text(
+                        when {
+                            !loan -> if (name.isEmpty()) "Settle up" else "Settle up with $name"
+                            form?.direction == DebtDirection.OUT -> if (name.isEmpty()) "Lend money" else "Lend to $name"
+                            else -> if (name.isEmpty()) "Borrow money" else "Borrow from $name"
+                        },
+                    )
+                },
                 navigationIcon = { IconButton(onClick = onClose) { AppIconView(AppIcon.Close, "Close") } },
                 actions = {
                     if (settleId != null) {
@@ -83,10 +104,25 @@ fun SettleScreen(viewModel: SettleViewModel, personId: String?, settleId: String
             Modifier.padding(padding).fillMaxSize().imePadding().verticalScroll(rememberScrollState()).padding(Spacing.md),
             verticalArrangement = Arrangement.spacedBy(Spacing.sm),
         ) {
-            Text(PersonHistory.headline(name, balance), style = MaterialTheme.typography.titleMedium)
+            if (loan) {
+                // A loan started from the + button picks its person here (spec 3.6).
+                OutlinedButton(onClick = { pickingPerson = true }, modifier = Modifier.fillMaxWidth()) {
+                    AppIconView(AppIcon.People, null, size = 18.dp)
+                    Text("  " + name.ifEmpty { "Pick a person" })
+                }
+            }
+            if (name.isNotEmpty()) Text(PersonHistory.headline(name, balance), style = MaterialTheme.typography.titleMedium)
             FlowRow(horizontalArrangement = Arrangement.spacedBy(Spacing.sm)) {
-                FilterChip(selected = f.direction == DebtDirection.IN, onClick = { viewModel.update { it.copy(direction = DebtDirection.IN) } }, label = { Text("$name paid you") })
-                FilterChip(selected = f.direction == DebtDirection.OUT, onClick = { viewModel.update { it.copy(direction = DebtDirection.OUT) } }, label = { Text("You paid $name") })
+                FilterChip(
+                    selected = f.direction == DebtDirection.IN,
+                    onClick = { viewModel.update { it.copy(direction = DebtDirection.IN) } },
+                    label = { Text(if (loan) "Borrow" else "$who paid you") },
+                )
+                FilterChip(
+                    selected = f.direction == DebtDirection.OUT,
+                    onClick = { viewModel.update { it.copy(direction = DebtDirection.OUT) } },
+                    label = { Text(if (loan) "Lend" else "You paid $who") },
+                )
             }
             AmountField(value = f.amountText, onValueChange = { v -> viewModel.update { it.copy(amountText = v) } }, label = "Amount")
             val after = Settle.after(balance, f)
@@ -109,11 +145,16 @@ fun SettleScreen(viewModel: SettleViewModel, personId: String?, settleId: String
                 AppIconView(AppIcon.Calendar, null, size = 18.dp)
                 Text("  " + LocalDate.parse(f.date).format(DateTimeFormatter.ofPattern("d MMM yyyy")))
             }
-            AppTextField(value = f.note, onValueChange = { v -> viewModel.update { it.copy(note = v) } }, label = "Note (optional)")
+            AppTextField(
+                value = f.note,
+                onValueChange = { v -> viewModel.update { it.copy(note = v) } },
+                label = if (loan) "What for (optional)" else "Note (optional)",
+            )
 
             message?.let { Text(it, color = MaterialTheme.colorScheme.error, style = MaterialTheme.typography.bodyMedium) }
             Text(
-                "Settle ups move money between your account and $name. They never count as spending or income.",
+                (if (loan) "Loans" else "Settle ups") + " move money between your account and $who. They never count as spending or income." +
+                    if (loan) " When it's paid back, use Settle up." else "",
                 style = MaterialTheme.typography.bodySmall,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
             )
@@ -138,6 +179,15 @@ fun SettleScreen(viewModel: SettleViewModel, personId: String?, settleId: String
                 dismissButton = { TextButton(onClick = { pickingDate = false }) { Text("Cancel") } },
             ) { DatePicker(state = state) }
         }
+    }
+
+    if (pickingPerson) {
+        PersonPickerDialog(
+            people = people.filter { !it.isArchived },
+            onPick = { id -> viewModel.pickPerson(id); pickingPerson = false },
+            onNew = { n -> viewModel.addPerson(n); pickingPerson = false },
+            onDismiss = { pickingPerson = false },
+        )
     }
 
     warning?.let { w ->

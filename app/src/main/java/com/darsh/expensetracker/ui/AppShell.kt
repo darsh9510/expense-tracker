@@ -40,7 +40,6 @@ import com.darsh.expensetracker.feature.splits.ui.PersonAction
 import com.darsh.expensetracker.feature.splits.ui.PersonScreen
 import com.darsh.expensetracker.feature.splits.ui.SettleScreen
 import com.darsh.expensetracker.feature.splits.ui.SettleViewModel
-import com.darsh.expensetracker.feature.splits.domain.LedgerKind
 import com.darsh.expensetracker.feature.splits.ui.PersonViewModel
 import androidx.compose.material3.FloatingActionButton
 import androidx.compose.material3.SnackbarDuration
@@ -164,6 +163,7 @@ fun AppShell(viewModel: AppViewModel, deviceSecure: Boolean, confirmIdentity: (o
                 AccountEditScreen(accountsViewModel, accountId = r.substringAfter(":"), onDone = { route = ROUTE_ACCOUNTS })
             r == ROUTE_ENTRY_NEW -> EntryScreen(
                 entryViewModel, showSplit = showUnfinished, entryId = null, onSaved = afterSave, onClose = { route = null }, onMakeRecurring = makeRecurring,
+                onLendOrBorrow = if (showUnfinished) ({ route = "$ROUTE_LOAN_NEW::lend" }) else null,
             )
             r.startsWith("$ROUTE_ENTRY_RULE:") -> {
                 val (ruleId, date) = r.substringAfter(":").split(":", limit = 2).let { it[0] to it[1] }
@@ -182,7 +182,11 @@ fun AppShell(viewModel: AppViewModel, deviceSecure: Boolean, confirmIdentity: (o
                     onBack = { personNotice = null; route = null },
                     onEdit = { personNotice = null; route = "$ROUTE_PERSON_EDIT:$id" },
                     onOpenEntry = { entryId, _ -> personNotice = null; route = "$ROUTE_OPEN:$entryId" },
-                    actions = listOf(PersonAction("Settle up", AppIcon.Settle) { personNotice = null; route = "$ROUTE_SETTLE_NEW:$id" }),
+                    actions = listOf(
+                        PersonAction("Settle up", AppIcon.Settle) { personNotice = null; route = "$ROUTE_SETTLE_NEW:$id" },
+                        PersonAction("Lend", AppIcon.ArrowUp) { personNotice = null; route = "$ROUTE_LOAN_NEW:$id:lend" },
+                        PersonAction("Borrow", AppIcon.ArrowDown) { personNotice = null; route = "$ROUTE_LOAN_NEW:$id:borrow" },
+                    ),
                     notice = personNotice,
                 )
             }
@@ -192,6 +196,17 @@ fun AppShell(viewModel: AppViewModel, deviceSecure: Boolean, confirmIdentity: (o
                     settleViewModel, personId = personId, settleId = null,
                     onSaved = { msg -> personNotice = msg; route = "$ROUTE_PERSON:$personId" },
                     onClose = { route = "$ROUTE_PERSON:$personId" },
+                )
+            }
+            // A loan (spec 3.6), from a person's screen ("loan_new:<person>:lend") or the + button (no person yet).
+            r.startsWith("$ROUTE_LOAN_NEW:") -> {
+                val (personId, way) = r.substringAfter(":").split(":", limit = 2).let { it[0].ifEmpty { null } to it.getOrElse(1) { "lend" } }
+                LaunchedEffect(r) { settleViewModel.startLoan(personId, lend = way == "lend") }
+                val back = { (settleViewModel.form.value?.personId?.ifEmpty { null } ?: personId)?.let { "$ROUTE_PERSON:$it" } }
+                SettleScreen(
+                    settleViewModel, personId = null, settleId = null, started = true,
+                    onSaved = { msg -> personNotice = msg; route = back() },
+                    onClose = { route = if (personId == null) null else "$ROUTE_PERSON:$personId" },
                 )
             }
             r.startsWith("$ROUTE_SETTLE_EDIT:") -> {
@@ -206,10 +221,7 @@ fun AppShell(viewModel: AppViewModel, deviceSecure: Boolean, confirmIdentity: (o
             r.startsWith("$ROUTE_OPEN:") -> {
                 val entryId = r.substringAfter(":")
                 LaunchedEffect(entryId) {
-                    route = when (settleViewModel.kindOf(entryId)) {
-                        LedgerKind.SETTLEMENT -> "$ROUTE_SETTLE_EDIT:$entryId"
-                        else -> "$ROUTE_ENTRY_EDIT:$entryId"
-                    }
+                    route = if (settleViewModel.opensHere(entryId)) "$ROUTE_SETTLE_EDIT:$entryId" else "$ROUTE_ENTRY_EDIT:$entryId"
                 }
             }
             r == ROUTE_BACKUP -> BackupScreen(backupViewModel, onBack = { route = null })
@@ -354,6 +366,7 @@ private const val ROUTE_PERSON = "person"
 private const val ROUTE_SETTLE_NEW = "settle_new"
 private const val ROUTE_SETTLE_EDIT = "settle_edit"
 private const val ROUTE_OPEN = "open"
+private const val ROUTE_LOAN_NEW = "loan_new"
 
 /** Where the back button goes from a screen opened on top of the tabs. */
 private fun parentOf(route: String): String? = when {
