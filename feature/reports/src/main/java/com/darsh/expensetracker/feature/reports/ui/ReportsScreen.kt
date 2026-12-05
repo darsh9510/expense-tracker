@@ -59,8 +59,17 @@ fun ReportsScreen(viewModel: ReportsViewModel, onOpenEntry: (String) -> Unit) {
     val trendCategory by viewModel.trendCategory.collectAsStateWithLifecycle()
     val filter by viewModel.filter.collectAsStateWithLifecycle()
     val choices by viewModel.choices.collectAsStateWithLifecycle()
+    val calendar by viewModel.calendar.collectAsStateWithLifecycle()
+    val calendarMonth by viewModel.calendarMonth.collectAsStateWithLifecycle()
     var pickingRange by remember { mutableStateOf(false) }
     var filtering by remember { mutableStateOf(false) }
+
+    // The calendar (spec 5.6) takes over the tab until it's closed.
+    if (calendarMonth != null) {
+        androidx.activity.compose.BackHandler(onBack = viewModel::closeCalendar)
+        calendar?.let { (m, list) -> CalendarView(m, list, categories, viewModel::closeCalendar, viewModel::calendarStep, onOpenEntry) }
+        return
+    }
 
     Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState())) {
         PeriodBar(
@@ -72,6 +81,7 @@ fun ReportsScreen(viewModel: ReportsViewModel, onOpenEntry: (String) -> Unit) {
             onPickRange = { pickingRange = true },
             filtered = !filter.isEmpty,
             onFilter = { filtering = true },
+            onCalendar = viewModel::openCalendar,
         )
         FilterChips(filter, choices, categories, viewModel::toggleFilter, viewModel::clearFilters)
         Column(Modifier.padding(horizontal = Spacing.md).padding(top = Spacing.sm), verticalArrangement = Arrangement.spacedBy(Spacing.md)) {
@@ -119,6 +129,7 @@ private fun PeriodBar(
     onPickRange: () -> Unit,
     filtered: Boolean,
     onFilter: () -> Unit,
+    onCalendar: () -> Unit,
 ) {
     Column(Modifier.fillMaxWidth().padding(horizontal = Spacing.md, vertical = Spacing.sm)) {
         SingleChoiceSegmentedButtonRow(Modifier.fillMaxWidth()) {
@@ -143,6 +154,7 @@ private fun PeriodBar(
                 // The back arrow turned around, so both arrows match.
                 AppIconView(AppIcon.Back, "Next", modifier = Modifier.graphicsLayer(rotationZ = 180f))
             }
+            IconButton(onClick = onCalendar) { AppIconView(AppIcon.Calendar, "Calendar") }
             IconButton(onClick = onFilter) {
                 AppIconView(AppIcon.Filter, if (filtered) "Filters on" else "Filter", tint = if (filtered) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurfaceVariant)
             }

@@ -5,6 +5,7 @@ import androidx.lifecycle.viewModelScope
 import com.darsh.expensetracker.feature.reports.data.ReportRepository
 import com.darsh.expensetracker.feature.reports.domain.Breakdown
 import com.darsh.expensetracker.feature.reports.domain.BreakdownLine
+import com.darsh.expensetracker.feature.reports.domain.CalendarMonth
 import com.darsh.expensetracker.feature.reports.domain.CategoryInfo
 import com.darsh.expensetracker.feature.reports.domain.Change
 import com.darsh.expensetracker.feature.reports.domain.Period
@@ -15,6 +16,7 @@ import com.darsh.expensetracker.feature.reports.domain.ReportMath
 import com.darsh.expensetracker.feature.reports.domain.Savings
 import com.darsh.expensetracker.feature.reports.domain.SavingsBar
 import com.darsh.expensetracker.feature.reports.domain.SavingsTrend
+import com.darsh.expensetracker.feature.reports.domain.SpendingCalendar
 import com.darsh.expensetracker.feature.reports.domain.TopSpend
 import com.darsh.expensetracker.feature.reports.domain.TrendBar
 import dagger.hilt.android.lifecycle.HiltViewModel
@@ -25,9 +27,11 @@ import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.flatMapLatest
+import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.stateIn
 import java.time.LocalDate
+import java.time.YearMonth
 import javax.inject.Inject
 
 /** The Reports tab (v0.5). Every report uses the period picked here (spec 5.1). */
@@ -138,6 +142,29 @@ class ReportsViewModel @Inject constructor(private val reports: ReportRepository
     fun openCategory(id: String?) { _openCategory.value = id }
 
     fun pickTrendCategory(id: String?) { _trendCategory.value = id }
+
+    // ----- Calendar (spec 5.6) -----
+
+    /** The month on the calendar, or null when the calendar is closed. */
+    private val _calendarMonth = MutableStateFlow<YearMonth?>(null)
+    val calendarMonth: StateFlow<YearMonth?> = _calendarMonth.asStateFlow()
+
+    /** The calendar's month with its entries (filters applied), or null when closed. */
+    @OptIn(ExperimentalCoroutinesApi::class)
+    val calendar: StateFlow<Pair<CalendarMonth, List<ReportEntry>>?> = _calendarMonth.flatMapLatest { m ->
+        if (m == null) flowOf(null)
+        else combine(reports.observe(m.atDay(1), m.atEndOfMonth()), _filter) { list, filter ->
+            val mine = filter.apply(list)
+            SpendingCalendar.month(mine, m, LocalDate.now()) to mine
+        }
+    }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), null)
+
+    /** Opens the calendar on the month the period starts in. */
+    fun openCalendar() { _calendarMonth.value = YearMonth.from(minOf(_period.value.start, LocalDate.now())) }
+
+    fun closeCalendar() { _calendarMonth.value = null }
+
+    fun calendarStep(months: Long) { _calendarMonth.value = _calendarMonth.value?.plusMonths(months) }
 
     fun toggleFilter(kind: ReportFilter.Kind, id: String) { _filter.value = _filter.value.toggle(kind, id) }
 
