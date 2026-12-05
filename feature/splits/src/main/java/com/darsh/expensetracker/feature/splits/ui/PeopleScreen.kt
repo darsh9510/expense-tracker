@@ -1,0 +1,156 @@
+package com.darsh.expensetracker.feature.splits.ui
+
+import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.unit.dp
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import com.darsh.expensetracker.core.common.Money
+import com.darsh.expensetracker.core.designsystem.AppCard
+import com.darsh.expensetracker.core.designsystem.AppIcon
+import com.darsh.expensetracker.core.designsystem.AppIconView
+import com.darsh.expensetracker.core.designsystem.AppTheme
+import com.darsh.expensetracker.core.designsystem.Spacing
+import com.darsh.expensetracker.feature.splits.domain.People
+import com.darsh.expensetracker.feature.splits.domain.PersonItem
+
+/** The People tab: everyone with where you stand, open balances first (spec 3.1). */
+@Composable
+fun PeopleContent(viewModel: PeopleViewModel, onOpen: (String) -> Unit) {
+    val everyone by viewModel.people.collectAsStateWithLifecycle()
+    var showArchived by rememberSaveable { mutableStateOf(false) }
+    val active = People.ordered(everyone)
+    val archived = everyone.filter { it.isArchived }.sortedBy { it.name.lowercase() }
+
+    if (everyone.isEmpty()) {
+        Column(
+            Modifier.fillMaxSize().padding(Spacing.lg),
+            horizontalAlignment = Alignment.CenterHorizontally,
+            verticalArrangement = Arrangement.Center,
+        ) {
+            AppIconView(AppIcon.People, null, size = 64.dp, tint = MaterialTheme.colorScheme.primary)
+            Text(
+                "Add the friends and family you split bills with or lend money to. Tap + to add the first one.",
+                style = MaterialTheme.typography.bodyLarge,
+                textAlign = TextAlign.Center,
+                modifier = Modifier.padding(top = Spacing.md),
+            )
+        }
+        return
+    }
+
+    LazyColumn(
+        modifier = Modifier.fillMaxSize(),
+        contentPadding = PaddingValues(Spacing.md),
+        verticalArrangement = Arrangement.spacedBy(Spacing.xs),
+    ) {
+        item(key = "totals") {
+            val (owedToYou, youOwe) = People.totals(active)
+            AppCard(Modifier.fillMaxWidth().padding(bottom = Spacing.sm)) {
+                Row(Modifier.fillMaxWidth()) {
+                    Total("Owed to you", owedToYou, AppTheme.money.income, Modifier.weight(1f))
+                    Total("You owe", youOwe, AppTheme.money.expense, Modifier.weight(1f))
+                }
+            }
+        }
+        items(active, key = { it.id }) { p -> PersonRow(p, onClick = { onOpen(p.id) }) }
+        if (archived.isNotEmpty()) {
+            item(key = "archived") {
+                TextButton(onClick = { showArchived = !showArchived }) {
+                    Text(if (showArchived) "Hide archived (${archived.size})" else "Show archived (${archived.size})")
+                }
+            }
+            if (showArchived) items(archived, key = { it.id }) { p -> PersonRow(p, onClick = { onOpen(p.id) }, dimmed = true) }
+        }
+        item { Spacer(Modifier.size(80.dp)) }
+    }
+}
+
+@Composable
+private fun Total(label: String, paise: Long, color: Color, modifier: Modifier) {
+    Column(modifier) {
+        Text(label, style = MaterialTheme.typography.labelLarge, color = MaterialTheme.colorScheme.onSurfaceVariant)
+        Text(
+            Money.formatList(paise),
+            style = MaterialTheme.typography.headlineSmall,
+            fontWeight = FontWeight.SemiBold,
+            color = if (paise == 0L) MaterialTheme.colorScheme.onSurface else color,
+        )
+    }
+}
+
+/** One person: a round initial, their name, and "Owes you ₹400" in green or "You owe ₹300" in red. */
+@Composable
+fun PersonRow(p: PersonItem, onClick: () -> Unit, dimmed: Boolean = false) {
+    Row(
+        modifier = Modifier.fillMaxWidth()
+            .clip(MaterialTheme.shapes.medium)
+            .clickable(onClick = onClick)
+            .padding(vertical = Spacing.sm, horizontal = Spacing.sm),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        Initial(p.name)
+        Spacer(Modifier.width(Spacing.md))
+        Column(Modifier.weight(1f)) {
+            Text(
+                p.name,
+                style = MaterialTheme.typography.bodyLarge,
+                fontWeight = FontWeight.Medium,
+                color = if (dimmed) MaterialTheme.colorScheme.onSurfaceVariant else MaterialTheme.colorScheme.onSurface,
+            )
+            p.phone?.let { Text(it, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant) }
+        }
+        Text(
+            People.balanceText(p),
+            style = MaterialTheme.typography.bodyMedium,
+            fontWeight = if (p.balancePaise == 0L) FontWeight.Normal else FontWeight.SemiBold,
+            color = when {
+                p.balancePaise > 0 -> AppTheme.money.income
+                p.balancePaise < 0 -> AppTheme.money.expense
+                else -> MaterialTheme.colorScheme.onSurfaceVariant
+            },
+        )
+    }
+}
+
+/** The first letter of a name in a circle. */
+@Composable
+fun Initial(name: String, size: Int = 40) {
+    Box(
+        Modifier.size(size.dp).clip(CircleShape).background(MaterialTheme.colorScheme.secondaryContainer),
+        contentAlignment = Alignment.Center,
+    ) {
+        Text(
+            name.trim().firstOrNull()?.uppercase() ?: "?",
+            style = MaterialTheme.typography.titleMedium,
+            color = MaterialTheme.colorScheme.onSecondaryContainer,
+        )
+    }
+}
