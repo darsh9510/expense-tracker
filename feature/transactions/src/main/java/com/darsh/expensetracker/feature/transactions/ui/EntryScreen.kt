@@ -111,8 +111,10 @@ fun EntryScreen(
     onLendOrBorrow: (() -> Unit)? = null,
     /** Paying a card's bill: (card account id, amount) to fill a transfer with (spec 4.3). */
     payCard: Pair<String, Long>? = null,
+    /** A new entry filled in from elsewhere, such as a subscription renewal (spec 4.4). */
+    prefill: com.darsh.expensetracker.feature.transactions.domain.EntryPrefill? = null,
 ) {
-    LaunchedEffect(entryId, refundOf, fromRule, payCard) { viewModel.start(entryId, refundOf, fromRule, payCard) }
+    LaunchedEffect(entryId, refundOf, fromRule, payCard, prefill) { viewModel.start(entryId, refundOf, fromRule, payCard, prefill) }
     val recentExpenses by viewModel.recentExpenses.collectAsStateWithLifecycle()
     val refundInfo by viewModel.refundInfo.collectAsStateWithLifecycle()
     val loadedId by viewModel.loadedId.collectAsStateWithLifecycle()

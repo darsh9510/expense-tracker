@@ -26,6 +26,14 @@ interface ReminderSource {
     suspend fun planned(now: Long, zone: ZoneId): List<PlannedReminder>
 }
 
+/**
+ * Work the 9 AM job does before reminders, such as adding subscription renewals (spec 4.4).
+ * Returns notices to show about what it did ("Netflix ₹649 added"). Must be safe to run twice.
+ */
+interface DailyTask {
+    suspend fun run(now: Long, zone: ZoneId): List<Notice>
+}
+
 /** A saved `reminders` row, without the shared columns. */
 data class ReminderRow(
     val id: String,

@@ -96,7 +96,13 @@ class EntryViewModel @Inject constructor(
     val refundInfo: StateFlow<Pair<Long, Long>?> = _refundInfo.asStateFlow()
 
     /** Opens a new entry ([id] null) or an existing one. [refundOf] starts a refund of that expense. */
-    fun start(id: String?, refundOf: String? = null, fromRule: Pair<String, String>? = null, payCard: Pair<String, Long>? = null) {
+    fun start(
+        id: String?,
+        refundOf: String? = null,
+        fromRule: Pair<String, String>? = null,
+        payCard: Pair<String, Long>? = null,
+        prefill: com.darsh.expensetracker.feature.transactions.domain.EntryPrefill? = null,
+    ) {
         fromRuleId = null
         _message.value = null
         _loadedId.value = LOADING
@@ -112,6 +118,12 @@ class EntryViewModel @Inject constructor(
                     rule != null -> recurringRepo.formFor(rule, fromRule!!.second).also { fromRuleId = rule.id }
                     refundOf != null -> refundFormFor(blank, refundOf)
                     payCard != null -> payCardForm(blank, payCard.first, payCard.second, active)
+                    prefill != null -> blank.withType(prefill.type).copy(
+                        amountText = EntryForm.amountText(prefill.amountPaise),
+                        accountId = prefill.accountId?.takeIf { a -> active.any { it.id == a } } ?: blank.accountId,
+                        categoryId = prefill.categoryId, subcategoryId = prefill.subcategoryId,
+                        note = prefill.note, date = prefill.date,
+                    )
                     else -> blank
                 }
             } else {

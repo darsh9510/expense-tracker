@@ -60,6 +60,9 @@ object DatabaseModule {
     fun provideCreditCardDao(db: AppDatabase): com.darsh.expensetracker.core.database.dao.CreditCardDao = db.creditCardDao()
 
     @Provides
+    fun provideSubscriptionDao(db: AppDatabase): com.darsh.expensetracker.core.database.dao.SubscriptionDao = db.subscriptionDao()
+
+    @Provides
     fun provideAccountDao(db: AppDatabase): AccountDao = db.accountDao()
 
     @Provides
