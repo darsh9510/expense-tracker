@@ -26,6 +26,10 @@ import com.darsh.expensetracker.feature.transactions.ui.SearchScreen
 import com.darsh.expensetracker.feature.transactions.ui.SearchViewModel
 import com.darsh.expensetracker.feature.transactions.ui.TemplatesScreen
 import com.darsh.expensetracker.feature.transactions.ui.TemplatesViewModel
+import com.darsh.expensetracker.feature.transactions.ui.RecurringEditScreen
+import com.darsh.expensetracker.feature.transactions.ui.RecurringScreen
+import com.darsh.expensetracker.feature.transactions.ui.RecurringStart
+import com.darsh.expensetracker.feature.transactions.ui.RecurringViewModel
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import com.darsh.expensetracker.feature.transactions.ui.TagsScreen
@@ -52,6 +56,7 @@ import androidx.compose.material3.NavigationBarItem
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.saveable.rememberSaveable
@@ -90,6 +95,22 @@ fun AppShell(viewModel: AppViewModel, deviceSecure: Boolean, confirmIdentity: (o
     val historyViewModel: HistoryViewModel = hiltViewModel()
     val searchViewModel: SearchViewModel = hiltViewModel()
     val templatesViewModel: TemplatesViewModel = hiltViewModel()
+    val recurringViewModel: RecurringViewModel = hiltViewModel()
+    // Where the rule editor goes back to: the Recurring list, or the tabs when opened from an entry.
+    var recurringBack by rememberSaveable { mutableStateOf<String?>(null) }
+    val makeRecurring = { start: RecurringStart ->
+        recurringViewModel.startNew(start)
+        recurringBack = null
+        route = ROUTE_RECURRING_EDIT
+    }
+    // A "Remind me" notification was tapped: open its entry, filled in (spec 2.7).
+    val openRule by viewModel.openRecurring.collectAsStateWithLifecycle()
+    LaunchedEffect(openRule) {
+        openRule?.let { (ruleId, date) ->
+            route = "$ROUTE_ENTRY_RULE:$ruleId:$date"
+            viewModel.consumeOpenRecurring()
+        }
+    }
     // An entry opened from search goes back to the search results when closed.
     var backToSearch by rememberSaveable { mutableStateOf(false) }
     val closeEntry: () -> Unit = { route = if (backToSearch) ROUTE_SEARCH else null }
@@ -109,7 +130,11 @@ fun AppShell(viewModel: AppViewModel, deviceSecure: Boolean, confirmIdentity: (o
 
     route?.let { r ->
         BackHandler {
-            if (backToSearch && r.startsWith("$ROUTE_ENTRY_EDIT:")) closeEntry() else { route = parentOf(r) }
+            when {
+                backToSearch && r.startsWith("$ROUTE_ENTRY_EDIT:") -> closeEntry()
+                r == ROUTE_RECURRING_EDIT -> route = recurringBack
+                else -> route = parentOf(r)
+            }
         }
         when {
             r == ROUTE_ACCOUNTS -> AccountsScreen(
@@ -121,11 +146,24 @@ fun AppShell(viewModel: AppViewModel, deviceSecure: Boolean, confirmIdentity: (o
             r == ROUTE_ACCOUNT_NEW -> AccountEditScreen(accountsViewModel, accountId = null, onDone = { route = ROUTE_ACCOUNTS })
             r.startsWith("$ROUTE_ACCOUNT_EDIT:") ->
                 AccountEditScreen(accountsViewModel, accountId = r.substringAfter(":"), onDone = { route = ROUTE_ACCOUNTS })
-            r == ROUTE_ENTRY_NEW -> EntryScreen(entryViewModel, entryId = null, onSaved = afterSave, onClose = { route = null })
+            r == ROUTE_ENTRY_NEW -> EntryScreen(
+                entryViewModel, entryId = null, onSaved = afterSave, onClose = { route = null }, onMakeRecurring = makeRecurring,
+            )
+            r.startsWith("$ROUTE_ENTRY_RULE:") -> {
+                val (ruleId, date) = r.substringAfter(":").split(":", limit = 2).let { it[0] to it[1] }
+                EntryScreen(entryViewModel, entryId = null, onSaved = afterSave, onClose = { route = null }, fromRule = ruleId to date)
+            }
+            r == ROUTE_RECURRING -> RecurringScreen(
+                recurringViewModel,
+                onBack = { route = null },
+                onEdit = { id -> recurringViewModel.startEdit(id); recurringBack = ROUTE_RECURRING; route = ROUTE_RECURRING_EDIT },
+            )
+            r == ROUTE_RECURRING_EDIT -> RecurringEditScreen(recurringViewModel, onDone = { route = recurringBack })
             r.startsWith("$ROUTE_ENTRY_EDIT:") -> EntryScreen(
                 entryViewModel, entryId = r.substringAfter(":"), onSaved = afterSave, onClose = closeEntry,
                 onAddRefund = { expenseId -> route = "$ROUTE_ENTRY_REFUND:$expenseId" },
                 onOpenHistory = { id -> route = "$ROUTE_ENTRY_HISTORY:$id" },
+                onMakeRecurring = makeRecurring,
             )
             r.startsWith("$ROUTE_ENTRY_HISTORY:") -> HistoryScreen(
                 historyViewModel, entryId = r.substringAfter(":"),
@@ -203,7 +241,7 @@ fun AppShell(viewModel: AppViewModel, deviceSecure: Boolean, confirmIdentity: (o
     ) { padding ->
         Box(Modifier.padding(padding).fillMaxSize()) {
             when (current) {
-                Screen.Settings -> SettingsScreen(viewModel, deviceSecure, confirmIdentity, onOpenTags = { route = ROUTE_TAGS }, onOpenTrash = { route = ROUTE_TRASH }, onOpenTemplates = { route = ROUTE_TEMPLATES })
+                Screen.Settings -> SettingsScreen(viewModel, deviceSecure, confirmIdentity, onOpenTags = { route = ROUTE_TAGS }, onOpenTrash = { route = ROUTE_TRASH }, onOpenTemplates = { route = ROUTE_TEMPLATES }, onOpenRecurring = { route = ROUTE_RECURRING })
                 // v0.2 screens stay behind the developer switch until v0.2 is released.
                 Screen.Home -> if (showUnfinished) {
                     Column(Modifier.verticalScroll(rememberScrollState())) {
@@ -247,6 +285,9 @@ private const val ROUTE_ENTRY_HISTORY = "entry_history"
 private const val ROUTE_TRASH = "trash"
 private const val ROUTE_SEARCH = "search"
 private const val ROUTE_TEMPLATES = "templates"
+private const val ROUTE_RECURRING = "recurring"
+private const val ROUTE_RECURRING_EDIT = "recurring_edit"
+private const val ROUTE_ENTRY_RULE = "entry_rule"
 private const val ROUTE_CATEGORY_NEW = "category_new"
 private const val ROUTE_CATEGORY_EDIT = "category_edit"
 

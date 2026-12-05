@@ -21,6 +21,8 @@ data class EntryRow(
     val categoryColor: String?,
     val accountName: String?,
     val toAccountName: String?,
+    /** Set when a recurring rule made the entry: the list shows a repeat icon (spec 2.7). */
+    val recurringRuleId: String? = null,
 ) {
     val isIncome: Boolean get() = type == "INCOME" || type == "REFUND"
     val isRefund: Boolean get() = type == "REFUND"

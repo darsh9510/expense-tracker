@@ -31,6 +31,14 @@ class AppViewModel @Inject constructor(
         viewModelScope.launch { categories.ensureStarterSet() }
     }
 
+    private val _openRecurring = MutableStateFlow<Pair<String, String>?>(null)
+    /** A "Remind me" notification that was tapped: (rule id, date) of the entry to open (spec 2.7). */
+    val openRecurring: StateFlow<Pair<String, String>?> = _openRecurring.asStateFlow()
+
+    fun openRecurring(ruleId: String, date: String) { _openRecurring.value = ruleId to date }
+
+    fun consumeOpenRecurring() { _openRecurring.value = null }
+
     // Starts locked, so nothing shows until the lock check has run.
     private val _locked = MutableStateFlow(true)
     val locked: StateFlow<Boolean> = _locked.asStateFlow()

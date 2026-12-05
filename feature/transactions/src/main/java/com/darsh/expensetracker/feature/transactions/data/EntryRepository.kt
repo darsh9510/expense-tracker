@@ -96,7 +96,7 @@ class EntryRepository @Inject constructor(
 
     private fun EntryListRow.toRow() = EntryRow(
         id, type, amountPaise, mySharePaise, date, time, note, refundOfId, categoryId, categoryName, subcategoryName,
-        categoryIcon, categoryColor, accountName, toAccountName,
+        categoryIcon, categoryColor, accountName, toAccountName, recurringRuleId,
     )
 
     /** The account used on the last saved entry, preselected next time. */
@@ -127,7 +127,13 @@ class EntryRepository @Inject constructor(
      * My share is the whole amount (splits come in v0.3). A transfer has no category,
      * so it never counts as spending or income.
      */
-    suspend fun save(id: String?, typed: EntryForm, now: Long = System.currentTimeMillis()): Result<SavedEntry> {
+    suspend fun save(
+        id: String?,
+        typed: EntryForm,
+        now: Long = System.currentTimeMillis(),
+        /** Set when a recurring rule makes the entry (spec 2.7). Its history marks it as made by the app. */
+        recurringRuleId: String? = null,
+    ): Result<SavedEntry> {
         val valid = when (val r = typed.validate()) {
             is EntryForm.Result.Invalid -> return Result.failure(IllegalArgumentException(r.message))
             is EntryForm.Result.Valid -> r
@@ -160,13 +166,13 @@ class EntryRepository @Inject constructor(
             date = form.date, time = form.time, accountId = form.accountId, toAccountId = form.toAccountId,
             categoryId = form.categoryId, subcategoryId = form.subcategoryId, note = valid.note,
             direction = null, personId = null, paidByPersonId = null, refundOfId = form.refundOfId,
-            recurringRuleId = null, subscriptionId = null, incomeSourceId = null, sipId = null,
+            recurringRuleId = recurringRuleId, subscriptionId = null, incomeSourceId = null, sipId = null,
         )
         dao.upsert(entry)
         setTags(entry.id, valid.tags.mapNotNull { tags.findOrCreate(it, now) }, now)
-        form.accountId?.let { settings.set(SettingsStore.Key.LastEntryAccountId, it, now) }
+        if (recurringRuleId == null) form.accountId?.let { settings.set(SettingsStore.Key.LastEntryAccountId, it, now) }
         val action = if (before == null) HistoryAction.CREATE else HistoryAction.EDIT
-        record(entry, action, now)
+        record(entry, action, now, automatic = recurringRuleId != null && before == null)
         return Result.success(SavedEntry(entry.id, action, before, tagIdsBefore))
     }
 
@@ -231,7 +237,7 @@ class EntryRepository @Inject constructor(
                 EntryRow(
                     it.id, it.type, it.amountPaise, it.mySharePaise, it.date, it.time, it.note, it.refundOfId,
                     it.categoryId, it.categoryName, it.subcategoryName, it.categoryIcon, it.categoryColor,
-                    it.accountName, it.toAccountName,
+                    it.accountName, it.toAccountName, it.recurringRuleId,
                 ),
                 it.deletedAt,
             )

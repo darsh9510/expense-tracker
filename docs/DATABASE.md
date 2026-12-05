@@ -243,7 +243,7 @@ Rules such as "₹50,000 salary into HDFC on the 1st of every month".
 | `frequency` | text | `DAILY`, `WEEKLY`, `MONTHLY` or `YEARLY`. |
 | `interval` | integer | Every 1, 2, 3… of the frequency. |
 | `day_of_month` | integer, optional | For monthly rules. 31 means "last day" in shorter months. |
-| `day_of_week` | integer, optional | For weekly rules (1 Monday to 7 Sunday). |
+| `day_of_week` | integer, optional | For weekly rules: the days picked, added up as Monday 1, Tuesday 2, Wednesday 4, Thursday 8, Friday 16, Saturday 32, Sunday 64 (so Monday and Thursday is 9). See D-15. |
 | `start_date` | date | First date. |
 | `end_date` | date, optional | Last date, or empty for no end. |
 | `next_date` | date | The next date an entry is due. |

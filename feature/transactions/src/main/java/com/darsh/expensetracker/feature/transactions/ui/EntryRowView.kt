@@ -68,6 +68,11 @@ fun EntryRowView(e: EntryRow, onClick: () -> Unit, modifier: Modifier = Modifier
             }
         }
         Spacer(Modifier.width(Spacing.sm))
+        // Made by a recurring rule (spec 2.7).
+        if (e.recurringRuleId != null) {
+            AppIconView(AppIcon.Repeat, "Recurring", size = 16.dp, tint = grey)
+            Spacer(Modifier.width(Spacing.xs))
+        }
         Text(
             text = (if (e.isIncome) "+" else "") + Money.formatList(e.mySharePaise),
             color = when {

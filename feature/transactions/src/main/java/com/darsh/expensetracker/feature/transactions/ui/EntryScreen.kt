@@ -101,8 +101,11 @@ fun EntryScreen(
     refundOf: String? = null,
     onAddRefund: (expenseId: String) -> Unit = {},
     onOpenHistory: (entryId: String) -> Unit = {},
+    onMakeRecurring: ((RecurringStart) -> Unit)? = null,
+    /** Opened from a "Remind me" notification: (rule id, date) to fill the entry from (spec 2.7). */
+    fromRule: Pair<String, String>? = null,
 ) {
-    LaunchedEffect(entryId, refundOf) { viewModel.start(entryId, refundOf) }
+    LaunchedEffect(entryId, refundOf, fromRule) { viewModel.start(entryId, refundOf, fromRule) }
     val recentExpenses by viewModel.recentExpenses.collectAsStateWithLifecycle()
     val refundInfo by viewModel.refundInfo.collectAsStateWithLifecycle()
     val loadedId by viewModel.loadedId.collectAsStateWithLifecycle()
@@ -295,6 +298,13 @@ fun EntryScreen(
                 ) {
                     AppIconView(AppIcon.Template, null, size = 18.dp)
                     Text(if (templateSaved) "  Saved as template" else "  Save as template")
+                }
+            }
+
+            if (onMakeRecurring != null && refundOf == null && fromRule == null && form.type != EntryType.REFUND) {
+                TextButton(onClick = { onMakeRecurring(viewModel.recurringStart(savedEntry = entryId != null)) }, modifier = Modifier.fillMaxWidth()) {
+                    AppIconView(AppIcon.Repeat, null, size = 18.dp)
+                    Text("  Make recurring")
                 }
             }
 

@@ -9,6 +9,8 @@ import com.darsh.expensetracker.feature.transactions.data.EntryRepository
 import com.darsh.expensetracker.feature.transactions.data.SavedEntry
 import com.darsh.expensetracker.feature.transactions.data.TagRepository
 import com.darsh.expensetracker.feature.transactions.data.TemplateRepository
+import com.darsh.expensetracker.feature.transactions.data.RecurringRepository
+import com.darsh.expensetracker.feature.transactions.domain.EntryDraft
 import com.darsh.expensetracker.feature.transactions.domain.TemplateItem
 import com.darsh.expensetracker.feature.transactions.domain.Templates
 import com.darsh.expensetracker.feature.transactions.domain.CategoryItem
@@ -35,7 +37,11 @@ class EntryViewModel @Inject constructor(
     private val categoryRepo: CategoryRepository,
     tags: TagRepository,
     private val templateRepo: TemplateRepository,
+    private val recurringRepo: RecurringRepository,
 ) : ViewModel() {
+
+    /** Set when the form was opened from a "Remind me" notification: saving links the entry to its rule (spec 2.7). */
+    private var fromRuleId: String? = null
 
     val categories: StateFlow<List<CategoryItem>> =
         categoryRepo.observe().stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), emptyList())
@@ -72,7 +78,8 @@ class EntryViewModel @Inject constructor(
     val refundInfo: StateFlow<Pair<Long, Long>?> = _refundInfo.asStateFlow()
 
     /** Opens a new entry ([id] null) or an existing one. [refundOf] starts a refund of that expense. */
-    fun start(id: String?, refundOf: String? = null) {
+    fun start(id: String?, refundOf: String? = null, fromRule: Pair<String, String>? = null) {
+        fromRuleId = null
         _message.value = null
         _loadedId.value = LOADING
         _refundInfo.value = null
@@ -82,7 +89,12 @@ class EntryViewModel @Inject constructor(
                 val active = entries.observeAccounts().first()
                 val last = entries.lastAccountId()?.takeIf { l -> active.any { it.id == l } }
                 val blank = EntryForm(date = today(), time = LocalTime.now().format(TIME), accountId = last ?: active.firstOrNull()?.id)
-                if (refundOf != null) refundFormFor(blank, refundOf) else blank
+                val rule = fromRule?.let { (ruleId, _) -> recurringRepo.get(ruleId) }
+                when {
+                    rule != null -> recurringRepo.formFor(rule, fromRule!!.second).also { fromRuleId = rule.id }
+                    refundOf != null -> refundFormFor(blank, refundOf)
+                    else -> blank
+                }
             } else {
                 entries.load(id) ?: EntryForm(date = today())
             }
@@ -118,7 +130,7 @@ class EntryViewModel @Inject constructor(
 
     /** Saves. Calls [onSaved] with what changed (for Undo) only when the form was valid. */
     fun save(id: String?, onSaved: (SavedEntry) -> Unit) = viewModelScope.launch {
-        entries.save(id, _form.value)
+        entries.save(id, _form.value, recurringRuleId = if (id == null) fromRuleId else null)
             .onSuccess { opened = _form.value; onSaved(it) }
             .onFailure { _message.value = it.message }
     }
@@ -167,6 +179,17 @@ class EntryViewModel @Inject constructor(
         templateRepo.create(name, Templates.draftOf(_form.value)).onSuccess { onDone(null) }.onFailure { onDone(it.message) }
     }
 
+    /** What "Make recurring" starts from: this entry without its date, a name, and its date (spec 2.7). */
+    fun recurringStart(savedEntry: Boolean): RecurringStart {
+        val f = _form.value
+        val cats = categories.value
+        val draft = Templates.draftOf(f)
+        val name = Templates.suggestedName(
+            draft.copy(amountPaise = null), cats.firstOrNull { it.id == f.categoryId }?.name, cats.firstOrNull { it.id == f.subcategoryId }?.name,
+        )
+        return RecurringStart(draft, name, f.date, savedOn = if (savedEntry) LocalDate.parse(opened.date) else null)
+    }
+
     fun undo(saved: SavedEntry) = viewModelScope.launch { entries.undo(saved) }
 
     /** Moves the entry to Trash and hands back what happened, so the bar can offer Undo (spec 2.10). */
@@ -180,3 +203,6 @@ class EntryViewModel @Inject constructor(
         fun today(): String = LocalDate.now().toString()
     }
 }
+
+/** A rule about to be made from an entry. [savedOn] is the saved entry's date, so the rule doesn't make it again. */
+data class RecurringStart(val draft: EntryDraft, val name: String, val date: String, val savedOn: LocalDate?)
