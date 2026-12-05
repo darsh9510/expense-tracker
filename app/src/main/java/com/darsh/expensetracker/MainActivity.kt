@@ -16,6 +16,7 @@ import androidx.compose.runtime.getValue
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.darsh.expensetracker.core.designsystem.ExpenseTrackerTheme
 import com.darsh.expensetracker.feature.transactions.work.RecurringNotifier
+import com.darsh.expensetracker.reminders.ReminderNotifier
 import com.darsh.expensetracker.ui.AppShell
 import com.darsh.expensetracker.ui.LockedScreen
 import dagger.hilt.android.AndroidEntryPoint
