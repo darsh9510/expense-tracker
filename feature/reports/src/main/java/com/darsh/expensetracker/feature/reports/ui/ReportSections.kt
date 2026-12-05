@@ -32,6 +32,8 @@ import com.darsh.expensetracker.feature.reports.domain.CategoryInfo
 import com.darsh.expensetracker.feature.reports.domain.Period
 import com.darsh.expensetracker.feature.reports.domain.PeriodKind
 import com.darsh.expensetracker.feature.reports.domain.ReportEntry
+import com.darsh.expensetracker.feature.reports.domain.Savings
+import com.darsh.expensetracker.feature.reports.domain.SavingsBar
 import com.darsh.expensetracker.feature.reports.domain.TopSpend
 import java.time.LocalDate
 import java.time.format.DateTimeFormatter
@@ -211,3 +213,55 @@ internal fun TopSpendsSection(top: List<TopSpend>, categories: Map<String, Categ
 }
 
 private const val TOP = 10
+
+/** Income, spent, saved and the savings rate, with the last periods side by side (spec 5.5). */
+@Composable
+internal fun IncomeVsExpenseSection(now: Savings, bars: List<SavingsBar>, incomeLines: List<BreakdownLine>) {
+    SectionCard("Income vs spending") {
+        Row(Modifier.fillMaxWidth()) {
+            Figure("Income", Money.formatList(now.incomePaise), AppTheme.money.income, Modifier.weight(1f))
+            Figure("Spent", Money.formatList(now.spentPaise), AppTheme.money.expense, Modifier.weight(1f))
+        }
+        Row(Modifier.fillMaxWidth()) {
+            Figure(
+                "Saved", Money.formatList(now.savedPaise),
+                if (now.savedPaise < 0) MaterialTheme.colorScheme.error else MaterialTheme.colorScheme.onSurface, Modifier.weight(1f),
+            )
+            Figure("Savings rate", now.rateText, if (now.savedPaise < 0) MaterialTheme.colorScheme.error else MaterialTheme.colorScheme.onSurface, Modifier.weight(1f))
+        }
+        Bars(
+            seriesValues = listOf(bars.map { it.savings?.incomePaise ?: 0L }, bars.map { it.savings?.spentPaise ?: 0L }),
+            colors = listOf(AppTheme.money.income, AppTheme.money.expense),
+            labels = bars.map { barLabel(it.period) },
+            lastIsCurrent = bars.lastOrNull()?.isCurrent == true,
+        )
+        Row(Modifier.fillMaxWidth()) {
+            bars.forEach { b ->
+                Text(
+                    b.savings?.rateText ?: " ",
+                    style = MaterialTheme.typography.labelSmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    textAlign = androidx.compose.ui.text.style.TextAlign.Center,
+                    modifier = Modifier.weight(1f),
+                )
+            }
+        }
+        if (incomeLines.isNotEmpty()) {
+            Text("Income by category", style = MaterialTheme.typography.labelLarge, color = MaterialTheme.colorScheme.onSurfaceVariant)
+            incomeLines.forEach { l ->
+                Row(Modifier.fillMaxWidth()) {
+                    Text(l.name, style = MaterialTheme.typography.bodyMedium, modifier = Modifier.weight(1f))
+                    Text(Money.formatList(l.paise), style = MaterialTheme.typography.bodyMedium)
+                }
+            }
+        }
+    }
+}
+
+@Composable
+private fun Figure(label: String, value: String, color: androidx.compose.ui.graphics.Color, modifier: Modifier) {
+    Column(modifier) {
+        Text(label, style = MaterialTheme.typography.labelLarge, color = MaterialTheme.colorScheme.onSurfaceVariant)
+        Text(value, style = MaterialTheme.typography.titleLarge, color = color, maxLines = 1)
+    }
+}

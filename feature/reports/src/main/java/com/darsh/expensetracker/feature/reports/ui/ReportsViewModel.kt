@@ -11,6 +11,9 @@ import com.darsh.expensetracker.feature.reports.domain.Period
 import com.darsh.expensetracker.feature.reports.domain.PeriodKind
 import com.darsh.expensetracker.feature.reports.domain.ReportEntry
 import com.darsh.expensetracker.feature.reports.domain.ReportMath
+import com.darsh.expensetracker.feature.reports.domain.Savings
+import com.darsh.expensetracker.feature.reports.domain.SavingsBar
+import com.darsh.expensetracker.feature.reports.domain.SavingsTrend
 import com.darsh.expensetracker.feature.reports.domain.TopSpend
 import com.darsh.expensetracker.feature.reports.domain.TrendBar
 import dagger.hilt.android.lifecycle.HiltViewModel
@@ -60,6 +63,9 @@ class ReportsViewModel @Inject constructor(private val reports: ReportRepository
         val top: List<TopSpend>,
         /** Spending by top-level category, whatever the breakdown shows: the trend's category choices. */
         val spentLines: List<BreakdownLine>,
+        /** Income by category, for income vs spending (spec 5.5). */
+        val incomeLines: List<BreakdownLine>,
+        val savings: Savings,
     )
 
     @OptIn(ExperimentalCoroutinesApi::class)
@@ -80,18 +86,20 @@ class ReportsViewModel @Inject constructor(private val reports: ReportRepository
             slices = Breakdown.chartSlices(lines),
             top = Breakdown.topSpends(now),
             spentLines = if (!income && open == null) lines else Breakdown.lines(now, before, cats),
+            incomeLines = if (income && open == null) lines else Breakdown.lines(now, before, cats, income = true),
+            savings = Savings(nowTotals.incomePaise, nowTotals.spentPaise),
         )
     }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), null)
 
-    /** The trend chart's bars and their average (spec 5.3). */
-    data class Trend(val bars: List<TrendBar>, val average: Long?)
+    /** The trend chart's bars and their average (spec 5.3), and income vs spending per bar (spec 5.5). */
+    data class Trend(val bars: List<TrendBar>, val average: Long?, val savings: List<SavingsBar>)
 
     @OptIn(ExperimentalCoroutinesApi::class)
     val trend: StateFlow<Trend?> = _period.flatMapLatest { p ->
         val bars = Breakdown.trendPeriods(p)
         combine(reports.observe(bars.first().start, bars.last().end), reports.observeFirstDate(), _trendCategory) { list, first, cat ->
             val t = Breakdown.trend(list, bars, first, LocalDate.now(), cat)
-            Trend(t, Breakdown.average(t))
+            Trend(t, Breakdown.average(t), SavingsTrend.bars(list, bars, first, LocalDate.now()))
         }
     }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), null)
 
