@@ -38,6 +38,9 @@ dependencies {
     implementation(libs.androidx.lifecycle.runtime.compose)
     implementation(libs.androidx.lifecycle.viewmodel.compose)
     implementation(libs.room.ktx)
+    // Charts (D-02). Only the reports module uses them.
+    implementation(libs.vico.compose)
+    implementation(libs.vico.compose.m3)
     implementation(libs.hilt.android)
     ksp(libs.hilt.compiler)
 

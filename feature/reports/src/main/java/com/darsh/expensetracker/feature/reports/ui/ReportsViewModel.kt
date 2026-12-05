@@ -3,17 +3,23 @@ package com.darsh.expensetracker.feature.reports.ui
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.darsh.expensetracker.feature.reports.data.ReportRepository
+import com.darsh.expensetracker.feature.reports.domain.Breakdown
+import com.darsh.expensetracker.feature.reports.domain.BreakdownLine
+import com.darsh.expensetracker.feature.reports.domain.CategoryInfo
 import com.darsh.expensetracker.feature.reports.domain.Change
 import com.darsh.expensetracker.feature.reports.domain.Period
 import com.darsh.expensetracker.feature.reports.domain.PeriodKind
 import com.darsh.expensetracker.feature.reports.domain.ReportEntry
 import com.darsh.expensetracker.feature.reports.domain.ReportMath
+import com.darsh.expensetracker.feature.reports.domain.TopSpend
+import com.darsh.expensetracker.feature.reports.domain.TrendBar
 import dagger.hilt.android.lifecycle.HiltViewModel
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.flatMapLatest
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.stateIn
@@ -27,21 +33,65 @@ class ReportsViewModel @Inject constructor(private val reports: ReportRepository
     private val _period = MutableStateFlow(Period.of(PeriodKind.MONTH, LocalDate.now()))
     val period: StateFlow<Period> = _period.asStateFlow()
 
-    /** The headline: spent and income, each compared with the period before. */
-    data class Headline(
+    /** Spending or income by category (spec 5.2). */
+    private val _showIncome = MutableStateFlow(false)
+    val showIncome: StateFlow<Boolean> = _showIncome.asStateFlow()
+
+    /** The category opened to its subcategories, or null for all categories (spec 5.2). */
+    private val _openCategory = MutableStateFlow<String?>(null)
+    val openCategory: StateFlow<String?> = _openCategory.asStateFlow()
+
+    /** The trend chart's category, or null for all spending (spec 5.3). */
+    private val _trendCategory = MutableStateFlow<String?>(null)
+    val trendCategory: StateFlow<String?> = _trendCategory.asStateFlow()
+
+    val categories: StateFlow<Map<String, CategoryInfo>> =
+        reports.observeCategories().stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), emptyMap())
+
+    /** Everything the report shows for one period. */
+    data class Report(
         val period: Period,
         val spent: Change,
         val income: Change,
         /** Entries of the period itself (not the one before). */
         val entries: List<ReportEntry>,
+        val lines: List<BreakdownLine>,
+        val slices: List<BreakdownLine>,
+        val top: List<TopSpend>,
+        /** Spending by top-level category, whatever the breakdown shows: the trend's category choices. */
+        val spentLines: List<BreakdownLine>,
     )
 
     @OptIn(ExperimentalCoroutinesApi::class)
-    val headline: StateFlow<Headline?> = _period.flatMapLatest { p ->
-        reports.observeWithPrevious(p).map { all ->
-            val now = ReportMath.totals(all, p)
-            val before = ReportMath.totals(all, p.previous())
-            Headline(p, Change(now.spentPaise, before.spentPaise), Change(now.incomePaise, before.incomePaise), ReportMath.inPeriod(all, p))
+    private val entries = _period.flatMapLatest { p -> reports.observeWithPrevious(p).map { p to it } }
+
+    val report: StateFlow<Report?> = combine(entries, categories, _showIncome, _openCategory) { (p, all), cats, income, open ->
+        val now = ReportMath.inPeriod(all, p)
+        val before = ReportMath.inPeriod(all, p.previous())
+        val nowTotals = ReportMath.totals(all, p)
+        val beforeTotals = ReportMath.totals(all, p.previous())
+        val lines = Breakdown.lines(now, before, cats, income = income, parentId = open)
+        Report(
+            period = p,
+            spent = Change(nowTotals.spentPaise, beforeTotals.spentPaise),
+            income = Change(nowTotals.incomePaise, beforeTotals.incomePaise),
+            entries = now,
+            lines = lines,
+            slices = Breakdown.chartSlices(lines),
+            top = Breakdown.topSpends(now),
+            spentLines = if (!income && open == null) lines else Breakdown.lines(now, before, cats),
+        )
+    }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), null)
+
+    /** The trend chart's bars and their average (spec 5.3). */
+    data class Trend(val bars: List<TrendBar>, val average: Long?)
+
+    @OptIn(ExperimentalCoroutinesApi::class)
+    val trend: StateFlow<Trend?> = _period.flatMapLatest { p ->
+        val bars = Breakdown.trendPeriods(p)
+        combine(reports.observe(bars.first().start, bars.last().end), reports.observeFirstDate(), _trendCategory) { list, first, cat ->
+            val t = Breakdown.trend(list, bars, first, LocalDate.now(), cat)
+            Trend(t, Breakdown.average(t))
         }
     }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), null)
 
@@ -58,7 +108,16 @@ class ReportsViewModel @Inject constructor(private val reports: ReportRepository
     fun pickRange(start: LocalDate, end: LocalDate): String? =
         Period.custom(start, end).fold(onSuccess = { _period.value = it; null }, onFailure = { it.message })
 
+    /** Opens a period from a trend bar. */
+    fun open(period: Period) { _period.value = period }
+
     fun previous() { _period.value = _period.value.previous() }
 
     fun next() { if (_period.value.hasNext(LocalDate.now())) _period.value = _period.value.next() }
+
+    fun showIncome(show: Boolean) { _showIncome.value = show; _openCategory.value = null }
+
+    fun openCategory(id: String?) { _openCategory.value = id }
+
+    fun pickTrendCategory(id: String?) { _trendCategory.value = id }
 }
