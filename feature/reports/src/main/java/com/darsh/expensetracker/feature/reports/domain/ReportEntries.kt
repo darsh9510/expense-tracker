@@ -20,6 +20,10 @@ data class ReportEntry(
     val accountId: String?,
     val toAccountId: String?,
     val note: String?,
+    /** Tags on the entry (a linked refund carries its expense's), for filters (spec 5.8). */
+    val tagIds: Set<String> = emptySet(),
+    /** People the entry involves: split with, paid by, lent to or settled with (spec 5.8). */
+    val personIds: Set<String> = emptySet(),
 ) {
     val day: LocalDate get() = LocalDate.parse(reportDate)
     val isLinkedRefund: Boolean get() = type == TYPE_REFUND && refundOfId != null

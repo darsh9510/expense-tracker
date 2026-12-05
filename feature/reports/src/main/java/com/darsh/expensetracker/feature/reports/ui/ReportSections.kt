@@ -102,7 +102,7 @@ internal fun CategorySection(
         val total = lines.sumOf { it.paise }
         Donut(slices.map { it.paise }, slices.map { hexColor(it.color) }, centre = Money.formatList(total), caption = if (showIncome) "Income" else "Spent")
         lines.forEach { line ->
-            val hasSubs = parent == null && categories.values.any { it.parentId == line.id }
+            val hasSubs = parent == null && categories.values.any { it.parentId == line.id && !it.isDeleted }
             BreakdownRow(line, onClick = {
                 when {
                     hasSubs -> onOpenCategory(line.id)

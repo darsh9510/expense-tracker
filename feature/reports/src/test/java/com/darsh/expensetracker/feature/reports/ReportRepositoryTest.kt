@@ -38,12 +38,12 @@ class ReportRepositoryTest {
 
     private suspend fun add(
         id: String, type: String, paise: Long, date: String, category: String? = "cat_food",
-        refundOf: String? = null, share: Long = paise, deleted: Boolean = false,
+        refundOf: String? = null, share: Long = paise, deleted: Boolean = false, paidBy: String? = null,
     ) = db.transactionDao().upsert(
         TransactionEntity(
             id = id, createdAt = 1, updatedAt = 1, type = type, amountPaise = paise, mySharePaise = share,
             date = date, time = null, accountId = "hdfc", toAccountId = null, categoryId = category,
-            subcategoryId = null, note = null, direction = null, personId = null, paidByPersonId = null, refundOfId = refundOf,
+            subcategoryId = null, note = null, direction = null, personId = null, paidByPersonId = paidBy, refundOfId = refundOf,
             recurringRuleId = null, subscriptionId = null, incomeSourceId = null, sipId = null, isDeleted = deleted,
         ),
     )
@@ -72,5 +72,15 @@ class ReportRepositoryTest {
         add("dec", "EXPENSE", 300_00, "2026-12-31")
         add("jan", "EXPENSE", 400_00, "2027-01-01")
         assertEquals(setOf("nov", "dec"), repo.observeWithPrevious(dec).first().map { it.id }.toSet())
+    }
+
+    @Test fun aRefundCarriesItsExpensesPeople() = runTest {
+        add("e1", "EXPENSE", 900_00, "2026-12-01", paidBy = "rahul", share = 300_00)
+        add("r1", "REFUND", 90_00, "2026-12-09", refundOf = "e1", share = 30_00)
+        val rows = repo.observe(dec.start, dec.end).first()
+        assertEquals(setOf("rahul"), rows.single { it.id == "e1" }.personIds)
+        assertEquals(setOf("rahul"), rows.single { it.id == "r1" }.personIds)
+        val f = com.darsh.expensetracker.feature.reports.domain.ReportFilter(people = setOf("rahul"))
+        assertEquals(270_00L, ReportMath.spent(f.apply(rows)))
     }
 }

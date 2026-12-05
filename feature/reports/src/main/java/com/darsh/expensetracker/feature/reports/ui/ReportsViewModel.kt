@@ -10,6 +10,7 @@ import com.darsh.expensetracker.feature.reports.domain.Change
 import com.darsh.expensetracker.feature.reports.domain.Period
 import com.darsh.expensetracker.feature.reports.domain.PeriodKind
 import com.darsh.expensetracker.feature.reports.domain.ReportEntry
+import com.darsh.expensetracker.feature.reports.domain.ReportFilter
 import com.darsh.expensetracker.feature.reports.domain.ReportMath
 import com.darsh.expensetracker.feature.reports.domain.Savings
 import com.darsh.expensetracker.feature.reports.domain.SavingsBar
@@ -48,6 +49,13 @@ class ReportsViewModel @Inject constructor(private val reports: ReportRepository
     private val _trendCategory = MutableStateFlow<String?>(null)
     val trendCategory: StateFlow<String?> = _trendCategory.asStateFlow()
 
+    /** What every report is narrowed to (spec 5.8). Kept while moving between periods, gone when the app closes. */
+    private val _filter = MutableStateFlow(ReportFilter())
+    val filter: StateFlow<ReportFilter> = _filter.asStateFlow()
+
+    val choices: StateFlow<ReportRepository.Choices?> =
+        reports.observeChoices().stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), null)
+
     val categories: StateFlow<Map<String, CategoryInfo>> =
         reports.observeCategories().stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), emptyMap())
 
@@ -71,7 +79,8 @@ class ReportsViewModel @Inject constructor(private val reports: ReportRepository
     @OptIn(ExperimentalCoroutinesApi::class)
     private val entries = _period.flatMapLatest { p -> reports.observeWithPrevious(p).map { p to it } }
 
-    val report: StateFlow<Report?> = combine(entries, categories, _showIncome, _openCategory) { (p, all), cats, income, open ->
+    val report: StateFlow<Report?> = combine(entries, categories, _showIncome, _openCategory, _filter) { (p, unfiltered), cats, income, open, filter ->
+        val all = filter.apply(unfiltered)
         val now = ReportMath.inPeriod(all, p)
         val before = ReportMath.inPeriod(all, p.previous())
         val nowTotals = ReportMath.totals(all, p)
@@ -97,7 +106,8 @@ class ReportsViewModel @Inject constructor(private val reports: ReportRepository
     @OptIn(ExperimentalCoroutinesApi::class)
     val trend: StateFlow<Trend?> = _period.flatMapLatest { p ->
         val bars = Breakdown.trendPeriods(p)
-        combine(reports.observe(bars.first().start, bars.last().end), reports.observeFirstDate(), _trendCategory) { list, first, cat ->
+        combine(reports.observe(bars.first().start, bars.last().end), reports.observeFirstDate(), _trendCategory, _filter) { unfiltered, first, cat, filter ->
+            val list = filter.apply(unfiltered)
             val t = Breakdown.trend(list, bars, first, LocalDate.now(), cat)
             Trend(t, Breakdown.average(t), SavingsTrend.bars(list, bars, first, LocalDate.now()))
         }
@@ -128,4 +138,8 @@ class ReportsViewModel @Inject constructor(private val reports: ReportRepository
     fun openCategory(id: String?) { _openCategory.value = id }
 
     fun pickTrendCategory(id: String?) { _trendCategory.value = id }
+
+    fun toggleFilter(kind: ReportFilter.Kind, id: String) { _filter.value = _filter.value.toggle(kind, id) }
+
+    fun clearFilters() { _filter.value = ReportFilter() }
 }
