@@ -146,7 +146,7 @@ class EntryRepository @Inject constructor(
             is EntryForm.Result.Valid -> r
         }
         var form = typed
-        val plan = form.split?.takeIf { form.type == EntryType.EXPENSE }?.toPlan()
+        val plan = form.split?.takeIf { form.type == EntryType.EXPENSE }?.toPlan(valid.amountPaise)
         plan?.let { Splits.error(valid.amountPaise, it) }?.let { return Result.failure(IllegalArgumentException(it)) }
         if (form.type == EntryType.REFUND) {
             val original = form.refundOfId?.let { dao.get(it) }

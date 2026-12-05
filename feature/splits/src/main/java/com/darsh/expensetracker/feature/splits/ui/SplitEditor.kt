@@ -59,6 +59,7 @@ fun SplitEditor(
     onAddPerson: (name: String, added: (String) -> Unit) -> Unit,
 ) {
     var picking by remember { mutableStateOf(false) }
+    var pickingPayer by remember { mutableStateOf(false) }
     val names = people.associate { it.id to it.name }
 
     Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
@@ -75,14 +76,55 @@ fun SplitEditor(
     }
     if (split == null) return
 
+    // Who paid (spec 3.4): you, or someone else, in which case no money left your accounts.
+    SectionHeading("Paid by")
+    FlowRow(horizontalArrangement = Arrangement.spacedBy(Spacing.sm)) {
+        FilterChip(selected = split.paidBy == null, onClick = { onChange(split.withPaidBy(null)) }, label = { Text("You") })
+        split.people.forEach { id ->
+            FilterChip(selected = split.paidBy == id, onClick = { onChange(split.withPaidBy(id)) }, label = { Text(names[id] ?: "Someone") })
+        }
+        AssistChip(onClick = { pickingPayer = true }, label = { Text("Someone else") }, leadingIcon = { AppIconView(AppIcon.PersonAdd, null, size = 18.dp) })
+    }
+    split.paidBy?.let { payer ->
+        val payerName = names[payer] ?: "them"
+        Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+            Text("I only know my share", style = MaterialTheme.typography.bodyLarge, modifier = Modifier.weight(1f))
+            Switch(checked = split.onlyMyShare, onCheckedChange = { onChange(split.copy(onlyMyShare = it)) })
+        }
+        Text(
+            if (split.onlyMyShare) "Type your share as the amount above. You'll owe it to $payerName, and it counts as your spending."
+            else "Only your share is tracked: you'll owe it to $payerName. What the others owe $payerName is between them.",
+            style = MaterialTheme.typography.bodySmall,
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
+        )
+    }
+    if (pickingPayer) {
+        PersonPickerDialog(
+            people = people.filter { !it.isArchived && it.id != split.paidBy },
+            onPick = { id -> onChange(split.withPaidBy(id)); pickingPayer = false },
+            onNew = { name -> onAddPerson(name) { id -> onChange(split.withPaidBy(id)) }; pickingPayer = false },
+            onDismiss = { pickingPayer = false },
+        )
+    }
+    if (split.onlyMyShare && split.paidBy != null) {
+        val problem = totalPaise?.let { Splits.error(it, split.toPlan(it)) }
+        problem?.let { Text(it, style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.error) }
+        return
+    }
+
     SectionHeading("Split with")
     FlowRow(horizontalArrangement = Arrangement.spacedBy(Spacing.sm)) {
         // You're always in, except when you paid for the others and had no share (spec 3.3).
-        FilterChip(selected = split.includeMe, onClick = { onChange(split.withMe(!split.includeMe)) }, label = { Text("You") })
+        FilterChip(
+            selected = split.includeMe,
+            onClick = { onChange(split.withMe(!split.includeMe)) },
+            enabled = split.paidBy == null,
+            label = { Text("You") },
+        )
         split.people.forEach { id ->
             InputChip(
                 selected = true,
-                onClick = { onChange(split.withoutPerson(id)) },
+                onClick = { onChange(split.withoutPerson(id).let { if (it.paidBy == id) it.withPaidBy(null) else it }) },
                 label = { Text(names[id] ?: "Someone") },
                 trailingIcon = { AppIconView(AppIcon.Close, "Remove", size = 16.dp) },
             )
@@ -97,7 +139,7 @@ fun SplitEditor(
         }
     }
 
-    val plan = split.toPlan()
+    val plan = split.toPlan(totalPaise ?: 0)
     val amounts = totalPaise?.let { Splits.amounts(it, plan) }
     split.keys.forEachIndexed { i, key ->
         Row(Modifier.fillMaxWidth().heightIn(min = 56.dp), verticalAlignment = Alignment.CenterVertically) {

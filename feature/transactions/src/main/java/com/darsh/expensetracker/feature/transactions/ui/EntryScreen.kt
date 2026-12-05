@@ -241,7 +241,8 @@ fun EntryScreen(
             } else if (form.type == EntryType.REFUND) {
                 AccountChips("Back to account", accounts, form.accountId) { id -> viewModel.update { it.copy(accountId = id) } }
                 RefundOfPicker(recentExpenses, categories, form.refundOfId, onPick = { viewModel.pickRefundOf(it) })
-            } else {
+            } else if (form.split?.paidBy == null) {
+                // Someone else paid: no money left your accounts, so there's nothing to pick (spec 3.4).
                 AccountChips(if (form.type == EntryType.INCOME) "Into account" else "Paid from", accounts, form.accountId) { id ->
                     viewModel.update { it.copy(accountId = id) }
                 }
