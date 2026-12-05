@@ -65,6 +65,10 @@ enum class AppIcon(@DrawableRes val res: Int) {
     Close(R.drawable.ic_close),
     Time(R.drawable.ic_time),
     Calendar(R.drawable.ic_calendar),
+
+    // History and Trash (specs 2.9 and 2.11).
+    History(R.drawable.ic_history),
+    Restore(R.drawable.ic_restore),
 }
 
 @Composable

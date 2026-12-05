@@ -117,9 +117,9 @@ class EntryViewModel @Inject constructor(
 
     fun undo(saved: SavedEntry) = viewModelScope.launch { entries.undo(saved) }
 
-    fun moveToTrash(id: String, onDone: () -> Unit) = viewModelScope.launch {
-        entries.moveToTrash(id)
-        onDone()
+    /** Moves the entry to Trash and hands back what happened, so the bar can offer Undo (spec 2.10). */
+    fun moveToTrash(id: String, onDone: (SavedEntry?) -> Unit) = viewModelScope.launch {
+        onDone(entries.moveToTrash(id))
     }
 
     companion object {

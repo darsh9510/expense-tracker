@@ -33,7 +33,7 @@ class EntryListQueryTest {
     fun open() = runTest {
         val context = ApplicationProvider.getApplicationContext<Context>()
         db = Room.inMemoryDatabaseBuilder(context, AppDatabase::class.java).allowMainThreadQueries().build()
-        repo = EntryRepository(db.transactionDao(), TagRepository(db.tagDao()), SettingsStore(db.settingsDao()), db.accountDao())
+        repo = EntryRepository(db.transactionDao(), TagRepository(db.tagDao()), SettingsStore(db.settingsDao()), db.accountDao(), db.historyDao())
         CategoryRepository(db.categoryDao()).ensureStarterSet()
         listOf("cash" to 1_000_00L, "bank" to 50_000_00L).forEach { (id, opening) ->
             db.accountDao().upsert(

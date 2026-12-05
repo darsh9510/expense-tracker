@@ -15,7 +15,11 @@ import com.darsh.expensetracker.feature.transactions.ui.CategoriesViewModel
 import com.darsh.expensetracker.feature.transactions.ui.CategoryEditScreen
 import com.darsh.expensetracker.feature.transactions.ui.EntryScreen
 import com.darsh.expensetracker.feature.transactions.ui.EntryViewModel
+import com.darsh.expensetracker.feature.transactions.ui.HistoryScreen
+import com.darsh.expensetracker.feature.transactions.ui.HistoryViewModel
 import com.darsh.expensetracker.feature.transactions.ui.HomeContent
+import com.darsh.expensetracker.feature.transactions.ui.TrashScreen
+import kotlinx.coroutines.withTimeoutOrNull
 import com.darsh.expensetracker.feature.transactions.ui.ListViewModel
 import com.darsh.expensetracker.feature.transactions.ui.TransactionsScreen
 import androidx.compose.foundation.rememberScrollState
@@ -79,13 +83,16 @@ fun AppShell(viewModel: AppViewModel, deviceSecure: Boolean, confirmIdentity: (o
     val tagsViewModel: TagsViewModel = hiltViewModel()
     val entryViewModel: EntryViewModel = hiltViewModel()
     val listViewModel: ListViewModel = hiltViewModel()
+    val historyViewModel: HistoryViewModel = hiltViewModel()
     val snackbar = remember { SnackbarHostState() }
     val scope = rememberCoroutineScope()
     val afterSave = { saved: com.darsh.expensetracker.feature.transactions.data.SavedEntry ->
         route = null
-        // "Saved" with Undo (spec 2.4).
+        // "Saved", "Updated" or "Moved to Trash" with Undo, for 6 seconds (spec 2.10).
         scope.launch {
-            val result = snackbar.showSnackbar("Saved", actionLabel = "Undo", duration = SnackbarDuration.Short)
+            val result = withTimeoutOrNull(6_000) {
+                snackbar.showSnackbar(saved.message, actionLabel = "Undo", duration = SnackbarDuration.Indefinite)
+            }
             if (result == SnackbarResult.ActionPerformed) entryViewModel.undo(saved)
         }
         Unit
@@ -107,7 +114,14 @@ fun AppShell(viewModel: AppViewModel, deviceSecure: Boolean, confirmIdentity: (o
             r.startsWith("$ROUTE_ENTRY_EDIT:") -> EntryScreen(
                 entryViewModel, entryId = r.substringAfter(":"), onSaved = afterSave, onClose = { route = null },
                 onAddRefund = { expenseId -> route = "$ROUTE_ENTRY_REFUND:$expenseId" },
+                onOpenHistory = { id -> route = "$ROUTE_ENTRY_HISTORY:$id" },
             )
+            r.startsWith("$ROUTE_ENTRY_HISTORY:") -> HistoryScreen(
+                historyViewModel, entryId = r.substringAfter(":"),
+                onBack = { route = "$ROUTE_ENTRY_EDIT:${r.substringAfter(":")}" },
+                onRestored = afterSave,
+            )
+            r == ROUTE_TRASH -> TrashScreen(historyViewModel, onBack = { route = null })
             r.startsWith("$ROUTE_ENTRY_REFUND:") -> EntryScreen(
                 entryViewModel, entryId = null, refundOf = r.substringAfter(":"), onSaved = afterSave, onClose = { route = null },
             )
@@ -172,7 +186,7 @@ fun AppShell(viewModel: AppViewModel, deviceSecure: Boolean, confirmIdentity: (o
     ) { padding ->
         Box(Modifier.padding(padding).fillMaxSize()) {
             when (current) {
-                Screen.Settings -> SettingsScreen(viewModel, deviceSecure, confirmIdentity, onOpenTags = { route = ROUTE_TAGS })
+                Screen.Settings -> SettingsScreen(viewModel, deviceSecure, confirmIdentity, onOpenTags = { route = ROUTE_TAGS }, onOpenTrash = { route = ROUTE_TRASH })
                 // v0.2 screens stay behind the developer switch until v0.2 is released.
                 Screen.Home -> if (showUnfinished) {
                     Column(Modifier.verticalScroll(rememberScrollState())) {
@@ -211,6 +225,8 @@ private const val ROUTE_TAGS = "tags"
 private const val ROUTE_ENTRY_NEW = "entry_new"
 private const val ROUTE_ENTRY_EDIT = "entry_edit"
 private const val ROUTE_ENTRY_REFUND = "entry_refund"
+private const val ROUTE_ENTRY_HISTORY = "entry_history"
+private const val ROUTE_TRASH = "trash"
 private const val ROUTE_CATEGORY_NEW = "category_new"
 private const val ROUTE_CATEGORY_EDIT = "category_edit"
 
@@ -218,6 +234,7 @@ private const val ROUTE_CATEGORY_EDIT = "category_edit"
 private fun parentOf(route: String): String? = when {
     route == ROUTE_ACCOUNTS -> null
     route == ROUTE_ACCOUNT_NEW || route.startsWith("$ROUTE_ACCOUNT_EDIT:") -> ROUTE_ACCOUNTS
+    route.startsWith("$ROUTE_ENTRY_HISTORY:") -> "$ROUTE_ENTRY_EDIT:${route.substringAfter(":")}"
     route.startsWith("$ROUTE_CATEGORY_NEW:") || route.startsWith("$ROUTE_CATEGORY_EDIT:") -> ROUTE_CATEGORIES
     else -> null
 }
