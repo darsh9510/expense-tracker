@@ -8,6 +8,8 @@ import com.darsh.expensetracker.core.database.AppDatabase
 import com.darsh.expensetracker.core.database.SettingsStore
 import com.darsh.expensetracker.core.database.entity.AccountEntity
 import com.darsh.expensetracker.core.database.entity.TransactionEntity
+import com.darsh.expensetracker.feature.splits.data.LedgerRepository
+import com.darsh.expensetracker.feature.splits.data.SplitRepository
 import com.darsh.expensetracker.feature.transactions.data.CategoryRepository
 import com.darsh.expensetracker.feature.transactions.data.EntryRepository
 import com.darsh.expensetracker.feature.transactions.data.TagRepository
@@ -33,7 +35,7 @@ class EntryListQueryTest {
     fun open() = runTest {
         val context = ApplicationProvider.getApplicationContext<Context>()
         db = Room.inMemoryDatabaseBuilder(context, AppDatabase::class.java).allowMainThreadQueries().build()
-        repo = EntryRepository(db.transactionDao(), TagRepository(db.tagDao()), SettingsStore(db.settingsDao()), db.accountDao(), db.historyDao())
+        repo = EntryRepository(db.transactionDao(), TagRepository(db.tagDao()), SettingsStore(db.settingsDao()), db.accountDao(), db.historyDao(), SplitRepository(db.splitDao(), LedgerRepository(db.ledgerDao())))
         CategoryRepository(db.categoryDao()).ensureStarterSet()
         listOf("cash" to 1_000_00L, "bank" to 50_000_00L).forEach { (id, opening) ->
             db.accountDao().upsert(

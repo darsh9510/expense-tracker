@@ -10,6 +10,10 @@ import com.darsh.expensetracker.core.database.entity.SyncStatus
 import com.darsh.expensetracker.core.database.entity.SyncTombstoneEntity
 import com.darsh.expensetracker.core.database.entity.TransactionHistoryEntity
 import com.darsh.expensetracker.core.database.entity.TransactionEntity
+import com.darsh.expensetracker.feature.splits.data.SplitRepository
+import com.darsh.expensetracker.feature.splits.domain.SplitForm
+import com.darsh.expensetracker.feature.splits.domain.SplitPlan
+import com.darsh.expensetracker.feature.splits.domain.Splits
 import com.darsh.expensetracker.feature.transactions.domain.EntryForm
 import com.darsh.expensetracker.feature.transactions.domain.EntryList
 import com.darsh.expensetracker.feature.transactions.domain.EntryRow
@@ -29,13 +33,14 @@ import javax.inject.Singleton
 
 /**
  * The last add, edit or delete, kept so "Undo" can put it back (spec 2.10).
- * [before] and [tagIdsBefore] are the entry as it was before an edit.
+ * [before], [tagIdsBefore] and [splitBefore] are the entry as it was before an edit.
  */
 data class SavedEntry(
     val id: String,
     val action: HistoryAction,
     val before: TransactionEntity? = null,
     val tagIdsBefore: List<String> = emptyList(),
+    val splitBefore: SplitPlan? = null,
 ) {
     /** The bar's text: "Saved", "Updated" or "Moved to Trash". */
     val message: String get() = when (action) {
@@ -57,6 +62,7 @@ class EntryRepository @Inject constructor(
     private val settings: SettingsStore,
     private val accounts: AccountDao,
     private val history: HistoryDao,
+    private val splits: SplitRepository,
 ) {
     /** Accounts that can take a new entry: not archived. */
     fun observeAccounts(): Flow<List<AccountWithBalance>> = accounts.observeWithBalances().map { list -> list.filter { !it.isArchived } }
@@ -119,13 +125,14 @@ class EntryRepository @Inject constructor(
             time = t.time,
             note = t.note.orEmpty(),
             tags = tags.tagIdsOf(id).mapNotNull(tagNames::get),
+            split = splits.load(id, t.paidByPersonId)?.let(SplitForm::from),
         )
     }
 
     /**
      * Saves a new entry ([id] null) or changes one. Returns what changed, or the message to show.
-     * My share is the whole amount (splits come in v0.3). A transfer has no category,
-     * so it never counts as spending or income.
+     * My share is the whole amount, except on a split bill (spec 3.3) or a refund of one, where it is
+     * your part. A transfer has no category, so it never counts as spending or income.
      */
     suspend fun save(
         id: String?,
@@ -139,6 +146,8 @@ class EntryRepository @Inject constructor(
             is EntryForm.Result.Valid -> r
         }
         var form = typed
+        val plan = form.split?.takeIf { form.type == EntryType.EXPENSE }?.toPlan()
+        plan?.let { Splits.error(valid.amountPaise, it) }?.let { return Result.failure(IllegalArgumentException(it)) }
         if (form.type == EntryType.REFUND) {
             val original = form.refundOfId?.let { dao.get(it) }
             if (form.refundOfId != null && (original == null || original.isDeleted)) {
@@ -156,24 +165,64 @@ class EntryRepository @Inject constructor(
         }
         val before = id?.let { dao.get(it) }
         val tagIdsBefore = id?.let { tags.tagIdsOf(it) }.orEmpty()
+        val splitBefore = before?.let { splits.load(it.id, it.paidByPersonId) }
+        // Someone else paid: no money left your accounts (spec 3.4).
+        val accountId = if (plan?.paidBy != null) null else form.accountId
+        val myShare = myShareOf(form.type.name, valid.amountPaise, plan, form.refundOfId)
         val entry = before?.copy(
-            type = form.type.name, amountPaise = valid.amountPaise, mySharePaise = valid.amountPaise,
-            date = form.date, time = form.time, accountId = form.accountId, toAccountId = form.toAccountId,
+            type = form.type.name, amountPaise = valid.amountPaise, mySharePaise = myShare,
+            date = form.date, time = form.time, accountId = accountId, toAccountId = form.toAccountId,
+            paidByPersonId = plan?.paidBy,
             refundOfId = form.refundOfId, categoryId = form.categoryId, subcategoryId = form.subcategoryId, note = valid.note, updatedAt = now, syncStatus = SyncStatus.PENDING,
         ) ?: TransactionEntity(
             id = UUID.randomUUID().toString(), createdAt = now, updatedAt = now,
-            type = form.type.name, amountPaise = valid.amountPaise, mySharePaise = valid.amountPaise,
-            date = form.date, time = form.time, accountId = form.accountId, toAccountId = form.toAccountId,
+            type = form.type.name, amountPaise = valid.amountPaise, mySharePaise = myShare,
+            date = form.date, time = form.time, accountId = accountId, toAccountId = form.toAccountId,
             categoryId = form.categoryId, subcategoryId = form.subcategoryId, note = valid.note,
-            direction = null, personId = null, paidByPersonId = null, refundOfId = form.refundOfId,
+            direction = null, personId = null, paidByPersonId = plan?.paidBy, refundOfId = form.refundOfId,
             recurringRuleId = recurringRuleId, subscriptionId = null, incomeSourceId = null, sipId = null,
         )
         dao.upsert(entry)
+        writeSplit(entry, plan, hadSplit = splitBefore != null, now)
         setTags(entry.id, valid.tags.mapNotNull { tags.findOrCreate(it, now) }, now)
-        if (recurringRuleId == null) form.accountId?.let { settings.set(SettingsStore.Key.LastEntryAccountId, it, now) }
+        if (recurringRuleId == null) accountId?.let { settings.set(SettingsStore.Key.LastEntryAccountId, it, now) }
         val action = if (before == null) HistoryAction.CREATE else HistoryAction.EDIT
         record(entry, action, now, automatic = recurringRuleId != null && before == null)
-        return Result.success(SavedEntry(entry.id, action, before, tagIdsBefore))
+        return Result.success(SavedEntry(entry.id, action, before, tagIdsBefore, splitBefore))
+    }
+
+    /**
+     * Your part of an entry: the whole amount, your share of a split bill, or your part of a refund
+     * of a split bill (split the same way as the bill, spec 3.3).
+     */
+    private suspend fun myShareOf(type: String, amountPaise: Long, plan: SplitPlan?, refundOfId: String?): Long {
+        if (plan != null) return Splits.myShare(amountPaise, plan)
+        if (type == EntryType.REFUND.name && refundOfId != null) {
+            val bill = dao.get(refundOfId) ?: return amountPaise
+            val billSplit = splits.load(bill.id, bill.paidByPersonId) ?: return amountPaise
+            return Splits.refund(amountPaise, bill.amountPaise, billSplit, "", null).first
+        }
+        return amountPaise
+    }
+
+    /**
+     * Writes an entry's split and ledger lines (specs 3.2 and 3.3): a split bill's, or a refund's
+     * share of its bill's split. An entry that is no longer split loses its split and lines.
+     */
+    private suspend fun writeSplit(entry: TransactionEntity, plan: SplitPlan?, hadSplit: Boolean, now: Long) {
+        if (plan != null) {
+            splits.save(entry.id, entry.amountPaise, plan, entry.date, entry.note, now)
+            return
+        }
+        if (hadSplit) splits.remove(entry.id, now)
+        val bill = entry.refundOfId?.takeIf { entry.type == EntryType.REFUND.name }?.let { dao.get(it) }
+        val billSplit = bill?.let { splits.load(it.id, it.paidByPersonId) }
+        if (bill != null && billSplit != null) {
+            splits.saveRefund(entry.id, entry.amountPaise, bill.id, bill.amountPaise, billSplit, entry.date, entry.note, now)
+        } else if (!hadSplit) {
+            // A refund no longer linked to a split bill keeps no lines.
+            splits.remove(entry.id, now)
+        }
     }
 
     /**
@@ -187,6 +236,7 @@ class EntryRepository @Inject constructor(
                 val old = saved.before ?: return
                 val restored = old.copy(updatedAt = now, syncStatus = SyncStatus.PENDING)
                 dao.upsert(restored)
+                writeSplit(restored, saved.splitBefore, hadSplit = splits.load(saved.id, null) != null, now)
                 setTags(saved.id, saved.tagIdsBefore, now)
                 record(restored, HistoryAction.EDIT, now)
             }
@@ -254,6 +304,7 @@ class EntryRepository @Inject constructor(
         if (!t.isDeleted) return
         val rows = listOf(t) + if (t.type == "EXPENSE") dao.allRefundsOf(id) else emptyList()
         rows.forEach { row ->
+            splits.remove(row.id, now)
             dao.tagLinkIds(row.id).forEach { history.insertTombstone(SyncTombstoneEntity("transaction_tags", it, now)) }
             dao.deleteTagLinksForGood(row.id)
             dao.deleteForGood(row.id)
@@ -284,7 +335,7 @@ class EntryRepository @Inject constructor(
     /** Writes the next version of an entry's history: a full copy with its tag names. */
     private suspend fun record(t: TransactionEntity, action: HistoryAction, now: Long, automatic: Boolean = false) {
         val tagNames = tags.observe().first().associate { it.id to it.name }
-        val snapshot = SnapshotCodec.of(t, tags.tagIdsOf(t.id).mapNotNull(tagNames::get), automatic)
+        val snapshot = SnapshotCodec.of(t, tags.tagIdsOf(t.id).mapNotNull(tagNames::get), automatic, splits.load(t.id, t.paidByPersonId))
         history.insert(
             TransactionHistoryEntity(
                 id = UUID.randomUUID().toString(), createdAt = now, updatedAt = now, transactionId = t.id,

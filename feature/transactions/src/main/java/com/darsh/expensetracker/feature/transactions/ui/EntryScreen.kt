@@ -69,6 +69,7 @@ import com.darsh.expensetracker.core.database.dao.AccountWithBalance
 import com.darsh.expensetracker.core.database.entity.TransactionEntity
 import com.darsh.expensetracker.core.designsystem.AppTheme
 import com.darsh.expensetracker.core.designsystem.AmountField
+import com.darsh.expensetracker.feature.splits.ui.SplitEditor
 import com.darsh.expensetracker.core.designsystem.AppIcon
 import com.darsh.expensetracker.core.designsystem.AppIconView
 import com.darsh.expensetracker.core.designsystem.AppTextField
@@ -104,6 +105,8 @@ fun EntryScreen(
     onMakeRecurring: ((RecurringStart) -> Unit)? = null,
     /** Opened from a "Remind me" notification: (rule id, date) to fill the entry from (spec 2.7). */
     fromRule: Pair<String, String>? = null,
+    /** Shows the Split switch (spec 3.3). Off until v0.3 is released (developer switch). */
+    showSplit: Boolean = false,
 ) {
     LaunchedEffect(entryId, refundOf, fromRule) { viewModel.start(entryId, refundOf, fromRule) }
     val recentExpenses by viewModel.recentExpenses.collectAsStateWithLifecycle()
@@ -115,6 +118,7 @@ fun EntryScreen(
     val accounts by viewModel.accounts.collectAsStateWithLifecycle()
     val allTags by viewModel.allTags.collectAsStateWithLifecycle()
     val templates by viewModel.templates.collectAsStateWithLifecycle()
+    val people by viewModel.people.collectAsStateWithLifecycle()
     var templateName by remember { mutableStateOf<String?>(null) }
     var templateError by remember { mutableStateOf<String?>(null) }
     var templateSaved by remember { mutableStateOf(false) }
@@ -176,6 +180,16 @@ fun EntryScreen(
                 label = "Amount",
                 modifier = Modifier.focusRequester(amountFocus),
             )
+
+            if (form.type == EntryType.EXPENSE && (showSplit || form.split != null)) {
+                SplitEditor(
+                    split = form.split,
+                    totalPaise = Money.parse(form.amountText.trim())?.takeIf { it > 0 },
+                    people = people,
+                    onChange = viewModel::updateSplit,
+                    onAddPerson = viewModel::addPerson,
+                )
+            }
 
             val kind = form.type.categoryKind
             if (kind != null) {

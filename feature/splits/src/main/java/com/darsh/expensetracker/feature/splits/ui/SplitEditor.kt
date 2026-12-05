@@ -1,0 +1,206 @@
+package com.darsh.expensetracker.feature.splits.ui
+
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.ExperimentalLayoutApi
+import androidx.compose.foundation.layout.FlowRow
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.text.KeyboardOptions
+import androidx.compose.material3.AlertDialog
+import androidx.compose.material3.AssistChip
+import androidx.compose.material3.FilterChip
+import androidx.compose.material3.InputChip
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.OutlinedTextField
+import androidx.compose.material3.Switch
+import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.input.KeyboardType
+import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.unit.dp
+import com.darsh.expensetracker.core.common.Money
+import com.darsh.expensetracker.core.designsystem.AppIcon
+import com.darsh.expensetracker.core.designsystem.AppIconView
+import com.darsh.expensetracker.core.designsystem.SectionHeading
+import com.darsh.expensetracker.core.designsystem.Spacing
+import com.darsh.expensetracker.feature.splits.domain.PersonItem
+import com.darsh.expensetracker.feature.splits.domain.SplitForm
+import com.darsh.expensetracker.feature.splits.domain.SplitMethod
+import com.darsh.expensetracker.feature.splits.domain.Splits
+
+/**
+ * The "Split" part of the expense screen (spec 3.3): a switch, who's in, how to split, and each
+ * person's amount as you type. [split] null means the bill is all yours. [totalPaise] is the bill
+ * as typed so far, or null while the amount box is empty.
+ */
+@OptIn(ExperimentalLayoutApi::class)
+@Composable
+fun SplitEditor(
+    split: SplitForm?,
+    totalPaise: Long?,
+    people: List<PersonItem>,
+    onChange: (SplitForm?) -> Unit,
+    onAddPerson: (name: String, added: (String) -> Unit) -> Unit,
+) {
+    var picking by remember { mutableStateOf(false) }
+    val names = people.associate { it.id to it.name }
+
+    Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+        AppIconView(AppIcon.Split, null, tint = MaterialTheme.colorScheme.onSurfaceVariant)
+        Column(Modifier.weight(1f).padding(start = Spacing.sm)) {
+            Text("Split", style = MaterialTheme.typography.bodyLarge)
+            Text(
+                if (split == null) "Shared with friends? Only your share counts as your spending." else "Only your share counts as your spending.",
+                style = MaterialTheme.typography.bodySmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+            )
+        }
+        Switch(checked = split != null, onCheckedChange = { on -> onChange(if (on) SplitForm() else null) })
+    }
+    if (split == null) return
+
+    SectionHeading("Split with")
+    FlowRow(horizontalArrangement = Arrangement.spacedBy(Spacing.sm)) {
+        // You're always in, except when you paid for the others and had no share (spec 3.3).
+        FilterChip(selected = split.includeMe, onClick = { onChange(split.withMe(!split.includeMe)) }, label = { Text("You") })
+        split.people.forEach { id ->
+            InputChip(
+                selected = true,
+                onClick = { onChange(split.withoutPerson(id)) },
+                label = { Text(names[id] ?: "Someone") },
+                trailingIcon = { AppIconView(AppIcon.Close, "Remove", size = 16.dp) },
+            )
+        }
+        AssistChip(onClick = { picking = true }, label = { Text("Add person") }, leadingIcon = { AppIconView(AppIcon.PersonAdd, null, size = 18.dp) })
+    }
+
+    SectionHeading("How to split")
+    FlowRow(horizontalArrangement = Arrangement.spacedBy(Spacing.sm)) {
+        SplitMethod.entries.forEach { m ->
+            FilterChip(selected = split.method == m, onClick = { onChange(split.withMethod(m)) }, label = { Text(m.label) })
+        }
+    }
+
+    val plan = split.toPlan()
+    val amounts = totalPaise?.let { Splits.amounts(it, plan) }
+    split.keys.forEachIndexed { i, key ->
+        Row(Modifier.fillMaxWidth().heightIn(min = 56.dp), verticalAlignment = Alignment.CenterVertically) {
+            Text(
+                if (key == SplitForm.ME) "You" else names[key] ?: "Someone",
+                style = MaterialTheme.typography.bodyLarge,
+                modifier = Modifier.weight(1f),
+            )
+            if (split.method != SplitMethod.EQUAL) {
+                OutlinedTextField(
+                    value = split.inputs[key].orEmpty(),
+                    onValueChange = { v -> onChange(split.withInput(key, v)) },
+                    singleLine = true,
+                    prefix = rupeePrefix.takeIf { split.method == SplitMethod.EXACT },
+                    suffix = when (split.method) {
+                        SplitMethod.PERCENT -> percentSuffix
+                        SplitMethod.SHARES -> sharesSuffix
+                        else -> null
+                    },
+                    keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal),
+                    modifier = Modifier.width(120.dp),
+                )
+                Spacer(Modifier.width(Spacing.sm))
+            }
+            if (split.method != SplitMethod.EXACT) {
+                Text(
+                    amounts?.getOrNull(i)?.let(Money::formatList) ?: "",
+                    style = MaterialTheme.typography.bodyLarge,
+                    fontWeight = FontWeight.SemiBold,
+                    textAlign = TextAlign.End,
+                    modifier = Modifier.width(88.dp),
+                )
+            }
+        }
+    }
+    // "₹200 left to assign" until it adds up, or what's still missing.
+    val problem = totalPaise?.let { Splits.error(it, plan) } ?: Splits.error(0, plan).takeIf { plan.people.isEmpty() }
+    problem?.let { Text(it, style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.error) }
+
+    if (picking) {
+        PersonPickerDialog(
+            people = people.filter { !it.isArchived && it.id !in split.people },
+            onPick = { id -> onChange(split.withPerson(id)); picking = false },
+            onNew = { name -> onAddPerson(name) { id -> onChange(split.withPerson(id)) }; picking = false },
+            onDismiss = { picking = false },
+        )
+    }
+}
+
+private val rupeePrefix: @Composable () -> Unit = { Text("₹") }
+private val percentSuffix: @Composable () -> Unit = { Text("%") }
+private val sharesSuffix: @Composable () -> Unit = { Text("x") }
+
+/**
+ * Pick someone (spec 3.1): a search box that finds people by name, and "Add <name>" for someone new,
+ * without leaving the screen. Archived people aren't offered.
+ */
+@Composable
+fun PersonPickerDialog(people: List<PersonItem>, onPick: (String) -> Unit, onNew: (String) -> Unit, onDismiss: () -> Unit) {
+    var query by remember { mutableStateOf("") }
+    val found = people.filter { it.name.contains(query.trim(), ignoreCase = true) }.sortedBy { it.name.lowercase() }
+    AlertDialog(
+        onDismissRequest = onDismiss,
+        title = { Text("Add person") },
+        text = {
+            Column(verticalArrangement = Arrangement.spacedBy(Spacing.sm)) {
+                OutlinedTextField(
+                    value = query,
+                    onValueChange = { query = it },
+                    singleLine = true,
+                    label = { Text("Search or type a new name") },
+                    leadingIcon = { AppIconView(AppIcon.Search, null) },
+                    modifier = Modifier.fillMaxWidth(),
+                )
+                LazyColumn(Modifier.heightIn(max = 320.dp)) {
+                    items(found, key = { it.id }) { p ->
+                        Row(
+                            Modifier.fillMaxWidth().clickable { onPick(p.id) }.padding(vertical = Spacing.sm),
+                            verticalAlignment = Alignment.CenterVertically,
+                        ) {
+                            Initial(p.name, size = 32)
+                            Text(p.name, style = MaterialTheme.typography.bodyLarge, modifier = Modifier.padding(start = Spacing.md))
+                        }
+                    }
+                    val name = query.trim()
+                    if (name.isNotEmpty() && found.none { it.name.equals(name, ignoreCase = true) }) {
+                        item(key = "new") {
+                            Row(
+                                Modifier.fillMaxWidth().clickable { onNew(name) }.padding(vertical = Spacing.sm),
+                                verticalAlignment = Alignment.CenterVertically,
+                            ) {
+                                AppIconView(AppIcon.PersonAdd, null, tint = MaterialTheme.colorScheme.primary)
+                                Text("Add \"$name\" as a new person", color = MaterialTheme.colorScheme.primary, modifier = Modifier.padding(start = Spacing.md))
+                            }
+                        }
+                    }
+                    if (found.isEmpty() && name.isEmpty()) {
+                        item(key = "empty") { Text("Type a name to add someone new.", color = MaterialTheme.colorScheme.onSurfaceVariant) }
+                    }
+                }
+            }
+        },
+        confirmButton = {},
+        dismissButton = { TextButton(onClick = onDismiss) { Text("Cancel") } },
+    )
+}

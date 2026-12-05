@@ -6,6 +6,7 @@ import com.darsh.expensetracker.core.database.dao.AccountDao
 import com.darsh.expensetracker.core.database.dao.CategoryDao
 import com.darsh.expensetracker.core.database.dao.HistoryDao
 import com.darsh.expensetracker.core.database.dao.SettingsDao
+import com.darsh.expensetracker.core.database.dao.SplitDao
 import com.darsh.expensetracker.core.database.dao.TagDao
 import com.darsh.expensetracker.core.database.dao.TemplateDao
 import com.darsh.expensetracker.core.database.dao.LedgerDao
@@ -72,6 +73,7 @@ abstract class AppDatabase : RoomDatabase() {
     abstract fun recurringDao(): RecurringDao
     abstract fun personDao(): PersonDao
     abstract fun ledgerDao(): LedgerDao
+    abstract fun splitDao(): SplitDao
 
     companion object {
         const val VERSION = 2

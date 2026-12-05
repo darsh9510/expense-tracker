@@ -1,6 +1,7 @@
 package com.darsh.expensetracker.feature.transactions.domain
 
 import com.darsh.expensetracker.core.common.Money
+import com.darsh.expensetracker.feature.splits.domain.SplitForm
 
 /** The kinds of entry the entry screen makes: expense and income (spec 2.4), transfer (spec 2.5). */
 enum class EntryType(val label: String, val categoryKind: CategoryKind?) {
@@ -34,6 +35,8 @@ data class EntryForm(
     val time: String? = null,
     val note: String = "",
     val tags: List<String> = emptyList(),
+    /** Only for expenses: the split with other people, or null when it's all yours (spec 3.3). */
+    val split: SplitForm? = null,
 ) {
     sealed interface Result {
         data class Valid(val amountPaise: Long, val note: String?, val tags: List<String>) : Result
@@ -57,7 +60,7 @@ data class EntryForm(
             type == EntryType.REFUND && accountId == null -> Result.Invalid("Pick the account the money came back to.")
             type == EntryType.REFUND -> Result.Valid(paise, note.trim().ifEmpty { null }, cleanTags(tags))
             categoryId == null -> Result.Invalid("Pick a category.")
-            accountId == null -> Result.Invalid("Pick an account.")
+            accountId == null && split?.paidBy == null -> Result.Invalid("Pick an account.")
             else -> Result.Valid(paise, note.trim().ifEmpty { null }, cleanTags(tags))
         }
     }
@@ -73,6 +76,7 @@ data class EntryForm(
             toAccountId = if (newType == EntryType.TRANSFER) toAccountId else null,
             refundOfId = if (newType == EntryType.REFUND) refundOfId else null,
             tags = if (newType == EntryType.TRANSFER) emptyList() else tags,
+            split = if (newType == EntryType.EXPENSE) split else null,
         )
 
     /** Picking a top-level category clears a subcategory of a different one. */

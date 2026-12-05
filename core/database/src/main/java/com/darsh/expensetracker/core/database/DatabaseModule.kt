@@ -10,6 +10,7 @@ import com.darsh.expensetracker.core.database.dao.LedgerDao
 import com.darsh.expensetracker.core.database.dao.PersonDao
 import com.darsh.expensetracker.core.database.dao.RecurringDao
 import com.darsh.expensetracker.core.database.dao.SettingsDao
+import com.darsh.expensetracker.core.database.dao.SplitDao
 import com.darsh.expensetracker.core.database.dao.TagDao
 import com.darsh.expensetracker.core.database.dao.TransactionDao
 import dagger.Module
@@ -80,4 +81,7 @@ object DatabaseModule {
 
     @Provides
     fun provideLedgerDao(db: AppDatabase): LedgerDao = db.ledgerDao()
+
+    @Provides
+    fun provideSplitDao(db: AppDatabase): SplitDao = db.splitDao()
 }

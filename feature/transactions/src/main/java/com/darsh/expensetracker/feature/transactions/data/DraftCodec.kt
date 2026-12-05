@@ -1,5 +1,6 @@
 package com.darsh.expensetracker.feature.transactions.data
 
+import com.darsh.expensetracker.feature.splits.data.SplitCodec
 import com.darsh.expensetracker.feature.transactions.domain.EntryDraft
 import com.darsh.expensetracker.feature.transactions.domain.EntryType
 import org.json.JSONArray
@@ -17,6 +18,7 @@ object DraftCodec {
         put("to_account_id", d.toAccountId ?: JSONObject.NULL)
         put("note", d.note ?: JSONObject.NULL)
         put("tags", JSONArray(d.tags))
+        d.split?.let { put("split", SplitCodec.toJson(it)) }
     }.toString()
 
     fun decode(json: String): EntryDraft {
@@ -31,6 +33,7 @@ object DraftCodec {
             toAccountId = str("to_account_id"),
             note = str("note"),
             tags = o.optJSONArray("tags")?.let { arr -> List(arr.length()) { arr.getString(it) } }.orEmpty(),
+            split = o.optJSONObject("split")?.let(SplitCodec::fromJson),
         )
     }
 }

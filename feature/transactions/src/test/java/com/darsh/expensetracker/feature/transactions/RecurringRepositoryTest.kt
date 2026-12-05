@@ -7,6 +7,8 @@ import androidx.test.ext.junit.runners.AndroidJUnit4
 import com.darsh.expensetracker.core.database.AppDatabase
 import com.darsh.expensetracker.core.database.SettingsStore
 import com.darsh.expensetracker.core.database.entity.AccountEntity
+import com.darsh.expensetracker.feature.splits.data.LedgerRepository
+import com.darsh.expensetracker.feature.splits.data.SplitRepository
 import com.darsh.expensetracker.feature.transactions.data.CategoryRepository
 import com.darsh.expensetracker.feature.transactions.data.EntryRepository
 import com.darsh.expensetracker.feature.transactions.data.RecurringRepository
@@ -46,7 +48,7 @@ class RecurringRepositoryTest {
     fun open() = runTest {
         val context = ApplicationProvider.getApplicationContext<Context>()
         db = Room.inMemoryDatabaseBuilder(context, AppDatabase::class.java).allowMainThreadQueries().build()
-        entries = EntryRepository(db.transactionDao(), TagRepository(db.tagDao()), SettingsStore(db.settingsDao()), db.accountDao(), db.historyDao())
+        entries = EntryRepository(db.transactionDao(), TagRepository(db.tagDao()), SettingsStore(db.settingsDao()), db.accountDao(), db.historyDao(), SplitRepository(db.splitDao(), LedgerRepository(db.ledgerDao())))
         val categories = CategoryRepository(db.categoryDao())
         categories.ensureStarterSet()
         recurring = RecurringRepository(db.recurringDao(), entries, categories)
