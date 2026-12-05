@@ -1,0 +1,119 @@
+package com.darsh.expensetracker.feature.planning.data
+
+import androidx.room.withTransaction
+import com.darsh.expensetracker.core.common.DailyTask
+import com.darsh.expensetracker.core.common.Notice
+import com.darsh.expensetracker.core.common.ReminderChannel
+import com.darsh.expensetracker.core.database.AppDatabase
+import com.darsh.expensetracker.core.database.dao.ReportCategoryRow
+import com.darsh.expensetracker.core.database.dao.ReportEntryRow
+import com.darsh.expensetracker.core.database.entity.BudgetAlertEntity
+import com.darsh.expensetracker.core.database.entity.BudgetEntity
+import com.darsh.expensetracker.feature.planning.domain.BudgetLimit
+import com.darsh.expensetracker.feature.planning.domain.BudgetStatus
+import com.darsh.expensetracker.feature.planning.domain.Budgets
+import com.darsh.expensetracker.feature.planning.domain.SpendEntry
+import dagger.Binds
+import dagger.Module
+import dagger.hilt.InstallIn
+import dagger.hilt.components.SingletonComponent
+import dagger.multibindings.IntoSet
+import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.flow.distinctUntilChanged
+import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.flow.map
+import java.time.Instant
+import java.time.LocalDate
+import java.time.YearMonth
+import java.time.ZoneId
+import java.util.UUID
+import javax.inject.Inject
+import javax.inject.Singleton
+
+/** Everything the Budgets section shows for one month. */
+data class BudgetMonth(
+    val month: YearMonth,
+    val statuses: List<BudgetStatus>,
+    val categories: List<ReportCategoryRow>,
+    val entries: List<ReportEntryRow>,
+)
+
+/** Budgets and their alerts (spec 6.1). Spending follows the Home and Reports rules. */
+@Singleton
+class BudgetRepository @Inject constructor(private val db: AppDatabase) {
+    private val dao get() = db.planningDao()
+    private val reports get() = db.reportDao()
+
+    private fun entriesIn(month: YearMonth) = reports.observeBetween(month.atDay(1).toString(), month.atEndOfMonth().toString())
+
+    fun observeMonth(month: YearMonth): Flow<BudgetMonth> =
+        combine(dao.observeBudgets(), entriesIn(month), reports.observeCategories()) { rows, entries, cats ->
+            val live = cats.filter { !it.isDeleted }.map { it.id }.toSet()
+            val limits = rows.filter { it.categoryId == null || it.categoryId in live }.map { it.toLimit() }
+            BudgetMonth(month, Budgets.statuses(month, limits, entries.map { it.toSpend() }), cats, entries)
+        }
+
+    /** Changes when this month's spending changes, so alerts can be checked right after an entry is saved. */
+    fun observeSpendingSignal(month: YearMonth): Flow<Long> =
+        entriesIn(month).map { list -> Budgets.spentByCategory(list.map { it.toSpend() }).values.sum() + list.size }.distinctUntilChanged()
+
+    /**
+     * Sets a budget's limit from [month] on. A limit already set for this month is changed in place; otherwise a new
+     * row starts this month, so past months keep their old limit.
+     */
+    suspend fun save(categoryId: String?, amountPaise: Long, month: YearMonth, now: Long = System.currentTimeMillis()) = db.withTransaction {
+        val key = Budgets.monthKey(month)
+        val same = dao.budgets().firstOrNull { it.categoryId == categoryId && it.effectiveFrom == key }
+        dao.upsertBudget(
+            same?.copy(amountPaise = amountPaise, updatedAt = now, syncStatus = "PENDING")
+                ?: BudgetEntity(UUID.randomUUID().toString(), createdAt = now, updatedAt = now, categoryId = categoryId, amountPaise = amountPaise, effectiveFrom = key),
+        )
+    }
+
+    suspend fun delete(categoryId: String?, now: Long = System.currentTimeMillis()) = dao.deleteBudget(categoryId, now)
+
+    /** Sends each budget's 80% and 100% alerts at most once a month (spec 6.1). Safe to run as often as you like. */
+    suspend fun checkAlerts(today: LocalDate, now: Long = System.currentTimeMillis()): List<Notice> {
+        val month = YearMonth.from(today)
+        val view = observeMonth(month).first()
+        return db.withTransaction {
+            dao.deleteBudgetsOfDeletedCategories(now)
+            val categoryOf = dao.budgets().associate { it.id to it.categoryId }
+            val sent = dao.alertsIn(Budgets.monthKey(month)).map { categoryOf[it.budgetId] to it.level }.toSet()
+            val names = view.categories.associate<ReportCategoryRow, String?, String> { it.id to it.name } + (null to ALL_NAME)
+            Budgets.alertsToSend(view.statuses, sent, names).mapNotNull { (alert, levels) ->
+                val saved = levels.map { level ->
+                    dao.insertAlert(
+                        BudgetAlertEntity(UUID.randomUUID().toString(), createdAt = now, updatedAt = now, budgetId = alert.budgetId, month = Budgets.monthKey(month), level = level, sentAt = now),
+                    )
+                }
+                if (saved.all { it == -1L }) null
+                else Notice(ReminderChannel.BUDGETS, (names[alert.categoryId] ?: ALL_NAME) + " budget", alert.text, "$ROUTE:${alert.categoryId ?: ALL}")
+            }
+        }
+    }
+
+    companion object {
+        const val ALL_NAME = "All spending"
+        /** Notifications open the budget's entries: "budget:<category id>" or "budget:all". */
+        const val ROUTE = "budget"
+        const val ALL = "all"
+    }
+}
+
+private fun BudgetEntity.toLimit() = BudgetLimit(id, categoryId, amountPaise, effectiveFrom)
+
+internal fun ReportEntryRow.toSpend() = SpendEntry(type, mySharePaise, refundOfId, categoryId)
+
+/** The 9 AM job checks budgets too, in case an entry was added by a recurring rule or a subscription. */
+class BudgetJob @Inject constructor(private val repo: BudgetRepository) : DailyTask {
+    override suspend fun run(now: Long, zone: ZoneId): List<Notice> =
+        repo.checkAlerts(Instant.ofEpochMilli(now).atZone(zone).toLocalDate(), now)
+}
+
+@Module
+@InstallIn(SingletonComponent::class)
+interface BudgetJobModule {
+    @Binds @IntoSet fun task(job: BudgetJob): DailyTask
+}

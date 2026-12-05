@@ -10,6 +10,10 @@ import com.darsh.expensetracker.core.designsystem.AppCard
 import com.darsh.expensetracker.feature.accounts.ui.AccountEditScreen
 import com.darsh.expensetracker.feature.accounts.ui.AccountsScreen
 import com.darsh.expensetracker.feature.accounts.ui.CardScreen
+import com.darsh.expensetracker.feature.planning.data.BudgetRepository
+import com.darsh.expensetracker.feature.planning.ui.BudgetDetailScreen
+import com.darsh.expensetracker.feature.planning.ui.PlanScreen
+import com.darsh.expensetracker.feature.planning.ui.PlanViewModel
 import com.darsh.expensetracker.feature.reports.ui.ReportsScreen
 import com.darsh.expensetracker.feature.reports.ui.ReportsViewModel
 import com.darsh.expensetracker.feature.subscriptions.ui.SubscriptionEditScreen
@@ -21,6 +25,7 @@ import com.darsh.expensetracker.feature.transactions.ui.IncomeScreen
 import com.darsh.expensetracker.feature.transactions.ui.IncomeViewModel
 import com.darsh.expensetracker.feature.transactions.ui.SalaryScreen
 import com.darsh.expensetracker.reminders.ReminderNotifier
+import com.darsh.expensetracker.reminders.ReminderScheduler
 import com.darsh.expensetracker.feature.accounts.ui.AccountsViewModel
 import com.darsh.expensetracker.feature.transactions.ui.CategoriesScreen
 import com.darsh.expensetracker.feature.transactions.ui.CategoriesViewModel
@@ -67,6 +72,8 @@ import androidx.compose.material3.SnackbarResult
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.flow.debounce
+import kotlinx.coroutines.flow.drop
 import com.darsh.expensetracker.feature.transactions.ui.TagsViewModel
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -103,13 +110,14 @@ import com.darsh.expensetracker.core.designsystem.Spacing
  * The app's layout: five tabs and Settings (spec 1.9). The current screen is saved as text,
  * so rotating the phone or coming back after the lock keeps you where you were.
  */
-@OptIn(ExperimentalMaterial3Api::class)
+@OptIn(ExperimentalMaterial3Api::class, kotlinx.coroutines.FlowPreview::class)
 @Composable
 fun AppShell(viewModel: AppViewModel, deviceSecure: Boolean, confirmIdentity: (onSuccess: () -> Unit) -> Unit) {
     var currentName by rememberSaveable { mutableStateOf(Screen.Home.name) }
     var previousName by rememberSaveable { mutableStateOf<String?>(null) }
     val current = Screen.valueOf(currentName)
-    // v0.3 screens stay behind the developer switch until v0.3 is released.
+    // v0.6 screens stay behind the developer switch until v0.6 is released.
+    val showUnfinished by viewModel.showUnfinished.collectAsStateWithLifecycle()
 
     // Screens opened on top of the tabs, such as Accounts. Saved as text like "account_edit:<id>".
     var route by rememberSaveable { mutableStateOf<String?>(null) }
@@ -131,6 +139,7 @@ fun AppShell(viewModel: AppViewModel, deviceSecure: Boolean, confirmIdentity: (o
     val subscriptionsViewModel: SubscriptionsViewModel = hiltViewModel()
     val reportsViewModel: ReportsViewModel = hiltViewModel()
     val incomeViewModel: IncomeViewModel = hiltViewModel()
+    val planViewModel: PlanViewModel = hiltViewModel()
     // "Rahul paid ₹500 · Rahul now owes you ₹750", shown on the person's screen after a settle up (spec 3.8).
     var personNotice by rememberSaveable { mutableStateOf<String?>(null) }
     // Where the rule editor goes back to: the Recurring list, or the tabs when opened from an entry.
@@ -172,6 +181,10 @@ fun AppShell(viewModel: AppViewModel, deviceSecure: Boolean, confirmIdentity: (o
     }
     // Checked again on each screen change, in case it was turned on in Android's settings.
     LaunchedEffect(route) { notificationsAllowed = ReminderNotifier.canNotify(context) }
+    // Budget alerts are checked right after spending changes, not only at 9 AM (spec 6.1).
+    LaunchedEffect(Unit) {
+        planViewModel.spendingSignal.drop(1).debounce(1_500).collect { ReminderScheduler.runNow(context) }
+    }
     // A reminder was tapped: open the screen it is about (spec 4.1).
     val openRoute by viewModel.openRoute.collectAsStateWithLifecycle()
     LaunchedEffect(openRoute) {
@@ -382,6 +395,12 @@ fun AppShell(viewModel: AppViewModel, deviceSecure: Boolean, confirmIdentity: (o
                     route = if (settleViewModel.opensHere(entryId)) "$ROUTE_SETTLE_EDIT:$entryId" else "$ROUTE_ENTRY_EDIT:$entryId"
                 }
             }
+            r.startsWith("$ROUTE_BUDGET:") -> BudgetDetailScreen(
+                planViewModel,
+                categoryId = r.substringAfter(":").takeIf { it != BudgetRepository.ALL },
+                onBack = { route = null },
+                onOpenEntry = { id -> route = "$ROUTE_OPEN:$id" },
+            )
             r == ROUTE_BACKUP -> BackupScreen(backupViewModel, onBack = { route = null })
             r == ROUTE_RECURRING -> RecurringScreen(
                 recurringViewModel,
@@ -491,7 +510,11 @@ fun AppShell(viewModel: AppViewModel, deviceSecure: Boolean, confirmIdentity: (o
                 )
                 Screen.People -> PeopleContent(peopleViewModel, onOpen = { id -> route = "$ROUTE_PERSON:$id" }, onOpenEvents = { route = ROUTE_EVENTS })
                 Screen.Reports -> ReportsScreen(reportsViewModel, onOpenEntry = { id -> route = "$ROUTE_OPEN:$id" })
-                else -> Placeholder(current)
+                Screen.Plan -> if (showUnfinished) {
+                    PlanScreen(planViewModel, onOpenBudget = { id -> route = "$ROUTE_BUDGET:${id ?: BudgetRepository.ALL}" })
+                } else {
+                    Placeholder(current)
+                }
             }
         }
     }
@@ -537,6 +560,8 @@ private const val ROUTE_SUBSCRIPTION_NEW = "subscription_new"
 // These two match SubscriptionRepository.ROUTE and ROUTE_PAY, which notifications open.
 private const val ROUTE_SUBSCRIPTION = "subscription"
 private const val ROUTE_SUB_PAY = "sub_pay"
+// Matches BudgetRepository.ROUTE, which budget alerts open.
+private const val ROUTE_BUDGET = "budget"
 
 /** Where the back button goes from a screen opened on top of the tabs. */
 private fun parentOf(route: String): String? = when {
