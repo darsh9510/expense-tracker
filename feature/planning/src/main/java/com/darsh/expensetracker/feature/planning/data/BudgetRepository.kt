@@ -54,6 +54,8 @@ class BudgetRepository @Inject constructor(private val db: AppDatabase) {
             BudgetMonth(month, Budgets.statuses(month, limits, entries.map { it.toSpend() }), cats, entries)
         }
 
+    fun observeAccountNames(): Flow<Map<String, String>> = db.accountDao().observeWithBalances().map { list -> list.associate { it.id to it.name } }
+
     /** Changes when this month's spending changes, so alerts can be checked right after an entry is saved. */
     fun observeSpendingSignal(month: YearMonth): Flow<Long> =
         entriesIn(month).map { list -> Budgets.spentByCategory(list.map { it.toSpend() }).values.sum() + list.size }.distinctUntilChanged()

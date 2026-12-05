@@ -7,6 +7,10 @@ import com.darsh.expensetracker.core.common.Notice
 import com.darsh.expensetracker.core.common.PlannedReminder
 import com.darsh.expensetracker.core.common.ReminderChannel
 import com.darsh.expensetracker.core.common.ReminderSource
+import com.darsh.expensetracker.core.common.MoneyFlow
+import com.darsh.expensetracker.core.common.Upcoming
+import com.darsh.expensetracker.core.common.UpcomingKind
+import com.darsh.expensetracker.core.common.UpcomingSource
 import com.darsh.expensetracker.core.common.Reminders
 import com.darsh.expensetracker.core.database.AppDatabase
 import com.darsh.expensetracker.core.database.dao.AccountWithBalance
@@ -275,6 +279,15 @@ class InvestmentRepository @Inject constructor(private val db: AppDatabase) {
             )
         }
 
+    /** Each instalment of an active SIP between two days (spec 6.4). */
+    suspend fun upcoming(from: LocalDate, to: LocalDate): List<Upcoming> = dao.sips().filter { it.status == Sips.ACTIVE }.flatMap { s ->
+        val versions = dao.versions(s.id).map { it.toDomain(dao.versionFunds(it.id)) }
+        Sips.dueDates(LocalDate.parse(s.nextDate), s.dayOfMonth, s.endDate?.let(LocalDate::parse), to).filter { it >= from }.mapNotNull { d ->
+            val amount = Sips.versionOn(d, versions)?.totalPaise ?: return@mapNotNull null
+            Upcoming(UpcomingKind.SIP, s.id, s.name, d, amount, MoneyFlow.OUT, s.accountId, "Investment", "$ROUTE:${s.id}")
+        }
+    }
+
     private suspend fun purchase(fundId: String, transactionId: String?, sipId: String?, amountPaise: Long, date: LocalDate, now: Long) {
         val nav = dao.navOn(fundId, date.toString())
         dao.upsertFundTransaction(
@@ -307,7 +320,8 @@ private fun SipVersionEntity.toDomain(shares: List<SipVersionFundEntity>) =
     SipVersion(id, LocalDate.parse(effectiveFrom), totalAmountPaise, note, shares.map { FundShare(it.fundId, it.amountPaise) })
 
 /** Makes due SIP instalments at the 9 AM job, and reminds about the ones you record by hand. */
-class SipJobs @Inject constructor(private val repo: InvestmentRepository) : DailyTask, ReminderSource {
+class SipJobs @Inject constructor(private val repo: InvestmentRepository) : DailyTask, ReminderSource, UpcomingSource {
+    override suspend fun upcoming(from: LocalDate, to: LocalDate): List<Upcoming> = repo.upcoming(from, to)
     override suspend fun run(now: Long, zone: ZoneId): List<Notice> = repo.runDue(Instant.ofEpochMilli(now).atZone(zone).toLocalDate(), now)
     override suspend fun planned(now: Long, zone: ZoneId): List<PlannedReminder> = repo.planned(Instant.ofEpochMilli(now).atZone(zone).toLocalDate(), zone)
 }
@@ -317,4 +331,5 @@ class SipJobs @Inject constructor(private val repo: InvestmentRepository) : Dail
 interface SipJobsModule {
     @Binds @IntoSet fun task(jobs: SipJobs): DailyTask
     @Binds @IntoSet fun reminders(jobs: SipJobs): ReminderSource
+    @Binds @IntoSet fun upcoming(jobs: SipJobs): UpcomingSource
 }

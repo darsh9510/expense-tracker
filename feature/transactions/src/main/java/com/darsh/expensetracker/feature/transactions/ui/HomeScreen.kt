@@ -47,6 +47,8 @@ fun HomeContent(
     onSeeAll: () -> Unit,
     /** Your salary as a line under the income total (spec 4.7). Off until v0.4 is released. */
     showIncomeLines: Boolean = true,
+    /** Cards from other features shown under the month's totals, such as Safe to spend (spec 6.3). */
+    belowTotals: @Composable () -> Unit = {},
 ) {
     val thisMonth by viewModel.thisMonth.collectAsStateWithLifecycle()
     val thisMonthRefunds by viewModel.thisMonthRefunds.collectAsStateWithLifecycle()
@@ -92,6 +94,8 @@ fun HomeContent(
                 }
             }
         }
+
+        belowTotals()
 
         SectionHeading("Accounts")
         if (accounts.isEmpty()) {

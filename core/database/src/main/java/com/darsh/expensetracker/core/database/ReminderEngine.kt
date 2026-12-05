@@ -61,4 +61,8 @@ interface ReminderSourcesModule {
 
     @Multibinds
     fun dailyTasks(): Set<DailyTask>
+
+    /** Things coming up in the next 30 days (spec 6.4). */
+    @Multibinds
+    fun upcomingSources(): Set<com.darsh.expensetracker.core.common.UpcomingSource>
 }

@@ -117,4 +117,12 @@ class SubscriptionRepositoryTest {
         assertEquals("2027-01-05", repo.get(id)!!.nextDueDate)
         assertEquals(id, db.transactionDao().get(entryId)!!.subscriptionId)
     }
+
+    /** Spec 6.4: a monthly subscription on the 20th is listed once in the next 30 days, on the 20th. */
+    @Test fun upcomingListsEachRenewalInTheWindow() = runTest {
+        netflix(due = "2026-12-20")
+        val items = repo.upcoming(d(12, 5), d(1, 4, 2027))
+        assertEquals(listOf(d(12, 20)), items.map { it.date })
+        assertEquals(649_00L, items.single().amountPaise)
+    }
 }

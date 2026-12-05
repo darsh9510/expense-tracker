@@ -7,6 +7,10 @@ import com.darsh.expensetracker.core.common.Notice
 import com.darsh.expensetracker.core.common.PlannedReminder
 import com.darsh.expensetracker.core.common.ReminderChannel
 import com.darsh.expensetracker.core.common.ReminderSource
+import com.darsh.expensetracker.core.common.MoneyFlow
+import com.darsh.expensetracker.core.common.Upcoming
+import com.darsh.expensetracker.core.common.UpcomingKind
+import com.darsh.expensetracker.core.common.UpcomingSource
 import com.darsh.expensetracker.core.common.Reminders
 import com.darsh.expensetracker.core.database.AppDatabase
 import com.darsh.expensetracker.core.database.dao.SubscriptionPayment
@@ -126,6 +130,19 @@ class SubscriptionRepository @Inject constructor(private val db: AppDatabase) {
             listOfNotNull(before, renewal)
         }
 
+    /** Each renewal of an active subscription between two days (spec 6.4). */
+    suspend fun upcoming(from: LocalDate, to: LocalDate): List<Upcoming> = dao.all().filter { it.isActive }.flatMap { s ->
+        val cycle = BillingCycle.from(s.billingCycle)
+        val origin = dao.firstPaymentDate(s.id)?.let(LocalDate::parse)
+        val out = mutableListOf<Upcoming>()
+        var d = LocalDate.parse(s.nextDueDate)
+        while (d <= to && out.size < 60) {
+            if (d >= from) out += Upcoming(UpcomingKind.SUBSCRIPTION, s.id, s.name, d, s.amountPaise, MoneyFlow.OUT, s.accountId, "Subscription", "$ROUTE:${s.id}")
+            d = Subscriptions.nextAfter(d, cycle, origin)
+        }
+        out
+    }
+
     private fun payment(s: SubscriptionEntity, date: LocalDate, now: Long) = TransactionEntity(
         id = UUID.randomUUID().toString(), createdAt = now, updatedAt = now, type = "EXPENSE",
         amountPaise = s.amountPaise, mySharePaise = s.amountPaise, date = date.toString(), time = null,
@@ -145,7 +162,8 @@ class SubscriptionRepository @Inject constructor(private val db: AppDatabase) {
 }
 
 /** Adds due renewals at the 9 AM job, and reminds about the ones you add by hand. */
-class SubscriptionJobs @Inject constructor(private val repo: SubscriptionRepository) : DailyTask, ReminderSource {
+class SubscriptionJobs @Inject constructor(private val repo: SubscriptionRepository) : DailyTask, ReminderSource, UpcomingSource {
+    override suspend fun upcoming(from: LocalDate, to: LocalDate): List<Upcoming> = repo.upcoming(from, to)
     override suspend fun run(now: Long, zone: ZoneId): List<Notice> = repo.addDue(Instant.ofEpochMilli(now).atZone(zone).toLocalDate(), now)
     override suspend fun planned(now: Long, zone: ZoneId): List<PlannedReminder> = repo.planned(Instant.ofEpochMilli(now).atZone(zone).toLocalDate(), zone)
 }
@@ -155,4 +173,5 @@ class SubscriptionJobs @Inject constructor(private val repo: SubscriptionReposit
 interface SubscriptionJobsModule {
     @Binds @IntoSet fun task(jobs: SubscriptionJobs): DailyTask
     @Binds @IntoSet fun reminders(jobs: SubscriptionJobs): ReminderSource
+    @Binds @IntoSet fun upcoming(jobs: SubscriptionJobs): UpcomingSource
 }

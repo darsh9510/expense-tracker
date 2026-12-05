@@ -7,6 +7,8 @@ import com.darsh.expensetracker.core.database.dao.ReportCategoryRow
 import com.darsh.expensetracker.core.database.entity.GoalContributionEntity
 import com.darsh.expensetracker.feature.planning.data.GoalInput
 import com.darsh.expensetracker.feature.planning.data.GoalRepository
+import com.darsh.expensetracker.feature.planning.data.UpcomingRepository
+import com.darsh.expensetracker.core.common.Upcoming
 import com.darsh.expensetracker.feature.planning.domain.Goal
 import com.darsh.expensetracker.feature.planning.domain.Goals
 import com.darsh.expensetracker.feature.planning.data.BudgetMonth
@@ -55,7 +57,14 @@ val GOAL_COLORS = listOf("#2196F3", "#4CAF50", "#FF9800", "#9C27B0", "#E91E63", 
 class PlanViewModel @Inject constructor(
     private val budgets: BudgetRepository,
     private val goalRepo: GoalRepository,
+    upcomingRepo: UpcomingRepository,
 ) : ViewModel() {
+    /** The next 30 days (spec 6.4). */
+    val upcoming: StateFlow<List<Upcoming>?> = upcomingRepo.observe().stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), null)
+
+    /** Account names, for the upcoming list. */
+    val accountNames: StateFlow<Map<String, String>> = budgets.observeAccountNames().stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), emptyMap())
+
     private val month: YearMonth = YearMonth.now()
 
     val budgetMonth: StateFlow<BudgetMonth?> =
