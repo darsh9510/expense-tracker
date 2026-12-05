@@ -10,6 +10,11 @@ import com.darsh.expensetracker.core.designsystem.AppCard
 import com.darsh.expensetracker.feature.accounts.ui.AccountEditScreen
 import com.darsh.expensetracker.feature.accounts.ui.AccountsScreen
 import com.darsh.expensetracker.feature.accounts.ui.CardScreen
+import com.darsh.expensetracker.feature.subscriptions.ui.SubscriptionEditScreen
+import com.darsh.expensetracker.feature.subscriptions.ui.SubscriptionsScreen
+import com.darsh.expensetracker.feature.subscriptions.ui.SubscriptionsViewModel
+import com.darsh.expensetracker.feature.transactions.domain.EntryPrefill
+import com.darsh.expensetracker.feature.transactions.domain.EntryType
 import com.darsh.expensetracker.reminders.ReminderNotifier
 import com.darsh.expensetracker.feature.accounts.ui.AccountsViewModel
 import com.darsh.expensetracker.feature.transactions.ui.CategoriesScreen
@@ -118,6 +123,8 @@ fun AppShell(viewModel: AppViewModel, deviceSecure: Boolean, confirmIdentity: (o
     val settleViewModel: SettleViewModel = hiltViewModel()
     val eventsViewModel: EventsViewModel = hiltViewModel()
     val reminderViewModel: ReminderViewModel = hiltViewModel()
+    val subscriptionsViewModel: SubscriptionsViewModel = hiltViewModel()
+    val showUnfinished by viewModel.showUnfinished.collectAsStateWithLifecycle()
     // "Rahul paid ₹500 · Rahul now owes you ₹750", shown on the person's screen after a settle up (spec 3.8).
     var personNotice by rememberSaveable { mutableStateOf<String?>(null) }
     // Where the rule editor goes back to: the Recurring list, or the tabs when opened from an entry.
@@ -278,6 +285,39 @@ fun AppShell(viewModel: AppViewModel, deviceSecure: Boolean, confirmIdentity: (o
                     onBack = { route = eventId?.let { "$ROUTE_EVENT:$it" } ?: "$ROUTE_PERSON:$personId" },
                 )
             }
+            // Subscriptions (spec 4.4), behind the developer switch until v0.4.
+            r == ROUTE_SUBSCRIPTIONS -> SubscriptionsScreen(
+                subscriptionsViewModel,
+                onBack = { route = null },
+                onAdd = { route = ROUTE_SUBSCRIPTION_NEW },
+                onOpen = { id -> route = "$ROUTE_SUBSCRIPTION:$id" },
+            )
+            r == ROUTE_SUBSCRIPTION_NEW -> SubscriptionEditScreen(subscriptionsViewModel, subscriptionId = null, onDone = { route = ROUTE_SUBSCRIPTIONS })
+            r.startsWith("$ROUTE_SUBSCRIPTION:") ->
+                SubscriptionEditScreen(subscriptionsViewModel, subscriptionId = r.substringAfter(":"), onDone = { route = ROUTE_SUBSCRIPTIONS })
+            // A renewal you add by hand, from its reminder: a new expense filled in, linked when saved.
+            r.startsWith("$ROUTE_SUB_PAY:") -> {
+                val id = r.substringAfter(":")
+                val sub by androidx.compose.runtime.produceState<com.darsh.expensetracker.core.database.entity.SubscriptionEntity?>(null, id) {
+                    value = subscriptionsViewModel.paymentFor(id)
+                }
+                sub?.let { s ->
+                    val prefill = remember(s) {
+                        EntryPrefill(
+                            type = EntryType.EXPENSE, amountPaise = s.amountPaise, accountId = s.accountId,
+                            categoryId = s.categoryId, subcategoryId = s.subcategoryId, note = s.name, date = s.nextDueDate,
+                        )
+                    }
+                    EntryScreen(
+                        entryViewModel, entryId = null, prefill = prefill,
+                        onSaved = { saved ->
+                            subscriptionsViewModel.markPaid(id, saved.id, java.time.LocalDate.parse(s.nextDueDate))
+                            route = "$ROUTE_SUBSCRIPTION:$id"
+                        },
+                        onClose = { route = "$ROUTE_SUBSCRIPTION:$id" },
+                    )
+                }
+            }
             r == ROUTE_EVENTS -> EventsScreen(
                 eventsViewModel,
                 onBack = { route = null },
@@ -417,7 +457,7 @@ fun AppShell(viewModel: AppViewModel, deviceSecure: Boolean, confirmIdentity: (o
     ) { padding ->
         Box(Modifier.padding(padding).fillMaxSize()) {
             when (current) {
-                Screen.Settings -> SettingsScreen(viewModel, deviceSecure, confirmIdentity, onOpenAccounts = { route = ROUTE_ACCOUNTS }, onOpenCategories = { route = ROUTE_CATEGORIES }, onOpenTags = { route = ROUTE_TAGS }, onOpenTrash = { route = ROUTE_TRASH }, onOpenTemplates = { route = ROUTE_TEMPLATES }, onOpenRecurring = { route = ROUTE_RECURRING }, onOpenBackup = { route = ROUTE_BACKUP })
+                Screen.Settings -> SettingsScreen(viewModel, deviceSecure, confirmIdentity, onOpenAccounts = { route = ROUTE_ACCOUNTS }, onOpenCategories = { route = ROUTE_CATEGORIES }, onOpenTags = { route = ROUTE_TAGS }, onOpenTrash = { route = ROUTE_TRASH }, onOpenTemplates = { route = ROUTE_TEMPLATES }, onOpenRecurring = { route = ROUTE_RECURRING }, onOpenBackup = { route = ROUTE_BACKUP }, onOpenSubscriptions = { route = ROUTE_SUBSCRIPTIONS })
                 Screen.Home -> Column(Modifier.verticalScroll(rememberScrollState())) {
                     HomeContent(
                         viewModel = listViewModel,
@@ -472,11 +512,18 @@ private const val ROUTE_EVENT_EDIT = "event_edit"
 private const val ROUTE_EVENT = "event"
 private const val ROUTE_SETTLE_EVENT = "settle_event"
 private const val ROUTE_REMIND = "remind"
+private const val ROUTE_SUBSCRIPTIONS = "subscriptions"
+private const val ROUTE_SUBSCRIPTION_NEW = "subscription_new"
+// These two match SubscriptionRepository.ROUTE and ROUTE_PAY, which notifications open.
+private const val ROUTE_SUBSCRIPTION = "subscription"
+private const val ROUTE_SUB_PAY = "sub_pay"
 
 /** Where the back button goes from a screen opened on top of the tabs. */
 private fun parentOf(route: String): String? = when {
     route == ROUTE_ACCOUNTS -> null
     route == ROUTE_ACCOUNT_NEW || route.startsWith("$ROUTE_ACCOUNT_EDIT:") || route.startsWith("$ROUTE_CARD:") -> ROUTE_ACCOUNTS
+    route == ROUTE_SUBSCRIPTION_NEW || route.startsWith("$ROUTE_SUBSCRIPTION:") -> ROUTE_SUBSCRIPTIONS
+    route.startsWith("$ROUTE_SUB_PAY:") -> "$ROUTE_SUBSCRIPTION:${route.substringAfter(":")}"
     route.startsWith("$ROUTE_PAY_CARD:") -> "$ROUTE_CARD:${route.substringAfter(":").substringBefore(":")}"
     route.startsWith("$ROUTE_ENTRY_HISTORY:") -> "$ROUTE_ENTRY_EDIT:${route.substringAfter(":")}"
     route.startsWith("$ROUTE_CATEGORY_NEW:") || route.startsWith("$ROUTE_CATEGORY_EDIT:") -> ROUTE_CATEGORIES

@@ -1,6 +1,7 @@
 package com.darsh.expensetracker.core.database
 
 import androidx.room.withTransaction
+import com.darsh.expensetracker.core.common.DailyTask
 import com.darsh.expensetracker.core.common.Notice
 import com.darsh.expensetracker.core.common.ReminderRow
 import com.darsh.expensetracker.core.common.ReminderSource
@@ -21,9 +22,11 @@ import javax.inject.Inject
 class ReminderEngine @Inject constructor(
     private val db: AppDatabase,
     private val sources: Set<@JvmSuppressWildcards ReminderSource>,
+    private val tasks: Set<@JvmSuppressWildcards DailyTask> = emptySet(),
 ) {
     /** Returns what to show now. Safe to run as often as you like. */
     suspend fun runDue(now: Long = System.currentTimeMillis(), zone: ZoneId = ZoneId.systemDefault()): List<Notice> {
+        val done = tasks.flatMap { it.run(now, zone) }
         val planned = sources.flatMap { it.planned(now, zone) }
         val dao = db.reminderDao()
         return db.withTransaction {
@@ -31,7 +34,7 @@ class ReminderEngine @Inject constructor(
             val byId = saved.associateBy { it.id }
             val run = Reminders.run(saved.map { it.toRow() }, planned, now) { UUID.randomUUID().toString() }
             dao.upsert(run.upserts.map { it.toEntity(byId[it.id], now) })
-            run.toShow.map { it.notice }
+            done + run.toShow.map { it.notice }
         }
     }
 }
@@ -55,4 +58,7 @@ private fun ReminderRow.toEntity(old: ReminderEntity?, now: Long) = ReminderEnti
 interface ReminderSourcesModule {
     @Multibinds
     fun reminderSources(): Set<ReminderSource>
+
+    @Multibinds
+    fun dailyTasks(): Set<DailyTask>
 }
