@@ -53,6 +53,7 @@ fun EntryRowView(e: EntryRow, onClick: () -> Unit, modifier: Modifier = Modifier
         Column(Modifier.weight(1f)) {
             val title = when {
                 e.isTransfer -> "Transfer"
+                e.isRefund && e.refundOfId != null -> "Refund · ${e.categoryName ?: "expense"}"
                 e.subcategoryName != null -> "${e.categoryName} · ${e.subcategoryName}"
                 else -> e.categoryName ?: "No category"
             }

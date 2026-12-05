@@ -60,4 +60,27 @@ class EntryListTest {
         assertEquals("Yesterday", EntryList.dayLabel("2026-12-04", today))
         assertEquals("Tue, 1 Dec", EntryList.dayLabel("2026-12-01", today))
     }
+
+    // Spec 2.6: refunds.
+
+    private fun refund(paise: Long, of: String?, cat: String?, date: String = "2026-12-20") =
+        row("REFUND", paise, date, cat = cat).copy(id = "r-$paise", refundOfId = of)
+
+    @Test fun aRefundLowersItsCategoryAndTheMonth() {
+        val shopping = listOf(row("EXPENSE", 1_999_00, "2026-12-03", cat = "shopping"))
+        val s = EntryList.summary(shopping, refundsOfMonth = listOf(refund(499_00, of = "x", cat = "shopping", date = "2027-01-02")))
+        assertEquals(1_500_00L, s.spentPaise)
+        assertEquals(1_500_00L, s.topCategories.single { it.categoryId == "shopping" }.paise)
+    }
+
+    @Test fun standaloneCashbackIsIncome() {
+        val s = EntryList.summary(listOf(refund(50_00, of = null, cat = "cat_cashback")))
+        assertEquals(50_00L, s.incomePaise)
+        assertEquals(0L, s.spentPaise)
+    }
+
+    @Test fun aLinkedRefundIsNotIncome() {
+        val s = EntryList.summary(listOf(refund(499_00, of = "x", cat = "shopping")))
+        assertEquals(0L, s.incomePaise)
+    }
 }

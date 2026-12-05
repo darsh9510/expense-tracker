@@ -44,8 +44,24 @@ class EntryRepository @Inject constructor(
     fun observeRecent(limit: Int, today: String = LocalDate.now().toString()): Flow<List<EntryRow>> =
         dao.observeRecent(today, limit).map { rows -> rows.map { it.toRow() } }
 
+    /** Refunds of the month's expenses, whenever they arrived (spec 2.6). */
+    fun observeRefundsOfMonth(month: YearMonth): Flow<List<EntryRow>> {
+        val (from, to) = EntryList.monthRange(month)
+        return dao.observeRefundsOfExpensesBetween(from, to).map { rows -> rows.map { it.toRow() } }
+    }
+
+    /** Recent expenses a refund can be linked to. */
+    suspend fun recentExpenses(limit: Int = 30, today: String = LocalDate.now().toString()): List<TransactionEntity> =
+        dao.recentExpenses(today, limit)
+
+    suspend fun get(id: String): TransactionEntity? = dao.get(id)
+
+    /** How much of an expense has been refunded, leaving out [exceptRefundId]. */
+    suspend fun refundedSoFar(expenseId: String, exceptRefundId: String? = null): Long =
+        dao.refundedSoFar(expenseId, exceptRefundId ?: "")
+
     private fun EntryListRow.toRow() = EntryRow(
-        id, type, amountPaise, mySharePaise, date, time, note, categoryId, categoryName, subcategoryName,
+        id, type, amountPaise, mySharePaise, date, time, note, refundOfId, categoryId, categoryName, subcategoryName,
         categoryIcon, categoryColor, accountName, toAccountName,
     )
 
@@ -64,6 +80,7 @@ class EntryRepository @Inject constructor(
             subcategoryId = t.subcategoryId,
             accountId = t.accountId,
             toAccountId = t.toAccountId,
+            refundOfId = t.refundOfId,
             date = t.date,
             time = t.time,
             note = t.note.orEmpty(),
@@ -76,23 +93,39 @@ class EntryRepository @Inject constructor(
      * My share is the whole amount (splits come in v0.3). A transfer has no category,
      * so it never counts as spending or income.
      */
-    suspend fun save(id: String?, form: EntryForm, now: Long = System.currentTimeMillis()): Result<SavedEntry> {
-        val valid = when (val r = form.validate()) {
+    suspend fun save(id: String?, typed: EntryForm, now: Long = System.currentTimeMillis()): Result<SavedEntry> {
+        val valid = when (val r = typed.validate()) {
             is EntryForm.Result.Invalid -> return Result.failure(IllegalArgumentException(r.message))
             is EntryForm.Result.Valid -> r
+        }
+        var form = typed
+        if (form.type == EntryType.REFUND) {
+            val original = form.refundOfId?.let { dao.get(it) }
+            if (form.refundOfId != null && (original == null || original.isDeleted)) {
+                return Result.failure(IllegalArgumentException("The expense this refund belongs to is gone."))
+            }
+            if (original != null) {
+                EntryForm.refundError(valid.amountPaise, original.amountPaise, dao.refundedSoFar(original.id, id ?: ""))
+                    ?.let { return Result.failure(IllegalArgumentException(it)) }
+                // A refund takes the expense's category, so the right category goes down (spec 2.6).
+                form = form.copy(categoryId = original.categoryId, subcategoryId = original.subcategoryId)
+            } else {
+                // Cashback on its own counts as income under "Cashback and rewards".
+                form = form.copy(categoryId = EntryForm.CASHBACK_CATEGORY_ID, subcategoryId = null)
+            }
         }
         val before = id?.let { dao.get(it) }
         val tagIdsBefore = id?.let { tags.tagIdsOf(it) }.orEmpty()
         val entry = before?.copy(
             type = form.type.name, amountPaise = valid.amountPaise, mySharePaise = valid.amountPaise,
             date = form.date, time = form.time, accountId = form.accountId, toAccountId = form.toAccountId,
-            categoryId = form.categoryId, subcategoryId = form.subcategoryId, note = valid.note, updatedAt = now, syncStatus = SyncStatus.PENDING,
+            refundOfId = form.refundOfId, categoryId = form.categoryId, subcategoryId = form.subcategoryId, note = valid.note, updatedAt = now, syncStatus = SyncStatus.PENDING,
         ) ?: TransactionEntity(
             id = UUID.randomUUID().toString(), createdAt = now, updatedAt = now,
             type = form.type.name, amountPaise = valid.amountPaise, mySharePaise = valid.amountPaise,
             date = form.date, time = form.time, accountId = form.accountId, toAccountId = form.toAccountId,
             categoryId = form.categoryId, subcategoryId = form.subcategoryId, note = valid.note,
-            direction = null, personId = null, paidByPersonId = null, refundOfId = null,
+            direction = null, personId = null, paidByPersonId = null, refundOfId = form.refundOfId,
             recurringRuleId = null, subscriptionId = null, incomeSourceId = null, sipId = null,
         )
         dao.upsert(entry)
@@ -112,10 +145,16 @@ class EntryRepository @Inject constructor(
         }
     }
 
-    /** Delete moves the entry to Trash, where it can be restored (spec 2.11). */
+    /**
+     * Delete moves the entry to Trash, where it can be restored (spec 2.11).
+     * An expense takes its refunds with it, with the same time, so restoring can bring both back (spec 2.6).
+     */
     suspend fun moveToTrash(id: String, now: Long = System.currentTimeMillis()) {
         val t = dao.get(id) ?: return
-        dao.upsert(t.copy(isDeleted = true, deletedAt = now, updatedAt = now, syncStatus = SyncStatus.PENDING))
+        val refunds = if (t.type == "EXPENSE") dao.refundsOf(id) else emptyList()
+        (listOf(t) + refunds).forEach {
+            dao.upsert(it.copy(isDeleted = true, deletedAt = now, updatedAt = now, syncStatus = SyncStatus.PENDING))
+        }
     }
 
     private suspend fun setTags(transactionId: String, wanted: List<String>, now: Long) {

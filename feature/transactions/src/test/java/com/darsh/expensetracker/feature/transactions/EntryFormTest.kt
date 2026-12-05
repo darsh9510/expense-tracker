@@ -80,4 +80,17 @@ class EntryFormTest {
         assertEquals(emptyList<String>(), t.tags)
         assertNull(transfer.withType(EntryType.EXPENSE).toAccountId)
     }
+
+    // Spec 2.6: refunds.
+
+    @Test fun refundsCantAddUpToMoreThanTheExpense() {
+        assertNull(EntryForm.refundError(1_500_00, expensePaise = 1_999_00, already = 499_00))
+        assertEquals("Only ₹1,500 of this expense is left to refund.", EntryForm.refundError(1_500_01, 1_999_00, 499_00))
+    }
+
+    @Test fun aRefundNeedsOnlyAnAmountAndAnAccount() {
+        val r = EntryForm(type = EntryType.REFUND, amountText = "50", accountId = "upi", date = "2026-12-05")
+        assertEquals(50_00L, (r.validate() as EntryForm.Result.Valid).amountPaise)
+        assertEquals("Pick the account the money came back to.", message(r.copy(accountId = null)))
+    }
 }

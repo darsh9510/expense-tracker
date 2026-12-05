@@ -104,8 +104,13 @@ fun AppShell(viewModel: AppViewModel, deviceSecure: Boolean, confirmIdentity: (o
             r.startsWith("$ROUTE_ACCOUNT_EDIT:") ->
                 AccountEditScreen(accountsViewModel, accountId = r.substringAfter(":"), onDone = { route = ROUTE_ACCOUNTS })
             r == ROUTE_ENTRY_NEW -> EntryScreen(entryViewModel, entryId = null, onSaved = afterSave, onClose = { route = null })
-            r.startsWith("$ROUTE_ENTRY_EDIT:") ->
-                EntryScreen(entryViewModel, entryId = r.substringAfter(":"), onSaved = afterSave, onClose = { route = null })
+            r.startsWith("$ROUTE_ENTRY_EDIT:") -> EntryScreen(
+                entryViewModel, entryId = r.substringAfter(":"), onSaved = afterSave, onClose = { route = null },
+                onAddRefund = { expenseId -> route = "$ROUTE_ENTRY_REFUND:$expenseId" },
+            )
+            r.startsWith("$ROUTE_ENTRY_REFUND:") -> EntryScreen(
+                entryViewModel, entryId = null, refundOf = r.substringAfter(":"), onSaved = afterSave, onClose = { route = null },
+            )
             r == ROUTE_TAGS -> TagsScreen(tagsViewModel, onBack = { route = null })
             r == ROUTE_CATEGORIES -> CategoriesScreen(
                 viewModel = categoriesViewModel,
@@ -205,6 +210,7 @@ private const val ROUTE_CATEGORIES = "categories"
 private const val ROUTE_TAGS = "tags"
 private const val ROUTE_ENTRY_NEW = "entry_new"
 private const val ROUTE_ENTRY_EDIT = "entry_edit"
+private const val ROUTE_ENTRY_REFUND = "entry_refund"
 private const val ROUTE_CATEGORY_NEW = "category_new"
 private const val ROUTE_CATEGORY_EDIT = "category_edit"
 

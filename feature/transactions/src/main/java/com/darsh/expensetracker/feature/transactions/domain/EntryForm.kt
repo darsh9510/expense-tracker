@@ -7,7 +7,9 @@ enum class EntryType(val label: String, val categoryKind: CategoryKind?) {
     EXPENSE("Expense", CategoryKind.EXPENSE),
     INCOME("Income", CategoryKind.INCOME),
     /** Money between two of your own accounts. No category, never spending or income. */
-    TRANSFER("Transfer", null);
+    TRANSFER("Transfer", null),
+    /** Money back: a refund of an expense, or cashback on its own (spec 2.6). */
+    REFUND("Refund", null);
 
     companion object {
         fun from(value: String): EntryType = entries.firstOrNull { it.name == value } ?: EXPENSE
@@ -26,6 +28,8 @@ data class EntryForm(
     val accountId: String? = null,
     /** Only for transfers: the account the money goes to. [accountId] is where it comes from. */
     val toAccountId: String? = null,
+    /** Only for refunds: the expense being refunded, or null for cashback on its own. */
+    val refundOfId: String? = null,
     val date: String,
     val time: String? = null,
     val note: String = "",
@@ -50,6 +54,8 @@ data class EntryForm(
             type == EntryType.TRANSFER && toAccountId == null -> Result.Invalid("Pick the account the money goes to.")
             type == EntryType.TRANSFER && toAccountId == accountId -> Result.Invalid("From and To must be different accounts.")
             type == EntryType.TRANSFER -> Result.Valid(paise, note.trim().ifEmpty { null }, emptyList())
+            type == EntryType.REFUND && accountId == null -> Result.Invalid("Pick the account the money came back to.")
+            type == EntryType.REFUND -> Result.Valid(paise, note.trim().ifEmpty { null }, cleanTags(tags))
             categoryId == null -> Result.Invalid("Pick a category.")
             accountId == null -> Result.Invalid("Pick an account.")
             else -> Result.Valid(paise, note.trim().ifEmpty { null }, cleanTags(tags))
@@ -65,6 +71,7 @@ data class EntryForm(
         else copy(
             type = newType, categoryId = null, subcategoryId = null,
             toAccountId = if (newType == EntryType.TRANSFER) toAccountId else null,
+            refundOfId = if (newType == EntryType.REFUND) refundOfId else null,
             tags = if (newType == EntryType.TRANSFER) emptyList() else tags,
         )
 
@@ -81,6 +88,15 @@ data class EntryForm(
     fun withoutTag(name: String): EntryForm = copy(tags = tags.filterNot { TagRules.sameName(it, name) })
 
     companion object {
+        /** The category standalone cashback goes under (spec 2.6). */
+        const val CASHBACK_CATEGORY_ID = "cat_cashback"
+
+        /** A refund can't take more back than the expense: [already] is what earlier refunds returned. */
+        fun refundError(amountPaise: Long, expensePaise: Long, already: Long): String? {
+            val left = expensePaise - already
+            return if (amountPaise > left) "Only ${com.darsh.expensetracker.core.common.Money.formatList(left)} of this expense is left to refund." else null
+        }
+
         fun cleanTags(tags: List<String>): List<String> =
             tags.map(TagRules::clean).filter { it.isNotEmpty() }.distinctBy { it.lowercase() }
 

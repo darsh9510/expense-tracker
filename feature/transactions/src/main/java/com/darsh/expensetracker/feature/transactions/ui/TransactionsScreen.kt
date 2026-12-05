@@ -36,6 +36,7 @@ import java.time.format.DateTimeFormatter
 fun TransactionsScreen(viewModel: ListViewModel, onAdd: () -> Unit, onOpen: (String) -> Unit) {
     val month by viewModel.month.collectAsStateWithLifecycle()
     val entries by viewModel.monthEntries.collectAsStateWithLifecycle()
+    val refunds by viewModel.monthRefunds.collectAsStateWithLifecycle()
     val today = LocalDate.now()
 
     Column(Modifier.fillMaxSize()) {
@@ -53,7 +54,7 @@ fun TransactionsScreen(viewModel: ListViewModel, onAdd: () -> Unit, onOpen: (Str
             }
             return@Column
         }
-        val summary = EntryList.summary(list)
+        val summary = EntryList.summary(list, refunds)
         LazyColumn(contentPadding = PaddingValues(start = Spacing.md, end = Spacing.md, bottom = 96.dp)) {
             item(key = "totals") {
                 Row(Modifier.fillMaxWidth().padding(vertical = Spacing.sm)) {

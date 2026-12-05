@@ -12,6 +12,8 @@ data class EntryRow(
     val date: String,
     val time: String?,
     val note: String?,
+    /** For a refund: the expense it belongs to. Null for standalone cashback. */
+    val refundOfId: String? = null,
     val categoryId: String?,
     val categoryName: String?,
     val subcategoryName: String?,
@@ -21,6 +23,7 @@ data class EntryRow(
     val toAccountName: String?,
 ) {
     val isIncome: Boolean get() = type == "INCOME" || type == "REFUND"
+    val isRefund: Boolean get() = type == "REFUND"
     val isTransfer: Boolean get() = type == "TRANSFER"
 }
 
@@ -42,15 +45,24 @@ object EntryList {
     fun byDay(entries: List<EntryRow>): List<DayGroup> =
         entries.groupBy { it.date }.map { (date, rows) -> DayGroup(date, rows.sumOf(::spentBy), rows) }
 
-    fun summary(entries: List<EntryRow>, top: Int = 3): MonthSummary {
-        val spent = entries.sumOf(::spentBy)
-        val income = entries.filter { it.type == "INCOME" }.sumOf { it.mySharePaise }
+    /**
+     * A month's totals. [refundsOfMonth] are refunds of this month's expenses, whenever they arrived,
+     * carrying the original expense's category: they lower this month's spending (spec 2.6).
+     * Standalone cashback (a refund linked to nothing) counts as income.
+     */
+    fun summary(entries: List<EntryRow>, refundsOfMonth: List<EntryRow> = emptyList(), top: Int = 3): MonthSummary {
+        val spent = entries.sumOf(::spentBy) - refundsOfMonth.sumOf { it.mySharePaise }
+        val income = entries.filter { it.type == "INCOME" || (it.isRefund && it.refundOfId == null) }.sumOf { it.mySharePaise }
+        val refundedByCategory = refundsOfMonth.filter { it.categoryId != null }.groupBy { it.categoryId!! }
+            .mapValues { (_, rows) -> rows.sumOf { it.mySharePaise } }
         val tops = entries.filter { it.type == "EXPENSE" && it.categoryId != null }
             .groupBy { it.categoryId!! }
             .map { (id, rows) ->
                 val first = rows.first()
-                CategoryTotal(id, first.categoryName ?: "Unknown", first.categoryIcon, first.categoryColor, rows.sumOf { it.mySharePaise })
+                val net = rows.sumOf { it.mySharePaise } - (refundedByCategory[id] ?: 0)
+                CategoryTotal(id, first.categoryName ?: "Unknown", first.categoryIcon, first.categoryColor, net)
             }
+            .filter { it.paise > 0 }
             .sortedByDescending { it.paise }
             .take(top)
         return MonthSummary(spent, income, tops)
