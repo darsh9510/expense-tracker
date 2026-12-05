@@ -331,7 +331,7 @@ The other *Done when* boxes are ticked once you have run this checklist on the v
 
 ### Done when
 
-- [ ] Standard checks pass (see [How we work](#how-we-work)).
+- [x] Standard checks pass (see [How we work](#how-we-work)).
 - [ ] Report totals match the transaction list for the same period and filters.
 - [ ] Comparisons with the previous period are correct.
 - [ ] Net worth matches the sum of account balances and balances with people.
@@ -340,6 +340,12 @@ The other *Done when* boxes are ticked once you have run this checklist on the v
 ### Test checklist for Darsh
 
 - Pick a past month and check the report against your own sums.
+- Filter by one person and one category, and check the totals against the transaction list.
+- Open the calendar, tap your heaviest day, and check its entries.
+- Check net worth against your Accounts and People screens.
+- Export a month as CSV, open it in Google Sheets, then export the PDF and check it reads well.
+
+The other *Done when* boxes are ticked once you have run this checklist on the v0.5 release. Each one is already checked by automatic tests on every build.
 
 **Note:** until v0.6, investments in net worth use the amount invested. From v0.6 they use the live NAV value.
 
