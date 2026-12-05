@@ -3,9 +3,12 @@ package com.darsh.expensetracker.feature.splits.data
 import com.darsh.expensetracker.core.database.dao.LedgerDao
 import com.darsh.expensetracker.core.database.entity.LedgerEntryEntity
 import com.darsh.expensetracker.core.database.entity.SyncStatus
+import com.darsh.expensetracker.feature.splits.domain.HistoryItem
+import com.darsh.expensetracker.feature.splits.domain.HistoryLine
 import com.darsh.expensetracker.feature.splits.domain.Ledger
 import com.darsh.expensetracker.feature.splits.domain.LedgerKind
 import com.darsh.expensetracker.feature.splits.domain.LedgerLine
+import com.darsh.expensetracker.feature.splits.domain.PersonHistory
 import com.darsh.expensetracker.feature.splits.domain.SavedLine
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.map
@@ -48,6 +51,19 @@ class LedgerRepository @Inject constructor(private val dao: LedgerDao) {
 
     /** A person's lines that count, newest first. */
     fun observeForPerson(personId: String): Flow<List<LedgerLine>> = dao.observeForPerson(personId).map { rows -> rows.map { it.toLine() } }
+
+    /** A person's history, newest first, with the balance after each line (spec 3.7). */
+    fun observeHistory(personId: String): Flow<List<HistoryItem>> = dao.observeHistory(personId).map { rows ->
+        PersonHistory.items(
+            rows.map {
+                HistoryLine(
+                    id = it.id, amountPaise = it.amountPaise, kind = LedgerKind.valueOf(it.kind), date = it.date,
+                    transactionId = it.transactionId, what = it.note ?: it.entryNote ?: it.categoryName,
+                    eventName = it.eventName, entryType = it.entryType,
+                )
+            },
+        )
+    }
 
     private fun LedgerEntryEntity.toLine() = LedgerLine(personId, amountPaise, LedgerKind.valueOf(kind), date, note, eventId)
 }

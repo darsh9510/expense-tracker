@@ -1,0 +1,163 @@
+package com.darsh.expensetracker.feature.splits.ui
+
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.items
+import androidx.compose.material3.CenterAlignedTopAppBar
+import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.material3.IconButton
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.OutlinedButton
+import androidx.compose.material3.Scaffold
+import androidx.compose.material3.Text
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.dp
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import com.darsh.expensetracker.core.common.Money
+import com.darsh.expensetracker.core.designsystem.AppCard
+import com.darsh.expensetracker.core.designsystem.AppIcon
+import com.darsh.expensetracker.core.designsystem.AppIconView
+import com.darsh.expensetracker.core.designsystem.AppTheme
+import com.darsh.expensetracker.core.designsystem.SectionHeading
+import com.darsh.expensetracker.core.designsystem.Spacing
+import com.darsh.expensetracker.feature.splits.domain.HistoryItem
+import com.darsh.expensetracker.feature.splits.domain.PersonHistory
+import java.time.LocalDate
+import java.time.format.DateTimeFormatter
+
+/** A button on the person screen, such as Settle up. Added by the features that need them (3.6, 3.8, 3.9). */
+data class PersonAction(val label: String, val icon: AppIcon, val onClick: () -> Unit)
+
+/**
+ * One person (spec 3.7): where you stand at the top, then every split, loan and settle up, newest first,
+ * with the balance after each. Tapping a line opens its entry.
+ */
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable
+fun PersonScreen(
+    viewModel: PersonViewModel,
+    personId: String,
+    onBack: () -> Unit,
+    onEdit: () -> Unit,
+    onOpenEntry: (transactionId: String, entryType: String?) -> Unit,
+    actions: List<PersonAction> = emptyList(),
+) {
+    LaunchedEffect(personId) { viewModel.open(personId) }
+    val person by viewModel.person.collectAsStateWithLifecycle()
+    val history by viewModel.history.collectAsStateWithLifecycle()
+    val p = person?.takeIf { it.id == personId }
+
+    Scaffold(
+        topBar = {
+            CenterAlignedTopAppBar(
+                title = { Text(p?.name ?: "") },
+                navigationIcon = { IconButton(onClick = onBack) { AppIconView(AppIcon.Back, "Back") } },
+                actions = { IconButton(onClick = onEdit) { AppIconView(AppIcon.Edit, "Edit person") } },
+            )
+        },
+    ) { padding ->
+        if (p == null) return@Scaffold
+        LazyColumn(
+            Modifier.padding(padding).fillMaxSize(),
+            contentPadding = PaddingValues(Spacing.md),
+            verticalArrangement = Arrangement.spacedBy(Spacing.xs),
+        ) {
+            item(key = "top") {
+                AppCard(Modifier.fillMaxWidth()) {
+                    Row(verticalAlignment = Alignment.CenterVertically) {
+                        Initial(p.name, size = 48)
+                        Column(Modifier.padding(start = Spacing.md)) {
+                            Text(
+                                PersonHistory.headline(p.name, p.balancePaise),
+                                style = MaterialTheme.typography.titleLarge,
+                                fontWeight = FontWeight.SemiBold,
+                                color = when {
+                                    p.balancePaise > 0 -> AppTheme.money.income
+                                    p.balancePaise < 0 -> AppTheme.money.expense
+                                    else -> MaterialTheme.colorScheme.onSurface
+                                },
+                            )
+                            if (p.isArchived) {
+                                Text("Archived", style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                            }
+                        }
+                    }
+                    if (actions.isNotEmpty()) {
+                        Row(Modifier.fillMaxWidth().padding(top = Spacing.md), horizontalArrangement = Arrangement.spacedBy(Spacing.sm)) {
+                            actions.forEach { a ->
+                                OutlinedButton(onClick = a.onClick, modifier = Modifier.weight(1f), contentPadding = PaddingValues(horizontal = Spacing.xs)) {
+                                    AppIconView(a.icon, null, size = 18.dp)
+                                    Spacer(Modifier.width(Spacing.xs))
+                                    Text(a.label, maxLines = 1)
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+            item(key = "heading") { SectionHeading("History") }
+            if (history.isEmpty()) {
+                item(key = "empty") {
+                    Text(
+                        "Nothing yet. Split a bill with ${p.name}, or record a loan, and it shows up here.",
+                        style = MaterialTheme.typography.bodyMedium,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    )
+                }
+            }
+            items(history, key = { it.line.id }) { h ->
+                HistoryRow(h, onClick = h.line.transactionId?.let { id -> { onOpenEntry(id, h.line.entryType) } })
+            }
+            item { Spacer(Modifier.size(24.dp)) }
+        }
+    }
+}
+
+@Composable
+private fun HistoryRow(h: HistoryItem, onClick: (() -> Unit)?) {
+    val grey = MaterialTheme.colorScheme.onSurfaceVariant
+    Row(
+        Modifier.fillMaxWidth()
+            .then(if (onClick != null) Modifier.clickable(onClick = onClick) else Modifier)
+            .padding(vertical = Spacing.sm, horizontal = Spacing.xs),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        Column(Modifier.weight(1f)) {
+            Text(h.title, style = MaterialTheme.typography.bodyLarge, maxLines = 1, overflow = TextOverflow.Ellipsis)
+            val date = LocalDate.parse(h.line.date).format(DateTimeFormatter.ofPattern("d MMM yyyy"))
+            Text(
+                listOfNotNull(date, h.line.eventName).joinToString(" · "),
+                style = MaterialTheme.typography.bodySmall,
+                color = grey,
+            )
+        }
+        Column(horizontalAlignment = Alignment.End) {
+            Text(
+                PersonHistory.amountText(h.line.amountPaise),
+                style = MaterialTheme.typography.bodyLarge,
+                fontWeight = FontWeight.SemiBold,
+                color = if (h.line.amountPaise >= 0) AppTheme.money.income else AppTheme.money.expense,
+            )
+            Text("Balance ${balanceText(h.runningPaise)}", style = MaterialTheme.typography.labelSmall, color = grey)
+        }
+    }
+}
+
+/** "₹400" when they owe you, "−₹300" when you owe them. */
+private fun balanceText(paise: Long) = if (paise < 0) "−" + Money.formatList(-paise) else Money.formatList(paise)

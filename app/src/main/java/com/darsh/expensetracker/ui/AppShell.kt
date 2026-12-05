@@ -36,6 +36,8 @@ import com.darsh.expensetracker.feature.transactions.ui.TagsScreen
 import com.darsh.expensetracker.feature.splits.ui.PeopleContent
 import com.darsh.expensetracker.feature.splits.ui.PeopleViewModel
 import com.darsh.expensetracker.feature.splits.ui.PersonEditScreen
+import com.darsh.expensetracker.feature.splits.ui.PersonScreen
+import com.darsh.expensetracker.feature.splits.ui.PersonViewModel
 import androidx.compose.material3.FloatingActionButton
 import androidx.compose.material3.SnackbarDuration
 import androidx.compose.material3.SnackbarHost
@@ -102,6 +104,7 @@ fun AppShell(viewModel: AppViewModel, deviceSecure: Boolean, confirmIdentity: (o
     val recurringViewModel: RecurringViewModel = hiltViewModel()
     val backupViewModel: BackupViewModel = hiltViewModel()
     val peopleViewModel: PeopleViewModel = hiltViewModel()
+    val personViewModel: PersonViewModel = hiltViewModel()
     // Where the rule editor goes back to: the Recurring list, or the tabs when opened from an entry.
     var recurringBack by rememberSaveable { mutableStateOf<String?>(null) }
     val makeRecurring = { start: RecurringStart ->
@@ -160,8 +163,22 @@ fun AppShell(viewModel: AppViewModel, deviceSecure: Boolean, confirmIdentity: (o
                 EntryScreen(entryViewModel, showSplit = showUnfinished, entryId = null, onSaved = afterSave, onClose = { route = null }, fromRule = ruleId to date)
             }
             r == ROUTE_PERSON_NEW -> PersonEditScreen(peopleViewModel, personId = null, onDone = { route = null })
-            r.startsWith("$ROUTE_PERSON_EDIT:") ->
-                PersonEditScreen(peopleViewModel, personId = r.substringAfter(":"), onDone = { route = null })
+            r.startsWith("$ROUTE_PERSON_EDIT:") -> {
+                val id = r.substringAfter(":")
+                // Back from editing goes to the person's screen, unless they were just deleted.
+                PersonEditScreen(peopleViewModel, personId = id, onDone = { route = "$ROUTE_PERSON:$id" }, onDeleted = { route = null })
+            }
+            r.startsWith("$ROUTE_PERSON:") -> {
+                val id = r.substringAfter(":")
+                PersonScreen(
+                    personViewModel, personId = id,
+                    onBack = { route = null },
+                    onEdit = { route = "$ROUTE_PERSON_EDIT:$id" },
+                    onOpenEntry = { entryId, type ->
+                        if (type == "EXPENSE" || type == "REFUND") route = "$ROUTE_ENTRY_EDIT:$entryId"
+                    },
+                )
+            }
             r == ROUTE_BACKUP -> BackupScreen(backupViewModel, onBack = { route = null })
             r == ROUTE_RECURRING -> RecurringScreen(
                 recurringViewModel,
@@ -270,7 +287,7 @@ fun AppShell(viewModel: AppViewModel, deviceSecure: Boolean, confirmIdentity: (o
                     onSearch = { route = ROUTE_SEARCH },
                 )
                 Screen.People -> if (showUnfinished) {
-                    PeopleContent(peopleViewModel, onOpen = { id -> route = "$ROUTE_PERSON_EDIT:$id" })
+                    PeopleContent(peopleViewModel, onOpen = { id -> route = "$ROUTE_PERSON:$id" })
                 } else {
                     Placeholder(current)
                 }
@@ -300,6 +317,7 @@ private const val ROUTE_CATEGORY_NEW = "category_new"
 private const val ROUTE_CATEGORY_EDIT = "category_edit"
 private const val ROUTE_PERSON_NEW = "person_new"
 private const val ROUTE_PERSON_EDIT = "person_edit"
+private const val ROUTE_PERSON = "person"
 
 /** Where the back button goes from a screen opened on top of the tabs. */
 private fun parentOf(route: String): String? = when {
@@ -307,6 +325,7 @@ private fun parentOf(route: String): String? = when {
     route == ROUTE_ACCOUNT_NEW || route.startsWith("$ROUTE_ACCOUNT_EDIT:") -> ROUTE_ACCOUNTS
     route.startsWith("$ROUTE_ENTRY_HISTORY:") -> "$ROUTE_ENTRY_EDIT:${route.substringAfter(":")}"
     route.startsWith("$ROUTE_CATEGORY_NEW:") || route.startsWith("$ROUTE_CATEGORY_EDIT:") -> ROUTE_CATEGORIES
+    route.startsWith("$ROUTE_PERSON_EDIT:") -> "$ROUTE_PERSON:${route.substringAfter(":")}"
     else -> null
 }
 
