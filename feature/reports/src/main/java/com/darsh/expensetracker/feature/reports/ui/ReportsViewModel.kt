@@ -2,6 +2,7 @@ package com.darsh.expensetracker.feature.reports.ui
 
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
+import com.darsh.expensetracker.feature.reports.data.NetWorthRepository
 import com.darsh.expensetracker.feature.reports.data.ReportRepository
 import com.darsh.expensetracker.feature.reports.domain.Breakdown
 import com.darsh.expensetracker.feature.reports.domain.BreakdownLine
@@ -9,6 +10,7 @@ import com.darsh.expensetracker.feature.reports.domain.CalendarMonth
 import com.darsh.expensetracker.feature.reports.domain.CategoryInfo
 import com.darsh.expensetracker.feature.reports.domain.Change
 import com.darsh.expensetracker.feature.reports.domain.Period
+import com.darsh.expensetracker.feature.reports.domain.NetWorth
 import com.darsh.expensetracker.feature.reports.domain.PeriodKind
 import com.darsh.expensetracker.feature.reports.domain.ReportEntry
 import com.darsh.expensetracker.feature.reports.domain.ReportFilter
@@ -30,13 +32,25 @@ import kotlinx.coroutines.flow.flatMapLatest
 import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.stateIn
+import kotlinx.coroutines.launch
 import java.time.LocalDate
 import java.time.YearMonth
 import javax.inject.Inject
 
 /** The Reports tab (v0.5). Every report uses the period picked here (spec 5.1). */
 @HiltViewModel
-class ReportsViewModel @Inject constructor(private val reports: ReportRepository) : ViewModel() {
+class ReportsViewModel @Inject constructor(
+    private val reports: ReportRepository,
+    private val netWorthRepo: NetWorthRepository,
+) : ViewModel() {
+
+    /** Net worth at each of the last 12 month ends (spec 5.7). Filters never apply to it. */
+    val netWorth: StateFlow<List<Pair<YearMonth, NetWorth>>?> =
+        netWorthRepo.observeHistory().stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), null)
+
+    // Past month ends are saved the first time the screen opens, then each morning (spec 5.7).
+    init { viewModelScope.launch { netWorthRepo.refreshSnapshots() } }
+
 
     private val _period = MutableStateFlow(Period.of(PeriodKind.MONTH, LocalDate.now()))
     val period: StateFlow<Period> = _period.asStateFlow()

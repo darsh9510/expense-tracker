@@ -60,6 +60,7 @@ fun ReportsScreen(viewModel: ReportsViewModel, onOpenEntry: (String) -> Unit) {
     val filter by viewModel.filter.collectAsStateWithLifecycle()
     val choices by viewModel.choices.collectAsStateWithLifecycle()
     val calendar by viewModel.calendar.collectAsStateWithLifecycle()
+    val netWorth by viewModel.netWorth.collectAsStateWithLifecycle()
     val calendarMonth by viewModel.calendarMonth.collectAsStateWithLifecycle()
     var pickingRange by remember { mutableStateOf(false) }
     var filtering by remember { mutableStateOf(false) }
@@ -108,6 +109,7 @@ fun ReportsScreen(viewModel: ReportsViewModel, onOpenEntry: (String) -> Unit) {
                 }
                 TopSpendsSection(r.top, categories, onOpenEntry)
                 trend?.let { t -> IncomeVsExpenseSection(r.savings, t.savings, r.incomeLines) }
+                netWorth?.let { NetWorthSection(it, filtered = !filter.isEmpty) }
             }
         }
         Spacer16()

@@ -29,6 +29,7 @@ import com.darsh.expensetracker.core.designsystem.AppTheme
 import com.darsh.expensetracker.core.designsystem.Spacing
 import com.darsh.expensetracker.feature.reports.domain.BreakdownLine
 import com.darsh.expensetracker.feature.reports.domain.CategoryInfo
+import com.darsh.expensetracker.feature.reports.domain.NetWorth
 import com.darsh.expensetracker.feature.reports.domain.Period
 import com.darsh.expensetracker.feature.reports.domain.PeriodKind
 import com.darsh.expensetracker.feature.reports.domain.ReportEntry
@@ -263,5 +264,45 @@ private fun Figure(label: String, value: String, color: androidx.compose.ui.grap
     Column(modifier) {
         Text(label, style = MaterialTheme.typography.labelLarge, color = MaterialTheme.colorScheme.onSurfaceVariant)
         Text(value, style = MaterialTheme.typography.titleLarge, color = color, maxLines = 1)
+    }
+}
+
+/** What you're worth now, its parts, and the last 12 month ends (spec 5.7). Filters don't apply here. */
+@Composable
+internal fun NetWorthSection(history: List<Pair<java.time.YearMonth, NetWorth>>, filtered: Boolean) {
+    val now = history.lastOrNull()?.second ?: return
+    val last = history.getOrNull(history.size - 2)?.second
+    SectionCard("Net worth") {
+        Text(
+            Money.formatList(now.totalPaise),
+            style = MaterialTheme.typography.headlineSmall,
+            color = if (now.totalPaise < 0) MaterialTheme.colorScheme.error else MaterialTheme.colorScheme.onSurface,
+        )
+        if (last != null) {
+            val diff = now.totalPaise - last.totalPaise
+            Text(
+                when {
+                    diff > 0 -> Money.formatList(diff) + " more than at the end of last month"
+                    diff < 0 -> Money.formatList(-diff) + " less than at the end of last month"
+                    else -> "The same as at the end of last month"
+                },
+                style = MaterialTheme.typography.bodyMedium,
+            )
+        }
+        Part("Cash, bank and UPI", now.cashAndBankPaise, plus = true)
+        Part("Investments (amount put in)", now.investmentsPaise, plus = true)
+        Part("Owed to you", now.owedToYouPaise, plus = true)
+        Part("Card dues", now.cardDuesPaise, plus = false)
+        Part("You owe", now.youOwePaise, plus = false)
+        Line(history.map { it.second.totalPaise }, history.map { it.first.format(MONTH_SHORT) }, MaterialTheme.colorScheme.primary)
+        if (filtered) Text("Filters don't change net worth: it's all your money.", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+    }
+}
+
+@Composable
+private fun Part(label: String, paise: Long, plus: Boolean) {
+    Row(Modifier.fillMaxWidth()) {
+        Text(label, style = MaterialTheme.typography.bodyMedium, modifier = Modifier.weight(1f))
+        Text((if (plus) "" else "− ") + Money.formatList(paise), style = MaterialTheme.typography.bodyMedium)
     }
 }

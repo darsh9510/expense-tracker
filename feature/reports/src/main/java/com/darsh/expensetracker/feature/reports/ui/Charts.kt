@@ -30,7 +30,11 @@ import com.patrykandpatrick.vico.compose.cartesian.data.CartesianValueFormatter
 import com.patrykandpatrick.vico.compose.cartesian.data.ColumnCartesianLayerModel
 import com.patrykandpatrick.vico.compose.cartesian.decoration.HorizontalLine
 import com.patrykandpatrick.vico.compose.cartesian.layer.ColumnCartesianLayer
+import com.patrykandpatrick.vico.compose.cartesian.axis.VerticalAxis
+import com.patrykandpatrick.vico.compose.cartesian.data.LineCartesianLayerModel
+import com.patrykandpatrick.vico.compose.cartesian.layer.LineCartesianLayer
 import com.patrykandpatrick.vico.compose.cartesian.layer.rememberColumnCartesianLayer
+import com.patrykandpatrick.vico.compose.cartesian.layer.rememberLineCartesianLayer
 import com.patrykandpatrick.vico.compose.cartesian.rememberCartesianChart
 import com.patrykandpatrick.vico.compose.cartesian.rememberVicoScrollState
 import com.patrykandpatrick.vico.compose.common.Fill
@@ -134,5 +138,23 @@ internal fun Bars(
                 repeat(count) { i -> Box(Modifier.weight(1f).fillMaxSize().clickable { onTap(i) }) }
             }
         }
+    }
+}
+
+/** A line through [values] (paise), with [labels] under the points and short amounts up the side (spec 5.7). */
+@Composable
+internal fun Line(values: List<Long>, labels: List<String>, color: Color) {
+    val xLabel = remember(labels) { CartesianValueFormatter { _, value, _ -> labels.getOrElse(value.toInt()) { " " } } }
+    val yLabel = remember { CartesianValueFormatter { _, value, _ -> ReportFormat.compact(Math.round(value * 100)) } }
+    val chart = rememberCartesianChart(
+        rememberLineCartesianLayer(
+            LineCartesianLayer.LineProvider.series(LineCartesianLayer.rememberLine(LineCartesianLayer.LineFill.single(Fill(color)))),
+        ),
+        startAxis = VerticalAxis.rememberStart(valueFormatter = yLabel),
+        bottomAxis = HorizontalAxis.rememberBottom(valueFormatter = xLabel, guideline = null),
+    )
+    val model = remember(values) { CartesianChartModel(LineCartesianLayerModel.build { series(values.map { it / 100.0 }) }) }
+    Box(Modifier.fillMaxWidth().height(200.dp)) {
+        ChartTheme { CartesianChartHost(chart, model, Modifier.fillMaxSize(), scrollState = rememberVicoScrollState(scrollEnabled = false)) }
     }
 }

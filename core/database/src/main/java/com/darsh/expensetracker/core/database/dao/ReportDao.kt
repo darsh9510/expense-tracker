@@ -2,6 +2,8 @@ package com.darsh.expensetracker.core.database.dao
 
 import androidx.room.Dao
 import androidx.room.Query
+import androidx.room.Upsert
+import com.darsh.expensetracker.core.database.entity.NetWorthSnapshotEntity
 import kotlinx.coroutines.flow.Flow
 
 /**
@@ -31,6 +33,15 @@ data class ReportLinkRow(val entryId: String, val otherId: String)
 
 /** Something a report can be filtered by: an account, tag or person. */
 data class ReportPickRow(val id: String, val name: String)
+
+/** An account for net worth (spec 5.7). */
+data class NwAccountRow(val id: String, val type: String, val openingBalancePaise: Long, val openingDate: String, val includeInNetWorth: Boolean)
+
+/** An entry's account effect for net worth. */
+data class NwMoveRow(val accountId: String?, val toAccountId: String?, val type: String, val direction: String?, val amountPaise: Long, val date: String)
+
+/** A live ledger line for net worth. */
+data class NwLineRow(val personId: String, val amountPaise: Long, val date: String)
 
 /** Reads entries for the Reports tab. Nothing here writes. */
 @Dao
@@ -98,4 +109,41 @@ interface ReportDao {
 
     @Query("SELECT id, name FROM people WHERE is_deleted = 0 ORDER BY name")
     fun observePeople(): Flow<List<ReportPickRow>>
+
+    // ----- Net worth (spec 5.7) -----
+
+    @Query(
+        """
+        SELECT id, type, opening_balance_paise AS openingBalancePaise, opening_date AS openingDate,
+               include_in_net_worth AS includeInNetWorth
+        FROM accounts WHERE is_deleted = 0
+        """,
+    )
+    fun observeNwAccounts(): Flow<List<NwAccountRow>>
+
+    @Query(
+        """
+        SELECT account_id AS accountId, to_account_id AS toAccountId, type, direction, amount_paise AS amountPaise, date
+        FROM transactions WHERE is_deleted = 0
+        """,
+    )
+    fun observeNwMoves(): Flow<List<NwMoveRow>>
+
+    /** Ledger lines that count: not deleted, and their entry (if any) isn't in Trash, the same as person balances. */
+    @Query(
+        """
+        SELECT l.person_id AS personId, l.amount_paise AS amountPaise, l.date
+        FROM ledger_entries l
+        LEFT JOIN transactions t ON t.id = l.transaction_id
+        JOIN people p ON p.id = l.person_id AND p.is_deleted = 0
+        WHERE l.is_deleted = 0 AND (l.transaction_id IS NULL OR t.is_deleted = 0)
+        """,
+    )
+    fun observeNwLines(): Flow<List<NwLineRow>>
+
+    @Query("SELECT * FROM net_worth_snapshots WHERE is_deleted = 0")
+    suspend fun snapshots(): List<NetWorthSnapshotEntity>
+
+    @Upsert
+    suspend fun upsertSnapshot(snapshot: NetWorthSnapshotEntity)
 }
