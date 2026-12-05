@@ -541,6 +541,7 @@ New ideas that come up while building go here, never into the feature being buil
 | Date | Idea | Release |
 |---|---|---|
 | 4 Dec 2026 | Per person, copy-ready WhatsApp statement listing each entry's date, description, category and share, plus the total owed. Uses existing data, no database change. | v0.3, as part of 3.9 (D-12) |
+| 5 Dec 2026 | Tax for the financial year (April to March), beyond the 80C helper. Darsh will decide the details after the current releases are built. | To be decided |
 
 ---
 

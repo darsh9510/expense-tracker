@@ -9,6 +9,17 @@ Every important decision, newest first. Each entry says what was decided, why, a
 
 ---
 
+## D-22: Goals show how long they take
+**Date:** 5 December 2026 · **Status:** Active
+
+**Decision:** Each active goal with a monthly plan shows how long the rest takes at that plan, and around which month it is reached. The goal screen shows the same line while you type the plan. Added to spec 6.2 at Darsh's request after he tried the v0.6 test app. A fuller tax feature for the financial year (April to March) goes to the Backlog.
+
+**Why:** Darsh asked for it on 5 December 2026. It uses data the app already has: no database change.
+
+**Affects:** `feature/planning` (`Goals.timeToReachText`, goal card and goal screen), spec 6.2, PLAN.md Backlog.
+
+---
+
 ## D-21: How planning and investments work (v0.6)
 **Date:** 5 December 2026 · **Status:** Active
 

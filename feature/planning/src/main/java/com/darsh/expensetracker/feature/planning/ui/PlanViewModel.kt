@@ -129,6 +129,19 @@ class PlanViewModel @Inject constructor(
         return Goals.suggestedPlan(target, saved, f.targetDate, today())
     }
 
+    /** How long the goal takes at the plan being typed (spec 6.2). */
+    fun timeToReach(f: GoalForm): String? {
+        val target = Money.parse(f.targetText)?.takeIf { it > 0 } ?: return null
+        val existing = f.id?.let { id -> goals.value.firstOrNull { it.id == id } }
+        val plan = if (f.planText.isBlank()) null else Money.parse(f.planText)
+        val goal = Goal(
+            id = f.id ?: "", name = f.name, targetPaise = target, targetDate = f.targetDate, monthlyPlanPaise = plan,
+            icon = f.icon, color = f.color, status = Goals.ACTIVE,
+            savedPaise = existing?.savedPaise ?: 0, addedThisMonthPaise = existing?.addedThisMonthPaise ?: 0,
+        )
+        return Goals.timeToReachText(goal, today())
+    }
+
     fun saveGoal(onDone: () -> Unit) {
         val f = _goalForm.value ?: return
         val target = Money.parse(f.targetText)?.takeIf { it > 0 }
