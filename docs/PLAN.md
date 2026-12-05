@@ -242,7 +242,7 @@ The other *Done when* boxes are ticked once you have run this checklist on the v
 
 ### Done when
 
-- [ ] Standard checks pass (see [How we work](#how-we-work)).
+- [x] Standard checks pass (see [How we work](#how-we-work)).
 - [ ] All four split methods give correct shares, including rounding to the paisa.
 - [ ] Only your share appears as spending in totals.
 - [ ] Balances are correct after a mix of splits, loans and partial settlements.
@@ -253,6 +253,10 @@ The other *Done when* boxes are ticked once you have run this checklist on the v
 ### Test checklist for Darsh
 
 - Re-enter a real past trip or dinner and compare with what actually happened.
+- Settle part of a balance, lend and borrow some money, and check each person's balance.
+- Send yourself a reminder on WhatsApp and check the breakdown.
+
+The other *Done when* boxes are ticked once you have run this checklist on the v0.3 release. Each one is already checked by automatic tests on every build.
 
 ---
 
