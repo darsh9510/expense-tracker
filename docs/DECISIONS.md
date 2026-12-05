@@ -9,6 +9,17 @@ Every important decision, newest first. Each entry says what was decided, why, a
 
 ---
 
+## D-14: Search uses a phone-only full text index on notes
+**Date:** 5 December 2026 · **Status:** Active
+
+**Decision:** Database version 2 adds `transactions_fts`, a full text index of entry notes (spec 2.12). It is the only table without the shared columns: it is a copy of the notes that Room rebuilds from `transactions`, so it is never synced and has nothing of its own to keep. Category, subcategory, account and tag names are matched directly instead of being indexed, and a number typed in the search box also matches that exact amount.
+
+**Why:** The index keeps word search fast with 10 years of entries. Names are short lists, so indexing them would add work for no speed gain. DATABASE.md had said the index would cover category names too; this replaces that line.
+
+**Affects:** DATABASE.md section 11, `core/database` (migration 1 to 2, `TransactionFts`), `DatabaseTablesTest` (skips the index when checking shared columns).
+
+---
+
 ## D-13: Keep the app small
 **Date:** 4 December 2026 · **Status:** Active
 

@@ -33,14 +33,14 @@ import java.time.format.DateTimeFormatter
 
 /** The Transactions tab: one month of entries, grouped by day (spec 2.13). */
 @Composable
-fun TransactionsScreen(viewModel: ListViewModel, onAdd: () -> Unit, onOpen: (String) -> Unit) {
+fun TransactionsScreen(viewModel: ListViewModel, onAdd: () -> Unit, onOpen: (String) -> Unit, onSearch: () -> Unit) {
     val month by viewModel.month.collectAsStateWithLifecycle()
     val entries by viewModel.monthEntries.collectAsStateWithLifecycle()
     val refunds by viewModel.monthRefunds.collectAsStateWithLifecycle()
     val today = LocalDate.now()
 
     Column(Modifier.fillMaxSize()) {
-        MonthPicker(month, onPrevious = viewModel::previousMonth, onNext = viewModel::nextMonth)
+        MonthPicker(month, onPrevious = viewModel::previousMonth, onNext = viewModel::nextMonth, onSearch = onSearch)
         val list = entries ?: return@Column
         if (list.isEmpty()) {
             Column(
@@ -84,7 +84,7 @@ fun TransactionsScreen(viewModel: ListViewModel, onAdd: () -> Unit, onOpen: (Str
 private val MONTH: DateTimeFormatter = DateTimeFormatter.ofPattern("MMMM yyyy")
 
 @Composable
-internal fun MonthPicker(month: YearMonth, onPrevious: () -> Unit, onNext: () -> Unit) {
+internal fun MonthPicker(month: YearMonth, onPrevious: () -> Unit, onNext: () -> Unit, onSearch: (() -> Unit)? = null) {
     Row(Modifier.fillMaxWidth().padding(horizontal = Spacing.sm), verticalAlignment = Alignment.CenterVertically) {
         IconButton(onClick = onPrevious) { AppIconView(AppIcon.Back, "Previous month") }
         Text(month.format(MONTH), style = MaterialTheme.typography.titleMedium, textAlign = TextAlign.Center, modifier = Modifier.weight(1f))
@@ -92,6 +92,8 @@ internal fun MonthPicker(month: YearMonth, onPrevious: () -> Unit, onNext: () ->
             // The back arrow turned around, so both arrows match.
             AppIconView(AppIcon.Back, "Next month", modifier = Modifier.graphicsLayer(rotationZ = 180f))
         }
+        // Search (spec 2.12).
+        if (onSearch != null) IconButton(onClick = onSearch) { AppIconView(AppIcon.Search, "Search") }
     }
 }
 

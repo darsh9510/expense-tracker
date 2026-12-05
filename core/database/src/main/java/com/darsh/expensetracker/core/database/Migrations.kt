@@ -1,6 +1,7 @@
 package com.darsh.expensetracker.core.database
 
 import androidx.room.migration.Migration
+import androidx.sqlite.db.SupportSQLiteDatabase
 
 /**
  * Every database migration, in order. Version 1 needs none.
@@ -8,5 +9,34 @@ import androidx.room.migration.Migration
  * and MigrationTest checks every old version upgrades to the newest.
  */
 object Migrations {
-    val ALL: Array<Migration> = arrayOf()
+
+    /**
+     * 1 → 2 (spec 2.12): adds `transactions_fts`, a full text index of entry notes, plus the triggers
+     * that keep it in step with `transactions`, then fills it from the existing entries. Only adds.
+     */
+    val MIGRATION_1_2: Migration = object : Migration(1, 2) {
+        override fun migrate(db: SupportSQLiteDatabase) {
+            db.execSQL("CREATE VIRTUAL TABLE IF NOT EXISTS `transactions_fts` USING FTS4(`note` TEXT, content=`transactions`)")
+            db.execSQL(
+                "CREATE TRIGGER IF NOT EXISTS room_fts_content_sync_transactions_fts_BEFORE_UPDATE BEFORE UPDATE ON `transactions` " +
+                    "BEGIN DELETE FROM `transactions_fts` WHERE `docid`=OLD.`rowid`; END",
+            )
+            db.execSQL(
+                "CREATE TRIGGER IF NOT EXISTS room_fts_content_sync_transactions_fts_BEFORE_DELETE BEFORE DELETE ON `transactions` " +
+                    "BEGIN DELETE FROM `transactions_fts` WHERE `docid`=OLD.`rowid`; END",
+            )
+            db.execSQL(
+                "CREATE TRIGGER IF NOT EXISTS room_fts_content_sync_transactions_fts_AFTER_UPDATE AFTER UPDATE ON `transactions` " +
+                    "BEGIN INSERT INTO `transactions_fts`(`docid`, `note`) VALUES (NEW.`rowid`, NEW.`note`); END",
+            )
+            db.execSQL(
+                "CREATE TRIGGER IF NOT EXISTS room_fts_content_sync_transactions_fts_AFTER_INSERT AFTER INSERT ON `transactions` " +
+                    "BEGIN INSERT INTO `transactions_fts`(`docid`, `note`) VALUES (NEW.`rowid`, NEW.`note`); END",
+            )
+            // Index every entry that already exists.
+            db.execSQL("INSERT INTO `transactions_fts`(`transactions_fts`) VALUES ('rebuild')")
+        }
+    }
+
+    val ALL: Array<Migration> = arrayOf(MIGRATION_1_2)
 }

@@ -583,7 +583,7 @@ An index lets the database jump straight to matching rows, like a book's index.
 | `budget_alerts` | `budget_id` + `month` + `level` (unique) | Fire each alert once. |
 | Every synced table | `sync_status` | Finding changes to upload. |
 
-Text search (README section 2) uses a full text index on transaction notes and category names, built with SQLite's FTS feature in v0.2.
+Text search (README section 2, spec 2.12) uses a full text index on transaction notes, built with SQLite's FTS feature in v0.2 (database version 2, decision D-14). The index is the table `transactions_fts`. Room keeps it in step with `transactions` automatically, and it lives only on the phone: it has no shared columns and is never synced. Category, subcategory, account and tag names are short lists, so search matches them directly instead of indexing them.
 
 ---
 

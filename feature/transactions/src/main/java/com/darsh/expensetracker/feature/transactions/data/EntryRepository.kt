@@ -13,6 +13,8 @@ import com.darsh.expensetracker.core.database.entity.TransactionEntity
 import com.darsh.expensetracker.feature.transactions.domain.EntryForm
 import com.darsh.expensetracker.feature.transactions.domain.EntryList
 import com.darsh.expensetracker.feature.transactions.domain.EntryRow
+import com.darsh.expensetracker.feature.transactions.domain.Search
+import com.darsh.expensetracker.feature.transactions.domain.SearchRequest
 import com.darsh.expensetracker.feature.transactions.domain.EntryType
 import com.darsh.expensetracker.feature.transactions.domain.HistoryAction
 import com.darsh.expensetracker.feature.transactions.domain.HistoryVersion
@@ -84,6 +86,13 @@ class EntryRepository @Inject constructor(
     /** How much of an expense has been refunded, leaving out [exceptRefundId]. */
     suspend fun refundedSoFar(expenseId: String, exceptRefundId: String? = null): Long =
         dao.refundedSoFar(expenseId, exceptRefundId ?: "")
+
+    /** Search (spec 2.12): entries not in Trash matching [request], newest first, at most [Search.LIMIT]. */
+    fun search(request: SearchRequest): Flow<List<EntryRow>> = dao.search(
+        hasText = if (request.hasText) 1 else 0, ftsQuery = request.ftsQuery, like = request.like,
+        textAmount = request.textAmount, minPaise = request.minPaise, maxPaise = request.maxPaise,
+        fromDate = request.fromDate, toDate = request.toDate, type = request.type, limit = Search.LIMIT,
+    ).map { rows -> rows.map { it.toRow() } }
 
     private fun EntryListRow.toRow() = EntryRow(
         id, type, amountPaise, mySharePaise, date, time, note, refundOfId, categoryId, categoryName, subcategoryName,
