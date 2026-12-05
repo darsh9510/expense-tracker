@@ -7,6 +7,7 @@ import androidx.test.ext.junit.runners.AndroidJUnit4
 import com.darsh.expensetracker.core.database.AppDatabase
 import com.darsh.expensetracker.core.database.SettingsStore
 import com.darsh.expensetracker.core.database.entity.AccountEntity
+import com.darsh.expensetracker.core.database.entity.TransactionEntity
 import com.darsh.expensetracker.feature.splits.data.DebtRepository
 import com.darsh.expensetracker.feature.splits.data.LedgerRepository
 import com.darsh.expensetracker.feature.splits.data.PeopleRepository
@@ -55,13 +56,25 @@ class SettleUpTest {
         priya = people.save(PersonForm("Priya")).getOrThrow()
         account("upi", 5_000_00)
         account("cash", 2_000_00)
-        // Where we start: Rahul owes you ₹1,250 and you owe Priya ₹300 (lines with no entry, as from earlier bills).
-        ledger.replace("start-rahul", null, listOf(LedgerLine(rahul, 1_250_00, LedgerKind.SPLIT, "2026-12-01")))
-        ledger.replace("start-priya", null, listOf(LedgerLine(priya, -300_00, LedgerKind.SPLIT, "2026-12-01")))
+        // Where we start: Rahul owes you ₹1,250 and you owe Priya ₹300, from earlier bills (dated last month).
+        earlierBill("start-rahul")
+        earlierBill("start-priya")
+        ledger.replace("start-rahul", null, listOf(LedgerLine(rahul, 1_250_00, LedgerKind.SPLIT, "2026-11-01")))
+        ledger.replace("start-priya", null, listOf(LedgerLine(priya, -300_00, LedgerKind.SPLIT, "2026-11-01")))
     }
 
     @After
     fun close() = db.close()
+
+    /** A bill with no account from last month, so it moves no balance and isn't in December's totals. */
+    private suspend fun earlierBill(id: String) = db.transactionDao().upsert(
+        TransactionEntity(
+            id = id, createdAt = 0, updatedAt = 0, type = "EXPENSE", amountPaise = 0, mySharePaise = 0, date = "2026-11-01",
+            time = null, accountId = null, toAccountId = null, categoryId = null, subcategoryId = null, note = null,
+            direction = null, personId = null, paidByPersonId = null, refundOfId = null, recurringRuleId = null,
+            subscriptionId = null, incomeSourceId = null, sipId = null,
+        ),
+    )
 
     private suspend fun account(id: String, opening: Long) = db.accountDao().upsert(
         AccountEntity(
