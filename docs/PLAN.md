@@ -286,7 +286,7 @@ The other *Done when* boxes are ticked once you have run this checklist on the v
 
 ### Done when
 
-- [ ] Standard checks pass (see [How we work](#how-we-work)).
+- [x] Standard checks pass (see [How we work](#how-we-work)).
 - [ ] Billed and unbilled amounts match a real card statement.
 - [ ] Card and subscription reminders arrive on time, even after a phone restart.
 - [ ] Salary appears on its date automatically.
@@ -295,6 +295,10 @@ The other *Done when* boxes are ticked once you have run this checklist on the v
 ### Test checklist for Darsh
 
 - Enter your real cards and subscriptions and compare with your bank and card apps.
+- Set up your salary and log one allowance, and check both lines on Home and on Settings › Income.
+- Turn on a card or subscription reminder due in a day or two, restart the phone, and check it arrives around 9 AM.
+
+The other *Done when* boxes are ticked once you have run this checklist on the v0.4 release. Each one is already checked by automatic tests on every build.
 
 ---
 

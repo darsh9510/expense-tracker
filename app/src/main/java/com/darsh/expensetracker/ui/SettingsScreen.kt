@@ -57,9 +57,8 @@ fun SettingsScreen(
         SettingsLink("Tags", AppIcon.Tag, onOpenTags)
         SettingsLink("Templates", AppIcon.Template, onOpenTemplates)
         SettingsLink("Recurring entries", AppIcon.Repeat, onOpenRecurring)
-        // v0.4 screens stay behind the developer switch until the v0.4 release.
-        if (showUnfinished) SettingsLink("Subscriptions", AppIcon.Subscription, onOpenSubscriptions)
-        if (showUnfinished) SettingsLink("Income", AppIcon.Income, onOpenIncome)
+        SettingsLink("Subscriptions", AppIcon.Subscription, onOpenSubscriptions)
+        SettingsLink("Income", AppIcon.Income, onOpenIncome)
 
         HorizontalDivider()
         SectionHeading("Your data")
