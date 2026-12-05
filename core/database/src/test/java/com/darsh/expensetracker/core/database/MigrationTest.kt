@@ -6,6 +6,7 @@ import androidx.room.Room
 import androidx.test.core.app.ApplicationProvider
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import org.json.JSONObject
+import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -49,6 +50,35 @@ class MigrationTest {
             db.openHelper.writableDatabase.query("SELECT 1").close()
             db.close()
         }
+    }
+
+    /** Spec 2.12: upgrading from version 1 to 2 keeps every entry, and the search index covers the old ones. */
+    @Test
+    fun upgradingFrom1To2KeepsEveryEntryAndIndexesTheirNotes() {
+        val context = ApplicationProvider.getApplicationContext<Context>()
+        val file = context.getDatabasePath("migration_1_2_data.db")
+        file.parentFile?.mkdirs()
+        file.delete()
+        createFromSchema(file, 1)
+        SQLiteDatabase.openDatabase(file.path, null, SQLiteDatabase.OPEN_READWRITE).use { old ->
+            for ((id, note) in listOf("a" to "DMart groceries", "b" to "Auto to office", "c" to null)) {
+                old.execSQL(
+                    "INSERT INTO transactions (id, user_id, created_at, updated_at, is_deleted, sync_status, type, " +
+                        "amount_paise, my_share_paise, date, note) VALUES (?, 'local', 1, 1, 0, 'PENDING', 'EXPENSE', 100, 100, '2026-10-01', ?)",
+                    arrayOf(id, note),
+                )
+            }
+        }
+        val db = Room.databaseBuilder(context, AppDatabase::class.java, file.absolutePath)
+            .addMigrations(*Migrations.ALL)
+            .allowMainThreadQueries()
+            .build()
+        val sql = db.openHelper.writableDatabase
+        sql.query("SELECT COUNT(*) FROM transactions").use { c -> c.moveToFirst(); assertEquals(3, c.getInt(0)) }
+        sql.query(
+            "SELECT t.id FROM transactions t WHERE t.rowid IN (SELECT docid FROM transactions_fts WHERE transactions_fts MATCH 'dmart*')",
+        ).use { c -> c.moveToFirst(); assertEquals("a", c.getString(0)); assertEquals(1, c.count) }
+        db.close()
     }
 
     @Test

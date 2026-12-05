@@ -15,7 +15,11 @@ import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.annotation.Config
 
-/** Checks that version 1 of the database has every table from docs/DATABASE.md. */
+/**
+ * Checks that the database has every table from docs/DATABASE.md. The full text search index
+ * (`transactions_fts` and the helper tables SQLite makes for it, version 2) is left out: it is an
+ * index over `transactions`, not a data table (decision D-14).
+ */
 @RunWith(AndroidJUnit4::class)
 @Config(sdk = [35])
 class DatabaseTablesTest {
@@ -71,7 +75,8 @@ class DatabaseTablesTest {
         val actual = mutableSetOf<String>()
         db.openHelper.readableDatabase.query(
             "SELECT name FROM sqlite_master WHERE type = 'table' " +
-                "AND name NOT LIKE 'sqlite_%' AND name NOT IN ('room_master_table', 'android_metadata')",
+                "AND name NOT LIKE 'sqlite_%' AND name NOT LIKE 'transactions_fts%' " +
+                "AND name NOT IN ('room_master_table', 'android_metadata')",
         ).use { c -> while (c.moveToNext()) actual += c.getString(0) }
         assertEquals(expected, actual)
     }
@@ -83,7 +88,8 @@ class DatabaseTablesTest {
         val tables = mutableListOf<String>()
         db.openHelper.readableDatabase.query(
             "SELECT name FROM sqlite_master WHERE type = 'table' " +
-                "AND name NOT LIKE 'sqlite_%' AND name NOT IN ('room_master_table', 'android_metadata')",
+                "AND name NOT LIKE 'sqlite_%' AND name NOT LIKE 'transactions_fts%' " +
+                "AND name NOT IN ('room_master_table', 'android_metadata')",
         ).use { c -> while (c.moveToNext()) tables += c.getString(0) }
         for (table in tables - phoneOnlyWithoutShared) {
             val columns = mutableSetOf<String>()
@@ -91,6 +97,13 @@ class DatabaseTablesTest {
                 while (c.moveToNext()) columns += c.getString(c.getColumnIndexOrThrow("name"))
             }
             for (col in shared) assertTrue("$table is missing shared column $col", col in columns)
+        }
+    }
+
+    @Test
+    fun theSearchIndexExists() {
+        db.openHelper.readableDatabase.query("SELECT name FROM sqlite_master WHERE name = 'transactions_fts'").use { c ->
+            assertTrue("transactions_fts is missing", c.moveToFirst())
         }
     }
 

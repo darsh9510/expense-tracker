@@ -53,6 +53,8 @@ import com.darsh.expensetracker.core.database.entity.*
         ReminderEntity::class,
         SyncStateEntity::class,
         SyncTombstoneEntity::class,
+        // Version 2 (spec 2.12): full text index of notes.
+        TransactionFts::class,
     ],
 )
 abstract class AppDatabase : RoomDatabase() {
@@ -64,7 +66,7 @@ abstract class AppDatabase : RoomDatabase() {
     abstract fun historyDao(): HistoryDao
 
     companion object {
-        const val VERSION = 1
+        const val VERSION = 2
         const val NAME = "expense_tracker.db"
     }
 }

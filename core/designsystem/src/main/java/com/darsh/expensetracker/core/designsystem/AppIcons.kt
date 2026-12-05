@@ -69,6 +69,10 @@ enum class AppIcon(@DrawableRes val res: Int) {
     // History and Trash (specs 2.9 and 2.11).
     History(R.drawable.ic_history),
     Restore(R.drawable.ic_restore),
+
+    // Search (spec 2.12).
+    Search(R.drawable.ic_search),
+    Filter(R.drawable.ic_filter),
 }
 
 @Composable
