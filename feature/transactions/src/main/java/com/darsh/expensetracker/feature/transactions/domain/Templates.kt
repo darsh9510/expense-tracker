@@ -37,7 +37,7 @@ object Templates {
         toAccountId = if (form.type == EntryType.TRANSFER) form.toAccountId else null,
         note = form.note.trim().ifEmpty { null },
         tags = EntryForm.cleanTags(form.tags),
-        split = form.split?.takeIf { form.type == EntryType.EXPENSE }?.toPlan(),
+        split = form.split?.takeIf { form.type == EntryType.EXPENSE }?.toPlan(Money.parse(form.amountText.trim()) ?: 0),
     )
 
     /** Most used first; ties keep the order they were made in. */

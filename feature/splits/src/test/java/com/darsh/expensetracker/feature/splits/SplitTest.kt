@@ -90,4 +90,20 @@ class SplitTest {
         assertEquals("33.33%", Splits.percentText(3333))
         assertEquals("0.5%", Splits.percentText(50))
     }
+
+    @Test fun justMyShareIsSavedAsYourPartOfAnUnknownTotal() {
+        val f = SplitForm().withPaidBy("rahul").copy(onlyMyShare = true)
+        val plan = f.toPlan(300_00)
+        assertNull(Splits.error(300_00, plan))
+        assertEquals(300_00L, Splits.myShare(300_00, plan))
+        assertEquals(listOf(-300_00L), Splits.lines(300_00, plan, "2026-12-05", null).map { it.amountPaise })
+        assertEquals(f, SplitForm.from(plan))
+        assertEquals("Your share is ₹0, so there's nothing for you to record.", Splits.error(0, f.toPlan(0)))
+    }
+
+    @Test fun takingThePayerOutOfTheSplitIsNotPossibleWhileTheyPaid() {
+        val f = SplitForm().withPaidBy("rahul")
+        assertEquals(listOf("rahul"), f.people)
+        assertEquals(true, f.withMe(false).includeMe)
+    }
 }
