@@ -20,6 +20,7 @@ data class PersonHistoryRow(
     val entryAmountPaise: Long?,
     val categoryName: String?,
     val eventName: String?,
+    val eventId: String? = null,
 )
 
 /** The "who owes whom" lines (spec 3.2). */
@@ -44,7 +45,7 @@ interface LedgerDao {
         """
         SELECT l.id, l.amount_paise AS amountPaise, l.kind, l.date, l.created_at AS createdAt, l.note,
                l.transaction_id AS transactionId, t.type AS entryType, t.note AS entryNote, t.amount_paise AS entryAmountPaise,
-               c.name AS categoryName, e.name AS eventName
+               c.name AS categoryName, e.name AS eventName, l.event_id AS eventId
         FROM ledger_entries l
         LEFT JOIN transactions t ON t.id = l.transaction_id
         LEFT JOIN categories c ON c.id = t.category_id

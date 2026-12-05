@@ -139,6 +139,8 @@ fun EventScreen(
     onEdit: () -> Unit,
     onSettle: (personId: String) -> Unit,
     onOpenBill: (String) -> Unit,
+    /** WhatsApp reminder for this event only (spec 3.9). */
+    onRemind: (personId: String) -> Unit = {},
 ) {
     LaunchedEffect(eventId) { viewModel.open(eventId) }
     val events by viewModel.events.collectAsStateWithLifecycle()
@@ -186,6 +188,7 @@ fun EventScreen(
                             })
                         Text("Share ${Money.formatList(p.sharePaise)}", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
                     }
+                    if (p.balancePaise > 0L) TextButton(onClick = { onRemind(p.personId) }) { Text("Remind") }
                     if (p.balancePaise != 0L) TextButton(onClick = { onSettle(p.personId) }) { Text("Settle") }
                 }
             }

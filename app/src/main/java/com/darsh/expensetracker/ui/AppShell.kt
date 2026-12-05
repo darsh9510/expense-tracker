@@ -41,6 +41,8 @@ import com.darsh.expensetracker.feature.splits.ui.EventScreen
 import com.darsh.expensetracker.feature.splits.ui.EventsScreen
 import com.darsh.expensetracker.feature.splits.ui.EventsViewModel
 import com.darsh.expensetracker.feature.splits.ui.PersonAction
+import com.darsh.expensetracker.feature.splits.ui.ReminderScreen
+import com.darsh.expensetracker.feature.splits.ui.ReminderViewModel
 import com.darsh.expensetracker.feature.splits.ui.PersonScreen
 import com.darsh.expensetracker.feature.splits.ui.SettleScreen
 import com.darsh.expensetracker.feature.splits.ui.SettleViewModel
@@ -114,6 +116,7 @@ fun AppShell(viewModel: AppViewModel, deviceSecure: Boolean, confirmIdentity: (o
     val personViewModel: PersonViewModel = hiltViewModel()
     val settleViewModel: SettleViewModel = hiltViewModel()
     val eventsViewModel: EventsViewModel = hiltViewModel()
+    val reminderViewModel: ReminderViewModel = hiltViewModel()
     // "Rahul paid ₹500 · Rahul now owes you ₹750", shown on the person's screen after a settle up (spec 3.8).
     var personNotice by rememberSaveable { mutableStateOf<String?>(null) }
     // Where the rule editor goes back to: the Recurring list, or the tabs when opened from an entry.
@@ -191,6 +194,7 @@ fun AppShell(viewModel: AppViewModel, deviceSecure: Boolean, confirmIdentity: (o
                         PersonAction("Settle up", AppIcon.Settle) { personNotice = null; route = "$ROUTE_SETTLE_NEW:$id" },
                         PersonAction("Lend", AppIcon.ArrowUp) { personNotice = null; route = "$ROUTE_LOAN_NEW:$id:lend" },
                         PersonAction("Borrow", AppIcon.ArrowDown) { personNotice = null; route = "$ROUTE_LOAN_NEW:$id:borrow" },
+                        PersonAction("Remind", AppIcon.Share, showFor = { it.balancePaise > 0 }) { personNotice = null; route = "$ROUTE_REMIND:$id:" },
                     ),
                     notice = personNotice,
                 )
@@ -214,6 +218,14 @@ fun AppShell(viewModel: AppViewModel, deviceSecure: Boolean, confirmIdentity: (o
                     onClose = { route = if (personId == null) null else "$ROUTE_PERSON:$personId" },
                 )
             }
+            // WhatsApp reminder (spec 3.9): "remind:<person>:" or "remind:<person>:<event>".
+            r.startsWith("$ROUTE_REMIND:") -> {
+                val (personId, eventId) = r.substringAfter(":").split(":", limit = 2).let { it[0] to it.getOrElse(1) { "" }.ifEmpty { null } }
+                ReminderScreen(
+                    reminderViewModel, personId = personId, eventId = eventId,
+                    onBack = { route = eventId?.let { "$ROUTE_EVENT:$it" } ?: "$ROUTE_PERSON:$personId" },
+                )
+            }
             r == ROUTE_EVENTS -> EventsScreen(
                 eventsViewModel,
                 onBack = { route = null },
@@ -233,6 +245,7 @@ fun AppShell(viewModel: AppViewModel, deviceSecure: Boolean, confirmIdentity: (o
                     onEdit = { route = "$ROUTE_EVENT_EDIT:$id" },
                     onSettle = { personId -> route = "$ROUTE_SETTLE_EVENT:$personId:$id" },
                     onOpenBill = { billId -> route = "$ROUTE_OPEN:$billId" },
+                    onRemind = { personId -> route = "$ROUTE_REMIND:$personId:$id" },
                 )
             }
             // "Settle this event" (spec 3.5): settle up with the event's amount, then back to the event.
@@ -408,6 +421,7 @@ private const val ROUTE_EVENT_NEW = "event_new"
 private const val ROUTE_EVENT_EDIT = "event_edit"
 private const val ROUTE_EVENT = "event"
 private const val ROUTE_SETTLE_EVENT = "settle_event"
+private const val ROUTE_REMIND = "remind"
 
 /** Where the back button goes from a screen opened on top of the tabs. */
 private fun parentOf(route: String): String? = when {
