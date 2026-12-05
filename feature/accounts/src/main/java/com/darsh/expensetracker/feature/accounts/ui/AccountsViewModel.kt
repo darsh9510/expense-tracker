@@ -2,6 +2,8 @@ package com.darsh.expensetracker.feature.accounts.ui
 
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
+import com.darsh.expensetracker.core.database.CardView
+import com.darsh.expensetracker.core.database.CreditCardStore
 import com.darsh.expensetracker.core.database.dao.AccountWithBalance
 import com.darsh.expensetracker.feature.accounts.data.AccountRepository
 import com.darsh.expensetracker.feature.accounts.domain.AccountForm
@@ -17,10 +19,17 @@ import java.time.LocalDate
 import javax.inject.Inject
 
 @HiltViewModel
-class AccountsViewModel @Inject constructor(private val repository: AccountRepository) : ViewModel() {
+class AccountsViewModel @Inject constructor(
+    private val repository: AccountRepository,
+    private val cards: CreditCardStore,
+) : ViewModel() {
 
     val accounts: StateFlow<List<AccountWithBalance>> =
         repository.observe().stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), emptyList())
+
+    /** Cards with a cycle, by account id (spec 4.2). */
+    val cardViews: StateFlow<Map<String, CardView>> =
+        cards.observe().stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), emptyMap())
 
     // ----- The add / edit screen -----
 
@@ -45,7 +54,8 @@ class AccountsViewModel @Inject constructor(private val repository: AccountRepos
         viewModelScope.launch {
             val a = repository.get(id) ?: return@launch
             _editingId.value = id
-            _form.value = AccountForm.fromSaved(a.name, AccountType.from(a.type), a.icon, a.color, a.openingBalancePaise, a.openingDate)
+            val c = cards.forAccount(id)?.let { AccountForm.Cycle(it.statementDay, it.dueDay, it.creditLimitPaise) }
+            _form.value = AccountForm.fromSaved(a.name, AccountType.from(a.type), a.icon, a.color, a.openingBalancePaise, a.openingDate, c)
         }
     }
 
@@ -67,7 +77,10 @@ class AccountsViewModel @Inject constructor(private val repository: AccountRepos
         when (val result = f.validate()) {
             is AccountForm.Result.Invalid -> _message.value = result.message
             is AccountForm.Result.Valid -> viewModelScope.launch {
-                repository.save(_editingId.value, result.name, f.type, f.icon, f.color, result.openingBalancePaise, f.openingDate)
+                val id = repository.save(_editingId.value, result.name, f.type, f.icon, f.color, result.openingBalancePaise, f.openingDate)
+                if (f.type == AccountType.CREDIT_CARD || cards.forAccount(id) != null) {
+                    cards.save(id, result.cycle?.statementDay, result.cycle?.dueDay, result.cycle?.limitPaise)
+                }
                 onSaved()
             }
         }

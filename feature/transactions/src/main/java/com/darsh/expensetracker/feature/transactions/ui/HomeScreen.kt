@@ -44,6 +44,7 @@ fun HomeContent(viewModel: ListViewModel, onOpenAccounts: () -> Unit, onOpenEntr
     val thisMonthRefunds by viewModel.thisMonthRefunds.collectAsStateWithLifecycle()
     val recent by viewModel.recent.collectAsStateWithLifecycle()
     val accounts by viewModel.accounts.collectAsStateWithLifecycle()
+    val cardLines by viewModel.cardLines.collectAsStateWithLifecycle()
     val summary = EntryList.summary(thisMonth, thisMonthRefunds)
 
     Column(Modifier.padding(horizontal = Spacing.md), verticalArrangement = Arrangement.spacedBy(Spacing.sm)) {
@@ -80,7 +81,12 @@ fun HomeContent(viewModel: ListViewModel, onOpenAccounts: () -> Unit, onOpenEntr
                 Column(Modifier.padding(Spacing.md), verticalArrangement = Arrangement.spacedBy(Spacing.xs)) {
                     accounts.forEach { a ->
                         Row(verticalAlignment = Alignment.CenterVertically) {
-                            Text(a.name, modifier = Modifier.weight(1f))
+                            Column(Modifier.weight(1f)) {
+                                Text(a.name)
+                                cardLines[a.id]?.let {
+                                    Text(it, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                                }
+                            }
                             Text(
                                 Money.formatList(a.balancePaise),
                                 color = if (a.balancePaise < 0) AppTheme.money.expense else MaterialTheme.colorScheme.onSurface,

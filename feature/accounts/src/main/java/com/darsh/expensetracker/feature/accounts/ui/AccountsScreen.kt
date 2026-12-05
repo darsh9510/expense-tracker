@@ -35,6 +35,7 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import com.darsh.expensetracker.core.common.CardCycle
 import com.darsh.expensetracker.core.common.Money
 import com.darsh.expensetracker.core.database.dao.AccountWithBalance
 import com.darsh.expensetracker.core.designsystem.AppIcon
@@ -48,8 +49,16 @@ import com.darsh.expensetracker.feature.accounts.domain.BalanceDisplay
 /** The list of accounts, grouped by type, with the total at the top (spec 2.1). */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
-fun AccountsScreen(viewModel: AccountsViewModel, onBack: () -> Unit, onAdd: () -> Unit, onEdit: (String) -> Unit) {
+fun AccountsScreen(
+    viewModel: AccountsViewModel,
+    onBack: () -> Unit,
+    onAdd: () -> Unit,
+    onEdit: (String) -> Unit,
+    /** A credit card opens its bill (spec 4.2). */
+    onOpenCard: (String) -> Unit = onEdit,
+) {
     val accounts by viewModel.accounts.collectAsStateWithLifecycle()
+    val cards by viewModel.cardViews.collectAsStateWithLifecycle()
     var reordering by remember { mutableStateOf(false) }
     var showArchived by remember { mutableStateOf(false) }
 
@@ -99,7 +108,14 @@ fun AccountsScreen(viewModel: AccountsViewModel, onBack: () -> Unit, onAdd: () -
                     val ofType = active.filter { AccountType.from(it.type) == type }
                     if (ofType.isNotEmpty()) {
                         item(key = "h-${type.name}") { SectionHeading(type.label) }
-                        items(ofType, key = { it.id }) { a -> AccountRow(a, onClick = { onEdit(a.id) }) }
+                        items(ofType, key = { it.id }) { a ->
+                            val isCard = type == AccountType.CREDIT_CARD
+                            AccountRow(
+                                a,
+                                onClick = { if (isCard) onOpenCard(a.id) else onEdit(a.id) },
+                                subtitle = cards[a.id]?.status?.let { CardCycle.billedText(it) },
+                            )
+                        }
                     }
                 }
             }
@@ -122,6 +138,7 @@ private fun AccountRow(
     onClick: (() -> Unit)? = null,
     dimmed: Boolean = false,
     trailing: (@Composable () -> Unit)? = null,
+    subtitle: String? = null,
 ) {
     val type = AccountType.from(a.type)
     val shown = BalanceDisplay.show(type, a.balancePaise)
@@ -140,7 +157,7 @@ private fun AccountRow(
         Column(Modifier.weight(1f)) {
             Text(a.name, style = MaterialTheme.typography.bodyLarge, fontWeight = FontWeight.Medium,
                 color = if (dimmed) MaterialTheme.colorScheme.onSurfaceVariant else MaterialTheme.colorScheme.onSurface)
-            Text(type.label, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+            Text(subtitle ?: type.label, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
         }
         if (trailing != null) {
             trailing()

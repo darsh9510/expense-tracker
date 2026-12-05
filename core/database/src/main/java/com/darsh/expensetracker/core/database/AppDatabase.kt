@@ -4,6 +4,7 @@ import androidx.room.Database
 import androidx.room.RoomDatabase
 import com.darsh.expensetracker.core.database.dao.AccountDao
 import com.darsh.expensetracker.core.database.dao.CategoryDao
+import com.darsh.expensetracker.core.database.dao.CreditCardDao
 import com.darsh.expensetracker.core.database.dao.EventDao
 import com.darsh.expensetracker.core.database.dao.HistoryDao
 import com.darsh.expensetracker.core.database.dao.SettingsDao
@@ -75,6 +76,7 @@ abstract class AppDatabase : RoomDatabase() {
     abstract fun recurringDao(): RecurringDao
     abstract fun personDao(): PersonDao
     abstract fun reminderDao(): ReminderDao
+    abstract fun creditCardDao(): CreditCardDao
     abstract fun ledgerDao(): LedgerDao
     abstract fun splitDao(): SplitDao
     abstract fun eventDao(): EventDao

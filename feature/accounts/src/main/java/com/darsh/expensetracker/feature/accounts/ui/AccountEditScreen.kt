@@ -134,6 +134,36 @@ fun AccountEditScreen(viewModel: AccountsViewModel, accountId: String?, onDone: 
                 Text("As on " + LocalDate.parse(form.openingDate).format(DateTimeFormatter.ofPattern("d MMM yyyy")))
             }
 
+            if (form.type == AccountType.CREDIT_CARD) {
+                SectionHeading("Card bill")
+                Text(
+                    "Fill these in to see your billed and unbilled amounts. Leave both days empty to skip.",
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                )
+                Row(horizontalArrangement = Arrangement.spacedBy(Spacing.sm)) {
+                    AppTextField(
+                        value = form.statementDayText,
+                        onValueChange = { v -> viewModel.update { it.copy(statementDayText = v.filter(Char::isDigit).take(2)) } },
+                        label = "Statement day",
+                        modifier = Modifier.weight(1f),
+                        keyboardType = androidx.compose.ui.text.input.KeyboardType.Number,
+                    )
+                    AppTextField(
+                        value = form.dueDayText,
+                        onValueChange = { v -> viewModel.update { it.copy(dueDayText = v.filter(Char::isDigit).take(2)) } },
+                        label = "Due day",
+                        modifier = Modifier.weight(1f),
+                        keyboardType = androidx.compose.ui.text.input.KeyboardType.Number,
+                    )
+                }
+                AmountField(
+                    value = form.limitText,
+                    onValueChange = { v -> viewModel.update { it.copy(limitText = v) } },
+                    label = "Credit limit (optional)",
+                )
+            }
+
             message?.let { Text(it, color = MaterialTheme.colorScheme.error, style = MaterialTheme.typography.bodyMedium) }
 
             PrimaryButton(text = "Save", onClick = { viewModel.save(onSaved = onDone) }, modifier = Modifier.fillMaxWidth())

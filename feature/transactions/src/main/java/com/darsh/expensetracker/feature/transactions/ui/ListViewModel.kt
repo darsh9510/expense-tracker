@@ -12,6 +12,7 @@ import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.flatMapLatest
+import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.stateIn
 import java.time.YearMonth
 import javax.inject.Inject
@@ -19,7 +20,10 @@ import javax.inject.Inject
 /** The Transactions tab and Home (spec 2.13). */
 @OptIn(ExperimentalCoroutinesApi::class)
 @HiltViewModel
-class ListViewModel @Inject constructor(entries: EntryRepository) : ViewModel() {
+class ListViewModel @Inject constructor(
+    entries: EntryRepository,
+    cards: com.darsh.expensetracker.core.database.CreditCardStore,
+) : ViewModel() {
 
     private val _month = MutableStateFlow(YearMonth.now())
     /** The month the Transactions tab shows. */
@@ -44,6 +48,11 @@ class ListViewModel @Inject constructor(entries: EntryRepository) : ViewModel() 
 
     val accounts: StateFlow<List<AccountWithBalance>> = entries.observeAccounts()
         .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), emptyList())
+
+    /** Each card's bill line for Home, by account id (spec 4.2). */
+    val cardLines: StateFlow<Map<String, String>> = cards.observe()
+        .map { views -> views.mapValues { (_, v) -> com.darsh.expensetracker.core.common.CardCycle.billedText(v.status) } }
+        .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), emptyMap())
 
     fun previousMonth() { _month.value = _month.value.minusMonths(1) }
     fun nextMonth() { _month.value = _month.value.plusMonths(1) }
