@@ -15,6 +15,8 @@ import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
+import androidx.compose.material3.Switch
+import androidx.compose.material3.TextButton
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
@@ -23,6 +25,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.font.FontWeight
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.darsh.expensetracker.core.common.CardCycle
+import com.darsh.expensetracker.core.common.CardReminders
 import com.darsh.expensetracker.core.common.Money
 import com.darsh.expensetracker.core.database.CardView
 import com.darsh.expensetracker.core.designsystem.AppCard
@@ -44,6 +47,11 @@ fun CardScreen(
     accountId: String,
     onBack: () -> Unit,
     onEdit: () -> Unit,
+    /** Pay the bill: opens a transfer into the card filled with what is still due (spec 4.3). */
+    onPay: (amountPaise: Long) -> Unit = {},
+    /** Whether the app may show notifications, and a way to ask. */
+    notificationsAllowed: Boolean = true,
+    onAllowNotifications: () -> Unit = {},
     extra: @Composable ColumnScope.(CardView) -> Unit = {},
 ) {
     val accounts by viewModel.accounts.collectAsStateWithLifecycle()
@@ -111,7 +119,50 @@ fun CardScreen(
                 style = MaterialTheme.typography.bodySmall,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
             )
+            if (!s.isPaid && s.lastStatement != null) {
+                PrimaryButton(text = "Pay " + Money.formatList(s.billedLeft), onClick = { onPay(s.billedLeft) }, modifier = Modifier.fillMaxWidth())
+            }
+            DueReminder(
+                days = view.card.reminderDaysBefore.takeIf { it >= 0 },
+                onChange = { d ->
+                    viewModel.setCardReminder(accountId, d)
+                    if (d != null && !notificationsAllowed) onAllowNotifications()
+                },
+                notificationsAllowed = notificationsAllowed,
+                onAllowNotifications = onAllowNotifications,
+            )
             extra(view)
+        }
+    }
+}
+
+/** "Remind me" with the number of days before the due date (spec 4.3). */
+@Composable
+private fun DueReminder(days: Int?, onChange: (Int?) -> Unit, notificationsAllowed: Boolean, onAllowNotifications: () -> Unit) {
+    AppCard {
+        Column(Modifier.padding(Spacing.md), verticalArrangement = Arrangement.spacedBy(Spacing.xs)) {
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                AppIconView(AppIcon.Notifications, null)
+                Text("Remind me before it's due", modifier = Modifier.weight(1f).padding(start = Spacing.sm), style = MaterialTheme.typography.bodyLarge)
+                Switch(checked = days != null, onCheckedChange = { on -> onChange(if (on) 3 else null) })
+            }
+            if (days != null) {
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    Text(
+                        when (days) { 0 -> "Only on the due date"; 1 -> "1 day before, and on the due date"; else -> "$days days before, and on the due date" },
+                        modifier = Modifier.weight(1f),
+                        style = MaterialTheme.typography.bodyMedium,
+                    )
+                    IconButton(onClick = { onChange(days - 1) }, enabled = days > 0) { AppIconView(AppIcon.Remove, "Fewer days") }
+                    IconButton(onClick = { onChange(days + 1) }, enabled = days < CardReminders.MAX_DAYS) { AppIconView(AppIcon.Add, "More days") }
+                }
+                if (!notificationsAllowed) {
+                    Row(verticalAlignment = Alignment.CenterVertically) {
+                        Text("Notifications are off", modifier = Modifier.weight(1f), color = MaterialTheme.colorScheme.error, style = MaterialTheme.typography.bodyMedium)
+                        TextButton(onClick = onAllowNotifications) { Text("Turn on") }
+                    }
+                }
+            }
         }
     }
 }

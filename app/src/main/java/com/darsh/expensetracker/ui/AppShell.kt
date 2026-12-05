@@ -10,6 +10,7 @@ import com.darsh.expensetracker.core.designsystem.AppCard
 import com.darsh.expensetracker.feature.accounts.ui.AccountEditScreen
 import com.darsh.expensetracker.feature.accounts.ui.AccountsScreen
 import com.darsh.expensetracker.feature.accounts.ui.CardScreen
+import com.darsh.expensetracker.reminders.ReminderNotifier
 import com.darsh.expensetracker.feature.accounts.ui.AccountsViewModel
 import com.darsh.expensetracker.feature.transactions.ui.CategoriesScreen
 import com.darsh.expensetracker.feature.transactions.ui.CategoriesViewModel
@@ -134,6 +135,30 @@ fun AppShell(viewModel: AppViewModel, deviceSecure: Boolean, confirmIdentity: (o
             viewModel.consumeOpenRecurring()
         }
     }
+    // Notification permission, asked when a reminder is turned on (spec 4.1). Once refused, "Turn on" opens Android's settings.
+    val context = androidx.compose.ui.platform.LocalContext.current
+    var notificationsAllowed by remember { mutableStateOf(ReminderNotifier.canNotify(context)) }
+    val notificationLauncher = androidx.activity.compose.rememberLauncherForActivityResult(
+        androidx.activity.result.contract.ActivityResultContracts.RequestPermission(),
+    ) { granted ->
+        notificationsAllowed = granted
+        if (!granted) {
+            runCatching {
+                context.startActivity(
+                    android.content.Intent(android.provider.Settings.ACTION_APP_NOTIFICATION_SETTINGS)
+                        .putExtra(android.provider.Settings.EXTRA_APP_PACKAGE, context.packageName)
+                        .addFlags(android.content.Intent.FLAG_ACTIVITY_NEW_TASK),
+                )
+            }
+        }
+    }
+    val askForNotifications: () -> Unit = {
+        if (android.os.Build.VERSION.SDK_INT >= android.os.Build.VERSION_CODES.TIRAMISU) {
+            notificationLauncher.launch(android.Manifest.permission.POST_NOTIFICATIONS)
+        }
+    }
+    // Checked again on each screen change, in case it was turned on in Android's settings.
+    LaunchedEffect(route) { notificationsAllowed = ReminderNotifier.canNotify(context) }
     // A reminder was tapped: open the screen it is about (spec 4.1).
     val openRoute by viewModel.openRoute.collectAsStateWithLifecycle()
     LaunchedEffect(openRoute) {
@@ -178,7 +203,20 @@ fun AppShell(viewModel: AppViewModel, deviceSecure: Boolean, confirmIdentity: (o
             // A credit card's bill (spec 4.2).
             r.startsWith("$ROUTE_CARD:") -> {
                 val id = r.substringAfter(":")
-                CardScreen(accountsViewModel, accountId = id, onBack = { route = ROUTE_ACCOUNTS }, onEdit = { route = "$ROUTE_ACCOUNT_EDIT:$id" })
+                CardScreen(
+                    accountsViewModel, accountId = id, onBack = { route = ROUTE_ACCOUNTS }, onEdit = { route = "$ROUTE_ACCOUNT_EDIT:$id" },
+                    onPay = { paise -> route = "$ROUTE_PAY_CARD:$id:$paise" },
+                    notificationsAllowed = notificationsAllowed,
+                    onAllowNotifications = askForNotifications,
+                )
+            }
+            // Paying a card's bill: a transfer into the card (spec 4.3).
+            r.startsWith("$ROUTE_PAY_CARD:") -> {
+                val (cardId, paise) = r.substringAfter(":").split(":").let { it[0] to it[1].toLong() }
+                EntryScreen(
+                    entryViewModel, entryId = null, onSaved = { route = "$ROUTE_CARD:$cardId" },
+                    onClose = { route = "$ROUTE_CARD:$cardId" }, payCard = cardId to paise,
+                )
             }
             r == ROUTE_ACCOUNT_NEW -> AccountEditScreen(accountsViewModel, accountId = null, onDone = { route = ROUTE_ACCOUNTS })
             r.startsWith("$ROUTE_ACCOUNT_EDIT:") ->
@@ -405,6 +443,7 @@ private const val ROUTE_ACCOUNTS = "accounts"
 private const val ROUTE_ACCOUNT_NEW = "account_new"
 private const val ROUTE_ACCOUNT_EDIT = "account_edit"
 private const val ROUTE_CARD = "card"
+private const val ROUTE_PAY_CARD = "pay_card"
 private const val ROUTE_CATEGORIES = "categories"
 private const val ROUTE_TAGS = "tags"
 private const val ROUTE_ENTRY_NEW = "entry_new"
@@ -438,6 +477,7 @@ private const val ROUTE_REMIND = "remind"
 private fun parentOf(route: String): String? = when {
     route == ROUTE_ACCOUNTS -> null
     route == ROUTE_ACCOUNT_NEW || route.startsWith("$ROUTE_ACCOUNT_EDIT:") || route.startsWith("$ROUTE_CARD:") -> ROUTE_ACCOUNTS
+    route.startsWith("$ROUTE_PAY_CARD:") -> "$ROUTE_CARD:${route.substringAfter(":").substringBefore(":")}"
     route.startsWith("$ROUTE_ENTRY_HISTORY:") -> "$ROUTE_ENTRY_EDIT:${route.substringAfter(":")}"
     route.startsWith("$ROUTE_CATEGORY_NEW:") || route.startsWith("$ROUTE_CATEGORY_EDIT:") -> ROUTE_CATEGORIES
     route.startsWith("$ROUTE_PERSON_EDIT:") -> "$ROUTE_PERSON:${route.substringAfter(":")}"
