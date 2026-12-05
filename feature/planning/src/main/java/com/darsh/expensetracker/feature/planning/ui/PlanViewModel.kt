@@ -65,6 +65,8 @@ class PlanViewModel @Inject constructor(
     upcomingRepo: UpcomingRepository,
     taxRepo: TaxRepository,
 ) : ViewModel() {
+    private val month: YearMonth = YearMonth.now()
+
     /** This financial year's 80C items (spec 6.8). */
     val tax: StateFlow<List<TaxItem>?> = taxRepo.observeYear(LocalDate.now()).stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), null)
 
@@ -80,8 +82,6 @@ class PlanViewModel @Inject constructor(
 
     /** Account names, for the upcoming list. */
     val accountNames: StateFlow<Map<String, String>> = budgets.observeAccountNames().stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), emptyMap())
-
-    private val month: YearMonth = YearMonth.now()
 
     val budgetMonth: StateFlow<BudgetMonth?> =
         budgets.observeMonth(month).stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), null)
