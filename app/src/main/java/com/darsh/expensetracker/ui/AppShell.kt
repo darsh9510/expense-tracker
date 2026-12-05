@@ -10,6 +10,8 @@ import com.darsh.expensetracker.core.designsystem.AppCard
 import com.darsh.expensetracker.feature.accounts.ui.AccountEditScreen
 import com.darsh.expensetracker.feature.accounts.ui.AccountsScreen
 import com.darsh.expensetracker.feature.accounts.ui.CardScreen
+import com.darsh.expensetracker.feature.reports.ui.ReportsScreen
+import com.darsh.expensetracker.feature.reports.ui.ReportsViewModel
 import com.darsh.expensetracker.feature.subscriptions.ui.SubscriptionEditScreen
 import com.darsh.expensetracker.feature.subscriptions.ui.SubscriptionsScreen
 import com.darsh.expensetracker.feature.subscriptions.ui.SubscriptionsViewModel
@@ -127,6 +129,9 @@ fun AppShell(viewModel: AppViewModel, deviceSecure: Boolean, confirmIdentity: (o
     val eventsViewModel: EventsViewModel = hiltViewModel()
     val reminderViewModel: ReminderViewModel = hiltViewModel()
     val subscriptionsViewModel: SubscriptionsViewModel = hiltViewModel()
+    val reportsViewModel: ReportsViewModel = hiltViewModel()
+    // v0.5 screens stay behind the developer switch until the v0.5 release.
+    val showUnfinished by viewModel.showUnfinished.collectAsStateWithLifecycle()
     val incomeViewModel: IncomeViewModel = hiltViewModel()
     // "Rahul paid ₹500 · Rahul now owes you ₹750", shown on the person's screen after a settle up (spec 3.8).
     var personNotice by rememberSaveable { mutableStateOf<String?>(null) }
@@ -487,6 +492,7 @@ fun AppShell(viewModel: AppViewModel, deviceSecure: Boolean, confirmIdentity: (o
                     onSearch = { route = ROUTE_SEARCH },
                 )
                 Screen.People -> PeopleContent(peopleViewModel, onOpen = { id -> route = "$ROUTE_PERSON:$id" }, onOpenEvents = { route = ROUTE_EVENTS })
+                Screen.Reports -> if (showUnfinished) ReportsScreen(reportsViewModel) else Placeholder(current)
                 else -> Placeholder(current)
             }
         }
