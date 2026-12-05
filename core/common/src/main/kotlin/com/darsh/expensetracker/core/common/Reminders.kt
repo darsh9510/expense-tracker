@@ -10,6 +10,7 @@ enum class ReminderChannel(val id: String, val title: String) {
     CARD_PAYMENTS("card_payments", "Card payments"),
     SUBSCRIPTIONS("subscriptions", "Subscriptions"),
     BUDGETS("budgets", "Budgets"),
+    SIPS("sips", "SIPs"),
 }
 
 /** What a notification says, and the app screen a tap opens (an AppShell route, or null for Home). */

@@ -430,6 +430,8 @@ data class FundEntity(
     @ColumnInfo(name = "name") val name: String,
     @ColumnInfo(name = "fund_house") val fundHouse: String?,
     @ColumnInfo(name = "is_elss") val isElss: Boolean,
+    /** Version 3 (spec 6.5): the investment account the fund sits in, so net worth can value it at today's NAV. */
+    @ColumnInfo(name = "account_id") val accountId: String? = null,
 )
 
 /** Table `nav_history`. See docs/DATABASE.md. */

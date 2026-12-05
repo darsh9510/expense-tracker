@@ -80,6 +80,32 @@ class MigrationTest {
         db.close()
     }
 
+    /** Spec 6.5: upgrading from version 2 to 3 keeps every fund, with no investment account set yet. */
+    @Test
+    fun upgradingFrom2To3KeepsFundsAndAddsTheirAccount() {
+        val context = ApplicationProvider.getApplicationContext<Context>()
+        val file = context.getDatabasePath("migration_2_3_data.db")
+        file.parentFile?.mkdirs()
+        file.delete()
+        createFromSchema(file, 2)
+        SQLiteDatabase.openDatabase(file.path, null, SQLiteDatabase.OPEN_READWRITE).use { old ->
+            old.execSQL(
+                "INSERT INTO funds (id, user_id, created_at, updated_at, is_deleted, sync_status, amfi_code, name, is_elss) " +
+                    "VALUES ('f1', 'local', 1, 1, 0, 'PENDING', '120716', 'UTI Nifty 50 Index Fund', 0)",
+            )
+        }
+        val db = Room.databaseBuilder(context, AppDatabase::class.java, file.absolutePath)
+            .addMigrations(*Migrations.ALL)
+            .allowMainThreadQueries()
+            .build()
+        db.openHelper.writableDatabase.query("SELECT name, account_id FROM funds WHERE id = 'f1'").use { c ->
+            assertTrue(c.moveToFirst())
+            assertEquals("UTI Nifty 50 Index Fund", c.getString(0))
+            assertTrue(c.isNull(1))
+        }
+        db.close()
+    }
+
     @Test
     fun theDataWipingFallbackIsNeverUsed() {
         val offenders = File("src/main").walkTopDown()

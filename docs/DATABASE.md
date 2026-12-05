@@ -370,6 +370,7 @@ Mutual funds you hold. Only your funds are kept, not the whole AMFI list.
 | `name` | text | Fund name. |
 | `fund_house` | text, optional | For example "Parag Parikh". |
 | `is_elss` | true/false | Tax saving fund. Purchases count towards 80C. |
+| `account_id` | link to `accounts`, optional | The investment account the fund sits in (for example "Groww"). Net worth values that account at today's NAV. Added in database version 3 (v0.6, D-21). |
 
 ### `nav_history`
 One NAV per fund per day, downloaded from AMFI.
