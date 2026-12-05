@@ -3,6 +3,8 @@
 
     <!-- "Remind me" recurring entries show a notification (spec 2.7). Asked for when that option is picked. -->
     <uses-permission android:name="android.permission.POST_NOTIFICATIONS" />
+    <!-- Only to download the public AMFI fund price (NAV) file once a day (spec 6.7, D-21). Nothing about you is sent. -->
+    <uses-permission android:name="android.permission.INTERNET" />
 
     <application
         android:name=".ExpenseTrackerApp"

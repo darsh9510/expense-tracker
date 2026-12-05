@@ -10,6 +10,12 @@ import com.darsh.expensetracker.core.designsystem.AppCard
 import com.darsh.expensetracker.feature.accounts.ui.AccountEditScreen
 import com.darsh.expensetracker.feature.accounts.ui.AccountsScreen
 import com.darsh.expensetracker.feature.accounts.ui.CardScreen
+import com.darsh.expensetracker.feature.investments.ui.AddFundScreen
+import com.darsh.expensetracker.feature.investments.ui.FundScreen
+import com.darsh.expensetracker.feature.investments.ui.InvestmentsScreen
+import com.darsh.expensetracker.feature.investments.ui.InvestmentsViewModel
+import com.darsh.expensetracker.feature.investments.ui.SipEditScreen
+import com.darsh.expensetracker.feature.investments.ui.SipScreen
 import com.darsh.expensetracker.feature.planning.data.BudgetRepository
 import com.darsh.expensetracker.feature.planning.ui.BudgetDetailScreen
 import com.darsh.expensetracker.feature.planning.ui.GoalEditScreen
@@ -141,6 +147,7 @@ fun AppShell(viewModel: AppViewModel, deviceSecure: Boolean, confirmIdentity: (o
     val reportsViewModel: ReportsViewModel = hiltViewModel()
     val incomeViewModel: IncomeViewModel = hiltViewModel()
     val planViewModel: PlanViewModel = hiltViewModel()
+    val investmentsViewModel: InvestmentsViewModel = hiltViewModel()
     // "Rahul paid ₹500 · Rahul now owes you ₹750", shown on the person's screen after a settle up (spec 3.8).
     var personNotice by rememberSaveable { mutableStateOf<String?>(null) }
     // Where the rule editor goes back to: the Recurring list, or the tabs when opened from an entry.
@@ -402,6 +409,22 @@ fun AppShell(viewModel: AppViewModel, deviceSecure: Boolean, confirmIdentity: (o
                 onBack = { route = null },
                 onOpenEntry = { id -> route = "$ROUTE_OPEN:$id" },
             )
+            r == ROUTE_INVESTMENTS -> InvestmentsScreen(
+                investmentsViewModel,
+                onBack = { route = null },
+                onAddFund = { route = ROUTE_FUND_NEW },
+                onOpenFund = { id -> route = "$ROUTE_FUND:$id" },
+                onAddSip = { route = ROUTE_SIP_NEW },
+                onOpenSip = { id -> route = "$ROUTE_SIP:$id" },
+            )
+            r == ROUTE_FUND_NEW -> AddFundScreen(investmentsViewModel, onDone = { route = ROUTE_INVESTMENTS })
+            r.startsWith("$ROUTE_FUND:") -> FundScreen(investmentsViewModel, fundId = r.substringAfter(":"), onBack = { route = ROUTE_INVESTMENTS })
+            r == ROUTE_SIP_NEW -> SipEditScreen(investmentsViewModel, sipId = null, onDone = { id -> route = id?.let { "$ROUTE_SIP:$it" } ?: ROUTE_INVESTMENTS })
+            r.startsWith("$ROUTE_SIP_EDIT:") -> SipEditScreen(investmentsViewModel, sipId = r.substringAfter(":"), onDone = { id -> route = "$ROUTE_SIP:$id" })
+            r.startsWith("$ROUTE_SIP:") -> {
+                val id = r.substringAfter(":")
+                SipScreen(investmentsViewModel, sipId = id, onBack = { route = ROUTE_INVESTMENTS }, onEdit = { route = "$ROUTE_SIP_EDIT:$id" })
+            }
             r == ROUTE_GOAL_NEW -> GoalEditScreen(planViewModel, goalId = null, onDone = { route = null })
             r.startsWith("$ROUTE_GOAL:") -> GoalEditScreen(planViewModel, goalId = r.substringAfter(":"), onDone = { route = null })
             r == ROUTE_BACKUP -> BackupScreen(backupViewModel, onBack = { route = null })
@@ -496,7 +519,7 @@ fun AppShell(viewModel: AppViewModel, deviceSecure: Boolean, confirmIdentity: (o
     ) { padding ->
         Box(Modifier.padding(padding).fillMaxSize()) {
             when (current) {
-                Screen.Settings -> SettingsScreen(viewModel, deviceSecure, confirmIdentity, onOpenAccounts = { route = ROUTE_ACCOUNTS }, onOpenCategories = { route = ROUTE_CATEGORIES }, onOpenTags = { route = ROUTE_TAGS }, onOpenTrash = { route = ROUTE_TRASH }, onOpenTemplates = { route = ROUTE_TEMPLATES }, onOpenRecurring = { route = ROUTE_RECURRING }, onOpenBackup = { route = ROUTE_BACKUP }, onOpenSubscriptions = { route = ROUTE_SUBSCRIPTIONS }, onOpenIncome = { route = ROUTE_INCOME })
+                Screen.Settings -> SettingsScreen(viewModel, deviceSecure, confirmIdentity, onOpenAccounts = { route = ROUTE_ACCOUNTS }, onOpenCategories = { route = ROUTE_CATEGORIES }, onOpenTags = { route = ROUTE_TAGS }, onOpenTrash = { route = ROUTE_TRASH }, onOpenTemplates = { route = ROUTE_TEMPLATES }, onOpenRecurring = { route = ROUTE_RECURRING }, onOpenBackup = { route = ROUTE_BACKUP }, onOpenSubscriptions = { route = ROUTE_SUBSCRIPTIONS }, onOpenIncome = { route = ROUTE_INCOME }, onOpenInvestments = { route = ROUTE_INVESTMENTS })
                 Screen.Home -> Column(Modifier.verticalScroll(rememberScrollState())) {
                     HomeContent(
                         viewModel = listViewModel,
@@ -572,12 +595,22 @@ private const val ROUTE_SUB_PAY = "sub_pay"
 private const val ROUTE_BUDGET = "budget"
 private const val ROUTE_GOAL_NEW = "goal_new"
 private const val ROUTE_GOAL = "goal"
+private const val ROUTE_INVESTMENTS = "investments"
+private const val ROUTE_FUND_NEW = "fund_new"
+private const val ROUTE_FUND = "fund"
+private const val ROUTE_SIP_NEW = "sip_new"
+private const val ROUTE_SIP_EDIT = "sip_edit"
+// Matches InvestmentRepository.ROUTE, which SIP notifications open.
+private const val ROUTE_SIP = "sip"
 
 /** Where the back button goes from a screen opened on top of the tabs. */
 private fun parentOf(route: String): String? = when {
     route == ROUTE_ACCOUNTS -> null
     route == ROUTE_ACCOUNT_NEW || route.startsWith("$ROUTE_ACCOUNT_EDIT:") || route.startsWith("$ROUTE_CARD:") -> ROUTE_ACCOUNTS
     route == ROUTE_INCOME_SALARY -> ROUTE_INCOME
+    route == ROUTE_FUND_NEW || route.startsWith("$ROUTE_FUND:") || route == ROUTE_SIP_NEW -> ROUTE_INVESTMENTS
+    route.startsWith("$ROUTE_SIP_EDIT:") -> "$ROUTE_SIP:${route.substringAfter(":")}"
+    route.startsWith("$ROUTE_SIP:") -> ROUTE_INVESTMENTS
     route == ROUTE_SUBSCRIPTION_NEW || route.startsWith("$ROUTE_SUBSCRIPTION:") -> ROUTE_SUBSCRIPTIONS
     route.startsWith("$ROUTE_SUB_PAY:") -> "$ROUTE_SUBSCRIPTION:${route.substringAfter(":")}"
     route.startsWith("$ROUTE_PAY_CARD:") -> "$ROUTE_CARD:${route.substringAfter(":").substringBefore(":")}"
