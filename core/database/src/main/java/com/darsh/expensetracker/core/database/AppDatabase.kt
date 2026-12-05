@@ -13,6 +13,7 @@ import com.darsh.expensetracker.core.database.dao.TemplateDao
 import com.darsh.expensetracker.core.database.dao.LedgerDao
 import com.darsh.expensetracker.core.database.dao.PersonDao
 import com.darsh.expensetracker.core.database.dao.RecurringDao
+import com.darsh.expensetracker.core.database.dao.ReminderDao
 import com.darsh.expensetracker.core.database.dao.TransactionDao
 import com.darsh.expensetracker.core.database.entity.*
 
@@ -73,6 +74,7 @@ abstract class AppDatabase : RoomDatabase() {
     abstract fun templateDao(): TemplateDao
     abstract fun recurringDao(): RecurringDao
     abstract fun personDao(): PersonDao
+    abstract fun reminderDao(): ReminderDao
     abstract fun ledgerDao(): LedgerDao
     abstract fun splitDao(): SplitDao
     abstract fun eventDao(): EventDao

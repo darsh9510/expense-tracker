@@ -133,6 +133,14 @@ fun AppShell(viewModel: AppViewModel, deviceSecure: Boolean, confirmIdentity: (o
             viewModel.consumeOpenRecurring()
         }
     }
+    // A reminder was tapped: open the screen it is about (spec 4.1).
+    val openRoute by viewModel.openRoute.collectAsStateWithLifecycle()
+    LaunchedEffect(openRoute) {
+        openRoute?.let {
+            route = it
+            viewModel.consumeOpenRoute()
+        }
+    }
     // An entry opened from search goes back to the search results when closed.
     var backToSearch by rememberSaveable { mutableStateOf(false) }
     val closeEntry: () -> Unit = { route = if (backToSearch) ROUTE_SEARCH else null }

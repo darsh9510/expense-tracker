@@ -39,6 +39,12 @@ class AppViewModel @Inject constructor(
 
     fun consumeOpenRecurring() { _openRecurring.value = null }
 
+    /** A screen a tapped reminder asked to open (spec 4.1), shown once the app is unlocked. */
+    private val _openRoute = MutableStateFlow<String?>(null)
+    val openRoute: StateFlow<String?> = _openRoute.asStateFlow()
+    fun openRoute(route: String) { _openRoute.value = route }
+    fun consumeOpenRoute() { _openRoute.value = null }
+
     // Starts locked, so nothing shows until the lock check has run.
     private val _locked = MutableStateFlow(true)
     val locked: StateFlow<Boolean> = _locked.asStateFlow()
