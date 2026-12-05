@@ -6,6 +6,22 @@ import androidx.room.Upsert
 import com.darsh.expensetracker.core.database.entity.LedgerEntryEntity
 import kotlinx.coroutines.flow.Flow
 
+/** One line of a person's history (spec 3.7), with what it came from. */
+data class PersonHistoryRow(
+    val id: String,
+    val amountPaise: Long,
+    val kind: String,
+    val date: String,
+    val createdAt: Long,
+    val note: String?,
+    val transactionId: String?,
+    val entryType: String?,
+    val entryNote: String?,
+    val entryAmountPaise: Long?,
+    val categoryName: String?,
+    val eventName: String?,
+)
+
 /** The "who owes whom" lines (spec 3.2). */
 @Dao
 interface LedgerDao {
@@ -22,6 +38,22 @@ interface LedgerDao {
         """,
     )
     fun observeForPerson(personId: String): Flow<List<LedgerEntryEntity>>
+
+    /** A person's history (spec 3.7): lines that count, oldest first, with their entry, category and event. */
+    @Query(
+        """
+        SELECT l.id, l.amount_paise AS amountPaise, l.kind, l.date, l.created_at AS createdAt, l.note,
+               l.transaction_id AS transactionId, t.type AS entryType, t.note AS entryNote, t.amount_paise AS entryAmountPaise,
+               c.name AS categoryName, e.name AS eventName
+        FROM ledger_entries l
+        LEFT JOIN transactions t ON t.id = l.transaction_id
+        LEFT JOIN categories c ON c.id = t.category_id
+        LEFT JOIN events e ON e.id = l.event_id
+        WHERE l.person_id = :personId AND l.is_deleted = 0 AND (l.transaction_id IS NULL OR t.is_deleted = 0)
+        ORDER BY l.date, l.created_at
+        """,
+    )
+    fun observeHistory(personId: String): Flow<List<PersonHistoryRow>>
 
     @Query("SELECT * FROM ledger_entries WHERE id IN (:ids)")
     suspend fun get(ids: List<String>): List<LedgerEntryEntity>

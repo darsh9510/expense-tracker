@@ -36,7 +36,7 @@ import com.darsh.expensetracker.feature.splits.domain.People
 /** Add or edit a person (spec 3.1). [personId] null means a new person. */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
-fun PersonEditScreen(viewModel: PeopleViewModel, personId: String?, onDone: () -> Unit) {
+fun PersonEditScreen(viewModel: PeopleViewModel, personId: String?, onDone: () -> Unit, onDeleted: () -> Unit = onDone) {
     LaunchedEffect(personId) { if (personId == null) viewModel.startNew() else viewModel.startEdit(personId) }
     val form by viewModel.form.collectAsStateWithLifecycle()
     val message by viewModel.message.collectAsStateWithLifecycle()
@@ -95,7 +95,7 @@ fun PersonEditScreen(viewModel: PeopleViewModel, personId: String?, onDone: () -
                     Text(if (saved.isArchived) "  Restore from archive" else "  Archive")
                 }
                 if (People.canDelete(saved)) {
-                    TextButton(onClick = { viewModel.delete(personId, onDone) }, modifier = Modifier.fillMaxWidth()) {
+                    TextButton(onClick = { viewModel.delete(personId, onDeleted) }, modifier = Modifier.fillMaxWidth()) {
                         Text("Delete person", color = MaterialTheme.colorScheme.error)
                     }
                 } else {
