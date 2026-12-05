@@ -61,7 +61,7 @@ class CategoryRepositoryTest {
         repo.ensureStarterSet()
         repo.ensureStarterSet() // a second launch adds nothing
         val all = repo.observe().first()
-        assertEquals(35, all.size)
+        assertEquals(34, all.size)
         StarterCategories.all.forEach { starter ->
             val parent = all.single { it.id == starter.id && it.parentId == null }
             assertEquals(starter.name, parent.name)
@@ -118,12 +118,12 @@ class CategoryRepositoryTest {
         assertEquals(shopping, repo.observe().first().single { it.id == groceries }.parentId)
     }
 
-    @Test fun salaryAndAllowanceCanBeRenamedButNotDeleted() = runTest {
+    @Test fun salaryCanBeRenamedButNotDeleted() = runTest {
         repo.ensureStarterSet()
-        assertNull(repo.save(StarterCategories.ALLOWANCE_ID, "Pocket money", CategoryKind.INCOME, null, "Family", "#00838F"))
-        assertEquals("Pocket money", repo.observe().first().single { it.id == StarterCategories.ALLOWANCE_ID }.name)
-        assertFalse(repo.delete(StarterCategories.ALLOWANCE_ID))
+        assertNull(repo.save(StarterCategories.SALARY_ID, "Pay", CategoryKind.INCOME, null, "Salary", "#2E7D32"))
+        assertEquals("Pay", repo.observe().first().single { it.id == StarterCategories.SALARY_ID }.name)
         assertFalse(repo.delete(StarterCategories.SALARY_ID))
+        assertTrue(repo.observe().first().none { it.name == "Allowance from dad" })
     }
 
     @Test fun reorderingSwapsWithTheNeighbour() = runTest {

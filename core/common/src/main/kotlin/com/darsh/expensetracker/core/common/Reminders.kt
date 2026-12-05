@@ -9,7 +9,6 @@ import java.time.ZoneId
 enum class ReminderChannel(val id: String, val title: String) {
     CARD_PAYMENTS("card_payments", "Card payments"),
     SUBSCRIPTIONS("subscriptions", "Subscriptions"),
-    INCOME("income", "Income"),
 }
 
 /** What a notification says, and the app screen a tap opens (an AppShell route, or null for Home). */

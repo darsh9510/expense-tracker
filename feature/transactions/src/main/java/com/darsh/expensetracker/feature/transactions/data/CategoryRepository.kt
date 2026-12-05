@@ -101,7 +101,7 @@ class CategoryRepository @Inject constructor(private val dao: CategoryDao) {
         return null
     }
 
-    /** Deletes a category nothing uses. Salary and Allowance are never deleted. Returns false if refused. */
+    /** Deletes a category nothing uses. Salary is never deleted. Returns false if refused. */
     suspend fun delete(id: String, now: Long = System.currentTimeMillis()): Boolean {
         val items = all()
         val item = items.firstOrNull { it.id == id } ?: return false

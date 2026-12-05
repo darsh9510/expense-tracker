@@ -9,6 +9,21 @@ Every important decision, newest first. Each entry says what was decided, why, a
 
 ---
 
+## D-18: Renewals and salary changes use existing columns
+**Date:** 5 December 2026 · **Status:** Active
+
+**Decision:**
+- A subscription's renewal dates are counted from its first payment, so one on the 31st renews on 28 February and then on 31 March again (spec 4.4). If its renewal date is edited off that schedule, the new date starts a new schedule. Nothing extra is stored.
+- Renewals the app adds by itself are written at the 9 AM job (D-17), which now also runs "daily tasks" before reminders. One entry per renewal date, never two: it checks for an entry of that subscription on that date, Trash included.
+- A salary change (spec 4.7) ends the old recurring rule the day before the new amount starts and creates a new rule, so salary already added keeps its amount. A change can only start from a payday that hasn't passed.
+- The allowance reminder day is a setting (`allowance_reminder_day`), synced like other preferences.
+
+**Why:** The v0.4 spec promised no database change, and the tables made in v0.1 already hold everything needed.
+
+**Affects:** `feature/subscriptions`, `feature/transactions` (`IncomeRepository`), `core/database` (`ReminderEngine`, `SettingsStore`).
+
+---
+
 ## D-17: One reminder system, at 9 AM, without exact alarms
 **Date:** 5 December 2026 · **Status:** Active
 

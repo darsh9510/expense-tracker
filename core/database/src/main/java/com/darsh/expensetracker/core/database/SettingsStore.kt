@@ -49,5 +49,6 @@ class SettingsStore @Inject constructor(private val dao: SettingsDao) {
 
     private companion object {
         const val DEVICE = "DEVICE"
+        const val SYNCED = "SYNCED"
     }
 }

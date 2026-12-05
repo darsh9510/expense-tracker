@@ -15,6 +15,9 @@ import com.darsh.expensetracker.feature.subscriptions.ui.SubscriptionsScreen
 import com.darsh.expensetracker.feature.subscriptions.ui.SubscriptionsViewModel
 import com.darsh.expensetracker.feature.transactions.domain.EntryPrefill
 import com.darsh.expensetracker.feature.transactions.domain.EntryType
+import com.darsh.expensetracker.feature.transactions.ui.IncomeScreen
+import com.darsh.expensetracker.feature.transactions.ui.IncomeViewModel
+import com.darsh.expensetracker.feature.transactions.ui.SalaryScreen
 import com.darsh.expensetracker.reminders.ReminderNotifier
 import com.darsh.expensetracker.feature.accounts.ui.AccountsViewModel
 import com.darsh.expensetracker.feature.transactions.ui.CategoriesScreen
@@ -124,6 +127,7 @@ fun AppShell(viewModel: AppViewModel, deviceSecure: Boolean, confirmIdentity: (o
     val eventsViewModel: EventsViewModel = hiltViewModel()
     val reminderViewModel: ReminderViewModel = hiltViewModel()
     val subscriptionsViewModel: SubscriptionsViewModel = hiltViewModel()
+    val incomeViewModel: IncomeViewModel = hiltViewModel()
     // v0.4 screens stay behind the developer switch until the v0.4 release.
     val showUnfinished by viewModel.showUnfinished.collectAsStateWithLifecycle()
     // "Rahul paid ₹500 · Rahul now owes you ₹750", shown on the person's screen after a settle up (spec 3.8).
@@ -323,6 +327,13 @@ fun AppShell(viewModel: AppViewModel, deviceSecure: Boolean, confirmIdentity: (o
                     )
                 }
             }
+            // Your salary (spec 4.7), behind the developer switch until v0.4.
+            r == ROUTE_INCOME -> IncomeScreen(
+                incomeViewModel,
+                onBack = { route = null },
+                onEditSalary = { route = ROUTE_INCOME_SALARY },
+            )
+            r == ROUTE_INCOME_SALARY -> SalaryScreen(incomeViewModel, onDone = { route = ROUTE_INCOME })
             r == ROUTE_EVENTS -> EventsScreen(
                 eventsViewModel,
                 onBack = { route = null },
@@ -462,13 +473,14 @@ fun AppShell(viewModel: AppViewModel, deviceSecure: Boolean, confirmIdentity: (o
     ) { padding ->
         Box(Modifier.padding(padding).fillMaxSize()) {
             when (current) {
-                Screen.Settings -> SettingsScreen(viewModel, deviceSecure, confirmIdentity, onOpenAccounts = { route = ROUTE_ACCOUNTS }, onOpenCategories = { route = ROUTE_CATEGORIES }, onOpenTags = { route = ROUTE_TAGS }, onOpenTrash = { route = ROUTE_TRASH }, onOpenTemplates = { route = ROUTE_TEMPLATES }, onOpenRecurring = { route = ROUTE_RECURRING }, onOpenBackup = { route = ROUTE_BACKUP }, onOpenSubscriptions = { route = ROUTE_SUBSCRIPTIONS })
+                Screen.Settings -> SettingsScreen(viewModel, deviceSecure, confirmIdentity, onOpenAccounts = { route = ROUTE_ACCOUNTS }, onOpenCategories = { route = ROUTE_CATEGORIES }, onOpenTags = { route = ROUTE_TAGS }, onOpenTrash = { route = ROUTE_TRASH }, onOpenTemplates = { route = ROUTE_TEMPLATES }, onOpenRecurring = { route = ROUTE_RECURRING }, onOpenBackup = { route = ROUTE_BACKUP }, onOpenSubscriptions = { route = ROUTE_SUBSCRIPTIONS }, onOpenIncome = { route = ROUTE_INCOME })
                 Screen.Home -> Column(Modifier.verticalScroll(rememberScrollState())) {
                     HomeContent(
                         viewModel = listViewModel,
                         onOpenAccounts = { route = ROUTE_ACCOUNTS },
                         onOpenEntry = { id -> route = "$ROUTE_OPEN:$id" },
                         onSeeAll = { currentName = Screen.Transactions.name },
+                        showIncomeLines = showUnfinished,
                     )
                 }
                 Screen.Transactions -> TransactionsScreen(
@@ -518,6 +530,8 @@ private const val ROUTE_EVENT = "event"
 private const val ROUTE_SETTLE_EVENT = "settle_event"
 private const val ROUTE_REMIND = "remind"
 private const val ROUTE_SUBSCRIPTIONS = "subscriptions"
+private const val ROUTE_INCOME = "income"
+private const val ROUTE_INCOME_SALARY = "income_salary"
 private const val ROUTE_SUBSCRIPTION_NEW = "subscription_new"
 // These two match SubscriptionRepository.ROUTE and ROUTE_PAY, which notifications open.
 private const val ROUTE_SUBSCRIPTION = "subscription"
@@ -527,6 +541,7 @@ private const val ROUTE_SUB_PAY = "sub_pay"
 private fun parentOf(route: String): String? = when {
     route == ROUTE_ACCOUNTS -> null
     route == ROUTE_ACCOUNT_NEW || route.startsWith("$ROUTE_ACCOUNT_EDIT:") || route.startsWith("$ROUTE_CARD:") -> ROUTE_ACCOUNTS
+    route == ROUTE_INCOME_SALARY -> ROUTE_INCOME
     route == ROUTE_SUBSCRIPTION_NEW || route.startsWith("$ROUTE_SUBSCRIPTION:") -> ROUTE_SUBSCRIPTIONS
     route.startsWith("$ROUTE_SUB_PAY:") -> "$ROUTE_SUBSCRIPTION:${route.substringAfter(":")}"
     route.startsWith("$ROUTE_PAY_CARD:") -> "$ROUTE_CARD:${route.substringAfter(":").substringBefore(":")}"

@@ -42,6 +42,7 @@ fun SettingsScreen(
     onOpenRecurring: () -> Unit = {},
     onOpenBackup: () -> Unit = {},
     onOpenSubscriptions: () -> Unit = {},
+    onOpenIncome: () -> Unit = {},
 ) {
     val lockEnabled by viewModel.lockEnabled.collectAsStateWithLifecycle()
     val showUnfinished by viewModel.showUnfinished.collectAsStateWithLifecycle()
@@ -58,6 +59,7 @@ fun SettingsScreen(
         SettingsLink("Recurring entries", AppIcon.Repeat, onOpenRecurring)
         // v0.4 screens stay behind the developer switch until the v0.4 release.
         if (showUnfinished) SettingsLink("Subscriptions", AppIcon.Subscription, onOpenSubscriptions)
+        if (showUnfinished) SettingsLink("Income", AppIcon.Income, onOpenIncome)
 
         HorizontalDivider()
         SectionHeading("Your data")

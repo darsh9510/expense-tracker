@@ -1,5 +1,6 @@
 package com.darsh.expensetracker.feature.transactions.ui
 
+import com.darsh.expensetracker.feature.transactions.domain.Income
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
@@ -39,7 +40,14 @@ import java.time.format.DateTimeFormatter
  * account balances and the last 5 entries. Meant to sit inside a scrolling column.
  */
 @Composable
-fun HomeContent(viewModel: ListViewModel, onOpenAccounts: () -> Unit, onOpenEntry: (String) -> Unit, onSeeAll: () -> Unit) {
+fun HomeContent(
+    viewModel: ListViewModel,
+    onOpenAccounts: () -> Unit,
+    onOpenEntry: (String) -> Unit,
+    onSeeAll: () -> Unit,
+    /** Your salary as a line under the income total (spec 4.7). Off until v0.4 is released. */
+    showIncomeLines: Boolean = true,
+) {
     val thisMonth by viewModel.thisMonth.collectAsStateWithLifecycle()
     val thisMonthRefunds by viewModel.thisMonthRefunds.collectAsStateWithLifecycle()
     val recent by viewModel.recent.collectAsStateWithLifecycle()
@@ -55,6 +63,18 @@ fun HomeContent(viewModel: ListViewModel, onOpenAccounts: () -> Unit, onOpenEntr
                 Row(Modifier.fillMaxWidth().padding(top = Spacing.xs)) {
                     Total("Spent", Money.formatList(summary.spentPaise), AppTheme.money.expense, Modifier.weight(1f))
                     Total("Income", Money.formatList(summary.incomePaise), AppTheme.money.income, Modifier.weight(1f))
+                }
+                if (showIncomeLines) {
+                    val incomeRows = thisMonth.filter { it.type == "INCOME" }
+                    val salary = incomeRows.filter { it.categoryId == Income.SALARY_CATEGORY }.sumOf { it.amountPaise }
+                    if (salary > 0) {
+                        Row(Modifier.fillMaxWidth()) {
+                            Spacer(Modifier.weight(1f))
+                            Column(Modifier.weight(1f)) {
+                                Text("Salary " + Money.formatList(salary), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                            }
+                        }
+                    }
                 }
                 if (summary.topCategories.isNotEmpty()) {
                     Text("Top spending", style = MaterialTheme.typography.labelLarge, color = MaterialTheme.colorScheme.onSurfaceVariant,
