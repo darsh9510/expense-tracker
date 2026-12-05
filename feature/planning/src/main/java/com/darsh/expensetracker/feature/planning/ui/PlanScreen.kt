@@ -22,6 +22,9 @@ import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.font.FontWeight
@@ -43,11 +46,14 @@ import java.time.format.DateTimeFormatter
 
 private val MONTH = DateTimeFormatter.ofPattern("MMMM yyyy")
 
-/** The Plan tab: budgets (spec 6.1). Later sections are added below them. */
+/** The Plan tab: budgets (spec 6.1) and goals (spec 6.2). Later sections are added below them. */
 @Composable
-fun PlanScreen(viewModel: PlanViewModel, onOpenBudget: (String?) -> Unit) {
+fun PlanScreen(viewModel: PlanViewModel, onOpenBudget: (String?) -> Unit, onAddGoal: () -> Unit, onOpenGoal: (String) -> Unit) {
     val view by viewModel.budgetMonth.collectAsStateWithLifecycle()
     val form by viewModel.form.collectAsStateWithLifecycle()
+    val goals by viewModel.goals.collectAsStateWithLifecycle()
+    val money by viewModel.money.collectAsStateWithLifecycle()
+    var showFinished by remember { mutableStateOf(false) }
     val month = view ?: return
 
     LazyColumn(
@@ -84,10 +90,40 @@ fun PlanScreen(viewModel: PlanViewModel, onOpenBudget: (String?) -> Unit) {
                 }
             }
         }
+
+        // ----- Goals (spec 6.2) -----
+        item { SectionHeading("Goals", Modifier.padding(top = Spacing.md)) }
+        val active = goals.filter { it.isActive }
+        val finished = goals.filter { !it.isActive }
+        if (goals.isEmpty()) {
+            item {
+                Text(
+                    "Saving for something? Add a goal with a target and a date, and note money as you set it aside.",
+                    style = MaterialTheme.typography.bodyMedium,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                )
+            }
+        }
+        items(active, key = { "goal:" + it.id }) { g -> GoalCard(g, viewModel, onOpen = { onOpenGoal(g.id) }) }
+        item {
+            OutlinedButton(onClick = onAddGoal) {
+                AppIconView(AppIcon.Add, null, size = 18.dp)
+                Text("Add goal", Modifier.padding(start = Spacing.sm))
+            }
+        }
+        if (finished.isNotEmpty()) {
+            item {
+                TextButton(onClick = { showFinished = !showFinished }) {
+                    Text((if (showFinished) "Hide finished" else "Show finished") + " (" + finished.size + ")")
+                }
+            }
+            if (showFinished) items(finished, key = { "goal:" + it.id }) { g -> GoalCard(g, viewModel, onOpen = { onOpenGoal(g.id) }) }
+        }
         item { Spacer(Modifier.size(80.dp)) }
     }
 
     form?.let { BudgetDialog(it, month, viewModel) }
+    money?.let { m -> MoneyDialog(m, goals.firstOrNull { it.id == m.goalId }, viewModel) }
 }
 
 @Composable
