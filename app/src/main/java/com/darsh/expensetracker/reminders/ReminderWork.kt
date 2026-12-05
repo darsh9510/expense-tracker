@@ -1,0 +1,106 @@
+package com.darsh.expensetracker.reminders
+
+import android.Manifest
+import android.app.NotificationChannel
+import android.app.NotificationManager
+import android.app.PendingIntent
+import android.content.Context
+import android.content.Intent
+import android.content.pm.PackageManager
+import android.os.Build
+import androidx.core.app.NotificationCompat
+import androidx.core.app.NotificationManagerCompat
+import androidx.core.content.ContextCompat
+import androidx.work.CoroutineWorker
+import androidx.work.ExistingWorkPolicy
+import androidx.work.OneTimeWorkRequestBuilder
+import androidx.work.WorkManager
+import androidx.work.WorkerParameters
+import com.darsh.expensetracker.core.common.Notice
+import com.darsh.expensetracker.core.common.Reminders
+import com.darsh.expensetracker.core.database.ReminderEngine
+import dagger.hilt.EntryPoint
+import dagger.hilt.InstallIn
+import dagger.hilt.android.EntryPointAccessors
+import dagger.hilt.components.SingletonComponent
+import java.time.ZoneId
+import java.util.concurrent.TimeUnit
+import com.darsh.expensetracker.core.designsystem.R as DesignR
+
+/** Lets the background job reach the reminder system. */
+@EntryPoint
+@InstallIn(SingletonComponent::class)
+interface ReminderEntryPoint {
+    fun engine(): ReminderEngine
+}
+
+/**
+ * The 9 AM job (spec 4.1). It shows every reminder that is due, then books itself for the next 9 AM.
+ * WorkManager keeps the booking through a phone restart.
+ */
+class ReminderWorker(context: Context, params: WorkerParameters) : CoroutineWorker(context, params) {
+    override suspend fun doWork(): Result {
+        val engine = EntryPointAccessors.fromApplication(applicationContext, ReminderEntryPoint::class.java).engine()
+        ReminderNotifier.show(applicationContext, engine.runDue())
+        if (tags.contains(ReminderScheduler.DAILY)) ReminderScheduler.bookNext(applicationContext, replace = true)
+        return Result.success()
+    }
+}
+
+object ReminderScheduler {
+    const val DAILY = "reminders_daily"
+    private const val NOW = "reminders_now"
+
+    /** Called when the app starts: runs the job once now and makes sure the 9 AM run is booked. */
+    fun start(context: Context) {
+        val wm = WorkManager.getInstance(context)
+        wm.enqueueUniqueWork(NOW, ExistingWorkPolicy.REPLACE, OneTimeWorkRequestBuilder<ReminderWorker>().build())
+        bookNext(context, replace = false)
+    }
+
+    /** Books the job for the next 9 AM. Keeps an existing booking unless [replace]. */
+    fun bookNext(context: Context, replace: Boolean) {
+        val delay = Reminders.delayToNextRun(System.currentTimeMillis(), ZoneId.systemDefault())
+        val request = OneTimeWorkRequestBuilder<ReminderWorker>()
+            .setInitialDelay(delay, TimeUnit.MILLISECONDS)
+            .addTag(DAILY)
+            .build()
+        WorkManager.getInstance(context)
+            .enqueueUniqueWork(DAILY, if (replace) ExistingWorkPolicy.REPLACE else ExistingWorkPolicy.KEEP, request)
+    }
+}
+
+/** Shows reminders as notifications. A tap opens the app on the screen the reminder is about. */
+object ReminderNotifier {
+    const val EXTRA_ROUTE = "open_route"
+
+    fun canNotify(context: Context): Boolean =
+        Build.VERSION.SDK_INT < Build.VERSION_CODES.TIRAMISU ||
+            ContextCompat.checkSelfPermission(context, Manifest.permission.POST_NOTIFICATIONS) == PackageManager.PERMISSION_GRANTED
+
+    fun show(context: Context, notices: List<Notice>) {
+        if (notices.isEmpty() || !canNotify(context)) return
+        val manager = context.getSystemService(NotificationManager::class.java)
+        notices.map { it.channel }.distinct().forEach {
+            manager.createNotificationChannel(NotificationChannel(it.id, it.title, NotificationManager.IMPORTANCE_DEFAULT))
+        }
+        val launch = context.packageManager.getLaunchIntentForPackage(context.packageName) ?: return
+        notices.forEach { n ->
+            val key = "${n.channel.id}:${n.title}:${n.openRoute}".hashCode()
+            val intent = Intent(launch).apply {
+                flags = Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TOP or Intent.FLAG_ACTIVITY_SINGLE_TOP
+                n.openRoute?.let { putExtra(EXTRA_ROUTE, it) }
+            }
+            val pending = PendingIntent.getActivity(context, key, intent, PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT)
+            val notification = NotificationCompat.Builder(context, n.channel.id)
+                .setSmallIcon(DesignR.drawable.ic_notifications)
+                .setContentTitle(n.title)
+                .setContentText(n.text)
+                .setStyle(NotificationCompat.BigTextStyle().bigText(n.text))
+                .setContentIntent(pending)
+                .setAutoCancel(true)
+                .build()
+            runCatching { NotificationManagerCompat.from(context).notify(key, notification) }
+        }
+    }
+}

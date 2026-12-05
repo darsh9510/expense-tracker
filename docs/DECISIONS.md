@@ -9,6 +9,17 @@ Every important decision, newest first. Each entry says what was decided, why, a
 
 ---
 
+## D-17: One reminder system, at 9 AM, without exact alarms
+**Date:** 5 December 2026 · **Status:** Active
+
+**Decision:** Every reminder from v0.4 on (card dues, subscriptions, allowance, and later SIPs and budgets) goes through one system (spec 4.1). Each feature lists the reminders it wants, and a WorkManager job booked for 9 AM each day, and also run when the app opens, shows the ones that are due. The `reminders` table remembers when each one last showed, so a reminder shows once, even if the job runs twice or the phone was off for days. Each kind has its own notification channel.
+
+**Why:** WorkManager keeps its bookings through a phone restart. Exact alarms would need an extra permission that Android asks users to approve by hand, and a reminder a few minutes after 9 AM is good enough for bills.
+
+**Affects:** `core/common` (`Reminders`), `core/database` (`ReminderEngine`, `ReminderDao`), `app` (`ReminderWorker`), every feature with reminders.
+
+---
+
 ## D-16: How backups work
 **Date:** 5 December 2026 · **Status:** Active
 

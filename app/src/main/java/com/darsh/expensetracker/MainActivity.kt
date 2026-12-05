@@ -60,6 +60,12 @@ class MainActivity : FragmentActivity() {
 
     /** A tapped "Remind me" notification opens its entry, filled in, once the app is unlocked (spec 2.7). */
     private fun handleNotification(intent: Intent?) {
+        // A reminder (spec 4.1) opens the screen it is about.
+        intent?.getStringExtra(ReminderNotifier.EXTRA_ROUTE)?.let {
+            viewModel.openRoute(it)
+            intent.removeExtra(ReminderNotifier.EXTRA_ROUTE)
+            return
+        }
         val ruleId = intent?.getStringExtra(RecurringNotifier.EXTRA_RULE) ?: return
         val date = intent.getStringExtra(RecurringNotifier.EXTRA_DATE) ?: return
         viewModel.openRecurring(ruleId, date)
