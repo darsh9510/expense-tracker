@@ -117,6 +117,8 @@ fun AppShell(viewModel: AppViewModel, deviceSecure: Boolean, confirmIdentity: (o
     val settleViewModel: SettleViewModel = hiltViewModel()
     val eventsViewModel: EventsViewModel = hiltViewModel()
     val reminderViewModel: ReminderViewModel = hiltViewModel()
+    // v0.4 screens stay behind the developer switch until the v0.4 release.
+    val showUnfinished by viewModel.showUnfinished.collectAsStateWithLifecycle()
     // "Rahul paid ₹500 · Rahul now owes you ₹750", shown on the person's screen after a settle up (spec 3.8).
     var personNotice by rememberSaveable { mutableStateOf<String?>(null) }
     // Where the rule editor goes back to: the Recurring list, or the tabs when opened from an entry.
@@ -173,16 +175,16 @@ fun AppShell(viewModel: AppViewModel, deviceSecure: Boolean, confirmIdentity: (o
                 onBack = { route = null },
                 onAdd = { route = ROUTE_ACCOUNT_NEW },
                 onEdit = { id -> route = "$ROUTE_ACCOUNT_EDIT:$id" },
-                onOpenCard = { id -> route = "$ROUTE_CARD:$id" },
+                onOpenCard = { id -> route = if (showUnfinished) "$ROUTE_CARD:$id" else "$ROUTE_ACCOUNT_EDIT:$id" },
             )
             // A credit card's bill (spec 4.2).
             r.startsWith("$ROUTE_CARD:") -> {
                 val id = r.substringAfter(":")
                 CardScreen(accountsViewModel, accountId = id, onBack = { route = ROUTE_ACCOUNTS }, onEdit = { route = "$ROUTE_ACCOUNT_EDIT:$id" })
             }
-            r == ROUTE_ACCOUNT_NEW -> AccountEditScreen(accountsViewModel, accountId = null, onDone = { route = ROUTE_ACCOUNTS })
+            r == ROUTE_ACCOUNT_NEW -> AccountEditScreen(accountsViewModel, accountId = null, onDone = { route = ROUTE_ACCOUNTS }, showCardBill = showUnfinished)
             r.startsWith("$ROUTE_ACCOUNT_EDIT:") ->
-                AccountEditScreen(accountsViewModel, accountId = r.substringAfter(":"), onDone = { route = ROUTE_ACCOUNTS })
+                AccountEditScreen(accountsViewModel, accountId = r.substringAfter(":"), onDone = { route = ROUTE_ACCOUNTS }, showCardBill = showUnfinished)
             r == ROUTE_ENTRY_NEW -> EntryScreen(
                 entryViewModel, entryId = null, onSaved = afterSave, onClose = { route = null }, onMakeRecurring = makeRecurring,
                 onLendOrBorrow = { route = "$ROUTE_LOAN_NEW::lend" },
