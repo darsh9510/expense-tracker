@@ -166,7 +166,7 @@ Spending and income categories. A subcategory is simply a category with a parent
 | `is_archived` | true/false | Hidden from pickers, kept for history. |
 | `sort_order` | integer | Position in lists. |
 
-The app ships with a starting set (made in v0.2), including an income category "Allowance from dad" so it always has its own line in reports.
+The app ships with a starting set (made in v0.2), Since v0.4 it no longer includes "Allowance from dad" (D-19); an existing one is an ordinary category.
 
 ### `tags`
 Free labels such as `office` or `goa`.
@@ -350,7 +350,7 @@ Named income streams, so each gets its own line in reports.
 
 | Column | Type | Meaning |
 |---|---|---|
-| `name` | text | "Salary" or "Allowance from dad". |
+| `name` | text | Such as "Salary". |
 | `kind` | text | `FIXED` (same each time, such as salary) or `VARIABLE` (entered by hand, such as allowance). |
 | `expected_amount_paise` | integer, optional | For fixed income. |
 | `account_id` | link to `accounts`, optional | Where it usually arrives. |

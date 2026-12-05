@@ -128,8 +128,6 @@ fun AppShell(viewModel: AppViewModel, deviceSecure: Boolean, confirmIdentity: (o
     val reminderViewModel: ReminderViewModel = hiltViewModel()
     val subscriptionsViewModel: SubscriptionsViewModel = hiltViewModel()
     val incomeViewModel: IncomeViewModel = hiltViewModel()
-    // v0.4 screens stay behind the developer switch until the v0.4 release.
-    val showUnfinished by viewModel.showUnfinished.collectAsStateWithLifecycle()
     // "Rahul paid ₹500 · Rahul now owes you ₹750", shown on the person's screen after a settle up (spec 3.8).
     var personNotice by rememberSaveable { mutableStateOf<String?>(null) }
     // Where the rule editor goes back to: the Recurring list, or the tabs when opened from an entry.
@@ -210,7 +208,7 @@ fun AppShell(viewModel: AppViewModel, deviceSecure: Boolean, confirmIdentity: (o
                 onBack = { route = null },
                 onAdd = { route = ROUTE_ACCOUNT_NEW },
                 onEdit = { id -> route = "$ROUTE_ACCOUNT_EDIT:$id" },
-                onOpenCard = { id -> route = if (showUnfinished) "$ROUTE_CARD:$id" else "$ROUTE_ACCOUNT_EDIT:$id" },
+                onOpenCard = { id -> route = "$ROUTE_CARD:$id" },
             )
             // A credit card's bill (spec 4.2).
             r.startsWith("$ROUTE_CARD:") -> {
@@ -230,9 +228,9 @@ fun AppShell(viewModel: AppViewModel, deviceSecure: Boolean, confirmIdentity: (o
                     onClose = { route = "$ROUTE_CARD:$cardId" }, payCard = cardId to paise,
                 )
             }
-            r == ROUTE_ACCOUNT_NEW -> AccountEditScreen(accountsViewModel, accountId = null, onDone = { route = ROUTE_ACCOUNTS }, showCardBill = showUnfinished)
+            r == ROUTE_ACCOUNT_NEW -> AccountEditScreen(accountsViewModel, accountId = null, onDone = { route = ROUTE_ACCOUNTS })
             r.startsWith("$ROUTE_ACCOUNT_EDIT:") ->
-                AccountEditScreen(accountsViewModel, accountId = r.substringAfter(":"), onDone = { route = ROUTE_ACCOUNTS }, showCardBill = showUnfinished)
+                AccountEditScreen(accountsViewModel, accountId = r.substringAfter(":"), onDone = { route = ROUTE_ACCOUNTS })
             r == ROUTE_ENTRY_NEW -> EntryScreen(
                 entryViewModel, entryId = null, onSaved = afterSave, onClose = { route = null }, onMakeRecurring = makeRecurring,
                 onLendOrBorrow = { route = "$ROUTE_LOAN_NEW::lend" },
@@ -290,7 +288,7 @@ fun AppShell(viewModel: AppViewModel, deviceSecure: Boolean, confirmIdentity: (o
                     onBack = { route = eventId?.let { "$ROUTE_EVENT:$it" } ?: "$ROUTE_PERSON:$personId" },
                 )
             }
-            // Subscriptions (spec 4.4), behind the developer switch until v0.4.
+            // Subscriptions (spec 4.4).
             r == ROUTE_SUBSCRIPTIONS -> SubscriptionsScreen(
                 subscriptionsViewModel,
                 onBack = { route = null },
@@ -327,7 +325,7 @@ fun AppShell(viewModel: AppViewModel, deviceSecure: Boolean, confirmIdentity: (o
                     )
                 }
             }
-            // Your salary (spec 4.7), behind the developer switch until v0.4.
+            // Your salary (spec 4.7).
             r == ROUTE_INCOME -> IncomeScreen(
                 incomeViewModel,
                 onBack = { route = null },
@@ -480,7 +478,6 @@ fun AppShell(viewModel: AppViewModel, deviceSecure: Boolean, confirmIdentity: (o
                         onOpenAccounts = { route = ROUTE_ACCOUNTS },
                         onOpenEntry = { id -> route = "$ROUTE_OPEN:$id" },
                         onSeeAll = { currentName = Screen.Transactions.name },
-                        showIncomeLines = showUnfinished,
                     )
                 }
                 Screen.Transactions -> TransactionsScreen(

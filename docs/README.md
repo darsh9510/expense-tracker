@@ -64,7 +64,6 @@ This file is the reference for the app's functional requirements. Requirements a
 ## 5. Income
 
 - **Salary:** fixed monthly amount, entered as a recurring entry.
-- **Allowance from dad:** variable amount, logged manually, with its own line in reports.
 
 ## 6. SIPs and investments
 
