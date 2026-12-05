@@ -35,6 +35,7 @@ class DebtRepository @Inject constructor(
         val t = dao.get(id)?.takeIf { it.type == TYPE && !it.isDeleted && it.personId != null } ?: return null
         return SettleForm(
             kind = kindOf(id) ?: LedgerKind.SETTLEMENT,
+            eventId = ledger.linesOf(id).firstOrNull()?.eventId,
             personId = t.personId!!, direction = DebtDirection.valueOf(t.direction ?: "IN"),
             amountText = Money.formatList(t.amountPaise).filter { it.isDigit() || it == '.' },
             accountId = t.accountId, date = t.date, note = t.note.orEmpty(),
@@ -53,7 +54,7 @@ class DebtRepository @Inject constructor(
         val paise = Money.parse(form.amountText.trim())!!
         val note = form.note.trim().ifEmpty { null }
         val entry = save(id, form.personId, form.direction, paise, form.accountId, form.date, note, now)
-        ledger.replace(entry, null, listOf(LedgerLine(form.personId, Settle.ledgerPaise(form.direction, paise), form.kind, form.date, note)), now)
+        ledger.replace(entry, null, listOf(LedgerLine(form.personId, Settle.ledgerPaise(form.direction, paise), form.kind, form.date, note, form.eventId)), now)
         return Result.success(entry)
     }
 

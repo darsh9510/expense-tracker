@@ -73,6 +73,7 @@ fun SettleScreen(
     val message by viewModel.message.collectAsStateWithLifecycle()
     val warning by viewModel.warning.collectAsStateWithLifecycle()
     val people by viewModel.people.collectAsStateWithLifecycle()
+    val events by viewModel.events.collectAsStateWithLifecycle()
     var pickingDate by remember { mutableStateOf(false) }
     var pickingPerson by remember { mutableStateOf(false) }
     val loan = form?.isLoan == true
@@ -139,6 +140,8 @@ fun SettleScreen(
                 }
             }
             if (accounts.isEmpty()) Text("Add an account in Settings first.", color = MaterialTheme.colorScheme.error)
+
+            EventPicker(events, f.eventId) { id -> viewModel.update { it.copy(eventId = id) } }
 
             SectionHeading("When")
             OutlinedButton(onClick = { pickingDate = true }) {

@@ -121,6 +121,7 @@ fun EntryScreen(
     val allTags by viewModel.allTags.collectAsStateWithLifecycle()
     val templates by viewModel.templates.collectAsStateWithLifecycle()
     val people by viewModel.people.collectAsStateWithLifecycle()
+    val events by viewModel.events.collectAsStateWithLifecycle()
     var templateName by remember { mutableStateOf<String?>(null) }
     var templateError by remember { mutableStateOf<String?>(null) }
     var templateSaved by remember { mutableStateOf(false) }
@@ -197,6 +198,7 @@ fun EntryScreen(
                     people = people,
                     onChange = viewModel::updateSplit,
                     onAddPerson = viewModel::addPerson,
+                    events = events,
                 )
             }
 

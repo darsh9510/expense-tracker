@@ -4,6 +4,7 @@ import android.content.Context
 import androidx.room.Room
 import com.darsh.expensetracker.core.database.dao.AccountDao
 import com.darsh.expensetracker.core.database.dao.CategoryDao
+import com.darsh.expensetracker.core.database.dao.EventDao
 import com.darsh.expensetracker.core.database.dao.HistoryDao
 import com.darsh.expensetracker.core.database.dao.TemplateDao
 import com.darsh.expensetracker.core.database.dao.LedgerDao
@@ -84,4 +85,7 @@ object DatabaseModule {
 
     @Provides
     fun provideSplitDao(db: AppDatabase): SplitDao = db.splitDao()
+
+    @Provides
+    fun provideEventDao(db: AppDatabase): EventDao = db.eventDao()
 }

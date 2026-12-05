@@ -36,6 +36,10 @@ import com.darsh.expensetracker.feature.transactions.ui.TagsScreen
 import com.darsh.expensetracker.feature.splits.ui.PeopleContent
 import com.darsh.expensetracker.feature.splits.ui.PeopleViewModel
 import com.darsh.expensetracker.feature.splits.ui.PersonEditScreen
+import com.darsh.expensetracker.feature.splits.ui.EventEditScreen
+import com.darsh.expensetracker.feature.splits.ui.EventScreen
+import com.darsh.expensetracker.feature.splits.ui.EventsScreen
+import com.darsh.expensetracker.feature.splits.ui.EventsViewModel
 import com.darsh.expensetracker.feature.splits.ui.PersonAction
 import com.darsh.expensetracker.feature.splits.ui.PersonScreen
 import com.darsh.expensetracker.feature.splits.ui.SettleScreen
@@ -109,6 +113,7 @@ fun AppShell(viewModel: AppViewModel, deviceSecure: Boolean, confirmIdentity: (o
     val peopleViewModel: PeopleViewModel = hiltViewModel()
     val personViewModel: PersonViewModel = hiltViewModel()
     val settleViewModel: SettleViewModel = hiltViewModel()
+    val eventsViewModel: EventsViewModel = hiltViewModel()
     // "Rahul paid ₹500 · Rahul now owes you ₹750", shown on the person's screen after a settle up (spec 3.8).
     var personNotice by rememberSaveable { mutableStateOf<String?>(null) }
     // Where the rule editor goes back to: the Recurring list, or the tabs when opened from an entry.
@@ -207,6 +212,37 @@ fun AppShell(viewModel: AppViewModel, deviceSecure: Boolean, confirmIdentity: (o
                     settleViewModel, personId = null, settleId = null, started = true,
                     onSaved = { msg -> personNotice = msg; route = back() },
                     onClose = { route = if (personId == null) null else "$ROUTE_PERSON:$personId" },
+                )
+            }
+            r == ROUTE_EVENTS -> EventsScreen(
+                eventsViewModel,
+                onBack = { route = null },
+                onAdd = { route = ROUTE_EVENT_NEW },
+                onOpen = { id -> route = "$ROUTE_EVENT:$id" },
+            )
+            r == ROUTE_EVENT_NEW -> EventEditScreen(eventsViewModel, eventId = null, onDone = { id -> route = id?.let { "$ROUTE_EVENT:$it" } ?: ROUTE_EVENTS })
+            r.startsWith("$ROUTE_EVENT_EDIT:") -> {
+                val id = r.substringAfter(":")
+                EventEditScreen(eventsViewModel, eventId = id, onDone = { route = "$ROUTE_EVENT:$id" })
+            }
+            r.startsWith("$ROUTE_EVENT:") -> {
+                val id = r.substringAfter(":")
+                EventScreen(
+                    eventsViewModel, eventId = id,
+                    onBack = { route = ROUTE_EVENTS },
+                    onEdit = { route = "$ROUTE_EVENT_EDIT:$id" },
+                    onSettle = { personId -> route = "$ROUTE_SETTLE_EVENT:$personId:$id" },
+                    onOpenBill = { billId -> route = "$ROUTE_OPEN:$billId" },
+                )
+            }
+            // "Settle this event" (spec 3.5): settle up with the event's amount, then back to the event.
+            r.startsWith("$ROUTE_SETTLE_EVENT:") -> {
+                val (personId, eventId) = r.substringAfter(":").split(":", limit = 2).let { it[0] to it[1] }
+                LaunchedEffect(r) { settleViewModel.startForEvent(personId, eventId) }
+                SettleScreen(
+                    settleViewModel, personId = null, settleId = null, started = true,
+                    onSaved = { route = "$ROUTE_EVENT:$eventId" },
+                    onClose = { route = "$ROUTE_EVENT:$eventId" },
                 )
             }
             r.startsWith("$ROUTE_SETTLE_EDIT:") -> {
@@ -332,7 +368,7 @@ fun AppShell(viewModel: AppViewModel, deviceSecure: Boolean, confirmIdentity: (o
                     onSearch = { route = ROUTE_SEARCH },
                 )
                 Screen.People -> if (showUnfinished) {
-                    PeopleContent(peopleViewModel, onOpen = { id -> route = "$ROUTE_PERSON:$id" })
+                    PeopleContent(peopleViewModel, onOpen = { id -> route = "$ROUTE_PERSON:$id" }, onOpenEvents = { route = ROUTE_EVENTS })
                 } else {
                     Placeholder(current)
                 }
@@ -367,6 +403,11 @@ private const val ROUTE_SETTLE_NEW = "settle_new"
 private const val ROUTE_SETTLE_EDIT = "settle_edit"
 private const val ROUTE_OPEN = "open"
 private const val ROUTE_LOAN_NEW = "loan_new"
+private const val ROUTE_EVENTS = "events"
+private const val ROUTE_EVENT_NEW = "event_new"
+private const val ROUTE_EVENT_EDIT = "event_edit"
+private const val ROUTE_EVENT = "event"
+private const val ROUTE_SETTLE_EVENT = "settle_event"
 
 /** Where the back button goes from a screen opened on top of the tabs. */
 private fun parentOf(route: String): String? = when {

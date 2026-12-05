@@ -4,6 +4,7 @@ import androidx.room.Database
 import androidx.room.RoomDatabase
 import com.darsh.expensetracker.core.database.dao.AccountDao
 import com.darsh.expensetracker.core.database.dao.CategoryDao
+import com.darsh.expensetracker.core.database.dao.EventDao
 import com.darsh.expensetracker.core.database.dao.HistoryDao
 import com.darsh.expensetracker.core.database.dao.SettingsDao
 import com.darsh.expensetracker.core.database.dao.SplitDao
@@ -74,6 +75,7 @@ abstract class AppDatabase : RoomDatabase() {
     abstract fun personDao(): PersonDao
     abstract fun ledgerDao(): LedgerDao
     abstract fun splitDao(): SplitDao
+    abstract fun eventDao(): EventDao
 
     companion object {
         const val VERSION = 2
