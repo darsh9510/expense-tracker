@@ -3,7 +3,7 @@ package com.darsh.expensetracker.feature.reports.domain
 import java.time.LocalDate
 
 /** A category's name and look, for reports. */
-data class CategoryInfo(val id: String, val name: String, val icon: String, val color: String, val parentId: String?)
+data class CategoryInfo(val id: String, val name: String, val icon: String, val color: String, val parentId: String?, val isDeleted: Boolean = false)
 
 /** One line of a breakdown: a category (or subcategory) with its amount, share of the total and change. */
 data class BreakdownLine(

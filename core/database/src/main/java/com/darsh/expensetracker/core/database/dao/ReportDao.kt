@@ -24,7 +24,13 @@ data class ReportEntryRow(
 )
 
 /** A category's name and look, for reports. Deleted ones are included, because old entries may still use them. */
-data class ReportCategoryRow(val id: String, val name: String, val kind: String, val parentId: String?, val icon: String, val color: String)
+data class ReportCategoryRow(val id: String, val name: String, val kind: String, val parentId: String?, val icon: String, val color: String, val isDeleted: Boolean)
+
+/** An entry linked to a tag or a person, for report filters (spec 5.8). */
+data class ReportLinkRow(val entryId: String, val otherId: String)
+
+/** Something a report can be filtered by: an account, tag or person. */
+data class ReportPickRow(val id: String, val name: String)
 
 /** Reads entries for the Reports tab. Nothing here writes. */
 @Dao
@@ -44,10 +50,52 @@ interface ReportDao {
     )
     fun observeBetween(fromDate: String, toDate: String): Flow<List<ReportEntryRow>>
 
-    @Query("SELECT id, name, kind, parent_id AS parentId, icon, color FROM categories")
+    @Query("SELECT id, name, kind, parent_id AS parentId, icon, color, is_deleted AS isDeleted FROM categories")
     fun observeCategories(): Flow<List<ReportCategoryRow>>
 
     /** The date of your first entry, or null when there are none. */
     @Query("SELECT MIN(date) FROM transactions WHERE is_deleted = 0")
     fun observeFirstDate(): Flow<String?>
+
+    /** Tags on entries dated between two days. */
+    @Query(
+        """
+        SELECT tt.transaction_id AS entryId, tt.tag_id AS otherId FROM transaction_tags tt
+        JOIN transactions t ON t.id = tt.transaction_id
+        WHERE tt.is_deleted = 0 AND t.is_deleted = 0 AND t.date BETWEEN :fromDate AND :toDate
+        """,
+    )
+    fun observeTagLinks(fromDate: String, toDate: String): Flow<List<ReportLinkRow>>
+
+    /** People involved in entries dated between two days: loans and settle ups, who paid, splits and ledger lines. */
+    @Query(
+        """
+        SELECT id AS entryId, person_id AS otherId FROM transactions
+        WHERE is_deleted = 0 AND person_id IS NOT NULL AND date BETWEEN :fromDate AND :toDate
+        UNION
+        SELECT id AS entryId, paid_by_person_id AS otherId FROM transactions
+        WHERE is_deleted = 0 AND paid_by_person_id IS NOT NULL AND date BETWEEN :fromDate AND :toDate
+        UNION
+        SELECT sp.transaction_id AS entryId, ss.person_id AS otherId FROM splits sp
+        JOIN split_shares ss ON ss.split_id = sp.id
+        JOIN transactions t ON t.id = sp.transaction_id
+        WHERE sp.is_deleted = 0 AND ss.is_deleted = 0 AND ss.person_id IS NOT NULL AND t.is_deleted = 0
+          AND t.date BETWEEN :fromDate AND :toDate
+        UNION
+        SELECT l.transaction_id AS entryId, l.person_id AS otherId FROM ledger_entries l
+        JOIN transactions t ON t.id = l.transaction_id
+        WHERE l.is_deleted = 0 AND t.is_deleted = 0 AND t.date BETWEEN :fromDate AND :toDate
+        """,
+    )
+    fun observePersonLinks(fromDate: String, toDate: String): Flow<List<ReportLinkRow>>
+
+    /** Accounts, archived ones included (they hold history). */
+    @Query("SELECT id, name FROM accounts WHERE is_deleted = 0 ORDER BY sort_order, name")
+    fun observeAccounts(): Flow<List<ReportPickRow>>
+
+    @Query("SELECT id, name FROM tags WHERE is_deleted = 0 ORDER BY name")
+    fun observeTags(): Flow<List<ReportPickRow>>
+
+    @Query("SELECT id, name FROM people WHERE is_deleted = 0 ORDER BY name")
+    fun observePeople(): Flow<List<ReportPickRow>>
 }
