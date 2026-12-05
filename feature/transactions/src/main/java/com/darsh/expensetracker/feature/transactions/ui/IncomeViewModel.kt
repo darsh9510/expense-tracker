@@ -7,8 +7,6 @@ import com.darsh.expensetracker.core.database.entity.IncomeSourceEntity
 import com.darsh.expensetracker.feature.transactions.data.EntryRepository
 import com.darsh.expensetracker.feature.transactions.data.IncomeRepository
 import com.darsh.expensetracker.feature.transactions.domain.EntryForm
-import com.darsh.expensetracker.feature.transactions.domain.EntryPrefill
-import com.darsh.expensetracker.feature.transactions.domain.EntryType
 import com.darsh.expensetracker.feature.transactions.domain.Income
 import com.darsh.expensetracker.feature.transactions.domain.IncomeLine
 import com.darsh.expensetracker.feature.transactions.domain.RecurringRule
@@ -25,21 +23,17 @@ import java.time.LocalDate
 import java.time.YearMonth
 import javax.inject.Inject
 
-/** The Income screen (specs 4.7 and 4.8). */
+/** The Income screen (spec 4.7). */
 @HiltViewModel
 class IncomeViewModel @Inject constructor(
     private val income: IncomeRepository,
     entries: EntryRepository,
 ) : ViewModel() {
 
-    init { viewModelScope.launch { income.ensureAllowance() } }
-
     data class State(
         val salary: IncomeSourceEntity?,
         val salaryRule: RecurringRule?,
         val salaryLine: IncomeLine,
-        val allowance: IncomeSourceEntity?,
-        val allowanceLine: IncomeLine,
         /** Recurring income rules that aren't the salary. */
         val otherRules: List<RecurringRule>,
     )
@@ -51,24 +45,12 @@ class IncomeViewModel @Inject constructor(
             salary = salary,
             salaryRule = rules.firstOrNull { it.id == salary?.recurringRuleId },
             salaryLine = Income.line(list, Income.SALARY_CATEGORY, month),
-            allowance = sources.firstOrNull { it.kind == IncomeRepository.VARIABLE && it.categoryId == Income.ALLOWANCE_CATEGORY },
-            allowanceLine = Income.line(list, Income.ALLOWANCE_CATEGORY, month),
             otherRules = rules.filter { it.id != salary?.recurringRuleId },
         )
     }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), null)
 
     val accounts: StateFlow<List<AccountWithBalance>> =
         entries.observeAccounts().stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), emptyList())
-
-    private val _reminderDay = MutableStateFlow<Int?>(null)
-    val reminderDay: StateFlow<Int?> = _reminderDay.asStateFlow()
-
-    init { viewModelScope.launch { _reminderDay.value = income.allowanceReminderDay() } }
-
-    fun setReminderDay(day: Int?) {
-        _reminderDay.value = day
-        viewModelScope.launch { income.setAllowanceReminderDay(day) }
-    }
 
     // ----- The salary screen -----
 
@@ -113,10 +95,4 @@ class IncomeViewModel @Inject constructor(
     fun stopSalary(lastDay: LocalDate, onDone: () -> Unit) = viewModelScope.launch { income.stopSalary(lastDay); onDone() }
 
     fun makeSalary(ruleId: String) = viewModelScope.launch { income.makeSalary(ruleId) }
-
-    /** "Log allowance": a new income entry set to the Allowance category and its usual account (spec 4.8). */
-    fun allowancePrefill(): EntryPrefill = EntryPrefill(
-        type = EntryType.INCOME, amountPaise = 0, accountId = state.value?.allowance?.accountId,
-        categoryId = Income.ALLOWANCE_CATEGORY, subcategoryId = null, note = "", date = LocalDate.now().toString(),
-    )
 }

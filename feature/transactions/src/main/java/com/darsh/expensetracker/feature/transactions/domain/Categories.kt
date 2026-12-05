@@ -41,10 +41,9 @@ data class StarterCategory(
 /** The starting set created on first launch (spec 2.2). */
 object StarterCategories {
     const val SALARY_ID = "cat_salary"
-    const val ALLOWANCE_ID = "cat_allowance"
 
-    /** Renamable but never deletable: v0.4 income tracking uses them. */
-    val PROTECTED_IDS: Set<String> = setOf(SALARY_ID, ALLOWANCE_ID)
+    /** Renamable but never deletable: salary tracking (spec 4.7) uses it. */
+    val PROTECTED_IDS: Set<String> = setOf(SALARY_ID)
 
     private fun subs(parent: String, vararg names: String): List<Pair<String, String>> =
         names.map { "cat_${parent}_" + it.lowercase().replace(Regex("[^a-z]+"), "_").trim('_') to it }
@@ -66,7 +65,6 @@ object StarterCategories {
         StarterCategory("cat_travel", "Travel", CategoryKind.EXPENSE, "Travel", "#2E7D32"),
         StarterCategory("cat_other", "Other", CategoryKind.EXPENSE, "Category", "#6D4C41"),
         StarterCategory(SALARY_ID, "Salary", CategoryKind.INCOME, "Salary", "#2E7D32"),
-        StarterCategory(ALLOWANCE_ID, "Allowance from dad", CategoryKind.INCOME, "Family", "#00838F"),
         StarterCategory("cat_interest", "Interest", CategoryKind.INCOME, "Interest", "#1565C0"),
         StarterCategory("cat_cashback", "Cashback and rewards", CategoryKind.INCOME, "Cashback", "#F9A825"),
         StarterCategory("cat_other_income", "Other income", CategoryKind.INCOME, "Income", "#37474F"),
@@ -97,7 +95,7 @@ object CategoryRules {
         else all.filter { !it.isSubcategory && it.kind == sub.kind && it.id != sub.parentId && !it.isArchived }
             .sortedBy { it.sortOrder }
 
-    /** Salary and Allowance can't be deleted, and nothing with entries or subcategories can be. */
+    /** Salary can't be deleted, and nothing with entries or subcategories can be. */
     fun canDelete(item: CategoryItem, all: List<CategoryItem>): Boolean =
         item.id !in StarterCategories.PROTECTED_IDS &&
             item.entryCount == 0 &&

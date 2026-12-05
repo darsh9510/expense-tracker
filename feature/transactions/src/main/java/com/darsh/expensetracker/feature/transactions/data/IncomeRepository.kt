@@ -1,8 +1,5 @@
 package com.darsh.expensetracker.feature.transactions.data
 
-import com.darsh.expensetracker.core.common.PlannedReminder
-import com.darsh.expensetracker.core.common.ReminderSource
-import com.darsh.expensetracker.core.database.SettingsStore
 import com.darsh.expensetracker.core.database.dao.IncomeSourceDao
 import com.darsh.expensetracker.core.database.entity.IncomeSourceEntity
 import com.darsh.expensetracker.core.database.entity.SyncStatus
@@ -13,32 +10,23 @@ import com.darsh.expensetracker.feature.transactions.domain.Income
 import com.darsh.expensetracker.feature.transactions.domain.IncomeEntry
 import com.darsh.expensetracker.feature.transactions.domain.RecurringMode
 import com.darsh.expensetracker.feature.transactions.domain.RecurringRule
-import dagger.Binds
-import dagger.Module
-import dagger.hilt.InstallIn
-import dagger.hilt.components.SingletonComponent
-import dagger.multibindings.IntoSet
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.map
-import java.time.Instant
 import java.time.LocalDate
-import java.time.YearMonth
-import java.time.ZoneId
 import java.util.UUID
 import javax.inject.Inject
 import javax.inject.Singleton
 
-/** Salary and allowance (specs 4.7 and 4.8). The salary itself is a recurring rule from v0.2. */
+/** Your salary (spec 4.7). The salary itself is a recurring rule from v0.2. */
 @Singleton
 class IncomeRepository @Inject constructor(
     private val dao: IncomeSourceDao,
     private val recurring: RecurringRepository,
-    private val settings: SettingsStore,
 ) {
     fun observeSources(): Flow<List<IncomeSourceEntity>> = dao.observeAll()
 
     fun observeEntries(): Flow<List<IncomeEntry>> =
-        dao.observeEntries(listOf(Income.SALARY_CATEGORY, Income.ALLOWANCE_CATEGORY))
+        dao.observeEntries(listOf(Income.SALARY_CATEGORY))
             .map { rows -> rows.map { IncomeEntry(it.date, it.amountPaise, it.categoryId) } }
 
     /** Your recurring income rules that aren't your salary: made by hand in v0.2, and can become it. */
@@ -46,20 +34,7 @@ class IncomeRepository @Inject constructor(
 
     suspend fun salary(): IncomeSourceEntity? = dao.all().firstOrNull { it.kind == FIXED && it.categoryId == Income.SALARY_CATEGORY }
 
-    suspend fun allowance(): IncomeSourceEntity? = dao.all().firstOrNull { it.kind == VARIABLE && it.categoryId == Income.ALLOWANCE_CATEGORY }
-
     suspend fun rule(id: String): RecurringRule? = recurring.get(id)
-
-    /** The allowance line is there from the start (spec 4.8). */
-    suspend fun ensureAllowance(now: Long = System.currentTimeMillis()) {
-        if (allowance() != null) return
-        dao.upsert(
-            IncomeSourceEntity(
-                id = UUID.randomUUID().toString(), createdAt = now, updatedAt = now, name = "Allowance from dad", kind = VARIABLE,
-                expectedAmountPaise = null, accountId = null, categoryId = Income.ALLOWANCE_CATEGORY, recurringRuleId = null,
-            ),
-        )
-    }
 
     /**
      * Sets up the salary, or changes it from [Income.SalaryCheck.Valid.start] (spec 4.7). A change ends the old rule
@@ -112,28 +87,9 @@ class IncomeRepository @Inject constructor(
         )
     }
 
-    suspend fun allowanceReminderDay(): Int? = settings.getString(SettingsStore.Key.AllowanceReminderDay).toIntOrNull()
-
-    suspend fun setAllowanceReminderDay(day: Int?) = settings.set(SettingsStore.Key.AllowanceReminderDay, day?.toString().orEmpty())
-
-    suspend fun allowanceLoggedIn(month: YearMonth): Boolean = dao.countInMonth(Income.ALLOWANCE_CATEGORY, month.toString()) > 0
-
     companion object {
         const val FIXED = "FIXED"
         const val VARIABLE = "VARIABLE"
     }
 }
 
-/** The monthly "log your allowance" reminder (spec 4.8). */
-class AllowanceReminderSource @Inject constructor(private val income: IncomeRepository) : ReminderSource {
-    override suspend fun planned(now: Long, zone: ZoneId): List<PlannedReminder> {
-        val today = Instant.ofEpochMilli(now).atZone(zone).toLocalDate()
-        return listOfNotNull(Income.allowanceReminder(income.allowanceReminderDay(), income.allowanceLoggedIn(YearMonth.from(today)), today, zone))
-    }
-}
-
-@Module
-@InstallIn(SingletonComponent::class)
-interface IncomeReminderModule {
-    @Binds @IntoSet fun allowance(source: AllowanceReminderSource): ReminderSource
-}

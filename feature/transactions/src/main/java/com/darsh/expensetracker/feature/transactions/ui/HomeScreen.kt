@@ -45,7 +45,7 @@ fun HomeContent(
     onOpenAccounts: () -> Unit,
     onOpenEntry: (String) -> Unit,
     onSeeAll: () -> Unit,
-    /** Salary and allowance as two lines under the income total (spec 4.8). Off until v0.4 is released. */
+    /** Your salary as a line under the income total (spec 4.7). Off until v0.4 is released. */
     showIncomeLines: Boolean = true,
 ) {
     val thisMonth by viewModel.thisMonth.collectAsStateWithLifecycle()
@@ -67,13 +67,11 @@ fun HomeContent(
                 if (showIncomeLines) {
                     val incomeRows = thisMonth.filter { it.type == "INCOME" }
                     val salary = incomeRows.filter { it.categoryId == Income.SALARY_CATEGORY }.sumOf { it.amountPaise }
-                    val allowance = incomeRows.filter { it.categoryId == Income.ALLOWANCE_CATEGORY }.sumOf { it.amountPaise }
-                    if (salary > 0 || allowance > 0) {
+                    if (salary > 0) {
                         Row(Modifier.fillMaxWidth()) {
                             Spacer(Modifier.weight(1f))
                             Column(Modifier.weight(1f)) {
                                 Text("Salary " + Money.formatList(salary), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
-                                Text("Allowance " + Money.formatList(allowance), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
                             }
                         }
                     }
