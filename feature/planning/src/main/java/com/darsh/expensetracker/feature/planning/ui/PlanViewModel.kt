@@ -62,6 +62,8 @@ class PlanViewModel @Inject constructor(
     private val goalRepo: GoalRepository,
     upcomingRepo: UpcomingRepository,
 ) : ViewModel() {
+    private val month: YearMonth = YearMonth.now()
+
     /** The next 30 days (spec 6.4). */
     val upcoming: StateFlow<List<Upcoming>?> = upcomingRepo.observe().stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), null)
 
@@ -74,8 +76,6 @@ class PlanViewModel @Inject constructor(
 
     /** Account names, for the upcoming list. */
     val accountNames: StateFlow<Map<String, String>> = budgets.observeAccountNames().stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), emptyMap())
-
-    private val month: YearMonth = YearMonth.now()
 
     val budgetMonth: StateFlow<BudgetMonth?> =
         budgets.observeMonth(month).stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), null)
