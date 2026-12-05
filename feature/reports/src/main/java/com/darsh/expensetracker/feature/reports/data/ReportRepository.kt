@@ -18,12 +18,14 @@ class ReportRepository @Inject constructor(private val dao: ReportDao) {
 
     /**
      * Entries counting on a day from [from] to [to], with their tags and people (spec 5.8). A refund linked to an
-     * expense carries the expense's tags and people, the same way it carries its category.
+     * expense carries the expense's tags and people, the same way it carries its category. With [byOwnDate], entries
+     * are picked by their own date, as the transaction list shows them (for export, spec 5.9).
      */
-    fun observe(from: LocalDate, to: LocalDate): Flow<List<ReportEntry>> {
+    fun observe(from: LocalDate, to: LocalDate, byOwnDate: Boolean = false): Flow<List<ReportEntry>> {
         val f = from.toString()
         val t = to.toString()
-        return combine(dao.observeBetween(f, t), dao.observeTagLinks(f, t), dao.observePersonLinks(f, t)) { rows, tags, people ->
+        val entries = if (byOwnDate) dao.observeByOwnDate(f, t) else dao.observeBetween(f, t)
+        return combine(entries, dao.observeTagLinks(f, t), dao.observePersonLinks(f, t)) { rows, tags, people ->
             val tagsBy = tags.groupBy({ it.entryId }, { it.otherId })
             val peopleBy = people.groupBy({ it.entryId }, { it.otherId })
             rows.map { row ->

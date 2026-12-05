@@ -38,6 +38,7 @@ dependencies {
     implementation(libs.androidx.lifecycle.runtime.compose)
     implementation(libs.androidx.lifecycle.viewmodel.compose)
     implementation(libs.room.ktx)
+    implementation(libs.androidx.core.ktx) // FileProvider, to share exports (spec 5.9)
     // Charts (D-02). Only the reports module uses them.
     implementation(libs.vico.compose)
     implementation(libs.vico.compose.m3)

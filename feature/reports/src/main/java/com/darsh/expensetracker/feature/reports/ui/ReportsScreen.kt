@@ -61,6 +61,8 @@ fun ReportsScreen(viewModel: ReportsViewModel, onOpenEntry: (String) -> Unit) {
     val choices by viewModel.choices.collectAsStateWithLifecycle()
     val calendar by viewModel.calendar.collectAsStateWithLifecycle()
     val netWorth by viewModel.netWorth.collectAsStateWithLifecycle()
+    val exporting by viewModel.exporting.collectAsStateWithLifecycle()
+    val context = androidx.compose.ui.platform.LocalContext.current
     val calendarMonth by viewModel.calendarMonth.collectAsStateWithLifecycle()
     var pickingRange by remember { mutableStateOf(false) }
     var filtering by remember { mutableStateOf(false) }
@@ -110,6 +112,11 @@ fun ReportsScreen(viewModel: ReportsViewModel, onOpenEntry: (String) -> Unit) {
                 TopSpendsSection(r.top, categories, onOpenEntry)
                 trend?.let { t -> IncomeVsExpenseSection(r.savings, t.savings, r.incomeLines) }
                 netWorth?.let { NetWorthSection(it, filtered = !filter.isEmpty) }
+                ExportSection(
+                    enabled = r.entries.isNotEmpty() && !exporting,
+                    onCsv = { viewModel.exportCsv(context.applicationContext) },
+                    onPdf = { viewModel.exportPdf(context.applicationContext) },
+                )
             }
         }
         Spacer16()
