@@ -130,8 +130,6 @@ fun AppShell(viewModel: AppViewModel, deviceSecure: Boolean, confirmIdentity: (o
     val reminderViewModel: ReminderViewModel = hiltViewModel()
     val subscriptionsViewModel: SubscriptionsViewModel = hiltViewModel()
     val reportsViewModel: ReportsViewModel = hiltViewModel()
-    // v0.5 screens stay behind the developer switch until the v0.5 release.
-    val showUnfinished by viewModel.showUnfinished.collectAsStateWithLifecycle()
     val incomeViewModel: IncomeViewModel = hiltViewModel()
     // "Rahul paid ₹500 · Rahul now owes you ₹750", shown on the person's screen after a settle up (spec 3.8).
     var personNotice by rememberSaveable { mutableStateOf<String?>(null) }
@@ -492,7 +490,7 @@ fun AppShell(viewModel: AppViewModel, deviceSecure: Boolean, confirmIdentity: (o
                     onSearch = { route = ROUTE_SEARCH },
                 )
                 Screen.People -> PeopleContent(peopleViewModel, onOpen = { id -> route = "$ROUTE_PERSON:$id" }, onOpenEvents = { route = ROUTE_EVENTS })
-                Screen.Reports -> if (showUnfinished) ReportsScreen(reportsViewModel, onOpenEntry = { id -> route = "$ROUTE_OPEN:$id" }) else Placeholder(current)
+                Screen.Reports -> ReportsScreen(reportsViewModel, onOpenEntry = { id -> route = "$ROUTE_OPEN:$id" })
                 else -> Placeholder(current)
             }
         }

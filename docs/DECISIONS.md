@@ -9,6 +9,21 @@ Every important decision, newest first. Each entry says what was decided, why, a
 
 ---
 
+## D-20: How reports work out their numbers (v0.5)
+**Date:** 5 December 2026 · **Status:** Active
+
+**Decision:**
+- Reports read entries straight from the database and work every figure out on the phone each time, with the same rules as Home: only your share counts, a refund linked to an expense counts on the expense's date and in its category, standalone cashback is income, and transfers and debts are neither spending nor income.
+- Charts use Vico 3.4.0 (D-02), only in the reports module. The PDF is drawn with Android's own PDF maker, so no PDF library is added (D-13).
+- Net worth is worked out from entries and ledger lines at each month end. Finished months are saved to `net_worth_snapshots` by the 9 AM job (D-17) and when Reports opens; a saved month is rewritten if an older entry changes, so history stays correct.
+- Exports are written to the app's private cache and shared through a FileProvider; each export clears the earlier files.
+
+**Why:** One set of money rules for every screen, no database change, and the app stays well under 15 MB.
+
+**Affects:** `feature/reports`, `core/database` (`ReportDao`), app manifest (FileProvider).
+
+---
+
 ## D-19: No allowance feature (spec 4.8 dropped)
 **Date:** 5 December 2026 · **Status:** Active
 
