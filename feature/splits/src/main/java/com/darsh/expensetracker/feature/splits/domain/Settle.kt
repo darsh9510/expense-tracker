@@ -18,6 +18,8 @@ data class SettleForm(
     val date: String,
     val note: String = "",
     val kind: LedgerKind = LedgerKind.SETTLEMENT,
+    /** The event it belongs to (spec 3.5): cash lent during the trip, or settling the trip. */
+    val eventId: String? = null,
 ) {
     val isLoan: Boolean get() = kind == LedgerKind.LOAN
 }

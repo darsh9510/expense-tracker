@@ -5,7 +5,9 @@ import androidx.lifecycle.viewModelScope
 import com.darsh.expensetracker.core.database.dao.AccountWithBalance
 import com.darsh.expensetracker.feature.splits.data.DebtRepository
 import com.darsh.expensetracker.feature.splits.data.PeopleRepository
+import com.darsh.expensetracker.feature.splits.data.EventRepository
 import com.darsh.expensetracker.feature.splits.data.PersonForm
+import com.darsh.expensetracker.feature.splits.domain.EventItem
 import com.darsh.expensetracker.feature.splits.domain.PersonItem
 import com.darsh.expensetracker.feature.splits.domain.Settle
 import com.darsh.expensetracker.feature.splits.domain.SettleForm
@@ -25,7 +27,13 @@ import javax.inject.Inject
 class SettleViewModel @Inject constructor(
     private val debts: DebtRepository,
     private val people: PeopleRepository,
+    private val eventRepo: EventRepository,
 ) : ViewModel() {
+
+    /** Events a loan or settle up can belong to (spec 3.5). */
+    val events: StateFlow<List<EventItem>> =
+        eventRepo.observeAll().stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), emptyList())
+
 
     val accounts: StateFlow<List<AccountWithBalance>> =
         debts.observeAccounts().stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), emptyList())
@@ -61,6 +69,23 @@ class SettleViewModel @Inject constructor(
             _name.value = p.name
             _balance.value = p.balancePaise
             _form.value = Settle.start(personId, p.balancePaise, LocalDate.now().toString(), debts.observeAccounts().first().firstOrNull()?.id)
+        }
+    }
+
+    /**
+     * "Settle this event" (spec 3.5): the amount starts at what's open between you and the person for
+     * [eventId], and the payment is marked with the event so the event's balance goes to zero.
+     */
+    fun startForEvent(personId: String, eventId: String) {
+        editingId = null
+        reset()
+        viewModelScope.launch {
+            val p = people.get(personId) ?: return@launch
+            val forEvent = eventRepo.observeSummary(eventId).first().people.firstOrNull { it.personId == personId }?.balancePaise ?: 0
+            _name.value = p.name
+            _balance.value = p.balancePaise
+            _form.value = Settle.start(personId, forEvent, LocalDate.now().toString(), debts.observeAccounts().first().firstOrNull()?.id)
+                .copy(eventId = eventId)
         }
     }
 

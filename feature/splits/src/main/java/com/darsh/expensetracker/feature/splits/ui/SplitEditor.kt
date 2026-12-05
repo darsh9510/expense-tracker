@@ -39,6 +39,7 @@ import com.darsh.expensetracker.core.designsystem.AppIcon
 import com.darsh.expensetracker.core.designsystem.AppIconView
 import com.darsh.expensetracker.core.designsystem.SectionHeading
 import com.darsh.expensetracker.core.designsystem.Spacing
+import com.darsh.expensetracker.feature.splits.domain.EventItem
 import com.darsh.expensetracker.feature.splits.domain.PersonItem
 import com.darsh.expensetracker.feature.splits.domain.SplitForm
 import com.darsh.expensetracker.feature.splits.domain.SplitMethod
@@ -57,6 +58,8 @@ fun SplitEditor(
     people: List<PersonItem>,
     onChange: (SplitForm?) -> Unit,
     onAddPerson: (name: String, added: (String) -> Unit) -> Unit,
+    /** Events the bill can belong to (spec 3.5). */
+    events: List<EventItem> = emptyList(),
 ) {
     var picking by remember { mutableStateOf(false) }
     var pickingPayer by remember { mutableStateOf(false) }
@@ -107,6 +110,7 @@ fun SplitEditor(
         )
     }
     if (split.onlyMyShare && split.paidBy != null) {
+        EventPicker(events, split.eventId) { onChange(split.copy(eventId = it)) }
         val problem = totalPaise?.let { Splits.error(it, split.toPlan(it)) }
         problem?.let { Text(it, style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.error) }
         return
@@ -175,6 +179,8 @@ fun SplitEditor(
             }
         }
     }
+    EventPicker(events, split.eventId) { onChange(split.copy(eventId = it)) }
+
     // "₹200 left to assign" until it adds up, or what's still missing.
     val problem = totalPaise?.let { Splits.error(it, plan) } ?: Splits.error(0, plan).takeIf { plan.people.isEmpty() }
     problem?.let { Text(it, style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.error) }

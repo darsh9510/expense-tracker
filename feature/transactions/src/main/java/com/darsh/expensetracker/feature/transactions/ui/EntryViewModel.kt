@@ -4,7 +4,10 @@ import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.darsh.expensetracker.core.database.dao.AccountWithBalance
 import com.darsh.expensetracker.core.database.entity.TransactionEntity
+import com.darsh.expensetracker.feature.splits.data.EventRepository
 import com.darsh.expensetracker.feature.splits.data.PeopleRepository
+import com.darsh.expensetracker.feature.splits.domain.EventItem
+import com.darsh.expensetracker.feature.splits.domain.Events
 import com.darsh.expensetracker.feature.splits.data.PersonForm
 import com.darsh.expensetracker.feature.splits.domain.PersonItem
 import com.darsh.expensetracker.feature.splits.domain.SplitForm
@@ -43,7 +46,13 @@ class EntryViewModel @Inject constructor(
     private val templateRepo: TemplateRepository,
     private val recurringRepo: RecurringRepository,
     private val peopleRepo: PeopleRepository,
+    eventRepo: EventRepository,
 ) : ViewModel() {
+
+    /** Events a split bill can belong to (spec 3.5). */
+    val events: StateFlow<List<EventItem>> =
+        eventRepo.observeAll().stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), emptyList())
+
 
     /** Set when the form was opened from a "Remind me" notification: saving links the entry to its rule (spec 2.7). */
     private var fromRuleId: String? = null
@@ -137,7 +146,11 @@ class EntryViewModel @Inject constructor(
         _message.value = null
     }
 
-    fun updateSplit(split: SplitForm?) = update { it.copy(split = split) }
+    /** Turning the split on during an event's dates picks that event (spec 3.5). */
+    fun updateSplit(split: SplitForm?) = update { f ->
+        val suggested = if (f.split == null && split != null && split.eventId == null) Events.suggestFor(f.date, events.value)?.id else null
+        f.copy(split = suggested?.let { split?.copy(eventId = it) } ?: split)
+    }
 
     /** "New person" from the split: adds them and hands back their id (spec 3.1). */
     fun addPerson(name: String, added: (String) -> Unit) = viewModelScope.launch {
