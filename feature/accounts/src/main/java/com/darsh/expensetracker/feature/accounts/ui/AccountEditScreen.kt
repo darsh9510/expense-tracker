@@ -57,7 +57,13 @@ import java.time.format.DateTimeFormatter
 /** Add or edit an account (spec 2.1). [accountId] null means a new account. */
 @OptIn(ExperimentalMaterial3Api::class, ExperimentalLayoutApi::class)
 @Composable
-fun AccountEditScreen(viewModel: AccountsViewModel, accountId: String?, onDone: () -> Unit) {
+fun AccountEditScreen(
+    viewModel: AccountsViewModel,
+    accountId: String?,
+    onDone: () -> Unit,
+    /** The card's statement and due days (spec 4.2). Hidden until v0.4 is released. */
+    showCardBill: Boolean = true,
+) {
     LaunchedEffect(accountId) { if (accountId == null) viewModel.startNew() else viewModel.startEdit(accountId) }
     val form by viewModel.form.collectAsStateWithLifecycle()
     val message by viewModel.message.collectAsStateWithLifecycle()
@@ -134,7 +140,7 @@ fun AccountEditScreen(viewModel: AccountsViewModel, accountId: String?, onDone: 
                 Text("As on " + LocalDate.parse(form.openingDate).format(DateTimeFormatter.ofPattern("d MMM yyyy")))
             }
 
-            if (form.type == AccountType.CREDIT_CARD) {
+            if (form.type == AccountType.CREDIT_CARD && showCardBill) {
                 SectionHeading("Card bill")
                 Text(
                     "Fill these in to see your billed and unbilled amounts. Leave both days empty to skip.",
