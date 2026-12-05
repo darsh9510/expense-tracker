@@ -21,6 +21,7 @@ import com.darsh.expensetracker.feature.planning.ui.BudgetDetailScreen
 import com.darsh.expensetracker.feature.planning.ui.GoalEditScreen
 import com.darsh.expensetracker.feature.planning.ui.PlanScreen
 import com.darsh.expensetracker.feature.planning.ui.PlanViewModel
+import com.darsh.expensetracker.feature.planning.ui.SafeToSpendCard
 import com.darsh.expensetracker.feature.planning.ui.UpcomingPreview
 import com.darsh.expensetracker.feature.reports.ui.ReportsScreen
 import com.darsh.expensetracker.feature.reports.ui.ReportsViewModel
@@ -534,6 +535,7 @@ fun AppShell(viewModel: AppViewModel, deviceSecure: Boolean, confirmIdentity: (o
                         onSeeAll = { currentName = Screen.Transactions.name },
                         belowTotals = {
                             if (showUnfinished) {
+                                SafeToSpendCard(planViewModel)
                                 UpcomingPreview(planViewModel, onOpen = { r -> route = r }, onSeeAll = { currentName = Screen.Plan.name })
                             }
                         },
