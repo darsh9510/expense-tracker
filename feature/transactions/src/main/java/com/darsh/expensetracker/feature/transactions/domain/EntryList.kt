@@ -23,10 +23,29 @@ data class EntryRow(
     val toAccountName: String?,
     /** Set when a recurring rule made the entry: the list shows a repeat icon (spec 2.7). */
     val recurringRuleId: String? = null,
+    /** Loans and settle ups (v0.3): IN or OUT, who with, and LOAN or SETTLEMENT. */
+    val direction: String? = null,
+    val personName: String? = null,
+    /** A bill someone else paid (spec 3.4). */
+    val paidByName: String? = null,
+    val debtKind: String? = null,
 ) {
     val isIncome: Boolean get() = type == "INCOME" || type == "REFUND"
     val isRefund: Boolean get() = type == "REFUND"
     val isTransfer: Boolean get() = type == "TRANSFER"
+    /** A loan or settle up: money between you and a person, never spending or income. */
+    val isDebt: Boolean get() = type == "DEBT"
+
+    /** A loan or settle up's title: "Rahul paid you", "You paid Priya", "Lent to Amit", "Borrowed from Amit". */
+    val debtTitle: String get() {
+        val who = personName ?: "someone"
+        return when {
+            debtKind == "LOAN" && direction == "OUT" -> "Lent to $who"
+            debtKind == "LOAN" -> "Borrowed from $who"
+            direction == "IN" -> "$who paid you"
+            else -> "You paid $who"
+        }
+    }
     /** A shared bill where your part is less than the whole (spec 3.3). */
     val isSplit: Boolean get() = type == "EXPENSE" && mySharePaise != amountPaise
 }

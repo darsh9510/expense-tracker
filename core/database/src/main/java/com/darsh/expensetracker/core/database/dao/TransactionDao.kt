@@ -33,13 +33,16 @@ interface TransactionDao {
         """
         SELECT t.id, t.type, t.amount_paise AS amountPaise, t.my_share_paise AS mySharePaise, t.date, t.time, t.note,
                t.refund_of_id AS refundOfId, t.recurring_rule_id AS recurringRuleId, t.category_id AS categoryId, c.name AS categoryName, s.name AS subcategoryName,
-               c.icon AS categoryIcon, c.color AS categoryColor, a.name AS accountName, b.name AS toAccountName,
+               c.icon AS categoryIcon, c.color AS categoryColor, a.name AS accountName, b.name AS toAccountName, t.direction, pp.name AS personName, pb.name AS paidByName,
+               (SELECT l.kind FROM ledger_entries l WHERE l.transaction_id = t.id AND l.is_deleted = 0 LIMIT 1) AS debtKind,
                t.deleted_at AS deletedAt
         FROM transactions t
         LEFT JOIN categories c ON c.id = t.category_id
         LEFT JOIN categories s ON s.id = t.subcategory_id
         LEFT JOIN accounts a ON a.id = t.account_id
         LEFT JOIN accounts b ON b.id = t.to_account_id
+        LEFT JOIN people pp ON pp.id = t.person_id
+        LEFT JOIN people pb ON pb.id = t.paid_by_person_id
         WHERE t.is_deleted = 1
         ORDER BY t.deleted_at DESC, t.date DESC
         """,
@@ -66,12 +69,15 @@ interface TransactionDao {
         SELECT t.id, t.type, t.amount_paise AS amountPaise, t.my_share_paise AS mySharePaise, t.date, t.time, t.note,
                t.refund_of_id AS refundOfId, t.recurring_rule_id AS recurringRuleId, t.category_id AS categoryId, c.name AS categoryName, s.name AS subcategoryName,
                c.icon AS categoryIcon, c.color AS categoryColor,
-               a.name AS accountName, b.name AS toAccountName
+               a.name AS accountName, b.name AS toAccountName, t.direction, pp.name AS personName, pb.name AS paidByName,
+               (SELECT l.kind FROM ledger_entries l WHERE l.transaction_id = t.id AND l.is_deleted = 0 LIMIT 1) AS debtKind
         FROM transactions t
         LEFT JOIN categories c ON c.id = t.category_id
         LEFT JOIN categories s ON s.id = t.subcategory_id
         LEFT JOIN accounts a ON a.id = t.account_id
         LEFT JOIN accounts b ON b.id = t.to_account_id
+        LEFT JOIN people pp ON pp.id = t.person_id
+        LEFT JOIN people pb ON pb.id = t.paid_by_person_id
         WHERE t.is_deleted = 0 AND t.date BETWEEN :fromDate AND :toDate
         ORDER BY t.date DESC, (t.time IS NULL) ASC, t.time DESC, t.created_at DESC
         """,
@@ -90,12 +96,15 @@ interface TransactionDao {
         SELECT t.id, t.type, t.amount_paise AS amountPaise, t.my_share_paise AS mySharePaise, t.date, t.time, t.note,
                t.refund_of_id AS refundOfId, t.recurring_rule_id AS recurringRuleId, t.category_id AS categoryId, c.name AS categoryName, s.name AS subcategoryName,
                c.icon AS categoryIcon, c.color AS categoryColor,
-               a.name AS accountName, b.name AS toAccountName
+               a.name AS accountName, b.name AS toAccountName, t.direction, pp.name AS personName, pb.name AS paidByName,
+               (SELECT l.kind FROM ledger_entries l WHERE l.transaction_id = t.id AND l.is_deleted = 0 LIMIT 1) AS debtKind
         FROM transactions t
         LEFT JOIN categories c ON c.id = t.category_id
         LEFT JOIN categories s ON s.id = t.subcategory_id
         LEFT JOIN accounts a ON a.id = t.account_id
         LEFT JOIN accounts b ON b.id = t.to_account_id
+        LEFT JOIN people pp ON pp.id = t.person_id
+        LEFT JOIN people pb ON pb.id = t.paid_by_person_id
         WHERE t.is_deleted = 0
           AND (:hasText = 0
                OR t.rowid IN (SELECT docid FROM transactions_fts WHERE transactions_fts MATCH :ftsQuery)
@@ -136,12 +145,15 @@ interface TransactionDao {
         SELECT t.id, t.type, t.amount_paise AS amountPaise, t.my_share_paise AS mySharePaise, t.date, t.time, t.note,
                t.refund_of_id AS refundOfId, t.recurring_rule_id AS recurringRuleId, t.category_id AS categoryId, c.name AS categoryName, s.name AS subcategoryName,
                c.icon AS categoryIcon, c.color AS categoryColor,
-               a.name AS accountName, b.name AS toAccountName
+               a.name AS accountName, b.name AS toAccountName, t.direction, pp.name AS personName, pb.name AS paidByName,
+               (SELECT l.kind FROM ledger_entries l WHERE l.transaction_id = t.id AND l.is_deleted = 0 LIMIT 1) AS debtKind
         FROM transactions t
         LEFT JOIN categories c ON c.id = t.category_id
         LEFT JOIN categories s ON s.id = t.subcategory_id
         LEFT JOIN accounts a ON a.id = t.account_id
         LEFT JOIN accounts b ON b.id = t.to_account_id
+        LEFT JOIN people pp ON pp.id = t.person_id
+        LEFT JOIN people pb ON pb.id = t.paid_by_person_id
         WHERE t.is_deleted = 0 AND t.date <= :toDate
         ORDER BY t.date DESC, (t.time IS NULL) ASC, t.time DESC, t.created_at DESC
         LIMIT :limit
@@ -157,7 +169,8 @@ interface TransactionDao {
         """
         SELECT r.id, r.type, r.amount_paise AS amountPaise, r.my_share_paise AS mySharePaise, r.date, r.time, r.note,
                r.refund_of_id AS refundOfId, r.recurring_rule_id AS recurringRuleId, o.category_id AS categoryId, c.name AS categoryName, s.name AS subcategoryName,
-               c.icon AS categoryIcon, c.color AS categoryColor, a.name AS accountName, NULL AS toAccountName
+               c.icon AS categoryIcon, c.color AS categoryColor, a.name AS accountName, NULL AS toAccountName,
+               NULL AS direction, NULL AS personName, NULL AS paidByName, NULL AS debtKind
         FROM transactions r
         JOIN transactions o ON o.id = r.refund_of_id
         LEFT JOIN categories c ON c.id = o.category_id
@@ -210,6 +223,12 @@ data class EntryListRow(
     val toAccountName: String?,
     /** Set when a recurring rule made the entry (spec 2.7). */
     val recurringRuleId: String?,
+    /** Loans and settle ups (v0.3): IN or OUT, the person, and LOAN or SETTLEMENT. */
+    val direction: String? = null,
+    val personName: String? = null,
+    /** A bill someone else paid (spec 3.4). */
+    val paidByName: String? = null,
+    val debtKind: String? = null,
 )
 
 /** A row in Trash: the list row plus when it was deleted. */
@@ -230,5 +249,9 @@ data class TrashListRow(
     val accountName: String?,
     val toAccountName: String?,
     val recurringRuleId: String?,
+    val direction: String? = null,
+    val personName: String? = null,
+    val paidByName: String? = null,
+    val debtKind: String? = null,
     val deletedAt: Long?,
 )
