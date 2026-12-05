@@ -293,9 +293,13 @@ fun AppShell(viewModel: AppViewModel, deviceSecure: Boolean, confirmIdentity: (o
                 onAdd = { route = ROUTE_SUBSCRIPTION_NEW },
                 onOpen = { id -> route = "$ROUTE_SUBSCRIPTION:$id" },
             )
-            r == ROUTE_SUBSCRIPTION_NEW -> SubscriptionEditScreen(subscriptionsViewModel, subscriptionId = null, onDone = { route = ROUTE_SUBSCRIPTIONS })
-            r.startsWith("$ROUTE_SUBSCRIPTION:") ->
-                SubscriptionEditScreen(subscriptionsViewModel, subscriptionId = r.substringAfter(":"), onDone = { route = ROUTE_SUBSCRIPTIONS })
+            r == ROUTE_SUBSCRIPTION_NEW || r.startsWith("$ROUTE_SUBSCRIPTION:") -> SubscriptionEditScreen(
+                subscriptionsViewModel,
+                subscriptionId = if (r == ROUTE_SUBSCRIPTION_NEW) null else r.substringAfter(":"),
+                onDone = { route = ROUTE_SUBSCRIPTIONS },
+                notificationsAllowed = notificationsAllowed,
+                onAllowNotifications = askForNotifications,
+            )
             // A renewal you add by hand, from its reminder: a new expense filled in, linked when saved.
             r.startsWith("$ROUTE_SUB_PAY:") -> {
                 val id = r.substringAfter(":")

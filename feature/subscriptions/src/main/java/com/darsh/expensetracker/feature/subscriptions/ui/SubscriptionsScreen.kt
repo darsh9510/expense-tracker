@@ -53,6 +53,7 @@ import com.darsh.expensetracker.core.designsystem.PrimaryButton
 import com.darsh.expensetracker.core.designsystem.SectionHeading
 import com.darsh.expensetracker.core.designsystem.Spacing
 import com.darsh.expensetracker.feature.subscriptions.domain.BillingCycle
+import com.darsh.expensetracker.feature.subscriptions.domain.SubscriptionReminders
 import com.darsh.expensetracker.feature.subscriptions.domain.Subscriptions
 import java.time.Instant
 import java.time.LocalDate
@@ -150,8 +151,9 @@ fun SubscriptionEditScreen(
     viewModel: SubscriptionsViewModel,
     subscriptionId: String?,
     onDone: () -> Unit,
-    /** The reminder before renewal (spec 4.5) and the notification permission. */
-    extra: @Composable () -> Unit = {},
+    /** Whether the app may show notifications, and a way to ask (spec 4.5). */
+    notificationsAllowed: Boolean = true,
+    onAllowNotifications: () -> Unit = {},
 ) {
     LaunchedEffect(subscriptionId) { if (subscriptionId == null) viewModel.startNew() else viewModel.startEdit(subscriptionId) }
     val form by viewModel.form.collectAsStateWithLifecycle()
@@ -244,7 +246,36 @@ fun SubscriptionEditScreen(
                 }
                 Switch(checked = form.autoCreate, onCheckedChange = { on -> viewModel.update { it.copy(autoCreate = on) } })
             }
-            extra()
+            // Spec 4.5: a reminder before it renews, so you can cancel first.
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                Text("Remind me before it renews", modifier = Modifier.weight(1f), style = MaterialTheme.typography.bodyLarge)
+                Switch(
+                    checked = form.remindDays != null,
+                    onCheckedChange = { on ->
+                        viewModel.update { it.copy(remindDays = if (on) 2 else null) }
+                        if (on && !notificationsAllowed) onAllowNotifications()
+                    },
+                )
+            }
+            form.remindDays?.let { days ->
+                val shown = SubscriptionReminders.cappedDays(days, form.cycle)
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    Text(if (shown == 1) "1 day before" else "$shown days before", modifier = Modifier.weight(1f))
+                    IconButton(onClick = { viewModel.update { it.copy(remindDays = shown - 1) } }, enabled = shown > 1) {
+                        AppIconView(AppIcon.Remove, "Fewer days")
+                    }
+                    IconButton(
+                        onClick = { viewModel.update { it.copy(remindDays = shown + 1) } },
+                        enabled = shown < (if (form.cycle == BillingCycle.WEEKLY) 6 else SubscriptionReminders.MAX_DAYS),
+                    ) { AppIconView(AppIcon.Add, "More days") }
+                }
+                if (!notificationsAllowed) {
+                    Row(verticalAlignment = Alignment.CenterVertically) {
+                        Text("Notifications are off", modifier = Modifier.weight(1f), color = MaterialTheme.colorScheme.error)
+                        TextButton(onClick = onAllowNotifications) { Text("Turn on") }
+                    }
+                }
+            }
             AppTextField(value = form.note, onValueChange = { v -> viewModel.update { it.copy(note = v) } }, label = "Note (optional)", singleLine = false)
 
             message?.let { Text(it, color = MaterialTheme.colorScheme.error) }

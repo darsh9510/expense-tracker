@@ -14,6 +14,7 @@ import com.darsh.expensetracker.core.database.entity.SubscriptionEntity
 import com.darsh.expensetracker.core.database.entity.SyncStatus
 import com.darsh.expensetracker.core.database.entity.TransactionEntity
 import com.darsh.expensetracker.feature.subscriptions.domain.BillingCycle
+import com.darsh.expensetracker.feature.subscriptions.domain.SubscriptionReminders
 import com.darsh.expensetracker.feature.subscriptions.domain.Subscriptions
 import dagger.Binds
 import dagger.Module
@@ -107,14 +108,22 @@ class SubscriptionRepository @Inject constructor(private val db: AppDatabase) {
         dao.upsert(s.copy(nextDueDate = next.toString(), updatedAt = now, syncStatus = SyncStatus.PENDING))
     }
 
-    /** Renewal-day reminders for subscriptions you add by hand (spec 4.4). */
+    /**
+     * Renewal-day reminders for subscriptions you add by hand (spec 4.4), and the reminder
+     * before renewing for any subscription that asks for one (spec 4.5). Cancelled ones get none.
+     */
     suspend fun planned(today: LocalDate, zone: ZoneId): List<PlannedReminder> =
-        dao.all().filter { it.isActive && !it.autoCreate }.map { s ->
+        dao.all().filter { it.isActive }.flatMap { s ->
             val due = LocalDate.parse(s.nextDueDate)
-            PlannedReminder(
+            val before = SubscriptionReminders.plan(
+                s.id, s.name, s.amountPaise, BillingCycle.from(s.billingCycle), due,
+                s.reminderDaysBefore.takeIf { it >= 0 }, today, zone, "$ROUTE:${s.id}",
+            )
+            val renewal = if (s.autoCreate) null else PlannedReminder(
                 KIND, "${s.id}:renewal", Reminders.fireAt(due, zone),
                 Notice(ReminderChannel.SUBSCRIPTIONS, s.name, "Renews today: " + Money.formatList(s.amountPaise) + ". Tap to add it.", "$ROUTE_PAY:${s.id}"),
             )
+            listOfNotNull(before, renewal)
         }
 
     private fun payment(s: SubscriptionEntity, date: LocalDate, now: Long) = TransactionEntity(
