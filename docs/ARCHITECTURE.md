@@ -138,7 +138,7 @@ The app is built in stages. Each stage is a stable point you can roll back to.
 | v0.1 | Foundation (project setup, full database design with all tables, app lock, design system, build pipeline) |
 | v0.2 | Core money (transactions, categories, accounts, search, trash) |
 | v0.3 | Splits (split methods, events, loans, balances, settle up) |
-| v0.4 | Bills and income (credit card cycles, subscriptions, salary and allowance) |
+| v0.4 | Bills and income (credit card cycles, subscriptions, salary) |
 | v0.5 | Reports (periods, comparisons, calendar, net worth, export) |
 | v0.6 | Planning and investments (budgets, goals, safe to spend, SIPs, NAV, 80C) |
 | v0.7 | Cloud sync and login (email or Google) |

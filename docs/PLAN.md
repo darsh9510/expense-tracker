@@ -93,7 +93,7 @@ Each numbered feature in a release goes through these steps on its own. A releas
 | v0.1 | Foundation | Install a locked, empty app with dark mode, built automatically by GitHub. |
 | v0.2 | Core money | Track every expense, income, transfer and refund across your accounts, and search, undo, restore and back up. |
 | v0.3 | Splits | Split bills, track loans, see who owes whom and send WhatsApp reminders. |
-| v0.4 | Bills and income | Manage credit card cycles, subscriptions, salary and allowance, with reminders. |
+| v0.4 | Bills and income | Manage credit card cycles, subscriptions and salary, with reminders. |
 | v0.5 | Reports | See where money goes with charts, calendar, net worth and CSV or PDF export. |
 | v0.6 | Planning and investments | Set budgets and goals, see safe to spend, track SIPs with live NAV and 80C. |
 | v0.7 | Cloud sync | Sign in and have your data safely copied to the cloud. |
@@ -262,7 +262,7 @@ The other *Done when* boxes are ticked once you have run this checklist on the v
 
 ## v0.4 Bills and income
 
-**Goal:** handle the money that repeats: credit card cycles, subscriptions, salary and allowance, with reminders so nothing is missed.
+**Goal:** handle the money that repeats: credit card cycles, subscriptions and salary, with reminders so nothing is missed.
 
 ### Features
 
@@ -275,14 +275,14 @@ The other *Done when* boxes are ticked once you have run this checklist on the v
 | 4.5 | Subscription reminders | Reminder before renewal. | Cancel before you're charged, if you want to. |
 | 4.6 | Subscription total | Total monthly cost of all subscriptions (yearly ones divided by 12). | See what subscriptions really cost you. |
 | 4.7 | Salary | Fixed monthly salary set up as a recurring income entry. | Salary appears automatically each month. |
-| 4.8 | Dad allowance | A dedicated income category, logged manually with a variable amount, tracked as its own line. | Allowance is always visible separately. |
+| ~~4.8~~ | ~~Dad allowance~~ | Dropped by Darsh on 5 December 2026 (D-19). He makes his own category for it. | |
 
 ### Flow
 
 1. Notification system.
 2. Credit card cycle, then the card reminder.
 3. Subscriptions, reminders and monthly total.
-4. Salary as recurring income and the allowance category.
+4. Salary as recurring income.
 
 ### Done when
 
@@ -290,12 +290,11 @@ The other *Done when* boxes are ticked once you have run this checklist on the v
 - [ ] Billed and unbilled amounts match a real card statement.
 - [ ] Card and subscription reminders arrive on time, even after a phone restart.
 - [ ] Salary appears on its date automatically.
-- [ ] Allowance shows separately from salary.
 
 ### Test checklist for Darsh
 
 - Enter your real cards and subscriptions and compare with your bank and card apps.
-- Set up your salary and log one allowance, and check both lines on Home and on Settings › Income.
+- Set up your salary, and check its line on Home and on Settings › Income.
 - Turn on a card or subscription reminder due in a day or two, restart the phone, and check it arrives around 9 AM.
 
 The other *Done when* boxes are ticked once you have run this checklist on the v0.4 release. Each one is already checked by automatic tests on every build.
@@ -314,7 +313,7 @@ The other *Done when* boxes are ticked once you have run this checklist on the v
 | 5.2 | Category breakdown | Donut and bar charts (Vico) by category and subcategory. | See where the money goes. |
 | 5.3 | Trends | Spending over time per category or overall. | Spot spending creeping up. |
 | 5.4 | Top spends | Biggest entries in the period. | Find the expenses that matter most. |
-| 5.5 | Income vs expense and savings rate | Side by side income and expense, and the percentage saved. Allowance shown as its own income line. | Know how much you actually save. |
+| 5.5 | Income vs expense and savings rate | Side by side income and expense, and the percentage saved. | Know how much you actually save. |
 | 5.6 | Calendar view | A month calendar with daily spending, tap a day to see its entries. | See heavy days at a glance. |
 | 5.7 | Net worth | Total of all accounts, investments and money owed to or by you, month over month. | Watch your wealth grow. |
 | 5.8 | Filters | Filter every report by account, category, tag and person. | Answer specific questions, like "what did I spend with Rahul?". |
@@ -555,7 +554,7 @@ Every requirement in `README.md`, and the release that delivers it.
 | 4 Splits | Settle up with partial payments | v0.3 |
 | 4 Splits | WhatsApp reminder | v0.3 |
 | 5 Income | Salary as recurring entry | v0.4 |
-| 5 Income | Dad allowance, variable, own line in reports | v0.4 (line in reports v0.5) |
+| 5 Income | Dad allowance, variable, own line in reports | Dropped (D-19): a category Darsh makes himself |
 | 6 SIPs | SIP schedules with auto entry or reminder | v0.6 |
 | 6 SIPs | SIP amount and fund history | v0.6 |
 | 6 SIPs | Live NAV from AMFI, value and returns | v0.6 |

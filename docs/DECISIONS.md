@@ -9,6 +9,21 @@ Every important decision, newest first. Each entry says what was decided, why, a
 
 ---
 
+## D-19: No allowance feature (spec 4.8 dropped)
+**Date:** 5 December 2026 · **Status:** Active
+
+**Decision:**
+- Darsh dropped spec 4.8 after trying the v0.4 test app. Income in the app is the salary only (spec 4.7). He tracks the allowance with a category he makes himself.
+- Removed: the allowance line and "Log allowance" on Income, its line on Home, its monthly reminder and the `allowance_reminder_day` setting (replaces that bullet of D-18), and the "Income" notification channel, which only the allowance used.
+- New installs no longer get the "Allowance from dad" starter category. On a phone that already has it, it is an ordinary category: it can be renamed, or deleted if nothing uses it. Only Salary stays protected.
+- README requirement 5 no longer lists the allowance.
+
+**Why:** Darsh asked to keep it simple: one more category does the job.
+
+**Affects:** `feature/transactions` (`Income`, `IncomeRepository`, `StarterCategories`, Income and Home screens), `core/common` (`ReminderChannel`), `core/database` (`SettingsStore`), README.md, PLAN.md, DATABASE.md, specs/v0.4/4.8.
+
+---
+
 ## D-18: Renewals and salary changes use existing columns
 **Date:** 5 December 2026 · **Status:** Active
 
