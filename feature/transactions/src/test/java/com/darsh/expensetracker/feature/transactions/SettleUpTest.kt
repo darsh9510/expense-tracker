@@ -115,4 +115,29 @@ class SettleUpTest {
         assertEquals("Rahul paid you", row.debtTitle)
         assertEquals(LedgerKind.SETTLEMENT.name, row.debtKind)
     }
+
+    // Spec 3.6 Loans: the same DEBT entries, with LOAN lines.
+
+    @Test
+    fun lendingPriya2000InCash() = runTest {
+        val start = owes(priya)
+        debts.saveSettle(null, Settle.startLoan(priya, lend = true, "2026-12-05", "cash").copy(amountText = "2000")).getOrThrow()
+        assertEquals(0L, balance("cash"))
+        assertEquals(start + 2_000_00L, owes(priya))
+        assertEquals(0L, month().spentPaise)
+        assertEquals("Lent to Priya", entries.observeMonth(YearMonth.of(2026, 12)).first().single().debtTitle)
+    }
+
+    @Test
+    fun borrowing1000FromRahulIntoHdfc() = runTest {
+        account("hdfc", 10_000_00)
+        val start = owes(rahul)
+        val id = debts.saveSettle(null, Settle.startLoan(rahul, lend = false, "2026-12-05", "hdfc").copy(amountText = "1000")).getOrThrow()
+        assertEquals(11_000_00L, balance("hdfc"))
+        assertEquals(start - 1_000_00L, owes(rahul))
+        assertEquals(0L, month().incomePaise)
+        assertEquals(LedgerKind.LOAN, debts.loadSettle(id)!!.kind)
+        debts.moveToTrash(id)
+        assertEquals(start, owes(rahul))
+    }
 }

@@ -41,4 +41,18 @@ class SettleTest {
         assertEquals("Enter an amount.", Settle.error(f))
         assertEquals("Pick the account the money came into.", Settle.error(f.copy(amountText = "100")))
     }
+
+    @Test fun lendingRaisesWhatTheyOweAndBorrowingLowersIt() {
+        val lend = Settle.startLoan("priya", lend = true, "2026-12-05", "cash").copy(amountText = "2000")
+        assertEquals(2_000_00L, Settle.after(0, lend))
+        assertEquals("Lent ₹2,000 to Priya · Priya now owes you ₹2,000", Settle.confirmation("Priya", lend, 2_000_00))
+        assertNull(Settle.overpayWarning("Priya", 0, lend))
+        val borrow = Settle.startLoan("rahul", lend = false, "2026-12-05", "hdfc").copy(amountText = "1000")
+        assertEquals(-1_000_00L, Settle.after(0, borrow))
+        assertEquals("Borrowed ₹1,000 from Rahul · You now owe Rahul ₹1,000", Settle.confirmation("Rahul", borrow, -1_000_00))
+    }
+
+    @Test fun aLoanNeedsAPerson() {
+        assertEquals("Pick who it's with.", Settle.error(Settle.startLoan(null, lend = true, "2026-12-05", "cash").copy(amountText = "10")))
+    }
 }

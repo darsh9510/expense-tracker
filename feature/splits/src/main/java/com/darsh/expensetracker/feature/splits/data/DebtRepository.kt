@@ -30,10 +30,11 @@ class DebtRepository @Inject constructor(
     /** Accounts that can take money: not archived. */
     fun observeAccounts(): Flow<List<AccountWithBalance>> = accounts.observeWithBalances().map { list -> list.filter { !it.isArchived } }
 
-    /** A saved settle up as its form, or null if it's gone or isn't one. */
+    /** A saved settle up or loan as its form, or null if it's gone or isn't one. */
     suspend fun loadSettle(id: String): SettleForm? {
         val t = dao.get(id)?.takeIf { it.type == TYPE && !it.isDeleted && it.personId != null } ?: return null
         return SettleForm(
+            kind = kindOf(id) ?: LedgerKind.SETTLEMENT,
             personId = t.personId!!, direction = DebtDirection.valueOf(t.direction ?: "IN"),
             amountText = Money.formatList(t.amountPaise).filter { it.isDigit() || it == '.' },
             accountId = t.accountId, date = t.date, note = t.note.orEmpty(),
@@ -46,13 +47,13 @@ class DebtRepository @Inject constructor(
     /** This settle up's own effect on the balance, so an edit can leave it out. */
     suspend fun ownEffect(id: String): Long = ledger.linesOf(id).sumOf { it.amountPaise }
 
-    /** Saves a new settle up ([id] null) or changes one. Returns its id, or why it can't be saved. */
+    /** Saves a new settle up or loan ([id] null) or changes one. Returns its id, or why it can't be saved. */
     suspend fun saveSettle(id: String?, form: SettleForm, now: Long = System.currentTimeMillis()): Result<String> {
         Settle.error(form)?.let { return Result.failure(IllegalArgumentException(it)) }
         val paise = Money.parse(form.amountText.trim())!!
         val note = form.note.trim().ifEmpty { null }
         val entry = save(id, form.personId, form.direction, paise, form.accountId, form.date, note, now)
-        ledger.replace(entry, null, listOf(LedgerLine(form.personId, Settle.ledgerPaise(form.direction, paise), LedgerKind.SETTLEMENT, form.date, note)), now)
+        ledger.replace(entry, null, listOf(LedgerLine(form.personId, Settle.ledgerPaise(form.direction, paise), form.kind, form.date, note)), now)
         return Result.success(entry)
     }
 

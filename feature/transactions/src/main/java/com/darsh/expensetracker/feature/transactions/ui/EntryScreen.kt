@@ -107,6 +107,8 @@ fun EntryScreen(
     fromRule: Pair<String, String>? = null,
     /** Shows the Split switch (spec 3.3). Off until v0.3 is released (developer switch). */
     showSplit: Boolean = false,
+    /** "Lend or borrow money" for a new entry: loans have their own screen (spec 3.6). */
+    onLendOrBorrow: (() -> Unit)? = null,
 ) {
     LaunchedEffect(entryId, refundOf, fromRule) { viewModel.start(entryId, refundOf, fromRule) }
     val recentExpenses by viewModel.recentExpenses.collectAsStateWithLifecycle()
@@ -166,6 +168,13 @@ fun EntryScreen(
                     style = MaterialTheme.typography.labelSmall,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                 )
+            }
+
+            if (entryId == null && refundOf == null && onLendOrBorrow != null) {
+                TextButton(onClick = onLendOrBorrow) {
+                    AppIconView(AppIcon.People, null, size = 18.dp)
+                    Text("  Lend or borrow money")
+                }
             }
 
             PrimaryTabRow(selectedTabIndex = form.type.ordinal) {

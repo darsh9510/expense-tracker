@@ -5,7 +5,8 @@ import androidx.lifecycle.viewModelScope
 import com.darsh.expensetracker.core.database.dao.AccountWithBalance
 import com.darsh.expensetracker.feature.splits.data.DebtRepository
 import com.darsh.expensetracker.feature.splits.data.PeopleRepository
-import com.darsh.expensetracker.feature.splits.domain.LedgerKind
+import com.darsh.expensetracker.feature.splits.data.PersonForm
+import com.darsh.expensetracker.feature.splits.domain.PersonItem
 import com.darsh.expensetracker.feature.splits.domain.Settle
 import com.darsh.expensetracker.feature.splits.domain.SettleForm
 import dagger.hilt.android.lifecycle.HiltViewModel
@@ -28,6 +29,10 @@ class SettleViewModel @Inject constructor(
 
     val accounts: StateFlow<List<AccountWithBalance>> =
         debts.observeAccounts().stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), emptyList())
+
+    /** People to pick for a loan started from the + button (spec 3.6). */
+    val people: StateFlow<List<PersonItem>> =
+        this.people.observeAll().stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), emptyList())
 
     private val _form = MutableStateFlow<SettleForm?>(null)
     val form: StateFlow<SettleForm?> = _form.asStateFlow()
@@ -57,6 +62,31 @@ class SettleViewModel @Inject constructor(
             _balance.value = p.balancePaise
             _form.value = Settle.start(personId, p.balancePaise, LocalDate.now().toString(), debts.observeAccounts().first().firstOrNull()?.id)
         }
+    }
+
+    /** A new loan (spec 3.6): [lend] or borrow, with [personId] or someone to pick. */
+    fun startLoan(personId: String?, lend: Boolean) {
+        editingId = null
+        reset()
+        viewModelScope.launch {
+            val p = personId?.let { people.get(it) }
+            _name.value = p?.name.orEmpty()
+            _balance.value = p?.balancePaise ?: 0
+            _form.value = Settle.startLoan(p?.id, lend, LocalDate.now().toString(), debts.observeAccounts().first().firstOrNull()?.id)
+        }
+    }
+
+    /** Picks who a loan is with. */
+    fun pickPerson(id: String) = viewModelScope.launch {
+        val p = people.get(id) ?: return@launch
+        _name.value = p.name
+        _balance.value = p.balancePaise
+        update { it.copy(personId = id) }
+    }
+
+    /** "New person" from the loan screen. */
+    fun addPerson(name: String) = viewModelScope.launch {
+        people.save(PersonForm(name)).onSuccess { pickPerson(it) }.onFailure { _message.value = it.message }
     }
 
     fun startEdit(id: String) {
@@ -108,6 +138,6 @@ class SettleViewModel @Inject constructor(
         }
     }
 
-    /** What an entry opens as: a settle up, a loan, or (null) the usual entry screen. */
-    suspend fun kindOf(entryId: String): LedgerKind? = debts.kindOf(entryId)?.takeIf { debts.loadSettle(entryId) != null }
+    /** Whether an entry opens on this screen (a settle up or a loan) rather than the usual entry screen. */
+    suspend fun opensHere(entryId: String): Boolean = debts.loadSettle(entryId) != null
 }
