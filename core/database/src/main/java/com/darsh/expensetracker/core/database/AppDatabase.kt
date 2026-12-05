@@ -7,6 +7,7 @@ import com.darsh.expensetracker.core.database.dao.CategoryDao
 import com.darsh.expensetracker.core.database.dao.HistoryDao
 import com.darsh.expensetracker.core.database.dao.SettingsDao
 import com.darsh.expensetracker.core.database.dao.TagDao
+import com.darsh.expensetracker.core.database.dao.TemplateDao
 import com.darsh.expensetracker.core.database.dao.TransactionDao
 import com.darsh.expensetracker.core.database.entity.*
 
@@ -64,6 +65,7 @@ abstract class AppDatabase : RoomDatabase() {
     abstract fun categoryDao(): CategoryDao
     abstract fun tagDao(): TagDao
     abstract fun historyDao(): HistoryDao
+    abstract fun templateDao(): TemplateDao
 
     companion object {
         const val VERSION = 2

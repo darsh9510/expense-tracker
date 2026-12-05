@@ -33,6 +33,7 @@ fun SettingsScreen(
     confirmIdentity: (onSuccess: () -> Unit) -> Unit,
     onOpenTags: () -> Unit = {},
     onOpenTrash: () -> Unit = {},
+    onOpenTemplates: () -> Unit = {},
 ) {
     val lockEnabled by viewModel.lockEnabled.collectAsStateWithLifecycle()
     val showUnfinished by viewModel.showUnfinished.collectAsStateWithLifecycle()
@@ -82,6 +83,13 @@ fun SettingsScreen(
                 AppCard(modifier = Modifier.clickable(onClick = onOpenTags)) {
                     Text(
                         "Tags · In progress",
+                        modifier = Modifier.padding(Spacing.md),
+                        style = MaterialTheme.typography.bodyLarge,
+                    )
+                }
+                AppCard(modifier = Modifier.clickable(onClick = onOpenTemplates)) {
+                    Text(
+                        "Templates · In progress",
                         modifier = Modifier.padding(Spacing.md),
                         style = MaterialTheme.typography.bodyLarge,
                     )
