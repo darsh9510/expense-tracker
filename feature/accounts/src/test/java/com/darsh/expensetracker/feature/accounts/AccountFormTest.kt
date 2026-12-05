@@ -57,4 +57,36 @@ class AccountFormTest {
         assertEquals(listOf("a", "c", "b"), Reorder.move(listOf("a", "b", "c"), "b", up = false))
         assertEquals(listOf("a", "b", "c"), Reorder.move(listOf("a", "b", "c"), "a", up = true))
     }
+
+    // ----- Spec 4.2: a card's cycle -----
+
+    private fun card(statement: String, due: String, limit: String = "") = AccountForm(
+        name = "HDFC card", type = AccountType.CREDIT_CARD, openingDate = day,
+        statementDayText = statement, dueDayText = due, limitText = limit,
+    )
+
+    @Test fun cardDaysAndLimitAreSaved() =
+        assertEquals(
+            AccountForm.Result.Valid("HDFC card", 0, AccountForm.Cycle(28, 18, 1_00_000_00)),
+            card("28", "18", "1,00,000").validate(),
+        )
+
+    @Test fun cardWithoutDaysHasNoCycle() =
+        assertEquals(AccountForm.Result.Valid("HDFC card", 0, null), card("", "").validate())
+
+    @Test fun oneDayWithoutTheOtherIsAnError() =
+        assertTrue(card("28", "").validate() is AccountForm.Result.Invalid)
+
+    @Test fun dayAbove31IsAnError() =
+        assertTrue(card("32", "18").validate() is AccountForm.Result.Invalid)
+
+    @Test fun cycleIsIgnoredForOtherTypes() =
+        assertEquals(AccountForm.Result.Valid("HDFC", 0), card("28", "18").copy(name = "HDFC", type = AccountType.BANK).validate())
+
+    @Test fun savedCycleFillsTheForm() {
+        val f = AccountForm.fromSaved("HDFC card", AccountType.CREDIT_CARD, "", "", 0, day, AccountForm.Cycle(28, 18, 50_000_00))
+        assertEquals("28", f.statementDayText)
+        assertEquals("18", f.dueDayText)
+        assertEquals("50000.00", f.limitText)
+    }
 }

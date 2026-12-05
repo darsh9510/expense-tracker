@@ -58,6 +58,35 @@ interface AccountDao {
     )
     fun observeWithBalances(): Flow<List<AccountWithBalance>>
 
+    /** The same list, read once (for background jobs). */
+    @Query(
+        """
+        SELECT a.id, a.name, a.type, a.icon, a.color,
+               a.opening_balance_paise AS openingBalancePaise,
+               a.opening_date AS openingDate,
+               a.is_archived AS isArchived,
+               a.sort_order AS sortOrder,
+               a.opening_balance_paise + COALESCE((
+                   SELECT SUM(CASE
+                       WHEN t.account_id = a.id AND t.type IN ('INCOME', 'REFUND') THEN t.amount_paise
+                       WHEN t.account_id = a.id AND t.type IN ('EXPENSE', 'TRANSFER') THEN -t.amount_paise
+                       WHEN t.account_id = a.id AND t.type = 'DEBT' AND t.direction = 'IN' THEN t.amount_paise
+                       WHEN t.account_id = a.id AND t.type = 'DEBT' AND t.direction = 'OUT' THEN -t.amount_paise
+                       WHEN t.to_account_id = a.id AND t.type = 'TRANSFER' THEN t.amount_paise
+                       ELSE 0 END)
+                   FROM transactions t
+                   WHERE t.is_deleted = 0 AND t.date >= a.opening_date
+                     AND (t.account_id = a.id OR t.to_account_id = a.id)
+               ), 0) AS balancePaise,
+               (SELECT COUNT(*) FROM transactions t2
+                 WHERE t2.is_deleted = 0 AND (t2.account_id = a.id OR t2.to_account_id = a.id)) AS entryCount
+        FROM accounts a
+        WHERE a.is_deleted = 0
+        ORDER BY a.sort_order, a.created_at
+        """,
+    )
+    suspend fun observeWithBalancesOnce(): List<AccountWithBalance>
+
     @Query("SELECT * FROM accounts WHERE id = :id")
     suspend fun get(id: String): AccountEntity?
 

@@ -9,6 +9,7 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.darsh.expensetracker.core.designsystem.AppCard
 import com.darsh.expensetracker.feature.accounts.ui.AccountEditScreen
 import com.darsh.expensetracker.feature.accounts.ui.AccountsScreen
+import com.darsh.expensetracker.feature.accounts.ui.CardScreen
 import com.darsh.expensetracker.feature.accounts.ui.AccountsViewModel
 import com.darsh.expensetracker.feature.transactions.ui.CategoriesScreen
 import com.darsh.expensetracker.feature.transactions.ui.CategoriesViewModel
@@ -116,6 +117,8 @@ fun AppShell(viewModel: AppViewModel, deviceSecure: Boolean, confirmIdentity: (o
     val settleViewModel: SettleViewModel = hiltViewModel()
     val eventsViewModel: EventsViewModel = hiltViewModel()
     val reminderViewModel: ReminderViewModel = hiltViewModel()
+    // v0.4 screens stay behind the developer switch until the v0.4 release.
+    val showUnfinished by viewModel.showUnfinished.collectAsStateWithLifecycle()
     // "Rahul paid ₹500 · Rahul now owes you ₹750", shown on the person's screen after a settle up (spec 3.8).
     var personNotice by rememberSaveable { mutableStateOf<String?>(null) }
     // Where the rule editor goes back to: the Recurring list, or the tabs when opened from an entry.
@@ -172,10 +175,16 @@ fun AppShell(viewModel: AppViewModel, deviceSecure: Boolean, confirmIdentity: (o
                 onBack = { route = null },
                 onAdd = { route = ROUTE_ACCOUNT_NEW },
                 onEdit = { id -> route = "$ROUTE_ACCOUNT_EDIT:$id" },
+                onOpenCard = { id -> route = if (showUnfinished) "$ROUTE_CARD:$id" else "$ROUTE_ACCOUNT_EDIT:$id" },
             )
-            r == ROUTE_ACCOUNT_NEW -> AccountEditScreen(accountsViewModel, accountId = null, onDone = { route = ROUTE_ACCOUNTS })
+            // A credit card's bill (spec 4.2).
+            r.startsWith("$ROUTE_CARD:") -> {
+                val id = r.substringAfter(":")
+                CardScreen(accountsViewModel, accountId = id, onBack = { route = ROUTE_ACCOUNTS }, onEdit = { route = "$ROUTE_ACCOUNT_EDIT:$id" })
+            }
+            r == ROUTE_ACCOUNT_NEW -> AccountEditScreen(accountsViewModel, accountId = null, onDone = { route = ROUTE_ACCOUNTS }, showCardBill = showUnfinished)
             r.startsWith("$ROUTE_ACCOUNT_EDIT:") ->
-                AccountEditScreen(accountsViewModel, accountId = r.substringAfter(":"), onDone = { route = ROUTE_ACCOUNTS })
+                AccountEditScreen(accountsViewModel, accountId = r.substringAfter(":"), onDone = { route = ROUTE_ACCOUNTS }, showCardBill = showUnfinished)
             r == ROUTE_ENTRY_NEW -> EntryScreen(
                 entryViewModel, entryId = null, onSaved = afterSave, onClose = { route = null }, onMakeRecurring = makeRecurring,
                 onLendOrBorrow = { route = "$ROUTE_LOAN_NEW::lend" },
@@ -397,6 +406,7 @@ fun AppShell(viewModel: AppViewModel, deviceSecure: Boolean, confirmIdentity: (o
 private const val ROUTE_ACCOUNTS = "accounts"
 private const val ROUTE_ACCOUNT_NEW = "account_new"
 private const val ROUTE_ACCOUNT_EDIT = "account_edit"
+private const val ROUTE_CARD = "card"
 private const val ROUTE_CATEGORIES = "categories"
 private const val ROUTE_TAGS = "tags"
 private const val ROUTE_ENTRY_NEW = "entry_new"
@@ -429,7 +439,7 @@ private const val ROUTE_REMIND = "remind"
 /** Where the back button goes from a screen opened on top of the tabs. */
 private fun parentOf(route: String): String? = when {
     route == ROUTE_ACCOUNTS -> null
-    route == ROUTE_ACCOUNT_NEW || route.startsWith("$ROUTE_ACCOUNT_EDIT:") -> ROUTE_ACCOUNTS
+    route == ROUTE_ACCOUNT_NEW || route.startsWith("$ROUTE_ACCOUNT_EDIT:") || route.startsWith("$ROUTE_CARD:") -> ROUTE_ACCOUNTS
     route.startsWith("$ROUTE_ENTRY_HISTORY:") -> "$ROUTE_ENTRY_EDIT:${route.substringAfter(":")}"
     route.startsWith("$ROUTE_CATEGORY_NEW:") || route.startsWith("$ROUTE_CATEGORY_EDIT:") -> ROUTE_CATEGORIES
     route.startsWith("$ROUTE_PERSON_EDIT:") -> "$ROUTE_PERSON:${route.substringAfter(":")}"

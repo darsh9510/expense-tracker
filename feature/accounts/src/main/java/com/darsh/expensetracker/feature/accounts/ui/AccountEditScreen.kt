@@ -57,7 +57,13 @@ import java.time.format.DateTimeFormatter
 /** Add or edit an account (spec 2.1). [accountId] null means a new account. */
 @OptIn(ExperimentalMaterial3Api::class, ExperimentalLayoutApi::class)
 @Composable
-fun AccountEditScreen(viewModel: AccountsViewModel, accountId: String?, onDone: () -> Unit) {
+fun AccountEditScreen(
+    viewModel: AccountsViewModel,
+    accountId: String?,
+    onDone: () -> Unit,
+    /** The card's statement and due days (spec 4.2). Hidden until v0.4 is released. */
+    showCardBill: Boolean = true,
+) {
     LaunchedEffect(accountId) { if (accountId == null) viewModel.startNew() else viewModel.startEdit(accountId) }
     val form by viewModel.form.collectAsStateWithLifecycle()
     val message by viewModel.message.collectAsStateWithLifecycle()
@@ -132,6 +138,36 @@ fun AccountEditScreen(viewModel: AccountsViewModel, accountId: String?, onDone: 
             )
             OutlinedButton(onClick = { pickingDate = true }, modifier = Modifier.fillMaxWidth()) {
                 Text("As on " + LocalDate.parse(form.openingDate).format(DateTimeFormatter.ofPattern("d MMM yyyy")))
+            }
+
+            if (form.type == AccountType.CREDIT_CARD && showCardBill) {
+                SectionHeading("Card bill")
+                Text(
+                    "Fill these in to see your billed and unbilled amounts. Leave both days empty to skip.",
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                )
+                Row(horizontalArrangement = Arrangement.spacedBy(Spacing.sm)) {
+                    AppTextField(
+                        value = form.statementDayText,
+                        onValueChange = { v -> viewModel.update { it.copy(statementDayText = v.filter(Char::isDigit).take(2)) } },
+                        label = "Statement day",
+                        modifier = Modifier.weight(1f),
+                        keyboardType = androidx.compose.ui.text.input.KeyboardType.Number,
+                    )
+                    AppTextField(
+                        value = form.dueDayText,
+                        onValueChange = { v -> viewModel.update { it.copy(dueDayText = v.filter(Char::isDigit).take(2)) } },
+                        label = "Due day",
+                        modifier = Modifier.weight(1f),
+                        keyboardType = androidx.compose.ui.text.input.KeyboardType.Number,
+                    )
+                }
+                AmountField(
+                    value = form.limitText,
+                    onValueChange = { v -> viewModel.update { it.copy(limitText = v) } },
+                    label = "Credit limit (optional)",
+                )
             }
 
             message?.let { Text(it, color = MaterialTheme.colorScheme.error, style = MaterialTheme.typography.bodyMedium) }
