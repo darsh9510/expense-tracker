@@ -43,6 +43,12 @@ data class NwMoveRow(val accountId: String?, val toAccountId: String?, val type:
 /** A live ledger line for net worth. */
 data class NwLineRow(val personId: String, val amountPaise: Long, val date: String)
 
+/** A fund purchase or sale in an investment account, for live net worth (spec 6.7). */
+data class NwHoldingRow(val accountId: String, val fundId: String, val kind: String, val date: String, val unitsX10000: Long, val amountPaise: Long)
+
+/** One day's NAV of one of your funds. */
+data class NwNavRow(val fundId: String, val date: String, val navX10000: Long)
+
 /** Reads entries for the Reports tab. Nothing here writes. */
 @Dao
 interface ReportDao {
@@ -161,4 +167,17 @@ interface ReportDao {
 
     @Upsert
     suspend fun upsertSnapshot(snapshot: NetWorthSnapshotEntity)
+
+    /** Purchases and sales of funds that sit in an investment account (spec 6.7). */
+    @Query(
+        """
+        SELECT f.account_id AS accountId, ft.fund_id AS fundId, ft.kind, ft.date, ft.units_x10000 AS unitsX10000, ft.amount_paise AS amountPaise
+        FROM fund_transactions ft JOIN funds f ON f.id = ft.fund_id
+        WHERE ft.is_deleted = 0 AND f.is_deleted = 0 AND f.account_id IS NOT NULL
+        """,
+    )
+    fun observeNwHoldings(): Flow<List<NwHoldingRow>>
+
+    @Query("SELECT fund_id AS fundId, nav_date AS date, nav_x10000 AS navX10000 FROM nav_history WHERE is_deleted = 0")
+    fun observeNwNavs(): Flow<List<NwNavRow>>
 }

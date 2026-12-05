@@ -19,7 +19,9 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -38,6 +40,7 @@ import com.darsh.expensetracker.core.designsystem.Spacing
 import com.darsh.expensetracker.feature.investments.data.FundView
 import com.darsh.expensetracker.feature.investments.data.SipView
 import com.darsh.expensetracker.feature.investments.domain.FundMath
+import com.darsh.expensetracker.feature.investments.domain.NavText
 import com.darsh.expensetracker.feature.investments.domain.Sips
 import java.time.LocalDate
 import java.time.format.DateTimeFormatter
@@ -70,6 +73,9 @@ fun InvestmentsScreen(
     val funds by viewModel.funds.collectAsStateWithLifecycle()
     val sips by viewModel.sips.collectAsStateWithLifecycle()
     val totals by viewModel.totals.collectAsStateWithLifecycle()
+    val nav by viewModel.navStatus.collectAsStateWithLifecycle()
+    val refreshing by viewModel.refreshing.collectAsStateWithLifecycle()
+    LaunchedEffect(Unit) { if (nav.lastOkAt == null) viewModel.refreshNavs() }
     Scaffold(
         topBar = {
             CenterAlignedTopAppBar(
@@ -90,12 +96,21 @@ fun InvestmentsScreen(
                         Text(Money.formatList(totals.valuePaise), style = MaterialTheme.typography.headlineSmall)
                         Text("Put in " + Money.formatList(totals.investedPaise), style = MaterialTheme.typography.bodyMedium)
                         Text(gainText(totals.gainPaise, totals.gainTenths), color = gainColor(totals.gainPaise), style = MaterialTheme.typography.bodyLarge)
+                        Row(verticalAlignment = Alignment.CenterVertically) {
+                            Text(
+                                NavText.status(nav, funds.mapNotNull { it.navDate }.maxOrNull(), System.currentTimeMillis()),
+                                Modifier.weight(1f),
+                                style = MaterialTheme.typography.bodySmall,
+                                color = if (nav.failed) MaterialTheme.colorScheme.error else MaterialTheme.colorScheme.onSurfaceVariant,
+                            )
+                            if (funds.isNotEmpty()) TextButton(onClick = viewModel::refreshNavs, enabled = !refreshing) { Text(if (refreshing) "Updating…" else "Refresh") }
+                        }
                     }
                 }
             }
             item { SectionHeading("Funds") }
             if (funds.isEmpty()) item { Text("No funds yet. Add the mutual funds you own or invest in.", style = MaterialTheme.typography.bodyMedium) }
-            items(funds, key = { it.fund.id }) { f -> FundRow(f, onClick = { onOpenFund(f.fund.id) }) }
+            items(funds, key = { it.fund.id }) { f -> FundRow(f, missing = f.fund.amfiCode in nav.missing, onClick = { onOpenFund(f.fund.id) }) }
             item {
                 OutlinedButton(onClick = onAddFund) {
                     AppIconView(AppIcon.Add, null, size = 18.dp)
@@ -117,12 +132,16 @@ fun InvestmentsScreen(
 }
 
 @Composable
-private fun FundRow(f: FundView, onClick: () -> Unit) {
+private fun FundRow(f: FundView, missing: Boolean, onClick: () -> Unit) {
     Row(Modifier.fillMaxWidth().clickable(onClick = onClick).padding(vertical = Spacing.sm), verticalAlignment = Alignment.CenterVertically) {
         AppIconView(AppIcon.Investment, null, tint = MaterialTheme.colorScheme.primary)
         Column(Modifier.weight(1f).padding(horizontal = Spacing.sm)) {
             Text(f.fund.name, maxLines = 2, overflow = TextOverflow.Ellipsis, style = MaterialTheme.typography.bodyLarge, fontWeight = FontWeight.Medium)
-            Text(FundMath.fourDecimals(f.unitsX10000) + " units", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+            Text(
+                FundMath.fourDecimals(f.unitsX10000) + " units" + if (missing) " · NAV not found" else "",
+                style = MaterialTheme.typography.bodySmall,
+                color = if (missing) MaterialTheme.colorScheme.error else MaterialTheme.colorScheme.onSurfaceVariant,
+            )
         }
         Column(horizontalAlignment = Alignment.End) {
             Text(Money.formatList(f.valuePaise), style = MaterialTheme.typography.bodyLarge)

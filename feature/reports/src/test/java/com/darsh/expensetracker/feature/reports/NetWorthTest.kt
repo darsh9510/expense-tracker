@@ -2,6 +2,8 @@ package com.darsh.expensetracker.feature.reports
 
 import com.darsh.expensetracker.feature.reports.domain.NetWorthMath
 import com.darsh.expensetracker.feature.reports.domain.NwAccount
+import com.darsh.expensetracker.feature.reports.domain.NwHolding
+import com.darsh.expensetracker.feature.reports.domain.NwNav
 import com.darsh.expensetracker.feature.reports.domain.NwLine
 import com.darsh.expensetracker.feature.reports.domain.NwMove
 import org.junit.Assert.assertEquals
@@ -68,5 +70,28 @@ class NetWorthTest {
         val after = NetWorthMath.history(d("2026-12-05"), accounts, listOf(NwMove("bank", null, "EXPENSE", null, 300_00, d("2026-10-05"))), emptyList(), 3)
         assertEquals(listOf(-100_00L, -100_00L, -100_00L), before.map { it.second.totalPaise })
         assertEquals(listOf(-300_00L, -300_00L, -300_00L), after.map { it.second.totalPaise })
+    }
+
+    /** Spec 6.7: an investment account holding funds counts at their value today; other investment accounts at their balance. */
+    @Test fun investmentAccountWithFundsUsesLiveValue() {
+        val accounts = listOf(acc("groww", "INVESTMENT", 0), acc("ppf", "INVESTMENT", 20_000_00))
+        val moves = listOf(NwMove("bank", "groww", "TRANSFER", null, 4_000_00, d("2026-11-05")))
+        val holdings = listOf(NwHolding("groww", "uti", false, d("2026-11-05"), 1_000_000, 4_000_00)) // 100 units
+        val navs = listOf(NwNav("uti", d("2026-11-05"), 400_000), NwNav("uti", d("2026-12-04"), 450_000))
+        val now = NetWorthMath.at(null, accounts, moves, emptyList(), holdings, navs)
+        assertEquals(4_500_00L + 20_000_00L, now.investmentsPaise)
+        // At the end of November the newest NAV then was ₹40.
+        val nov = NetWorthMath.at(d("2026-11-30"), accounts, moves, emptyList(), holdings, navs)
+        assertEquals(4_000_00L + 20_000_00L, nov.investmentsPaise)
+    }
+
+    @Test fun noNavYetFallsBackToTheBalance() {
+        val accounts = listOf(acc("groww", "INVESTMENT", 0))
+        val moves = listOf(NwMove("bank", "groww", "TRANSFER", null, 4_000_00, d("2026-11-05")))
+        val holdings = listOf(NwHolding("groww", "uti", false, d("2026-11-05"), 1_000_000, 4_000_00))
+        assertEquals(4_000_00L, NetWorthMath.at(null, accounts, moves, emptyList(), holdings, emptyList()).investmentsPaise)
+        // A purchase still waiting for its NAV counts at what was paid.
+        val pending = listOf(NwHolding("groww", "uti", false, d("2026-11-05"), 0, 4_000_00))
+        assertEquals(4_000_00L, NetWorthMath.at(null, accounts, moves, emptyList(), pending, emptyList()).investmentsPaise)
     }
 }

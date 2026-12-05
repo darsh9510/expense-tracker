@@ -8,6 +8,8 @@ import com.darsh.expensetracker.core.database.entity.FundTransactionEntity
 import com.darsh.expensetracker.feature.investments.data.AmfiClient
 import com.darsh.expensetracker.feature.investments.data.FundView
 import com.darsh.expensetracker.feature.investments.data.InvestmentRepository
+import com.darsh.expensetracker.feature.investments.domain.NavStatus
+import com.darsh.expensetracker.feature.investments.data.NavUpdater
 import com.darsh.expensetracker.feature.investments.data.SipInput
 import com.darsh.expensetracker.feature.investments.data.SipView
 import com.darsh.expensetracker.feature.investments.domain.Amfi
@@ -71,7 +73,24 @@ data class SipForm(
 class InvestmentsViewModel @Inject constructor(
     private val repo: InvestmentRepository,
     private val amfi: AmfiClient,
+    private val navs: NavUpdater,
 ) : ViewModel() {
+    /** How the last NAV download went (spec 6.7). */
+    val navStatus: StateFlow<NavStatus> = navs.status
+
+    private val _refreshing = MutableStateFlow(false)
+    val refreshing: StateFlow<Boolean> = _refreshing.asStateFlow()
+
+    /** Downloads today's NAVs now (the Refresh button). Uses the list already loaded in the last few minutes. */
+    fun refreshNavs() {
+        if (_refreshing.value) return
+        _refreshing.value = true
+        viewModelScope.launch {
+            navs.update(maxAgeMs = 5 * 60_000L)
+            _refreshing.value = false
+        }
+    }
+
     val funds: StateFlow<List<FundView>> = repo.observeFunds().stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), emptyList())
     val sips: StateFlow<List<SipView>> = repo.observeSips().stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), emptyList())
     val accounts: StateFlow<List<AccountWithBalance>> = repo.observeAccounts().stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), emptyList())
