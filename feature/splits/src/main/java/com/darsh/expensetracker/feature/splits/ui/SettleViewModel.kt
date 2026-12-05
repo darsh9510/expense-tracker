@@ -26,7 +26,7 @@ import javax.inject.Inject
 @HiltViewModel
 class SettleViewModel @Inject constructor(
     private val debts: DebtRepository,
-    private val people: PeopleRepository,
+    private val peopleRepo: PeopleRepository,
     private val eventRepo: EventRepository,
 ) : ViewModel() {
 
@@ -34,13 +34,12 @@ class SettleViewModel @Inject constructor(
     val events: StateFlow<List<EventItem>> =
         eventRepo.observeAll().stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), emptyList())
 
-
     val accounts: StateFlow<List<AccountWithBalance>> =
         debts.observeAccounts().stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), emptyList())
 
     /** People to pick for a loan started from the + button (spec 3.6). */
     val people: StateFlow<List<PersonItem>> =
-        this.people.observeAll().stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), emptyList())
+        peopleRepo.observeAll().stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), emptyList())
 
     private val _form = MutableStateFlow<SettleForm?>(null)
     val form: StateFlow<SettleForm?> = _form.asStateFlow()
@@ -65,7 +64,7 @@ class SettleViewModel @Inject constructor(
         editingId = null
         reset()
         viewModelScope.launch {
-            val p = people.get(personId) ?: return@launch
+            val p = peopleRepo.get(personId) ?: return@launch
             _name.value = p.name
             _balance.value = p.balancePaise
             _form.value = Settle.start(personId, p.balancePaise, LocalDate.now().toString(), debts.observeAccounts().first().firstOrNull()?.id)
@@ -80,7 +79,7 @@ class SettleViewModel @Inject constructor(
         editingId = null
         reset()
         viewModelScope.launch {
-            val p = people.get(personId) ?: return@launch
+            val p = peopleRepo.get(personId) ?: return@launch
             val forEvent = eventRepo.observeSummary(eventId).first().people.firstOrNull { it.personId == personId }?.balancePaise ?: 0
             _name.value = p.name
             _balance.value = p.balancePaise
@@ -94,7 +93,7 @@ class SettleViewModel @Inject constructor(
         editingId = null
         reset()
         viewModelScope.launch {
-            val p = personId?.let { people.get(it) }
+            val p = personId?.let { peopleRepo.get(it) }
             _name.value = p?.name.orEmpty()
             _balance.value = p?.balancePaise ?: 0
             _form.value = Settle.startLoan(p?.id, lend, LocalDate.now().toString(), debts.observeAccounts().first().firstOrNull()?.id)
@@ -103,7 +102,7 @@ class SettleViewModel @Inject constructor(
 
     /** Picks who a loan is with. */
     fun pickPerson(id: String) = viewModelScope.launch {
-        val p = people.get(id) ?: return@launch
+        val p = peopleRepo.get(id) ?: return@launch
         _name.value = p.name
         _balance.value = p.balancePaise
         update { it.copy(personId = id) }
@@ -111,7 +110,7 @@ class SettleViewModel @Inject constructor(
 
     /** "New person" from the loan screen. */
     fun addPerson(name: String) = viewModelScope.launch {
-        people.save(PersonForm(name)).onSuccess { pickPerson(it) }.onFailure { _message.value = it.message }
+        peopleRepo.save(PersonForm(name)).onSuccess { pickPerson(it) }.onFailure { _message.value = it.message }
     }
 
     fun startEdit(id: String) {
@@ -119,7 +118,7 @@ class SettleViewModel @Inject constructor(
         reset()
         viewModelScope.launch {
             val f = debts.loadSettle(id) ?: return@launch
-            val p = people.get(f.personId)
+            val p = peopleRepo.get(f.personId)
             _name.value = p?.name.orEmpty()
             _balance.value = (p?.balancePaise ?: 0) - debts.ownEffect(id)
             _form.value = f
