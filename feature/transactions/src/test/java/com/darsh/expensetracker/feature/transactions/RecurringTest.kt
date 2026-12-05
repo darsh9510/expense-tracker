@@ -126,4 +126,12 @@ class RecurringTest {
         assertTrue(Recurring.scheduleError(noAmount)!!.startsWith("Entries added by themselves need an amount"))
         assertNull(Recurring.scheduleError(noAmount.copy(mode = RecurringMode.REMIND)))
     }
+
+    /** Spec 6.4: a weekly rule on Mondays shows each Monday of the next 30 days. */
+    @Test fun weeklyMondaysInTheNext30Days() {
+        val r = rule(Frequency.WEEKLY, "2026-12-07", days = setOf(DayOfWeek.MONDAY))
+        val from = LocalDate.of(2026, 12, 5)
+        val dates = Recurring.due(r, from.plusDays(30)).first.filter { it >= from }
+        assertEquals(listOf("2026-12-07", "2026-12-14", "2026-12-21", "2026-12-28", "2027-01-04"), dates.map { it.toString() })
+    }
 }

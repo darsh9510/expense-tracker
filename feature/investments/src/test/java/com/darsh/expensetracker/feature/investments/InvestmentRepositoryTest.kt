@@ -118,4 +118,13 @@ class InvestmentRepositoryTest {
         assertEquals(500_00L, f.gainPaise)
         assertEquals(125L, f.gainTenths)
     }
+
+    /** Spec 6.4: an active SIP is listed in the next 30 days; a paused one isn't. */
+    @Test fun upcomingLeavesOutPausedSips() = runTest {
+        val (a, b) = twoFunds()
+        val id = repo.saveSip(null, input(a, b), d("2026-12-01"))
+        assertEquals(listOf(d("2026-12-05")), repo.upcoming(d("2026-12-01"), d("2026-12-31")).map { it.date })
+        repo.setStatus(id, Sips.PAUSED, d("2026-12-01"))
+        assertTrue(repo.upcoming(d("2026-12-01"), d("2026-12-31")).isEmpty())
+    }
 }

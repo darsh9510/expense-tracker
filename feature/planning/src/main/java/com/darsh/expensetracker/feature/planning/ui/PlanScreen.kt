@@ -46,13 +46,15 @@ import java.time.format.DateTimeFormatter
 
 private val MONTH = DateTimeFormatter.ofPattern("MMMM yyyy")
 
-/** The Plan tab: budgets (spec 6.1) and goals (spec 6.2). Later sections are added below them. */
+/** The Plan tab: budgets (spec 6.1), goals (spec 6.2) and the next 30 days (spec 6.4). */
 @Composable
-fun PlanScreen(viewModel: PlanViewModel, onOpenBudget: (String?) -> Unit, onAddGoal: () -> Unit, onOpenGoal: (String) -> Unit) {
+fun PlanScreen(viewModel: PlanViewModel, onOpenBudget: (String?) -> Unit, onAddGoal: () -> Unit, onOpenGoal: (String) -> Unit, onOpenRoute: (String) -> Unit) {
     val view by viewModel.budgetMonth.collectAsStateWithLifecycle()
     val form by viewModel.form.collectAsStateWithLifecycle()
     val goals by viewModel.goals.collectAsStateWithLifecycle()
     val money by viewModel.money.collectAsStateWithLifecycle()
+    val upcoming by viewModel.upcoming.collectAsStateWithLifecycle()
+    val accountNames by viewModel.accountNames.collectAsStateWithLifecycle()
     var showFinished by remember { mutableStateOf(false) }
     val month = view ?: return
 
@@ -118,6 +120,11 @@ fun PlanScreen(viewModel: PlanViewModel, onOpenBudget: (String?) -> Unit, onAddG
                 }
             }
             if (showFinished) items(finished, key = { "goal:" + it.id }) { g -> GoalCard(g, viewModel, onOpen = { onOpenGoal(g.id) }) }
+        }
+        // ----- Next 30 days (spec 6.4) -----
+        upcoming?.let { list ->
+            item { Spacer(Modifier.size(Spacing.sm)) }
+            item { UpcomingSection(list, accountNames, viewModel.today(), onOpenRoute) }
         }
         item { Spacer(Modifier.size(80.dp)) }
     }

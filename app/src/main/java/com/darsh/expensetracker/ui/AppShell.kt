@@ -21,6 +21,7 @@ import com.darsh.expensetracker.feature.planning.ui.BudgetDetailScreen
 import com.darsh.expensetracker.feature.planning.ui.GoalEditScreen
 import com.darsh.expensetracker.feature.planning.ui.PlanScreen
 import com.darsh.expensetracker.feature.planning.ui.PlanViewModel
+import com.darsh.expensetracker.feature.planning.ui.UpcomingPreview
 import com.darsh.expensetracker.feature.reports.ui.ReportsScreen
 import com.darsh.expensetracker.feature.reports.ui.ReportsViewModel
 import com.darsh.expensetracker.feature.subscriptions.ui.SubscriptionEditScreen
@@ -409,6 +410,11 @@ fun AppShell(viewModel: AppViewModel, deviceSecure: Boolean, confirmIdentity: (o
                 onBack = { route = null },
                 onOpenEntry = { id -> route = "$ROUTE_OPEN:$id" },
             )
+            r.startsWith("$ROUTE_RECURRING_RULE:") -> LaunchedEffect(r) {
+                recurringViewModel.startEdit(r.substringAfter(":"))
+                recurringBack = null
+                route = ROUTE_RECURRING_EDIT
+            }
             r == ROUTE_INVESTMENTS -> InvestmentsScreen(
                 investmentsViewModel,
                 onBack = { route = null },
@@ -526,6 +532,11 @@ fun AppShell(viewModel: AppViewModel, deviceSecure: Boolean, confirmIdentity: (o
                         onOpenAccounts = { route = ROUTE_ACCOUNTS },
                         onOpenEntry = { id -> route = "$ROUTE_OPEN:$id" },
                         onSeeAll = { currentName = Screen.Transactions.name },
+                        belowTotals = {
+                            if (showUnfinished) {
+                                UpcomingPreview(planViewModel, onOpen = { r -> route = r }, onSeeAll = { currentName = Screen.Plan.name })
+                            }
+                        },
                     )
                 }
                 Screen.Transactions -> TransactionsScreen(
@@ -542,6 +553,7 @@ fun AppShell(viewModel: AppViewModel, deviceSecure: Boolean, confirmIdentity: (o
                         onOpenBudget = { id -> route = "$ROUTE_BUDGET:${id ?: BudgetRepository.ALL}" },
                         onAddGoal = { route = ROUTE_GOAL_NEW },
                         onOpenGoal = { id -> route = "$ROUTE_GOAL:$id" },
+                        onOpenRoute = { r -> route = r },
                     )
                 } else {
                     Placeholder(current)
@@ -596,6 +608,8 @@ private const val ROUTE_BUDGET = "budget"
 private const val ROUTE_GOAL_NEW = "goal_new"
 private const val ROUTE_GOAL = "goal"
 private const val ROUTE_INVESTMENTS = "investments"
+// Matches RecurringUpcoming.ROUTE: the upcoming list opens a recurring rule.
+private const val ROUTE_RECURRING_RULE = "recurring_rule"
 private const val ROUTE_FUND_NEW = "fund_new"
 private const val ROUTE_FUND = "fund"
 private const val ROUTE_SIP_NEW = "sip_new"
