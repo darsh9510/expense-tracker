@@ -13,7 +13,17 @@ import com.darsh.expensetracker.feature.accounts.ui.AccountsViewModel
 import com.darsh.expensetracker.feature.transactions.ui.CategoriesScreen
 import com.darsh.expensetracker.feature.transactions.ui.CategoriesViewModel
 import com.darsh.expensetracker.feature.transactions.ui.CategoryEditScreen
+import com.darsh.expensetracker.feature.transactions.ui.EntryScreen
+import com.darsh.expensetracker.feature.transactions.ui.EntryViewModel
 import com.darsh.expensetracker.feature.transactions.ui.TagsScreen
+import androidx.compose.material3.FloatingActionButton
+import androidx.compose.material3.SnackbarDuration
+import androidx.compose.material3.SnackbarHost
+import androidx.compose.material3.SnackbarHostState
+import androidx.compose.material3.SnackbarResult
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
+import kotlinx.coroutines.launch
 import com.darsh.expensetracker.feature.transactions.ui.TagsViewModel
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -62,6 +72,18 @@ fun AppShell(viewModel: AppViewModel, deviceSecure: Boolean, confirmIdentity: (o
     val accountsViewModel: AccountsViewModel = hiltViewModel()
     val categoriesViewModel: CategoriesViewModel = hiltViewModel()
     val tagsViewModel: TagsViewModel = hiltViewModel()
+    val entryViewModel: EntryViewModel = hiltViewModel()
+    val snackbar = remember { SnackbarHostState() }
+    val scope = rememberCoroutineScope()
+    val afterSave = { saved: com.darsh.expensetracker.feature.transactions.data.SavedEntry ->
+        route = null
+        // "Saved" with Undo (spec 2.4).
+        scope.launch {
+            val result = snackbar.showSnackbar("Saved", actionLabel = "Undo", duration = SnackbarDuration.Short)
+            if (result == SnackbarResult.ActionPerformed) entryViewModel.undo(saved)
+        }
+        Unit
+    }
 
     route?.let { r ->
         BackHandler { route = parentOf(r) }
@@ -75,6 +97,9 @@ fun AppShell(viewModel: AppViewModel, deviceSecure: Boolean, confirmIdentity: (o
             r == ROUTE_ACCOUNT_NEW -> AccountEditScreen(accountsViewModel, accountId = null, onDone = { route = ROUTE_ACCOUNTS })
             r.startsWith("$ROUTE_ACCOUNT_EDIT:") ->
                 AccountEditScreen(accountsViewModel, accountId = r.substringAfter(":"), onDone = { route = ROUTE_ACCOUNTS })
+            r == ROUTE_ENTRY_NEW -> EntryScreen(entryViewModel, entryId = null, onSaved = afterSave, onClose = { route = null })
+            r.startsWith("$ROUTE_ENTRY_EDIT:") ->
+                EntryScreen(entryViewModel, entryId = r.substringAfter(":"), onSaved = afterSave, onClose = { route = null })
             r == ROUTE_TAGS -> TagsScreen(tagsViewModel, onBack = { route = null })
             r == ROUTE_CATEGORIES -> CategoriesScreen(
                 viewModel = categoriesViewModel,
@@ -111,6 +136,13 @@ fun AppShell(viewModel: AppViewModel, deviceSecure: Boolean, confirmIdentity: (o
                     }
                 },
             )
+        },
+        snackbarHost = { SnackbarHost(snackbar) },
+        floatingActionButton = {
+            // The "+" for a new entry, on Home and Transactions (spec 2.4). Behind the developer switch for now.
+            if (showUnfinished && (current == Screen.Home || current == Screen.Transactions)) {
+                FloatingActionButton(onClick = { route = ROUTE_ENTRY_NEW }) { AppIconView(AppIcon.Add, "Add entry") }
+            }
         },
         bottomBar = {
             if (current != Screen.Settings) {
@@ -149,6 +181,8 @@ private const val ROUTE_ACCOUNT_NEW = "account_new"
 private const val ROUTE_ACCOUNT_EDIT = "account_edit"
 private const val ROUTE_CATEGORIES = "categories"
 private const val ROUTE_TAGS = "tags"
+private const val ROUTE_ENTRY_NEW = "entry_new"
+private const val ROUTE_ENTRY_EDIT = "entry_edit"
 private const val ROUTE_CATEGORY_NEW = "category_new"
 private const val ROUTE_CATEGORY_EDIT = "category_edit"
 

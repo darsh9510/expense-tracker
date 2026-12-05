@@ -13,4 +13,14 @@ interface TransactionDao {
 
     @Query("SELECT * FROM transactions WHERE id = :id")
     suspend fun get(id: String): TransactionEntity?
+
+    /**
+     * Removes an entry for good. Only used to undo saving a brand-new entry straight away,
+     * before it was ever shown anywhere else. Everything else goes to Trash instead.
+     */
+    @Query("DELETE FROM transactions WHERE id = :id")
+    suspend fun deleteForGood(id: String)
+
+    @Query("DELETE FROM transaction_tags WHERE transaction_id = :transactionId")
+    suspend fun deleteTagLinksForGood(transactionId: String)
 }
