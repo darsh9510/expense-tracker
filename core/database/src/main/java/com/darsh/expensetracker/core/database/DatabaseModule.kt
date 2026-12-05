@@ -66,6 +66,9 @@ object DatabaseModule {
     fun provideIncomeSourceDao(db: AppDatabase): com.darsh.expensetracker.core.database.dao.IncomeSourceDao = db.incomeSourceDao()
 
     @Provides
+    fun provideReportDao(db: AppDatabase): com.darsh.expensetracker.core.database.dao.ReportDao = db.reportDao()
+
+    @Provides
     fun provideAccountDao(db: AppDatabase): AccountDao = db.accountDao()
 
     @Provides

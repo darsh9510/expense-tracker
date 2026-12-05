@@ -84,6 +84,7 @@ abstract class AppDatabase : RoomDatabase() {
     abstract fun ledgerDao(): LedgerDao
     abstract fun splitDao(): SplitDao
     abstract fun eventDao(): EventDao
+    abstract fun reportDao(): com.darsh.expensetracker.core.database.dao.ReportDao
 
     companion object {
         const val VERSION = 2
