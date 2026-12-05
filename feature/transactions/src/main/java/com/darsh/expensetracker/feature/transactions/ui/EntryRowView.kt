@@ -42,17 +42,23 @@ fun EntryRowView(e: EntryRow, onClick: () -> Unit, modifier: Modifier = Modifier
             .padding(vertical = Spacing.sm, horizontal = Spacing.sm),
         verticalAlignment = Alignment.CenterVertically,
     ) {
-        val bg = if (e.isTransfer) MaterialTheme.colorScheme.surfaceVariant else hexColor(e.categoryColor ?: "#455A64")
+        val plain = e.isTransfer || e.isDebt
+        val bg = if (plain) MaterialTheme.colorScheme.surfaceVariant else hexColor(e.categoryColor ?: "#455A64")
         Box(Modifier.size(40.dp).clip(CircleShape).background(bg), contentAlignment = Alignment.Center) {
             AppIconView(
-                if (e.isTransfer) AppIcon.Transactions else categoryIcon(e.categoryIcon ?: "Category"),
-                null, size = 22.dp, tint = if (e.isTransfer) grey else Color.White,
+                when {
+                    e.isTransfer -> AppIcon.Transactions
+                    e.isDebt -> AppIcon.People
+                    else -> categoryIcon(e.categoryIcon ?: "Category")
+                },
+                null, size = 22.dp, tint = if (plain) grey else Color.White,
             )
         }
         Spacer(Modifier.width(Spacing.md))
         Column(Modifier.weight(1f)) {
             val title = when {
                 e.isTransfer -> "Transfer"
+                e.isDebt -> e.debtTitle
                 e.isRefund && e.refundOfId != null -> "Refund · ${e.categoryName ?: "expense"}"
                 e.subcategoryName != null -> "${e.categoryName} · ${e.subcategoryName}"
                 else -> e.categoryName ?: "No category"
@@ -60,7 +66,11 @@ fun EntryRowView(e: EntryRow, onClick: () -> Unit, modifier: Modifier = Modifier
             Text(title, style = MaterialTheme.typography.bodyLarge, fontWeight = FontWeight.Medium, maxLines = 1, overflow = TextOverflow.Ellipsis)
             val detail = listOfNotNull(
                 e.note,
-                if (e.isTransfer) "${e.accountName} to ${e.toAccountName}" else e.accountName,
+                when {
+                    e.isTransfer -> "${e.accountName} to ${e.toAccountName}"
+                    e.paidByName != null -> "Paid by ${e.paidByName}"
+                    else -> e.accountName
+                },
             ).joinToString(" · ")
             Text(detail, style = MaterialTheme.typography.bodySmall, color = grey, maxLines = 1, overflow = TextOverflow.Ellipsis)
             if (EntryForm.isUpcoming(e.date, LocalDate.now().toString())) {
@@ -80,9 +90,10 @@ fun EntryRowView(e: EntryRow, onClick: () -> Unit, modifier: Modifier = Modifier
         }
         Column(horizontalAlignment = Alignment.End) {
             Text(
-                text = (if (e.isIncome) "+" else "") + Money.formatList(e.mySharePaise),
+                // Loans and settle ups show money in or out in grey: never spending or income.
+                text = (if (e.isIncome || (e.isDebt && e.direction == "IN")) "+" else if (e.isDebt) "−" else "") + Money.formatList(e.mySharePaise),
                 color = when {
-                    e.isTransfer -> grey
+                    e.isTransfer || e.isDebt -> grey
                     e.isIncome -> AppTheme.money.income
                     else -> AppTheme.money.expense
                 },

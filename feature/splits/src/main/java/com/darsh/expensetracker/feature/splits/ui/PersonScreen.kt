@@ -57,6 +57,8 @@ fun PersonScreen(
     onEdit: () -> Unit,
     onOpenEntry: (transactionId: String, entryType: String?) -> Unit,
     actions: List<PersonAction> = emptyList(),
+    /** A note after a change, such as "Rahul paid ₹500 · Rahul now owes you ₹750". */
+    notice: String? = null,
 ) {
     LaunchedEffect(personId) { viewModel.open(personId) }
     val person by viewModel.person.collectAsStateWithLifecycle()
@@ -109,6 +111,11 @@ fun PersonScreen(
                             }
                         }
                     }
+                }
+            }
+            notice?.let { n ->
+                item(key = "notice") {
+                    Text(n, style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.primary, modifier = Modifier.padding(top = Spacing.sm))
                 }
             }
             item(key = "heading") { SectionHeading("History") }

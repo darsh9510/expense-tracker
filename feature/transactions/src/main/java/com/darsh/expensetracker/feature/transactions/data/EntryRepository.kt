@@ -102,7 +102,7 @@ class EntryRepository @Inject constructor(
 
     private fun EntryListRow.toRow() = EntryRow(
         id, type, amountPaise, mySharePaise, date, time, note, refundOfId, categoryId, categoryName, subcategoryName,
-        categoryIcon, categoryColor, accountName, toAccountName, recurringRuleId,
+        categoryIcon, categoryColor, accountName, toAccountName, recurringRuleId, direction, personName, paidByName, debtKind,
     )
 
     /** The account used on the last saved entry, preselected next time. */
@@ -287,7 +287,7 @@ class EntryRepository @Inject constructor(
                 EntryRow(
                     it.id, it.type, it.amountPaise, it.mySharePaise, it.date, it.time, it.note, it.refundOfId,
                     it.categoryId, it.categoryName, it.subcategoryName, it.categoryIcon, it.categoryColor,
-                    it.accountName, it.toAccountName, it.recurringRuleId,
+                    it.accountName, it.toAccountName, it.recurringRuleId, it.direction, it.personName, it.paidByName, it.debtKind,
                 ),
                 it.deletedAt,
             )
