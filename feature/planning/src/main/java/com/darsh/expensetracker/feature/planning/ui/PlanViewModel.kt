@@ -11,12 +11,15 @@ import com.darsh.expensetracker.feature.planning.data.UpcomingRepository
 import com.darsh.expensetracker.core.common.Upcoming
 import com.darsh.expensetracker.feature.planning.domain.Goal
 import com.darsh.expensetracker.feature.planning.domain.Goals
+import com.darsh.expensetracker.feature.planning.domain.Planner
+import com.darsh.expensetracker.feature.planning.domain.SafeToSpend
 import com.darsh.expensetracker.feature.planning.data.BudgetMonth
 import com.darsh.expensetracker.feature.planning.data.BudgetRepository
 import com.darsh.expensetracker.feature.planning.domain.Budgets
 import dagger.hilt.android.lifecycle.HiltViewModel
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.flatMapLatest
 import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -61,6 +64,13 @@ class PlanViewModel @Inject constructor(
 ) : ViewModel() {
     /** The next 30 days (spec 6.4). */
     val upcoming: StateFlow<List<Upcoming>?> = upcomingRepo.observe().stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), null)
+
+    /** Safe to spend on Home (spec 6.3), worked out from the same upcoming list. */
+    val safeToSpend: StateFlow<SafeToSpend?> = combine(
+        budgets.observeSpendAccounts(), upcomingRepo.observe(), goalRepo.observeGoals(month),
+    ) { accounts, upcoming, goals ->
+        Planner.safeToSpend(LocalDate.now(), accounts, upcoming, goals.sumOf { Goals.planLeftThisMonth(it) })
+    }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), null)
 
     /** Account names, for the upcoming list. */
     val accountNames: StateFlow<Map<String, String>> = budgets.observeAccountNames().stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), emptyMap())

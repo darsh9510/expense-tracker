@@ -13,6 +13,7 @@ import com.darsh.expensetracker.feature.planning.domain.BudgetLimit
 import com.darsh.expensetracker.feature.planning.domain.BudgetStatus
 import com.darsh.expensetracker.feature.planning.domain.Budgets
 import com.darsh.expensetracker.feature.planning.domain.SpendEntry
+import com.darsh.expensetracker.feature.planning.domain.SpendAccount
 import dagger.Binds
 import dagger.Module
 import dagger.hilt.InstallIn
@@ -52,6 +53,13 @@ class BudgetRepository @Inject constructor(private val db: AppDatabase) {
             val live = cats.filter { !it.isDeleted }.map { it.id }.toSet()
             val limits = rows.filter { it.categoryId == null || it.categoryId in live }.map { it.toLimit() }
             BudgetMonth(month, Budgets.statuses(month, limits, entries.map { it.toSpend() }), cats, entries)
+        }
+
+    /** Accounts with their live balance and whether they count in net worth, for safe to spend (spec 6.3). */
+    fun observeSpendAccounts(): Flow<List<SpendAccount>> =
+        combine(db.accountDao().observeWithBalances(), reports.observeNwAccounts()) { balances, nw ->
+            val included = nw.associate { it.id to it.includeInNetWorth }
+            balances.filter { !it.isArchived || it.balancePaise != 0L }.map { SpendAccount(it.id, it.type, it.balancePaise, included[it.id] ?: true) }
         }
 
     fun observeAccountNames(): Flow<Map<String, String>> = db.accountDao().observeWithBalances().map { list -> list.associate { it.id to it.name } }
