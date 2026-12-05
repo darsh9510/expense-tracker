@@ -1,5 +1,6 @@
 package com.darsh.expensetracker
 
+import android.content.Intent
 import android.os.Build
 import android.os.Bundle
 import androidx.activity.compose.setContent
@@ -14,6 +15,7 @@ import androidx.fragment.app.FragmentActivity
 import androidx.compose.runtime.getValue
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.darsh.expensetracker.core.designsystem.ExpenseTrackerTheme
+import com.darsh.expensetracker.feature.transactions.work.RecurringNotifier
 import com.darsh.expensetracker.ui.AppShell
 import com.darsh.expensetracker.ui.LockedScreen
 import dagger.hilt.android.AndroidEntryPoint
@@ -33,6 +35,8 @@ class MainActivity : FragmentActivity() {
         // Hide the app's preview in the recent apps list, so balances never show there.
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) setRecentsScreenshotEnabled(false)
 
+        handleNotification(intent)
+
         setContent {
             ExpenseTrackerTheme {
                 val locked by viewModel.locked.collectAsStateWithLifecycle()
@@ -47,6 +51,19 @@ class MainActivity : FragmentActivity() {
                 }
             }
         }
+    }
+
+    override fun onNewIntent(intent: Intent) {
+        super.onNewIntent(intent)
+        handleNotification(intent)
+    }
+
+    /** A tapped "Remind me" notification opens its entry, filled in, once the app is unlocked (spec 2.7). */
+    private fun handleNotification(intent: Intent?) {
+        val ruleId = intent?.getStringExtra(RecurringNotifier.EXTRA_RULE) ?: return
+        val date = intent.getStringExtra(RecurringNotifier.EXTRA_DATE) ?: return
+        viewModel.openRecurring(ruleId, date)
+        intent.removeExtra(RecurringNotifier.EXTRA_RULE)
     }
 
     override fun onStart() {

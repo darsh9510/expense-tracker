@@ -34,6 +34,7 @@ fun SettingsScreen(
     onOpenTags: () -> Unit = {},
     onOpenTrash: () -> Unit = {},
     onOpenTemplates: () -> Unit = {},
+    onOpenRecurring: () -> Unit = {},
 ) {
     val lockEnabled by viewModel.lockEnabled.collectAsStateWithLifecycle()
     val showUnfinished by viewModel.showUnfinished.collectAsStateWithLifecycle()
@@ -83,6 +84,13 @@ fun SettingsScreen(
                 AppCard(modifier = Modifier.clickable(onClick = onOpenTags)) {
                     Text(
                         "Tags · In progress",
+                        modifier = Modifier.padding(Spacing.md),
+                        style = MaterialTheme.typography.bodyLarge,
+                    )
+                }
+                AppCard(modifier = Modifier.clickable(onClick = onOpenRecurring)) {
+                    Text(
+                        "Recurring · In progress",
                         modifier = Modifier.padding(Spacing.md),
                         style = MaterialTheme.typography.bodyLarge,
                     )

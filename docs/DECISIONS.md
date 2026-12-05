@@ -9,6 +9,20 @@ Every important decision, newest first. Each entry says what was decided, why, a
 
 ---
 
+## D-15: Recurring entries: several week days, a daily background job, and reminders
+**Date:** 5 December 2026 · **Status:** Active
+
+**Decision:**
+- A weekly rule can repeat on several days (spec 2.7 says "pick days"). `recurring_rules.day_of_week` keeps them as one number, each day adding its own value (Monday 1, Tuesday 2, Wednesday 4 ... Sunday 64). DATABASE.md had said one day from 1 to 7. No rules existed yet, so no data changes.
+- WorkManager (Android's background job library, already in the stack in D-02) runs the recurring job once a day and once each time the app opens.
+- The app asks for notification permission, only when "Remind me" is picked on a rule. If an automatic entry can't be added (for example its account was archived), it becomes a reminder instead of being lost.
+
+**Why:** One column keeps the approved table layout with no migration. The daily job is how entries appear when the app isn't opened.
+
+**Affects:** DATABASE.md (`recurring_rules`), `feature/transactions` (recurring rules, job, notification), the app manifest (notification permission).
+
+---
+
 ## D-14: Search uses a phone-only full text index on notes
 **Date:** 5 December 2026 · **Status:** Active
 

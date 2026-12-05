@@ -32,7 +32,7 @@ interface TransactionDao {
     @Query(
         """
         SELECT t.id, t.type, t.amount_paise AS amountPaise, t.my_share_paise AS mySharePaise, t.date, t.time, t.note,
-               t.refund_of_id AS refundOfId, t.category_id AS categoryId, c.name AS categoryName, s.name AS subcategoryName,
+               t.refund_of_id AS refundOfId, t.recurring_rule_id AS recurringRuleId, t.category_id AS categoryId, c.name AS categoryName, s.name AS subcategoryName,
                c.icon AS categoryIcon, c.color AS categoryColor, a.name AS accountName, b.name AS toAccountName,
                t.deleted_at AS deletedAt
         FROM transactions t
@@ -64,7 +64,7 @@ interface TransactionDao {
     @Query(
         """
         SELECT t.id, t.type, t.amount_paise AS amountPaise, t.my_share_paise AS mySharePaise, t.date, t.time, t.note,
-               t.refund_of_id AS refundOfId, t.category_id AS categoryId, c.name AS categoryName, s.name AS subcategoryName,
+               t.refund_of_id AS refundOfId, t.recurring_rule_id AS recurringRuleId, t.category_id AS categoryId, c.name AS categoryName, s.name AS subcategoryName,
                c.icon AS categoryIcon, c.color AS categoryColor,
                a.name AS accountName, b.name AS toAccountName
         FROM transactions t
@@ -88,7 +88,7 @@ interface TransactionDao {
     @Query(
         """
         SELECT t.id, t.type, t.amount_paise AS amountPaise, t.my_share_paise AS mySharePaise, t.date, t.time, t.note,
-               t.refund_of_id AS refundOfId, t.category_id AS categoryId, c.name AS categoryName, s.name AS subcategoryName,
+               t.refund_of_id AS refundOfId, t.recurring_rule_id AS recurringRuleId, t.category_id AS categoryId, c.name AS categoryName, s.name AS subcategoryName,
                c.icon AS categoryIcon, c.color AS categoryColor,
                a.name AS accountName, b.name AS toAccountName
         FROM transactions t
@@ -134,7 +134,7 @@ interface TransactionDao {
     @Query(
         """
         SELECT t.id, t.type, t.amount_paise AS amountPaise, t.my_share_paise AS mySharePaise, t.date, t.time, t.note,
-               t.refund_of_id AS refundOfId, t.category_id AS categoryId, c.name AS categoryName, s.name AS subcategoryName,
+               t.refund_of_id AS refundOfId, t.recurring_rule_id AS recurringRuleId, t.category_id AS categoryId, c.name AS categoryName, s.name AS subcategoryName,
                c.icon AS categoryIcon, c.color AS categoryColor,
                a.name AS accountName, b.name AS toAccountName
         FROM transactions t
@@ -156,7 +156,7 @@ interface TransactionDao {
     @Query(
         """
         SELECT r.id, r.type, r.amount_paise AS amountPaise, r.my_share_paise AS mySharePaise, r.date, r.time, r.note,
-               r.refund_of_id AS refundOfId, o.category_id AS categoryId, c.name AS categoryName, s.name AS subcategoryName,
+               r.refund_of_id AS refundOfId, r.recurring_rule_id AS recurringRuleId, o.category_id AS categoryId, c.name AS categoryName, s.name AS subcategoryName,
                c.icon AS categoryIcon, c.color AS categoryColor, a.name AS accountName, NULL AS toAccountName
         FROM transactions r
         JOIN transactions o ON o.id = r.refund_of_id
@@ -208,6 +208,8 @@ data class EntryListRow(
     val categoryColor: String?,
     val accountName: String?,
     val toAccountName: String?,
+    /** Set when a recurring rule made the entry (spec 2.7). */
+    val recurringRuleId: String?,
 )
 
 /** A row in Trash: the list row plus when it was deleted. */
@@ -227,5 +229,6 @@ data class TrashListRow(
     val categoryColor: String?,
     val accountName: String?,
     val toAccountName: String?,
+    val recurringRuleId: String?,
     val deletedAt: Long?,
 )
