@@ -8,6 +8,8 @@ import com.darsh.expensetracker.core.database.entity.GoalContributionEntity
 import com.darsh.expensetracker.feature.planning.data.GoalInput
 import com.darsh.expensetracker.feature.planning.data.GoalRepository
 import com.darsh.expensetracker.feature.planning.data.UpcomingRepository
+import com.darsh.expensetracker.feature.planning.data.TaxRepository
+import com.darsh.expensetracker.feature.planning.domain.TaxItem
 import com.darsh.expensetracker.core.common.Upcoming
 import com.darsh.expensetracker.feature.planning.domain.Goal
 import com.darsh.expensetracker.feature.planning.domain.Goals
@@ -61,8 +63,12 @@ class PlanViewModel @Inject constructor(
     private val budgets: BudgetRepository,
     private val goalRepo: GoalRepository,
     upcomingRepo: UpcomingRepository,
+    taxRepo: TaxRepository,
 ) : ViewModel() {
     private val month: YearMonth = YearMonth.now()
+
+    /** This financial year's 80C items (spec 6.8). */
+    val tax: StateFlow<List<TaxItem>?> = taxRepo.observeYear(LocalDate.now()).stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), null)
 
     /** The next 30 days (spec 6.4). */
     val upcoming: StateFlow<List<Upcoming>?> = upcomingRepo.observe().stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), null)

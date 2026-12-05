@@ -46,7 +46,7 @@ import java.time.format.DateTimeFormatter
 
 private val MONTH = DateTimeFormatter.ofPattern("MMMM yyyy")
 
-/** The Plan tab: budgets (spec 6.1), goals (spec 6.2) and the next 30 days (spec 6.4). */
+/** The Plan tab: budgets (spec 6.1), goals (spec 6.2), 80C (spec 6.8) and the next 30 days (spec 6.4). */
 @Composable
 fun PlanScreen(viewModel: PlanViewModel, onOpenBudget: (String?) -> Unit, onAddGoal: () -> Unit, onOpenGoal: (String) -> Unit, onOpenRoute: (String) -> Unit) {
     val view by viewModel.budgetMonth.collectAsStateWithLifecycle()
@@ -55,6 +55,7 @@ fun PlanScreen(viewModel: PlanViewModel, onOpenBudget: (String?) -> Unit, onAddG
     val money by viewModel.money.collectAsStateWithLifecycle()
     val upcoming by viewModel.upcoming.collectAsStateWithLifecycle()
     val accountNames by viewModel.accountNames.collectAsStateWithLifecycle()
+    val tax by viewModel.tax.collectAsStateWithLifecycle()
     var showFinished by remember { mutableStateOf(false) }
     val month = view ?: return
 
@@ -121,6 +122,9 @@ fun PlanScreen(viewModel: PlanViewModel, onOpenBudget: (String?) -> Unit, onAddG
             }
             if (showFinished) items(finished, key = { "goal:" + it.id }) { g -> GoalCard(g, viewModel, onOpen = { onOpenGoal(g.id) }) }
         }
+        // ----- 80C (spec 6.8) -----
+        tax?.let { items -> item { TaxCard(items, viewModel.today()) } }
+
         // ----- Next 30 days (spec 6.4) -----
         upcoming?.let { list ->
             item { Spacer(Modifier.size(Spacing.sm)) }
