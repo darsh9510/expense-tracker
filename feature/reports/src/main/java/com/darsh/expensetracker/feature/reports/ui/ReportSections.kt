@@ -1,0 +1,213 @@
+package com.darsh.expensetracker.feature.reports.ui
+
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.horizontalScroll
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.material3.FilterChip
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.dp
+import com.darsh.expensetracker.core.common.Money
+import com.darsh.expensetracker.core.designsystem.AppCard
+import com.darsh.expensetracker.core.designsystem.AppIconView
+import com.darsh.expensetracker.core.designsystem.AppTheme
+import com.darsh.expensetracker.core.designsystem.Spacing
+import com.darsh.expensetracker.feature.reports.domain.BreakdownLine
+import com.darsh.expensetracker.feature.reports.domain.CategoryInfo
+import com.darsh.expensetracker.feature.reports.domain.Period
+import com.darsh.expensetracker.feature.reports.domain.PeriodKind
+import com.darsh.expensetracker.feature.reports.domain.ReportEntry
+import com.darsh.expensetracker.feature.reports.domain.TopSpend
+import java.time.LocalDate
+import java.time.format.DateTimeFormatter
+
+private val DAY = DateTimeFormatter.ofPattern("d MMM")
+private val MONTH_SHORT = DateTimeFormatter.ofPattern("MMM")
+
+/** A bar's label under a trend chart: "Jul", "30 Nov", "2025" or "1". */
+internal fun barLabel(p: Period): String = when (p.kind) {
+    PeriodKind.MONTH -> p.start.format(MONTH_SHORT)
+    PeriodKind.WEEK -> p.start.format(DAY)
+    PeriodKind.YEAR -> p.start.year.toString()
+    PeriodKind.CUSTOM -> if (p.days == 1L) p.start.dayOfMonth.toString() else p.start.format(DAY)
+}
+
+@Composable
+internal fun SectionCard(title: String, action: (@Composable () -> Unit)? = null, content: @Composable () -> Unit) {
+    AppCard(Modifier.fillMaxWidth()) {
+        Column(Modifier.padding(Spacing.md), verticalArrangement = Arrangement.spacedBy(Spacing.sm)) {
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                Text(title, style = MaterialTheme.typography.titleMedium, modifier = Modifier.weight(1f))
+                action?.invoke()
+            }
+            content()
+        }
+    }
+}
+
+/**
+ * Spending (or income) by category, as a donut and a list (spec 5.2). Tapping a category opens its
+ * subcategories; tapping a subcategory, or a category without any, lists its entries.
+ */
+@Composable
+internal fun CategorySection(
+    lines: List<BreakdownLine>,
+    slices: List<BreakdownLine>,
+    entries: List<ReportEntry>,
+    categories: Map<String, CategoryInfo>,
+    showIncome: Boolean,
+    openCategory: String?,
+    onShowIncome: (Boolean) -> Unit,
+    onOpenCategory: (String?) -> Unit,
+    onOpenEntry: (String) -> Unit,
+) {
+    // The line whose entries are listed: a subcategory, "No subcategory", or a category without subcategories.
+    var listed by remember(openCategory, showIncome, lines) { mutableStateOf<BreakdownLine?>(null) }
+    val parent = openCategory?.let { categories[it] }
+    SectionCard(
+        title = when {
+            parent != null -> parent.name
+            showIncome -> "Income by category"
+            else -> "Spending by category"
+        },
+        action = {
+            if (parent != null) TextButton(onClick = { onOpenCategory(null) }) { Text("All categories") }
+            else Row(horizontalArrangement = Arrangement.spacedBy(Spacing.xs)) {
+                FilterChip(selected = !showIncome, onClick = { onShowIncome(false) }, label = { Text("Spent") })
+                FilterChip(selected = showIncome, onClick = { onShowIncome(true) }, label = { Text("Income") })
+            }
+        },
+    ) {
+        if (lines.isEmpty()) {
+            Text(if (showIncome) "No income in this period" else "No spending in this period", color = MaterialTheme.colorScheme.onSurfaceVariant)
+            return@SectionCard
+        }
+        val total = lines.sumOf { it.paise }
+        Donut(slices.map { it.paise }, slices.map { hexColor(it.color) }, centre = Money.formatList(total), caption = if (showIncome) "Income" else "Spent")
+        lines.forEach { line ->
+            val hasSubs = parent == null && categories.values.any { it.parentId == line.id }
+            BreakdownRow(line, onClick = {
+                when {
+                    hasSubs -> onOpenCategory(line.id)
+                    else -> listed = if (listed == line) null else line
+                }
+            })
+            if (listed == line) {
+                val mine = entries.filter { e ->
+                    if (parent == null) e.categoryId == line.id else e.categoryId == parent.id && e.subcategoryId == line.id
+                }.filter { it.type == (if (showIncome) ReportEntry.TYPE_INCOME else ReportEntry.TYPE_EXPENSE) || (showIncome && it.isCashback) }
+                    .sortedByDescending { it.date }
+                mine.forEach { e -> EntryRow(e, categories, onClick = { onOpenEntry(e.id) }) }
+            }
+        }
+    }
+}
+
+@Composable
+private fun BreakdownRow(line: BreakdownLine, onClick: () -> Unit) {
+    Row(Modifier.fillMaxWidth().clickable(onClick = onClick).padding(vertical = Spacing.xs), verticalAlignment = Alignment.CenterVertically) {
+        AppIconView(categoryIcon(line.icon), null, tint = hexColor(line.color), modifier = Modifier.size(24.dp))
+        Column(Modifier.weight(1f).padding(start = Spacing.sm)) {
+            Text(line.name, style = MaterialTheme.typography.bodyLarge, maxLines = 1, overflow = TextOverflow.Ellipsis)
+            Text(changeShort(line.changePaise), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+        }
+        Column(horizontalAlignment = Alignment.End) {
+            Text(Money.formatList(line.paise), style = MaterialTheme.typography.bodyLarge)
+            Text("${line.percent}%", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+        }
+    }
+}
+
+/** "₹600 more than before", "₹200 less than before" or "Same as before". */
+private fun changeShort(paise: Long): String = when {
+    paise > 0 -> Money.formatList(paise) + " more than before"
+    paise < 0 -> Money.formatList(-paise) + " less than before"
+    else -> "Same as before"
+}
+
+@Composable
+internal fun EntryRow(e: ReportEntry, categories: Map<String, CategoryInfo>, onClick: () -> Unit, refundedPaise: Long = 0L) {
+    val cat = e.categoryId?.let { categories[it] }
+    val sub = e.subcategoryId?.let { categories[it] }
+    Row(Modifier.fillMaxWidth().clickable(onClick = onClick).padding(vertical = Spacing.xs), verticalAlignment = Alignment.CenterVertically) {
+        Column(Modifier.weight(1f)) {
+            Text(e.note?.takeIf { it.isNotBlank() } ?: sub?.name ?: cat?.name ?: "Entry", style = MaterialTheme.typography.bodyMedium, maxLines = 1, overflow = TextOverflow.Ellipsis)
+            Text(
+                listOfNotNull(cat?.name, LocalDate.parse(e.date).format(DAY)).joinToString(" · "),
+                style = MaterialTheme.typography.bodySmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+            )
+        }
+        Column(horizontalAlignment = Alignment.End) {
+            Text(Money.formatList(e.mySharePaise - refundedPaise), style = MaterialTheme.typography.bodyMedium)
+            if (refundedPaise > 0) {
+                Text(Money.formatList(e.mySharePaise) + ", " + Money.formatList(refundedPaise) + " refunded", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+            }
+        }
+    }
+}
+
+/** Spending over time, for everything or one category (spec 5.3). */
+@Composable
+internal fun TrendSection(
+    trend: ReportsViewModel.Trend,
+    categories: Map<String, CategoryInfo>,
+    spentLines: List<BreakdownLine>,
+    trendCategory: String?,
+    onPickCategory: (String?) -> Unit,
+    onOpenPeriod: (Period) -> Unit,
+) {
+    SectionCard("Trend") {
+        // All spending, or one of the categories with spending (plus the picked one).
+        val choices = (listOfNotNull(trendCategory) + spentLines.mapNotNull { it.id }).distinct()
+        Row(Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(Spacing.xs)) {
+            FilterChip(selected = trendCategory == null, onClick = { onPickCategory(null) }, label = { Text("All spending") })
+            choices.forEach { id ->
+                FilterChip(selected = trendCategory == id, onClick = { onPickCategory(id) }, label = { Text(categories[id]?.name ?: "Unknown") })
+            }
+        }
+        val bars = trend.bars
+        Bars(
+            seriesValues = listOf(bars.map { it.paise ?: 0L }),
+            colors = listOf(AppTheme.money.expense),
+            labels = bars.map { barLabel(it.period) },
+            lastIsCurrent = bars.lastOrNull()?.isCurrent == true,
+            average = trend.average,
+            onTap = { i -> bars.getOrNull(i)?.let { onOpenPeriod(it.period) } },
+        )
+        Text("Tap a bar to open that period.", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+    }
+}
+
+/** The biggest expenses of the period (spec 5.4). */
+@Composable
+internal fun TopSpendsSection(top: List<TopSpend>, categories: Map<String, CategoryInfo>, onOpenEntry: (String) -> Unit) {
+    var all by remember(top) { mutableStateOf(false) }
+    SectionCard(
+        title = "Top spends",
+        action = { if (top.size > TOP) TextButton(onClick = { all = !all }) { Text(if (all) "Show fewer" else "See all") } },
+    ) {
+        if (top.isEmpty()) {
+            Text("No spending in this period", color = MaterialTheme.colorScheme.onSurfaceVariant)
+            return@SectionCard
+        }
+        (if (all) top else top.take(TOP)).forEach { t -> EntryRow(t.entry, categories, onClick = { onOpenEntry(t.entry.id) }, refundedPaise = t.refundedPaise) }
+    }
+}
+
+private const val TOP = 10

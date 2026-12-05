@@ -23,6 +23,9 @@ data class ReportEntryRow(
     val note: String?,
 )
 
+/** A category's name and look, for reports. Deleted ones are included, because old entries may still use them. */
+data class ReportCategoryRow(val id: String, val name: String, val kind: String, val parentId: String?, val icon: String, val color: String)
+
 /** Reads entries for the Reports tab. Nothing here writes. */
 @Dao
 interface ReportDao {
@@ -40,4 +43,11 @@ interface ReportDao {
         """,
     )
     fun observeBetween(fromDate: String, toDate: String): Flow<List<ReportEntryRow>>
+
+    @Query("SELECT id, name, kind, parent_id AS parentId, icon, color FROM categories")
+    fun observeCategories(): Flow<List<ReportCategoryRow>>
+
+    /** The date of your first entry, or null when there are none. */
+    @Query("SELECT MIN(date) FROM transactions WHERE is_deleted = 0")
+    fun observeFirstDate(): Flow<String?>
 }

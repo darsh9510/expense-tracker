@@ -492,7 +492,7 @@ fun AppShell(viewModel: AppViewModel, deviceSecure: Boolean, confirmIdentity: (o
                     onSearch = { route = ROUTE_SEARCH },
                 )
                 Screen.People -> PeopleContent(peopleViewModel, onOpen = { id -> route = "$ROUTE_PERSON:$id" }, onOpenEvents = { route = ROUTE_EVENTS })
-                Screen.Reports -> if (showUnfinished) ReportsScreen(reportsViewModel) else Placeholder(current)
+                Screen.Reports -> if (showUnfinished) ReportsScreen(reportsViewModel, onOpenEntry = { id -> route = "$ROUTE_OPEN:$id" }) else Placeholder(current)
                 else -> Placeholder(current)
             }
         }

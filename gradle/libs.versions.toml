@@ -1,4 +1,5 @@
 [versions]
+vico = "3.4.0"
 agp = "9.5.3"
 kotlin = "2.4.21"
 composeBom = "2026.11.01"
@@ -19,6 +20,8 @@ androidxTestCore = "1.7.0"
 androidxTestExtJunit = "1.3.0"
 
 [libraries]
+vico-compose = { module = "com.patrykandpatrick.vico:compose", version.ref = "vico" }
+vico-compose-m3 = { module = "com.patrykandpatrick.vico:compose-m3", version.ref = "vico" }
 androidx-core-ktx = { group = "androidx.core", name = "core-ktx", version.ref = "coreKtx" }
 androidx-activity-compose = { group = "androidx.activity", name = "activity-compose", version.ref = "activityCompose" }
 androidx-lifecycle-runtime-ktx = { group = "androidx.lifecycle", name = "lifecycle-runtime-ktx", version.ref = "lifecycle" }

@@ -49,9 +49,14 @@ import java.time.ZoneOffset
 
 /** The Reports tab (v0.5): the period bar, then each report for that period. */
 @Composable
-fun ReportsScreen(viewModel: ReportsViewModel) {
+fun ReportsScreen(viewModel: ReportsViewModel, onOpenEntry: (String) -> Unit) {
     val period by viewModel.period.collectAsStateWithLifecycle()
-    val headline by viewModel.headline.collectAsStateWithLifecycle()
+    val report by viewModel.report.collectAsStateWithLifecycle()
+    val trend by viewModel.trend.collectAsStateWithLifecycle()
+    val categories by viewModel.categories.collectAsStateWithLifecycle()
+    val showIncome by viewModel.showIncome.collectAsStateWithLifecycle()
+    val openCategory by viewModel.openCategory.collectAsStateWithLifecycle()
+    val trendCategory by viewModel.trendCategory.collectAsStateWithLifecycle()
     var pickingRange by remember { mutableStateOf(false) }
 
     Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState())) {
@@ -64,7 +69,21 @@ fun ReportsScreen(viewModel: ReportsViewModel) {
             onPickRange = { pickingRange = true },
         )
         Column(Modifier.padding(horizontal = Spacing.md), verticalArrangement = Arrangement.spacedBy(Spacing.md)) {
-            headline?.let { h -> HeadlineCard(h.period, h.spent, h.income) }
+            report?.let { r ->
+                HeadlineCard(r.period, r.spent, r.income)
+                CategorySection(
+                    lines = r.lines, slices = r.slices, entries = r.entries, categories = categories,
+                    showIncome = showIncome, openCategory = openCategory,
+                    onShowIncome = viewModel::showIncome, onOpenCategory = viewModel::openCategory, onOpenEntry = onOpenEntry,
+                )
+                trend?.let { t ->
+                    TrendSection(
+                        t, categories, spentLines = r.spentLines,
+                        trendCategory = trendCategory, onPickCategory = viewModel::pickTrendCategory, onOpenPeriod = viewModel::open,
+                    )
+                }
+                TopSpendsSection(r.top, categories, onOpenEntry)
+            }
         }
         Spacer16()
     }
