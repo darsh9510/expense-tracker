@@ -1,0 +1,35 @@
+package com.darsh.expensetracker.core.database.dao
+
+import androidx.room.Dao
+import androidx.room.Query
+import androidx.room.Upsert
+import com.darsh.expensetracker.core.database.entity.LedgerEntryEntity
+import kotlinx.coroutines.flow.Flow
+
+/** The "who owes whom" lines (spec 3.2). */
+@Dao
+interface LedgerDao {
+    /** An entry's live lines. */
+    @Query("SELECT * FROM ledger_entries WHERE transaction_id = :transactionId AND is_deleted = 0")
+    suspend fun forEntry(transactionId: String): List<LedgerEntryEntity>
+
+    /** A person's lines that count towards their balance: not removed, and their entry not in Trash. Newest first. */
+    @Query(
+        """
+        SELECT l.* FROM ledger_entries l LEFT JOIN transactions t ON t.id = l.transaction_id
+        WHERE l.person_id = :personId AND l.is_deleted = 0 AND (l.transaction_id IS NULL OR t.is_deleted = 0)
+        ORDER BY l.date DESC, l.created_at DESC
+        """,
+    )
+    fun observeForPerson(personId: String): Flow<List<LedgerEntryEntity>>
+
+    @Query("SELECT * FROM ledger_entries WHERE id IN (:ids)")
+    suspend fun get(ids: List<String>): List<LedgerEntryEntity>
+
+    @Upsert
+    suspend fun upsert(lines: List<LedgerEntryEntity>)
+
+    /** Removes lines (kept as deleted rows, for sync). */
+    @Query("UPDATE ledger_entries SET is_deleted = 1, deleted_at = :now, updated_at = :now, sync_status = 'PENDING' WHERE id IN (:ids)")
+    suspend fun remove(ids: List<String>, now: Long)
+}
