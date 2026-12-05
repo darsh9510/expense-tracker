@@ -96,7 +96,7 @@ class EntryViewModel @Inject constructor(
     val refundInfo: StateFlow<Pair<Long, Long>?> = _refundInfo.asStateFlow()
 
     /** Opens a new entry ([id] null) or an existing one. [refundOf] starts a refund of that expense. */
-    fun start(id: String?, refundOf: String? = null, fromRule: Pair<String, String>? = null) {
+    fun start(id: String?, refundOf: String? = null, fromRule: Pair<String, String>? = null, payCard: Pair<String, Long>? = null) {
         fromRuleId = null
         _message.value = null
         _loadedId.value = LOADING
@@ -111,6 +111,7 @@ class EntryViewModel @Inject constructor(
                 when {
                     rule != null -> recurringRepo.formFor(rule, fromRule!!.second).also { fromRuleId = rule.id }
                     refundOf != null -> refundFormFor(blank, refundOf)
+                    payCard != null -> payCardForm(blank, payCard.first, payCard.second, active)
                     else -> blank
                 }
             } else {
@@ -123,6 +124,15 @@ class EntryViewModel @Inject constructor(
             _form.value = f
             _loadedId.value = id
         }
+    }
+
+    /** Paying a card's bill (spec 4.3): a transfer into the card, from your last-used account that isn't a card. */
+    private fun payCardForm(base: EntryForm, cardId: String, paise: Long, active: List<com.darsh.expensetracker.core.database.dao.AccountWithBalance>): EntryForm {
+        val from = base.accountId?.takeIf { id -> active.any { it.id == id && it.type != "CREDIT_CARD" } }
+            ?: active.firstOrNull { it.type != "CREDIT_CARD" }?.id
+        return base.withType(EntryType.TRANSFER).copy(
+            accountId = from, toAccountId = cardId, amountText = EntryForm.amountText(paise), note = "Card bill",
+        )
     }
 
     /** A refund of [expenseId]: the amount starts at what is left to refund, and it can be lowered (spec 2.6). */

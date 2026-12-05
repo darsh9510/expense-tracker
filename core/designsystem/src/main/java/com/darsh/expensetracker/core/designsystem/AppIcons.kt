@@ -88,6 +88,7 @@ enum class AppIcon(@DrawableRes val res: Int) {
     Settle(R.drawable.ic_settle),
     Share(R.drawable.ic_share),
     Notifications(R.drawable.ic_notifications),
+    Remove(R.drawable.ic_remove),
 }
 
 @Composable

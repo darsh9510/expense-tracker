@@ -109,8 +109,10 @@ fun EntryScreen(
     showSplit: Boolean = true,
     /** "Lend or borrow money" for a new entry: loans have their own screen (spec 3.6). */
     onLendOrBorrow: (() -> Unit)? = null,
+    /** Paying a card's bill: (card account id, amount) to fill a transfer with (spec 4.3). */
+    payCard: Pair<String, Long>? = null,
 ) {
-    LaunchedEffect(entryId, refundOf, fromRule) { viewModel.start(entryId, refundOf, fromRule) }
+    LaunchedEffect(entryId, refundOf, fromRule, payCard) { viewModel.start(entryId, refundOf, fromRule, payCard) }
     val recentExpenses by viewModel.recentExpenses.collectAsStateWithLifecycle()
     val refundInfo by viewModel.refundInfo.collectAsStateWithLifecycle()
     val loadedId by viewModel.loadedId.collectAsStateWithLifecycle()

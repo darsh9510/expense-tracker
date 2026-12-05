@@ -93,4 +93,7 @@ class AccountsViewModel @Inject constructor(
     }
 
     fun move(id: String, up: Boolean) = viewModelScope.launch { repository.move(id, up) }
+
+    /** The card due reminder (spec 4.3): [days] before the due date, or null for off. */
+    fun setCardReminder(accountId: String, days: Int?) = viewModelScope.launch { cards.setReminder(accountId, days) }
 }
