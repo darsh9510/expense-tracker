@@ -98,7 +98,6 @@ fun AppShell(viewModel: AppViewModel, deviceSecure: Boolean, confirmIdentity: (o
     var previousName by rememberSaveable { mutableStateOf<String?>(null) }
     val current = Screen.valueOf(currentName)
     // v0.3 screens stay behind the developer switch until v0.3 is released.
-    val showUnfinished by viewModel.showUnfinished.collectAsStateWithLifecycle()
 
     // Screens opened on top of the tabs, such as Accounts. Saved as text like "account_edit:<id>".
     var route by rememberSaveable { mutableStateOf<String?>(null) }
@@ -170,12 +169,12 @@ fun AppShell(viewModel: AppViewModel, deviceSecure: Boolean, confirmIdentity: (o
             r.startsWith("$ROUTE_ACCOUNT_EDIT:") ->
                 AccountEditScreen(accountsViewModel, accountId = r.substringAfter(":"), onDone = { route = ROUTE_ACCOUNTS })
             r == ROUTE_ENTRY_NEW -> EntryScreen(
-                entryViewModel, showSplit = showUnfinished, entryId = null, onSaved = afterSave, onClose = { route = null }, onMakeRecurring = makeRecurring,
-                onLendOrBorrow = if (showUnfinished) ({ route = "$ROUTE_LOAN_NEW::lend" }) else null,
+                entryViewModel, entryId = null, onSaved = afterSave, onClose = { route = null }, onMakeRecurring = makeRecurring,
+                onLendOrBorrow = { route = "$ROUTE_LOAN_NEW::lend" },
             )
             r.startsWith("$ROUTE_ENTRY_RULE:") -> {
                 val (ruleId, date) = r.substringAfter(":").split(":", limit = 2).let { it[0] to it[1] }
-                EntryScreen(entryViewModel, showSplit = showUnfinished, entryId = null, onSaved = afterSave, onClose = { route = null }, fromRule = ruleId to date)
+                EntryScreen(entryViewModel, entryId = null, onSaved = afterSave, onClose = { route = null }, fromRule = ruleId to date)
             }
             r == ROUTE_PERSON_NEW -> PersonEditScreen(peopleViewModel, personId = null, onDone = { route = null })
             r.startsWith("$ROUTE_PERSON_EDIT:") -> {
@@ -281,7 +280,7 @@ fun AppShell(viewModel: AppViewModel, deviceSecure: Boolean, confirmIdentity: (o
             )
             r == ROUTE_RECURRING_EDIT -> RecurringEditScreen(recurringViewModel, onDone = { route = recurringBack })
             r.startsWith("$ROUTE_ENTRY_EDIT:") -> EntryScreen(
-                entryViewModel, showSplit = showUnfinished, entryId = r.substringAfter(":"), onSaved = afterSave, onClose = closeEntry,
+                entryViewModel, entryId = r.substringAfter(":"), onSaved = afterSave, onClose = closeEntry,
                 onAddRefund = { expenseId -> route = "$ROUTE_ENTRY_REFUND:$expenseId" },
                 onOpenHistory = { id -> route = "$ROUTE_ENTRY_HISTORY:$id" },
                 onMakeRecurring = makeRecurring,
@@ -299,7 +298,7 @@ fun AppShell(viewModel: AppViewModel, deviceSecure: Boolean, confirmIdentity: (o
                 onOpen = { id -> backToSearch = true; route = "$ROUTE_OPEN:$id" },
             )
             r.startsWith("$ROUTE_ENTRY_REFUND:") -> EntryScreen(
-                entryViewModel, showSplit = showUnfinished, entryId = null, refundOf = r.substringAfter(":"), onSaved = afterSave, onClose = { route = null },
+                entryViewModel, entryId = null, refundOf = r.substringAfter(":"), onSaved = afterSave, onClose = { route = null },
             )
             r == ROUTE_TAGS -> TagsScreen(tagsViewModel, onBack = { route = null })
             r == ROUTE_CATEGORIES -> CategoriesScreen(
@@ -344,7 +343,7 @@ fun AppShell(viewModel: AppViewModel, deviceSecure: Boolean, confirmIdentity: (o
             if (current == Screen.Home || current == Screen.Transactions) {
                 FloatingActionButton(onClick = { route = ROUTE_ENTRY_NEW }) { AppIconView(AppIcon.Add, "Add entry") }
             }
-            if (current == Screen.People && showUnfinished) {
+            if (current == Screen.People) {
                 FloatingActionButton(onClick = { route = ROUTE_PERSON_NEW }) { AppIconView(AppIcon.PersonAdd, "Add person") }
             }
         },
@@ -380,11 +379,7 @@ fun AppShell(viewModel: AppViewModel, deviceSecure: Boolean, confirmIdentity: (o
                     onOpen = { id -> route = "$ROUTE_OPEN:$id" },
                     onSearch = { route = ROUTE_SEARCH },
                 )
-                Screen.People -> if (showUnfinished) {
-                    PeopleContent(peopleViewModel, onOpen = { id -> route = "$ROUTE_PERSON:$id" }, onOpenEvents = { route = ROUTE_EVENTS })
-                } else {
-                    Placeholder(current)
-                }
+                Screen.People -> PeopleContent(peopleViewModel, onOpen = { id -> route = "$ROUTE_PERSON:$id" }, onOpenEvents = { route = ROUTE_EVENTS })
                 else -> Placeholder(current)
             }
         }

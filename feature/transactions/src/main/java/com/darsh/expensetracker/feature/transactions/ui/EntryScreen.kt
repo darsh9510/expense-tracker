@@ -106,7 +106,7 @@ fun EntryScreen(
     /** Opened from a "Remind me" notification: (rule id, date) to fill the entry from (spec 2.7). */
     fromRule: Pair<String, String>? = null,
     /** Shows the Split switch (spec 3.3). Off until v0.3 is released (developer switch). */
-    showSplit: Boolean = false,
+    showSplit: Boolean = true,
     /** "Lend or borrow money" for a new entry: loans have their own screen (spec 3.6). */
     onLendOrBorrow: (() -> Unit)? = null,
 ) {
