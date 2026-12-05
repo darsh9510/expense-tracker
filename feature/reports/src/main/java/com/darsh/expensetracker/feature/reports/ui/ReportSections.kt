@@ -306,3 +306,19 @@ private fun Part(label: String, paise: Long, plus: Boolean) {
         Text((if (plus) "" else "− ") + Money.formatList(paise), style = MaterialTheme.typography.bodyMedium)
     }
 }
+
+/** CSV of the entries, or this report as a PDF, through the share sheet (spec 5.9). Off when the period is empty. */
+@Composable
+internal fun ExportSection(enabled: Boolean, onCsv: () -> Unit, onPdf: () -> Unit) {
+    SectionCard("Export") {
+        Text(
+            if (enabled) "For the period and filters picked above." else "Nothing to export in this period.",
+            style = MaterialTheme.typography.bodySmall,
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
+        )
+        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(Spacing.sm)) {
+            com.darsh.expensetracker.core.designsystem.SecondaryButton("Entries (CSV)", onCsv, Modifier.weight(1f), enabled = enabled)
+            com.darsh.expensetracker.core.designsystem.SecondaryButton("This report (PDF)", onPdf, Modifier.weight(1f), enabled = enabled)
+        }
+    }
+}

@@ -1,13 +1,17 @@
 package com.darsh.expensetracker.feature.reports.ui
 
+import android.content.Context
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
+import com.darsh.expensetracker.feature.reports.data.Exporter
 import com.darsh.expensetracker.feature.reports.data.NetWorthRepository
 import com.darsh.expensetracker.feature.reports.data.ReportRepository
 import com.darsh.expensetracker.feature.reports.domain.Breakdown
 import com.darsh.expensetracker.feature.reports.domain.BreakdownLine
 import com.darsh.expensetracker.feature.reports.domain.CalendarMonth
 import com.darsh.expensetracker.feature.reports.domain.CategoryInfo
+import com.darsh.expensetracker.feature.reports.domain.CsvExport
+import com.darsh.expensetracker.feature.reports.domain.CsvRow
 import com.darsh.expensetracker.feature.reports.domain.Change
 import com.darsh.expensetracker.feature.reports.domain.Period
 import com.darsh.expensetracker.feature.reports.domain.NetWorth
@@ -28,6 +32,7 @@ import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.flatMapLatest
 import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.flow.map
@@ -179,6 +184,66 @@ class ReportsViewModel @Inject constructor(
     fun closeCalendar() { _calendarMonth.value = null }
 
     fun calendarStep(months: Long) { _calendarMonth.value = _calendarMonth.value?.plusMonths(months) }
+
+    // ----- Export (spec 5.9) -----
+
+    private val _exporting = MutableStateFlow(false)
+    val exporting: StateFlow<Boolean> = _exporting.asStateFlow()
+
+    /** Writes the period's entries (filters applied) as CSV and opens the share sheet. */
+    fun exportCsv(context: Context) = viewModelScope.launch {
+        _exporting.value = true
+        try {
+            val p = _period.value
+            val list = _filter.value.apply(reports.observe(p.start, p.end, byOwnDate = true).first())
+            val c = choices.value ?: reports.observeChoices().first()
+            val cats = categories.value.ifEmpty { reports.observeCategories().first() }
+            fun name(pairs: List<Pair<String, String>>, id: String?) = id?.let { i -> pairs.firstOrNull { it.first == i }?.second }.orEmpty()
+            val rows = list.map { e ->
+                CsvRow(
+                    date = e.date, type = e.type, amountPaise = e.amountPaise, mySharePaise = e.mySharePaise,
+                    account = name(c.accounts, e.accountId), toAccount = name(c.accounts, e.toAccountId),
+                    category = e.categoryId?.let { cats[it]?.name }.orEmpty(), subcategory = e.subcategoryId?.let { cats[it]?.name }.orEmpty(),
+                    tags = e.tagIds.map { "#" + name(c.tags, it) }.sorted(), people = e.personIds.map { name(c.people, it) }.sorted(),
+                    note = e.note.orEmpty(),
+                )
+            }
+            val uri = Exporter.writeCsv(context, CsvExport.fileName("expenses", p, "csv"), CsvExport.build(rows))
+            Exporter.share(context, uri, "text/csv", "Share entries")
+        } finally {
+            _exporting.value = false
+        }
+    }
+
+    /** Draws this report as a PDF and opens the share sheet. */
+    fun exportPdf(context: Context) = viewModelScope.launch {
+        val r = report.value ?: return@launch
+        _exporting.value = true
+        try {
+            val cats = categories.value
+            val c = choices.value
+            val f = _filter.value
+            val filterText = if (f.isEmpty) null else {
+                fun names(ids: Set<String>, pairs: List<Pair<String, String>>?) = ids.map { id -> pairs?.firstOrNull { it.first == id }?.second ?: "Unknown" }
+                (names(f.accounts, c?.accounts) + f.categories.map { cats[it]?.name ?: "Unknown" } + names(f.tags, c?.tags).map { "#$it" } + names(f.people, c?.people))
+                    .joinToString(", ")
+            }
+            val spendLines = r.spentLines
+            val top = r.top.take(10).map { t ->
+                val cat = t.entry.categoryId?.let { cats[it]?.name }
+                Triple(
+                    t.entry.note?.takeIf { it.isNotBlank() } ?: cat ?: "Entry",
+                    listOfNotNull(cat, LocalDate.parse(t.entry.date).format(java.time.format.DateTimeFormatter.ofPattern("d MMM yyyy"))).joinToString(" · "),
+                    t.netPaise,
+                )
+            }
+            val pdf = Exporter.PdfReport(r.period, filterText, r.spent, r.income, r.period.previousName(), r.savings, spendLines, top, r.incomeLines)
+            val uri = Exporter.writePdf(context, CsvExport.fileName("report", r.period, "pdf"), pdf)
+            Exporter.share(context, uri, "application/pdf", "Share report")
+        } finally {
+            _exporting.value = false
+        }
+    }
 
     fun toggleFilter(kind: ReportFilter.Kind, id: String) { _filter.value = _filter.value.toggle(kind, id) }
 

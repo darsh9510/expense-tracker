@@ -61,6 +61,21 @@ interface ReportDao {
     )
     fun observeBetween(fromDate: String, toDate: String): Flow<List<ReportEntryRow>>
 
+    /** Entries dated between two days by their own date, as the transaction list shows them, for export (spec 5.9). */
+    @Query(
+        """
+        SELECT t.id, t.type, t.amount_paise AS amountPaise, t.my_share_paise AS mySharePaise, t.date,
+               t.date AS reportDate, t.refund_of_id AS refundOfId,
+               COALESCE(o.category_id, t.category_id) AS categoryId,
+               CASE WHEN o.id IS NULL THEN t.subcategory_id ELSE o.subcategory_id END AS subcategoryId,
+               t.account_id AS accountId, t.to_account_id AS toAccountId, t.note
+        FROM transactions t
+        LEFT JOIN transactions o ON o.id = t.refund_of_id AND t.type = 'REFUND' AND o.is_deleted = 0
+        WHERE t.is_deleted = 0 AND t.date BETWEEN :fromDate AND :toDate
+        """,
+    )
+    fun observeByOwnDate(fromDate: String, toDate: String): Flow<List<ReportEntryRow>>
+
     @Query("SELECT id, name, kind, parent_id AS parentId, icon, color, is_deleted AS isDeleted FROM categories")
     fun observeCategories(): Flow<List<ReportCategoryRow>>
 
