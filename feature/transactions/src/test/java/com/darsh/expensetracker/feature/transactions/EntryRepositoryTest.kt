@@ -7,6 +7,8 @@ import androidx.test.ext.junit.runners.AndroidJUnit4
 import com.darsh.expensetracker.core.database.AppDatabase
 import com.darsh.expensetracker.core.database.SettingsStore
 import com.darsh.expensetracker.core.database.entity.AccountEntity
+import com.darsh.expensetracker.feature.splits.data.LedgerRepository
+import com.darsh.expensetracker.feature.splits.data.SplitRepository
 import com.darsh.expensetracker.feature.transactions.data.EntryRepository
 import com.darsh.expensetracker.feature.transactions.data.TagRepository
 import com.darsh.expensetracker.feature.transactions.domain.EntryForm
@@ -35,7 +37,7 @@ class EntryRepositoryTest {
         val context = ApplicationProvider.getApplicationContext<Context>()
         db = Room.inMemoryDatabaseBuilder(context, AppDatabase::class.java).allowMainThreadQueries().build()
         tags = TagRepository(db.tagDao())
-        repo = EntryRepository(db.transactionDao(), tags, SettingsStore(db.settingsDao()), db.accountDao(), db.historyDao())
+        repo = EntryRepository(db.transactionDao(), tags, SettingsStore(db.settingsDao()), db.accountDao(), db.historyDao(), SplitRepository(db.splitDao(), LedgerRepository(db.ledgerDao())))
         account("cash", 1_000_00)
         account("bank", 20_000_00)
         account("card", -8_000_00) // a credit card owing ₹8,000 (stored negative, spec 2.1)

@@ -27,6 +27,8 @@ data class EntryRow(
     val isIncome: Boolean get() = type == "INCOME" || type == "REFUND"
     val isRefund: Boolean get() = type == "REFUND"
     val isTransfer: Boolean get() = type == "TRANSFER"
+    /** A shared bill where your part is less than the whole (spec 3.3). */
+    val isSplit: Boolean get() = type == "EXPENSE" && mySharePaise != amountPaise
 }
 
 /** One day of the list, with what was spent that day. */

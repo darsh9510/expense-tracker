@@ -1,6 +1,8 @@
 package com.darsh.expensetracker.feature.transactions.domain
 
 import com.darsh.expensetracker.core.common.Money
+import com.darsh.expensetracker.feature.splits.domain.SplitForm
+import com.darsh.expensetracker.feature.splits.domain.SplitPlan
 import java.time.LocalDate
 import java.time.LocalTime
 import java.time.format.DateTimeFormatter
@@ -34,12 +36,14 @@ data class EntrySnapshot(
     val refundOfId: String?,
     val tags: List<String>,
     val automatic: Boolean = false,
+    /** The split, for split bills (spec 3.3). */
+    val split: SplitPlan? = null,
 ) {
     /** The snapshot as a form, so restoring a version goes through the same checks as an edit. */
     fun toForm(): EntryForm = EntryForm(
         type = EntryType.from(type), amountText = EntryForm.amountText(amountPaise), categoryId = categoryId,
         subcategoryId = subcategoryId, accountId = accountId, toAccountId = toAccountId, refundOfId = refundOfId,
-        date = date, time = time, note = note.orEmpty(), tags = tags,
+        date = date, time = time, note = note.orEmpty(), tags = tags, split = split?.let(SplitForm::from),
     )
 }
 
@@ -75,6 +79,13 @@ object History {
         val oldTags = before.tags.sortedBy { it.lowercase() }
         val newTags = after.tags.sortedBy { it.lowercase() }
         if (oldTags != newTags) lines += "Tags ${tagList(oldTags)} → ${tagList(newTags)}"
+        if (before.split != after.split) {
+            lines += when {
+                before.split == null -> "Split with others"
+                after.split == null -> "No longer split"
+                else -> "Split changed"
+            }
+        }
         return lines
     }
 

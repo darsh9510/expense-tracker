@@ -73,15 +73,25 @@ fun EntryRowView(e: EntryRow, onClick: () -> Unit, modifier: Modifier = Modifier
             AppIconView(AppIcon.Repeat, "Recurring", size = 16.dp, tint = grey)
             Spacer(Modifier.width(Spacing.xs))
         }
-        Text(
-            text = (if (e.isIncome) "+" else "") + Money.formatList(e.mySharePaise),
-            color = when {
-                e.isTransfer -> grey
-                e.isIncome -> AppTheme.money.income
-                else -> AppTheme.money.expense
-            },
-            fontWeight = FontWeight.SemiBold,
-            maxLines = 1,
-        )
+        // A split bill: your share, with the whole bill under it (spec 3.3).
+        if (e.isSplit) {
+            AppIconView(AppIcon.Split, "Split", size = 16.dp, tint = grey)
+            Spacer(Modifier.width(Spacing.xs))
+        }
+        Column(horizontalAlignment = Alignment.End) {
+            Text(
+                text = (if (e.isIncome) "+" else "") + Money.formatList(e.mySharePaise),
+                color = when {
+                    e.isTransfer -> grey
+                    e.isIncome -> AppTheme.money.income
+                    else -> AppTheme.money.expense
+                },
+                fontWeight = FontWeight.SemiBold,
+                maxLines = 1,
+            )
+            if (e.isSplit) {
+                Text("of ${Money.formatList(e.amountPaise)}", style = MaterialTheme.typography.labelSmall, color = grey, maxLines = 1)
+            }
+        }
     }
 }

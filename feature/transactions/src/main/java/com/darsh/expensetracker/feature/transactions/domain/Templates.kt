@@ -1,6 +1,8 @@
 package com.darsh.expensetracker.feature.transactions.domain
 
 import com.darsh.expensetracker.core.common.Money
+import com.darsh.expensetracker.feature.splits.domain.SplitForm
+import com.darsh.expensetracker.feature.splits.domain.SplitPlan
 
 /**
  * An entry kept for reuse, without a date: what a template fills in (spec 2.8) and what a
@@ -15,6 +17,8 @@ data class EntryDraft(
     val toAccountId: String?,
     val note: String?,
     val tags: List<String>,
+    /** The split's people and method, for split bills (spec 3.3). */
+    val split: SplitPlan? = null,
 )
 
 /** A saved template such as "Metro ₹40". */
@@ -33,6 +37,7 @@ object Templates {
         toAccountId = if (form.type == EntryType.TRANSFER) form.toAccountId else null,
         note = form.note.trim().ifEmpty { null },
         tags = EntryForm.cleanTags(form.tags),
+        split = form.split?.takeIf { form.type == EntryType.EXPENSE }?.toPlan(),
     )
 
     /** Most used first; ties keep the order they were made in. */
@@ -75,6 +80,7 @@ object Templates {
             time = time,
             note = draft.note.orEmpty(),
             tags = draft.tags,
+            split = draft.split?.takeIf { draft.type == EntryType.EXPENSE }?.let(SplitForm::from),
         )
     }
 }

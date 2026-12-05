@@ -153,11 +153,11 @@ fun AppShell(viewModel: AppViewModel, deviceSecure: Boolean, confirmIdentity: (o
             r.startsWith("$ROUTE_ACCOUNT_EDIT:") ->
                 AccountEditScreen(accountsViewModel, accountId = r.substringAfter(":"), onDone = { route = ROUTE_ACCOUNTS })
             r == ROUTE_ENTRY_NEW -> EntryScreen(
-                entryViewModel, entryId = null, onSaved = afterSave, onClose = { route = null }, onMakeRecurring = makeRecurring,
+                entryViewModel, showSplit = showUnfinished, entryId = null, onSaved = afterSave, onClose = { route = null }, onMakeRecurring = makeRecurring,
             )
             r.startsWith("$ROUTE_ENTRY_RULE:") -> {
                 val (ruleId, date) = r.substringAfter(":").split(":", limit = 2).let { it[0] to it[1] }
-                EntryScreen(entryViewModel, entryId = null, onSaved = afterSave, onClose = { route = null }, fromRule = ruleId to date)
+                EntryScreen(entryViewModel, showSplit = showUnfinished, entryId = null, onSaved = afterSave, onClose = { route = null }, fromRule = ruleId to date)
             }
             r == ROUTE_PERSON_NEW -> PersonEditScreen(peopleViewModel, personId = null, onDone = { route = null })
             r.startsWith("$ROUTE_PERSON_EDIT:") ->
@@ -170,7 +170,7 @@ fun AppShell(viewModel: AppViewModel, deviceSecure: Boolean, confirmIdentity: (o
             )
             r == ROUTE_RECURRING_EDIT -> RecurringEditScreen(recurringViewModel, onDone = { route = recurringBack })
             r.startsWith("$ROUTE_ENTRY_EDIT:") -> EntryScreen(
-                entryViewModel, entryId = r.substringAfter(":"), onSaved = afterSave, onClose = closeEntry,
+                entryViewModel, showSplit = showUnfinished, entryId = r.substringAfter(":"), onSaved = afterSave, onClose = closeEntry,
                 onAddRefund = { expenseId -> route = "$ROUTE_ENTRY_REFUND:$expenseId" },
                 onOpenHistory = { id -> route = "$ROUTE_ENTRY_HISTORY:$id" },
                 onMakeRecurring = makeRecurring,
@@ -188,7 +188,7 @@ fun AppShell(viewModel: AppViewModel, deviceSecure: Boolean, confirmIdentity: (o
                 onOpen = { id -> backToSearch = true; route = "$ROUTE_ENTRY_EDIT:$id" },
             )
             r.startsWith("$ROUTE_ENTRY_REFUND:") -> EntryScreen(
-                entryViewModel, entryId = null, refundOf = r.substringAfter(":"), onSaved = afterSave, onClose = { route = null },
+                entryViewModel, showSplit = showUnfinished, entryId = null, refundOf = r.substringAfter(":"), onSaved = afterSave, onClose = { route = null },
             )
             r == ROUTE_TAGS -> TagsScreen(tagsViewModel, onBack = { route = null })
             r == ROUTE_CATEGORIES -> CategoriesScreen(

@@ -8,6 +8,8 @@ import com.darsh.expensetracker.core.database.AppDatabase
 import com.darsh.expensetracker.core.database.SettingsStore
 import com.darsh.expensetracker.core.database.entity.AccountEntity
 import com.darsh.expensetracker.core.database.entity.TransactionEntity
+import com.darsh.expensetracker.feature.splits.data.LedgerRepository
+import com.darsh.expensetracker.feature.splits.data.SplitRepository
 import com.darsh.expensetracker.feature.transactions.data.CategoryRepository
 import com.darsh.expensetracker.feature.transactions.data.EntryRepository
 import com.darsh.expensetracker.feature.transactions.data.TagRepository
@@ -37,7 +39,7 @@ class SearchQueryTest {
         val context = ApplicationProvider.getApplicationContext<Context>()
         db = Room.inMemoryDatabaseBuilder(context, AppDatabase::class.java).allowMainThreadQueries().build()
         tags = TagRepository(db.tagDao())
-        repo = EntryRepository(db.transactionDao(), tags, SettingsStore(db.settingsDao()), db.accountDao(), db.historyDao())
+        repo = EntryRepository(db.transactionDao(), tags, SettingsStore(db.settingsDao()), db.accountDao(), db.historyDao(), SplitRepository(db.splitDao(), LedgerRepository(db.ledgerDao())))
         CategoryRepository(db.categoryDao()).ensureStarterSet()
         listOf("cash" to "Cash", "hdfc" to "HDFC Savings").forEach { (id, name) ->
             db.accountDao().upsert(

@@ -4,6 +4,10 @@ import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.darsh.expensetracker.core.database.dao.AccountWithBalance
 import com.darsh.expensetracker.core.database.entity.TransactionEntity
+import com.darsh.expensetracker.feature.splits.data.PeopleRepository
+import com.darsh.expensetracker.feature.splits.data.PersonForm
+import com.darsh.expensetracker.feature.splits.domain.PersonItem
+import com.darsh.expensetracker.feature.splits.domain.SplitForm
 import com.darsh.expensetracker.feature.transactions.data.CategoryRepository
 import com.darsh.expensetracker.feature.transactions.data.EntryRepository
 import com.darsh.expensetracker.feature.transactions.data.SavedEntry
@@ -38,6 +42,7 @@ class EntryViewModel @Inject constructor(
     tags: TagRepository,
     private val templateRepo: TemplateRepository,
     private val recurringRepo: RecurringRepository,
+    private val peopleRepo: PeopleRepository,
 ) : ViewModel() {
 
     /** Set when the form was opened from a "Remind me" notification: saving links the entry to its rule (spec 2.7). */
@@ -49,6 +54,10 @@ class EntryViewModel @Inject constructor(
         entries.observeAccounts().stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), emptyList())
     val allTags: StateFlow<List<TagItem>> =
         tags.observe().stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), emptyList())
+
+    /** Everyone, archived included (an old split may name someone archived since), for the split (spec 3.3). */
+    val people: StateFlow<List<PersonItem>> =
+        peopleRepo.observeAll().stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), emptyList())
 
     /** Quick templates, most used first (spec 2.8). */
     val templates: StateFlow<List<TemplateItem>> =
@@ -126,6 +135,13 @@ class EntryViewModel @Inject constructor(
     fun update(change: (EntryForm) -> EntryForm) {
         _form.value = change(_form.value)
         _message.value = null
+    }
+
+    fun updateSplit(split: SplitForm?) = update { it.copy(split = split) }
+
+    /** "New person" from the split: adds them and hands back their id (spec 3.1). */
+    fun addPerson(name: String, added: (String) -> Unit) = viewModelScope.launch {
+        peopleRepo.save(PersonForm(name)).onSuccess(added).onFailure { _message.value = it.message }
     }
 
     /** Saves. Calls [onSaved] with what changed (for Undo) only when the form was valid. */
