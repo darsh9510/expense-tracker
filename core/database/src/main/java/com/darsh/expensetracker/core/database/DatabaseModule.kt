@@ -6,6 +6,7 @@ import com.darsh.expensetracker.core.database.dao.AccountDao
 import com.darsh.expensetracker.core.database.dao.CategoryDao
 import com.darsh.expensetracker.core.database.dao.HistoryDao
 import com.darsh.expensetracker.core.database.dao.TemplateDao
+import com.darsh.expensetracker.core.database.dao.PersonDao
 import com.darsh.expensetracker.core.database.dao.RecurringDao
 import com.darsh.expensetracker.core.database.dao.SettingsDao
 import com.darsh.expensetracker.core.database.dao.TagDao
@@ -72,4 +73,7 @@ object DatabaseModule {
 
     @Provides
     fun provideRecurringDao(db: AppDatabase): RecurringDao = db.recurringDao()
+
+    @Provides
+    fun providePersonDao(db: AppDatabase): PersonDao = db.personDao()
 }

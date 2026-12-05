@@ -33,6 +33,9 @@ import com.darsh.expensetracker.feature.transactions.ui.RecurringViewModel
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import com.darsh.expensetracker.feature.transactions.ui.TagsScreen
+import com.darsh.expensetracker.feature.splits.ui.PeopleContent
+import com.darsh.expensetracker.feature.splits.ui.PeopleViewModel
+import com.darsh.expensetracker.feature.splits.ui.PersonEditScreen
 import androidx.compose.material3.FloatingActionButton
 import androidx.compose.material3.SnackbarDuration
 import androidx.compose.material3.SnackbarHost
@@ -83,6 +86,8 @@ fun AppShell(viewModel: AppViewModel, deviceSecure: Boolean, confirmIdentity: (o
     var currentName by rememberSaveable { mutableStateOf(Screen.Home.name) }
     var previousName by rememberSaveable { mutableStateOf<String?>(null) }
     val current = Screen.valueOf(currentName)
+    // v0.3 screens stay behind the developer switch until v0.3 is released.
+    val showUnfinished by viewModel.showUnfinished.collectAsStateWithLifecycle()
 
     // Screens opened on top of the tabs, such as Accounts. Saved as text like "account_edit:<id>".
     var route by rememberSaveable { mutableStateOf<String?>(null) }
@@ -96,6 +101,7 @@ fun AppShell(viewModel: AppViewModel, deviceSecure: Boolean, confirmIdentity: (o
     val templatesViewModel: TemplatesViewModel = hiltViewModel()
     val recurringViewModel: RecurringViewModel = hiltViewModel()
     val backupViewModel: BackupViewModel = hiltViewModel()
+    val peopleViewModel: PeopleViewModel = hiltViewModel()
     // Where the rule editor goes back to: the Recurring list, or the tabs when opened from an entry.
     var recurringBack by rememberSaveable { mutableStateOf<String?>(null) }
     val makeRecurring = { start: RecurringStart ->
@@ -153,6 +159,9 @@ fun AppShell(viewModel: AppViewModel, deviceSecure: Boolean, confirmIdentity: (o
                 val (ruleId, date) = r.substringAfter(":").split(":", limit = 2).let { it[0] to it[1] }
                 EntryScreen(entryViewModel, entryId = null, onSaved = afterSave, onClose = { route = null }, fromRule = ruleId to date)
             }
+            r == ROUTE_PERSON_NEW -> PersonEditScreen(peopleViewModel, personId = null, onDone = { route = null })
+            r.startsWith("$ROUTE_PERSON_EDIT:") ->
+                PersonEditScreen(peopleViewModel, personId = r.substringAfter(":"), onDone = { route = null })
             r == ROUTE_BACKUP -> BackupScreen(backupViewModel, onBack = { route = null })
             r == ROUTE_RECURRING -> RecurringScreen(
                 recurringViewModel,
@@ -224,6 +233,9 @@ fun AppShell(viewModel: AppViewModel, deviceSecure: Boolean, confirmIdentity: (o
             if (current == Screen.Home || current == Screen.Transactions) {
                 FloatingActionButton(onClick = { route = ROUTE_ENTRY_NEW }) { AppIconView(AppIcon.Add, "Add entry") }
             }
+            if (current == Screen.People && showUnfinished) {
+                FloatingActionButton(onClick = { route = ROUTE_PERSON_NEW }) { AppIconView(AppIcon.PersonAdd, "Add person") }
+            }
         },
         bottomBar = {
             if (current != Screen.Settings) {
@@ -257,6 +269,11 @@ fun AppShell(viewModel: AppViewModel, deviceSecure: Boolean, confirmIdentity: (o
                     onOpen = { id -> route = "$ROUTE_ENTRY_EDIT:$id" },
                     onSearch = { route = ROUTE_SEARCH },
                 )
+                Screen.People -> if (showUnfinished) {
+                    PeopleContent(peopleViewModel, onOpen = { id -> route = "$ROUTE_PERSON_EDIT:$id" })
+                } else {
+                    Placeholder(current)
+                }
                 else -> Placeholder(current)
             }
         }
@@ -281,6 +298,8 @@ private const val ROUTE_RECURRING_EDIT = "recurring_edit"
 private const val ROUTE_ENTRY_RULE = "entry_rule"
 private const val ROUTE_CATEGORY_NEW = "category_new"
 private const val ROUTE_CATEGORY_EDIT = "category_edit"
+private const val ROUTE_PERSON_NEW = "person_new"
+private const val ROUTE_PERSON_EDIT = "person_edit"
 
 /** Where the back button goes from a screen opened on top of the tabs. */
 private fun parentOf(route: String): String? = when {

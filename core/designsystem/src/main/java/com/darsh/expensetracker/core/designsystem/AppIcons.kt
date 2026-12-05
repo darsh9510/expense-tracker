@@ -82,6 +82,8 @@ enum class AppIcon(@DrawableRes val res: Int) {
 
     // Backup (spec 2.14).
     Backup(R.drawable.ic_backup),
+    Contacts(R.drawable.ic_contacts),
+    PersonAdd(R.drawable.ic_person_add),
 }
 
 @Composable
