@@ -83,6 +83,7 @@ fun ReportsScreen(viewModel: ReportsViewModel, onOpenEntry: (String) -> Unit) {
                     )
                 }
                 TopSpendsSection(r.top, categories, onOpenEntry)
+                trend?.let { t -> IncomeVsExpenseSection(r.savings, t.savings, r.incomeLines) }
             }
         }
         Spacer16()
