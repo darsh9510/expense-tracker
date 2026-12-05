@@ -12,6 +12,7 @@ import com.darsh.expensetracker.feature.accounts.ui.AccountsScreen
 import com.darsh.expensetracker.feature.accounts.ui.CardScreen
 import com.darsh.expensetracker.feature.planning.data.BudgetRepository
 import com.darsh.expensetracker.feature.planning.ui.BudgetDetailScreen
+import com.darsh.expensetracker.feature.planning.ui.GoalEditScreen
 import com.darsh.expensetracker.feature.planning.ui.PlanScreen
 import com.darsh.expensetracker.feature.planning.ui.PlanViewModel
 import com.darsh.expensetracker.feature.reports.ui.ReportsScreen
@@ -401,6 +402,8 @@ fun AppShell(viewModel: AppViewModel, deviceSecure: Boolean, confirmIdentity: (o
                 onBack = { route = null },
                 onOpenEntry = { id -> route = "$ROUTE_OPEN:$id" },
             )
+            r == ROUTE_GOAL_NEW -> GoalEditScreen(planViewModel, goalId = null, onDone = { route = null })
+            r.startsWith("$ROUTE_GOAL:") -> GoalEditScreen(planViewModel, goalId = r.substringAfter(":"), onDone = { route = null })
             r == ROUTE_BACKUP -> BackupScreen(backupViewModel, onBack = { route = null })
             r == ROUTE_RECURRING -> RecurringScreen(
                 recurringViewModel,
@@ -511,7 +514,12 @@ fun AppShell(viewModel: AppViewModel, deviceSecure: Boolean, confirmIdentity: (o
                 Screen.People -> PeopleContent(peopleViewModel, onOpen = { id -> route = "$ROUTE_PERSON:$id" }, onOpenEvents = { route = ROUTE_EVENTS })
                 Screen.Reports -> ReportsScreen(reportsViewModel, onOpenEntry = { id -> route = "$ROUTE_OPEN:$id" })
                 Screen.Plan -> if (showUnfinished) {
-                    PlanScreen(planViewModel, onOpenBudget = { id -> route = "$ROUTE_BUDGET:${id ?: BudgetRepository.ALL}" })
+                    PlanScreen(
+                        planViewModel,
+                        onOpenBudget = { id -> route = "$ROUTE_BUDGET:${id ?: BudgetRepository.ALL}" },
+                        onAddGoal = { route = ROUTE_GOAL_NEW },
+                        onOpenGoal = { id -> route = "$ROUTE_GOAL:$id" },
+                    )
                 } else {
                     Placeholder(current)
                 }
@@ -562,6 +570,8 @@ private const val ROUTE_SUBSCRIPTION = "subscription"
 private const val ROUTE_SUB_PAY = "sub_pay"
 // Matches BudgetRepository.ROUTE, which budget alerts open.
 private const val ROUTE_BUDGET = "budget"
+private const val ROUTE_GOAL_NEW = "goal_new"
+private const val ROUTE_GOAL = "goal"
 
 /** Where the back button goes from a screen opened on top of the tabs. */
 private fun parentOf(route: String): String? = when {

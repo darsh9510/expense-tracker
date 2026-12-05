@@ -2,12 +2,21 @@ package com.darsh.expensetracker.feature.planning.ui
 
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
+import com.darsh.expensetracker.core.common.Money
 import com.darsh.expensetracker.core.database.dao.ReportCategoryRow
+import com.darsh.expensetracker.core.database.entity.GoalContributionEntity
+import com.darsh.expensetracker.feature.planning.data.GoalInput
+import com.darsh.expensetracker.feature.planning.data.GoalRepository
+import com.darsh.expensetracker.feature.planning.domain.Goal
+import com.darsh.expensetracker.feature.planning.domain.Goals
 import com.darsh.expensetracker.feature.planning.data.BudgetMonth
 import com.darsh.expensetracker.feature.planning.data.BudgetRepository
 import com.darsh.expensetracker.feature.planning.domain.Budgets
 import dagger.hilt.android.lifecycle.HiltViewModel
+import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.flatMapLatest
+import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
@@ -21,9 +30,32 @@ import javax.inject.Inject
 /** The budget being added or changed. [categoryId] null with [isNew] false is the overall budget. */
 data class BudgetForm(val isNew: Boolean, val categoryId: String?, val amountText: String, val error: String? = null)
 
-/** The Plan tab (v0.6): budgets first (spec 6.1). */
+/** The goal being added or changed (spec 6.2). */
+data class GoalForm(
+    val id: String?,
+    val name: String = "",
+    val targetText: String = "",
+    val targetDate: LocalDate? = null,
+    val planText: String = "",
+    val icon: String = GOAL_ICONS.first(),
+    val color: String = GOAL_COLORS.first(),
+    val error: String? = null,
+)
+
+/** Money being added to a goal or taken back. */
+data class MoneyForm(val goalId: String, val adding: Boolean, val amountText: String = "", val note: String = "", val error: String? = null)
+
+/** Icons and colours a goal can have. */
+val GOAL_ICONS = listOf("Wallet", "Shopping", "Travel", "Home", "Education", "Gifts", "Health", "Transport", "Investment")
+val GOAL_COLORS = listOf("#2196F3", "#4CAF50", "#FF9800", "#9C27B0", "#E91E63", "#009688", "#795548")
+
+/** The Plan tab (v0.6): budgets (spec 6.1) and goals (spec 6.2). */
+@OptIn(ExperimentalCoroutinesApi::class)
 @HiltViewModel
-class PlanViewModel @Inject constructor(private val budgets: BudgetRepository) : ViewModel() {
+class PlanViewModel @Inject constructor(
+    private val budgets: BudgetRepository,
+    private val goalRepo: GoalRepository,
+) : ViewModel() {
     private val month: YearMonth = YearMonth.now()
 
     val budgetMonth: StateFlow<BudgetMonth?> =
@@ -37,6 +69,86 @@ class PlanViewModel @Inject constructor(private val budgets: BudgetRepository) :
 
     fun today(): LocalDate = LocalDate.now()
 
+    // ----- Goals (spec 6.2) -----
+
+    val goals: StateFlow<List<Goal>> = goalRepo.observeGoals(month).stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), emptyList())
+
+    private val _goalForm = MutableStateFlow<GoalForm?>(null)
+    val goalForm: StateFlow<GoalForm?> = _goalForm.asStateFlow()
+
+    val contributions: StateFlow<List<GoalContributionEntity>> = _goalForm
+        .flatMapLatest { f -> f?.id?.let(goalRepo::observeContributions) ?: flowOf(emptyList()) }
+        .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), emptyList())
+
+    private val _money = MutableStateFlow<MoneyForm?>(null)
+    val money: StateFlow<MoneyForm?> = _money.asStateFlow()
+
+    fun startNewGoal() { _goalForm.value = GoalForm(id = null) }
+
+    fun startEditGoal(id: String) {
+        viewModelScope.launch {
+            val g = goalRepo.get(id) ?: return@launch
+            _goalForm.value = GoalForm(
+                id = g.id, name = g.name, targetText = amountText(g.targetPaise), targetDate = g.targetDate?.let(LocalDate::parse),
+                planText = g.monthlyPlanPaise?.let { amountText(it) }.orEmpty(), icon = g.icon, color = g.color,
+            )
+        }
+    }
+
+    fun editGoal(change: (GoalForm) -> GoalForm) { _goalForm.value = _goalForm.value?.let(change)?.copy(error = null) }
+
+    /** The plan that reaches the target by the date, for the "Use" button. */
+    fun suggestion(f: GoalForm): Long? {
+        val target = Money.parse(f.targetText) ?: return null
+        val saved = f.id?.let { id -> goals.value.firstOrNull { it.id == id }?.savedPaise } ?: 0
+        return Goals.suggestedPlan(target, saved, f.targetDate, today())
+    }
+
+    fun saveGoal(onDone: () -> Unit) {
+        val f = _goalForm.value ?: return
+        val target = Money.parse(f.targetText)?.takeIf { it > 0 }
+        val plan = if (f.planText.isBlank()) null else Money.parse(f.planText)
+        val error = when {
+            f.name.isBlank() -> "Give the goal a name"
+            target == null -> "Enter a target above ₹0"
+            f.planText.isNotBlank() && plan == null -> "Enter a monthly amount, or leave it empty"
+            else -> null
+        }
+        if (error != null) { _goalForm.value = f.copy(error = error); return }
+        viewModelScope.launch {
+            goalRepo.save(f.id, GoalInput(f.name, target!!, f.targetDate, plan?.takeIf { it > 0 }, f.icon, f.color))
+            _goalForm.value = null
+            onDone()
+        }
+    }
+
+    fun setGoalStatus(status: String, onDone: () -> Unit) {
+        val id = _goalForm.value?.id ?: return
+        viewModelScope.launch { goalRepo.setStatus(id, status); _goalForm.value = null; onDone() }
+    }
+
+    fun deleteGoal(onDone: () -> Unit) {
+        val id = _goalForm.value?.id ?: return
+        viewModelScope.launch { goalRepo.delete(id); _goalForm.value = null; onDone() }
+    }
+
+    fun startMoney(goalId: String, adding: Boolean) { _money.value = MoneyForm(goalId, adding) }
+    fun editMoney(change: (MoneyForm) -> MoneyForm) { _money.value = _money.value?.let(change)?.copy(error = null) }
+    fun dismissMoney() { _money.value = null }
+
+    fun saveMoney() {
+        val m = _money.value ?: return
+        val amount = Money.parse(m.amountText)?.takeIf { it > 0 }
+        if (amount == null) { _money.value = m.copy(error = "Enter an amount above ₹0"); return }
+        viewModelScope.launch {
+            val ok = goalRepo.contribute(m.goalId, if (m.adding) amount else -amount, today(), m.note)
+            _money.value = if (ok) null else m.copy(error = "You can't take back more than is saved")
+        }
+    }
+
+    private fun amountText(paise: Long): String =
+        (paise / 100).toString() + if (paise % 100 != 0L) "." + (paise % 100).toString().padStart(2, '0') else ""
+
     /** Top-level spending categories that don't have a budget yet. */
     fun freeCategories(view: BudgetMonth): List<ReportCategoryRow> {
         val used = view.statuses.map { it.categoryId }.toSet()
@@ -47,7 +159,7 @@ class PlanViewModel @Inject constructor(private val budgets: BudgetRepository) :
     fun startNew(categoryId: String?) { _form.value = BudgetForm(isNew = true, categoryId = categoryId, amountText = "") }
 
     fun startEdit(categoryId: String?, limitPaise: Long) {
-        _form.value = BudgetForm(isNew = false, categoryId = categoryId, amountText = (limitPaise / 100).toString() + if (limitPaise % 100 != 0L) "." + (limitPaise % 100).toString().padStart(2, '0') else "")
+        _form.value = BudgetForm(isNew = false, categoryId = categoryId, amountText = amountText(limitPaise))
     }
 
     fun pickCategory(categoryId: String?) { _form.value = _form.value?.copy(categoryId = categoryId, error = null) }
