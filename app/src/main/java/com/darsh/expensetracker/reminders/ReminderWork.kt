@@ -58,6 +58,12 @@ object ReminderScheduler {
         bookNext(context, replace = false)
     }
 
+    /** Runs the job once now, for example after an entry is saved, so budget alerts show straight away (spec 6.1). */
+    fun runNow(context: Context) {
+        WorkManager.getInstance(context)
+            .enqueueUniqueWork(NOW, ExistingWorkPolicy.APPEND_OR_REPLACE, OneTimeWorkRequestBuilder<ReminderWorker>().build())
+    }
+
     /** Books the job for the next 9 AM. Keeps an existing booking unless [replace]. */
     fun bookNext(context: Context, replace: Boolean) {
         val delay = Reminders.delayToNextRun(System.currentTimeMillis(), ZoneId.systemDefault())

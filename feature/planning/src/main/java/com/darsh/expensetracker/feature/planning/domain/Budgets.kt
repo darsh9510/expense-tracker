@@ -1,0 +1,112 @@
+package com.darsh.expensetracker.feature.planning.domain
+
+import com.darsh.expensetracker.core.common.Money
+import java.time.LocalDate
+import java.time.YearMonth
+
+/** One saved budget row: a category's monthly limit from [effectiveFrom] (a month like "2026-12"). Null category = all spending. */
+data class BudgetLimit(val id: String, val categoryId: String?, val amountPaise: Long, val effectiveFrom: String)
+
+/** An entry as budgets see it. [categoryId] is the top-level category (a linked refund carries its expense's). */
+data class SpendEntry(val type: String, val mySharePaise: Long, val refundOfId: String?, val categoryId: String?)
+
+/** How a budget stands this month. */
+enum class BudgetLevel { OK, WARNING, OVER }
+
+data class BudgetStatus(
+    /** The budget row that applies this month. */
+    val budgetId: String,
+    val categoryId: String?,
+    val limitPaise: Long,
+    val spentPaise: Long,
+) {
+    val leftPaise: Long get() = limitPaise - spentPaise
+
+    /** Whole percent used, rounded down, so 79.9% still shows as 79%. */
+    val percent: Int get() = if (limitPaise <= 0) 0 else ((spentPaise.coerceAtLeast(0) * 100) / limitPaise).toInt()
+
+    val level: BudgetLevel get() = when {
+        spentPaise >= limitPaise -> BudgetLevel.OVER
+        spentPaise * 100 >= limitPaise * Budgets.WARN_PERCENT -> BudgetLevel.WARNING
+        else -> BudgetLevel.OK
+    }
+
+    /** How full the bar is, from 0 to 1. */
+    val fraction: Float get() = if (limitPaise <= 0) 0f else (spentPaise.coerceAtLeast(0).toFloat() / limitPaise).coerceIn(0f, 1f)
+}
+
+/** An alert to send now, and the budget row to save it against. */
+data class BudgetAlert(val budgetId: String, val categoryId: String?, val level: Int, val text: String)
+
+/** The budget rules of spec 6.1. Pure, so they are tested without a phone. */
+object Budgets {
+    const val WARN_PERCENT = 80
+    const val FULL_PERCENT = 100
+    const val TYPE_EXPENSE = "EXPENSE"
+    const val TYPE_REFUND = "REFUND"
+
+    fun monthKey(month: YearMonth): String = month.toString()
+
+    /** The limit that applies in [month] for each budget: the newest row that started on or before it. */
+    fun limitsFor(month: YearMonth, rows: List<BudgetLimit>): List<BudgetLimit> {
+        val key = monthKey(month)
+        return rows.filter { it.effectiveFrom <= key }
+            .groupBy { it.categoryId }
+            .mapNotNull { (_, list) -> list.maxByOrNull { it.effectiveFrom } }
+    }
+
+    /** Your share of expenses minus refunds linked to them, by top-level category. Transfers and debts never count. */
+    fun spentByCategory(entries: List<SpendEntry>): Map<String?, Long> =
+        entries.mapNotNull { e ->
+            when {
+                e.type == TYPE_EXPENSE -> e.categoryId to e.mySharePaise
+                e.type == TYPE_REFUND && e.refundOfId != null -> e.categoryId to -e.mySharePaise
+                else -> null
+            }
+        }.groupBy({ it.first }, { it.second }).mapValues { (_, v) -> v.sum() }
+
+    /** Every budget for [month], with what was spent. The overall budget (null category) counts all spending. */
+    fun statuses(month: YearMonth, rows: List<BudgetLimit>, entries: List<SpendEntry>): List<BudgetStatus> {
+        val spent = spentByCategory(entries)
+        val all = spent.values.sum()
+        return limitsFor(month, rows).map { b ->
+            BudgetStatus(b.id, b.categoryId, b.amountPaise, if (b.categoryId == null) all else spent[b.categoryId] ?: 0L)
+        }
+    }
+
+    /**
+     * "₹120 a day left for 12 days", counting today. Rounded down to the rupee, so you never read more than is there.
+     * Over the limit: "₹300 over".
+     */
+    fun perDayText(status: BudgetStatus, today: LocalDate): String {
+        if (status.leftPaise < 0) return Money.formatList(-status.leftPaise) + " over"
+        val days = (YearMonth.from(today).lengthOfMonth() - today.dayOfMonth + 1).toLong()
+        val perDay = status.leftPaise / days / 100 * 100
+        return Money.formatList(perDay) + " a day left for " + days + (if (days == 1L) " day" else " days")
+    }
+
+    /**
+     * The alerts to send now. Each level fires at most once a month for a category, even if its limit changed
+     * ([sent] holds the categories and levels already sent this month). Jumping straight past 100% sends only
+     * the 100% alert, and saves the 80% one too so it never comes later.
+     */
+    fun alertsToSend(statuses: List<BudgetStatus>, sent: Set<Pair<String?, Int>>, names: Map<String?, String>): List<Pair<BudgetAlert, List<Int>>> =
+        statuses.mapNotNull { s ->
+            val name = names[s.categoryId] ?: return@mapNotNull null
+            val levels = buildList {
+                if (s.spentPaise * 100 >= s.limitPaise * WARN_PERCENT) add(WARN_PERCENT)
+                if (s.spentPaise >= s.limitPaise) add(FULL_PERCENT)
+            }.filter { (s.categoryId to it) !in sent }
+            if (levels.isEmpty()) return@mapNotNull null
+            val top = levels.max()
+            val text = if (top == FULL_PERCENT) {
+                "$name: budget used up, " + Money.formatList(s.spentPaise) + " of " + Money.formatList(s.limitPaise)
+            } else {
+                "$name: 80% of " + Money.formatList(s.limitPaise) + " used (" + Money.formatList(s.spentPaise) + ")"
+            }
+            BudgetAlert(s.budgetId, s.categoryId, top, text) to levels
+        }
+
+    /** Checks a typed limit. A budget of ₹0 is not allowed. */
+    fun parseLimit(text: String): Long? = Money.parse(text)?.takeIf { it > 0 }
+}
