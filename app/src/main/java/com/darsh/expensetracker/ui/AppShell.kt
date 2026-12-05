@@ -96,6 +96,7 @@ fun AppShell(viewModel: AppViewModel, deviceSecure: Boolean, confirmIdentity: (o
     val searchViewModel: SearchViewModel = hiltViewModel()
     val templatesViewModel: TemplatesViewModel = hiltViewModel()
     val recurringViewModel: RecurringViewModel = hiltViewModel()
+    val backupViewModel: BackupViewModel = hiltViewModel()
     // Where the rule editor goes back to: the Recurring list, or the tabs when opened from an entry.
     var recurringBack by rememberSaveable { mutableStateOf<String?>(null) }
     val makeRecurring = { start: RecurringStart ->
@@ -153,6 +154,7 @@ fun AppShell(viewModel: AppViewModel, deviceSecure: Boolean, confirmIdentity: (o
                 val (ruleId, date) = r.substringAfter(":").split(":", limit = 2).let { it[0] to it[1] }
                 EntryScreen(entryViewModel, entryId = null, onSaved = afterSave, onClose = { route = null }, fromRule = ruleId to date)
             }
+            r == ROUTE_BACKUP -> BackupScreen(backupViewModel, onBack = { route = null })
             r == ROUTE_RECURRING -> RecurringScreen(
                 recurringViewModel,
                 onBack = { route = null },
@@ -241,7 +243,7 @@ fun AppShell(viewModel: AppViewModel, deviceSecure: Boolean, confirmIdentity: (o
     ) { padding ->
         Box(Modifier.padding(padding).fillMaxSize()) {
             when (current) {
-                Screen.Settings -> SettingsScreen(viewModel, deviceSecure, confirmIdentity, onOpenTags = { route = ROUTE_TAGS }, onOpenTrash = { route = ROUTE_TRASH }, onOpenTemplates = { route = ROUTE_TEMPLATES }, onOpenRecurring = { route = ROUTE_RECURRING })
+                Screen.Settings -> SettingsScreen(viewModel, deviceSecure, confirmIdentity, onOpenTags = { route = ROUTE_TAGS }, onOpenTrash = { route = ROUTE_TRASH }, onOpenTemplates = { route = ROUTE_TEMPLATES }, onOpenRecurring = { route = ROUTE_RECURRING }, onOpenBackup = { route = ROUTE_BACKUP })
                 // v0.2 screens stay behind the developer switch until v0.2 is released.
                 Screen.Home -> if (showUnfinished) {
                     Column(Modifier.verticalScroll(rememberScrollState())) {
@@ -286,6 +288,7 @@ private const val ROUTE_TRASH = "trash"
 private const val ROUTE_SEARCH = "search"
 private const val ROUTE_TEMPLATES = "templates"
 private const val ROUTE_RECURRING = "recurring"
+private const val ROUTE_BACKUP = "backup"
 private const val ROUTE_RECURRING_EDIT = "recurring_edit"
 private const val ROUTE_ENTRY_RULE = "entry_rule"
 private const val ROUTE_CATEGORY_NEW = "category_new"

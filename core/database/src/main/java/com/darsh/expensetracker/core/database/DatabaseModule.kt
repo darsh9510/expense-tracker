@@ -16,6 +16,8 @@ import dagger.hilt.InstallIn
 import dagger.hilt.android.qualifiers.ApplicationContext
 import dagger.hilt.components.SingletonComponent
 import net.zetetic.database.sqlcipher.SupportOpenHelperFactory
+import com.darsh.expensetracker.core.database.backup.DatabaseBackup
+import java.io.File
 import javax.inject.Singleton
 
 /** Hands the encrypted database and its DAOs to the rest of the app. */
@@ -34,6 +36,18 @@ object DatabaseModule {
             // Never add fallbackToDestructiveMigration(): it would wipe all data (CLAUDE.md).
             .build()
     }
+
+    /** Backup and restore (spec 2.14). The copy made before a restore is locked with this phone's database key. */
+    @Provides
+    @Singleton
+    fun provideDatabaseBackup(@ApplicationContext context: Context, db: AppDatabase): DatabaseBackup =
+        DatabaseBackup(
+            db,
+            safetyFile = File(context.filesDir, "backups/before-restore.etbak"),
+            safetyKey = {
+                DatabaseKeyProvider(context).getPassphrase().joinToString("") { "%02x".format(it) }.toCharArray()
+            },
+        )
 
     @Provides
     fun provideSettingsDao(db: AppDatabase): SettingsDao = db.settingsDao()

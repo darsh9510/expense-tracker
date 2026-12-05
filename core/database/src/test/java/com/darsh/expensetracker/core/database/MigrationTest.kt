@@ -25,7 +25,6 @@ import java.io.File
 @RunWith(AndroidJUnit4::class)
 @Config(sdk = [35])
 class MigrationTest {
-    private val schemaDir = File("schemas/${AppDatabase::class.java.name}")
 
     @Test
     fun everyVersionHasASavedSchema() {
@@ -90,23 +89,27 @@ class MigrationTest {
         assertTrue("fallbackToDestructiveMigration used in $offenders", offenders.isEmpty())
     }
 
-    /** Builds a database file exactly as an old app version would have, from its saved schema. */
-    private fun createFromSchema(file: File, version: Int) {
-        val json = JSONObject(File(schemaDir, "$version.json").readText()).getJSONObject("database")
-        val sqlite = SQLiteDatabase.openOrCreateDatabase(file, null)
-        val entities = json.getJSONArray("entities")
-        for (i in 0 until entities.length()) {
-            val entity = entities.getJSONObject(i)
-            val table = entity.getString("tableName")
-            sqlite.execSQL(entity.getString("createSql").replace("\${TABLE_NAME}", table))
-            val indices = entity.optJSONArray("indices") ?: continue
-            for (j in 0 until indices.length()) {
-                sqlite.execSQL(indices.getJSONObject(j).getString("createSql").replace("\${TABLE_NAME}", table))
+    companion object {
+        private val schemaDir = File("schemas/${AppDatabase::class.java.name}")
+
+        /** Builds a database file exactly as an old app version would have, from its saved schema. */
+        fun createFromSchema(file: File, version: Int) {
+            val json = JSONObject(File(schemaDir, "$version.json").readText()).getJSONObject("database")
+            val sqlite = SQLiteDatabase.openOrCreateDatabase(file, null)
+            val entities = json.getJSONArray("entities")
+            for (i in 0 until entities.length()) {
+                val entity = entities.getJSONObject(i)
+                val table = entity.getString("tableName")
+                sqlite.execSQL(entity.getString("createSql").replace("\${TABLE_NAME}", table))
+                val indices = entity.optJSONArray("indices") ?: continue
+                for (j in 0 until indices.length()) {
+                    sqlite.execSQL(indices.getJSONObject(j).getString("createSql").replace("\${TABLE_NAME}", table))
+                }
             }
+            val setup = json.getJSONArray("setupQueries")
+            for (i in 0 until setup.length()) sqlite.execSQL(setup.getString(i))
+            sqlite.version = version
+            sqlite.close()
         }
-        val setup = json.getJSONArray("setupQueries")
-        for (i in 0 until setup.length()) sqlite.execSQL(setup.getString(i))
-        sqlite.version = version
-        sqlite.close()
     }
 }
