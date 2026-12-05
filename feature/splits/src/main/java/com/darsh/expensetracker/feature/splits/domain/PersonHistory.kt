@@ -14,6 +14,8 @@ data class HistoryLine(
     val eventName: String?,
     /** The entry's type, such as EXPENSE, REFUND or DEBT. */
     val entryType: String?,
+    val categoryName: String? = null,
+    val eventId: String? = null,
 )
 
 /** A history line ready to show: with the balance after it. */

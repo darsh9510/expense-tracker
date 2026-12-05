@@ -42,7 +42,13 @@ import java.time.LocalDate
 import java.time.format.DateTimeFormatter
 
 /** A button on the person screen, such as Settle up. Added by the features that need them (3.6, 3.8, 3.9). */
-data class PersonAction(val label: String, val icon: AppIcon, val onClick: () -> Unit)
+data class PersonAction(
+    val label: String,
+    val icon: AppIcon,
+    /** Shown only for some people, such as Remind for someone who owes you (spec 3.9). */
+    val showFor: (com.darsh.expensetracker.feature.splits.domain.PersonItem) -> Boolean = { true },
+    val onClick: () -> Unit,
+)
 
 /**
  * One person (spec 3.7): where you stand at the top, then every split, loan and settle up, newest first,
@@ -100,13 +106,15 @@ fun PersonScreen(
                             }
                         }
                     }
-                    if (actions.isNotEmpty()) {
-                        Row(Modifier.fillMaxWidth().padding(top = Spacing.md), horizontalArrangement = Arrangement.spacedBy(Spacing.sm)) {
-                            actions.forEach { a ->
+                    val shown = actions.filter { it.showFor(p) }
+                    if (shown.isNotEmpty()) {
+                        Row(Modifier.fillMaxWidth().padding(top = Spacing.md), horizontalArrangement = Arrangement.spacedBy(Spacing.xs)) {
+                            shown.forEach { a ->
                                 OutlinedButton(onClick = a.onClick, modifier = Modifier.weight(1f), contentPadding = PaddingValues(horizontal = Spacing.xs)) {
-                                    AppIconView(a.icon, null, size = 18.dp)
-                                    Spacer(Modifier.width(Spacing.xs))
-                                    Text(a.label, maxLines = 1)
+                                    Column(horizontalAlignment = Alignment.CenterHorizontally) {
+                                        AppIconView(a.icon, null, size = 18.dp)
+                                        Text(a.label, maxLines = 1, style = MaterialTheme.typography.labelMedium)
+                                    }
                                 }
                             }
                         }
