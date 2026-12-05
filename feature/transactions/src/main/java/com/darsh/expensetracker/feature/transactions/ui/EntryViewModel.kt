@@ -119,7 +119,7 @@ class EntryViewModel @Inject constructor(
                     refundOf != null -> refundFormFor(blank, refundOf)
                     payCard != null -> payCardForm(blank, payCard.first, payCard.second, active)
                     prefill != null -> blank.withType(prefill.type).copy(
-                        amountText = EntryForm.amountText(prefill.amountPaise),
+                        amountText = if (prefill.amountPaise > 0) EntryForm.amountText(prefill.amountPaise) else "",
                         accountId = prefill.accountId?.takeIf { a -> active.any { it.id == a } } ?: blank.accountId,
                         categoryId = prefill.categoryId, subcategoryId = prefill.subcategoryId,
                         note = prefill.note, date = prefill.date,

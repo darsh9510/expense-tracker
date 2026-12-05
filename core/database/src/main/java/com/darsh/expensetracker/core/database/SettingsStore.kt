@@ -22,6 +22,8 @@ class SettingsStore @Inject constructor(private val dao: SettingsDao) {
         DevShowUnfinished("dev_show_unfinished", "false", DEVICE),
         /** The account picked on the last saved entry, preselected next time (spec 2.4). */
         LastEntryAccountId("last_entry_account_id", "", DEVICE),
+        /** The day of the month to remind you to log your allowance, or empty for off (spec 4.8). */
+        AllowanceReminderDay("allowance_reminder_day", "", SYNCED),
     }
 
     fun observeBoolean(key: Key): Flow<Boolean> = dao.observe(key.key).map { (it?.value ?: key.default).toBoolean() }
@@ -49,5 +51,6 @@ class SettingsStore @Inject constructor(private val dao: SettingsDao) {
 
     private companion object {
         const val DEVICE = "DEVICE"
+        const val SYNCED = "SYNCED"
     }
 }

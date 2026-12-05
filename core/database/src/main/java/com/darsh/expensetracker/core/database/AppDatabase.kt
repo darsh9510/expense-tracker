@@ -7,6 +7,7 @@ import com.darsh.expensetracker.core.database.dao.CategoryDao
 import com.darsh.expensetracker.core.database.dao.CreditCardDao
 import com.darsh.expensetracker.core.database.dao.EventDao
 import com.darsh.expensetracker.core.database.dao.HistoryDao
+import com.darsh.expensetracker.core.database.dao.IncomeSourceDao
 import com.darsh.expensetracker.core.database.dao.SettingsDao
 import com.darsh.expensetracker.core.database.dao.SplitDao
 import com.darsh.expensetracker.core.database.dao.SubscriptionDao
@@ -79,6 +80,7 @@ abstract class AppDatabase : RoomDatabase() {
     abstract fun reminderDao(): ReminderDao
     abstract fun creditCardDao(): CreditCardDao
     abstract fun subscriptionDao(): SubscriptionDao
+    abstract fun incomeSourceDao(): IncomeSourceDao
     abstract fun ledgerDao(): LedgerDao
     abstract fun splitDao(): SplitDao
     abstract fun eventDao(): EventDao
