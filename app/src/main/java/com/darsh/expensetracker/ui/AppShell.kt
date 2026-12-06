@@ -27,6 +27,8 @@ import com.darsh.expensetracker.feature.planning.ui.PlanScreen
 import com.darsh.expensetracker.feature.planning.ui.PlanViewModel
 import com.darsh.expensetracker.feature.planning.ui.SafeToSpendCard
 import com.darsh.expensetracker.feature.planning.ui.UpcomingPreview
+import com.darsh.expensetracker.feature.ai.ui.AiSeesScreen
+import com.darsh.expensetracker.feature.ai.ui.AiViewModel
 import com.darsh.expensetracker.feature.reports.ui.ReportsScreen
 import com.darsh.expensetracker.feature.reports.ui.ReportsViewModel
 import com.darsh.expensetracker.feature.subscriptions.ui.SubscriptionEditScreen
@@ -450,6 +452,7 @@ fun AppShell(viewModel: AppViewModel) {
             r.startsWith("$ROUTE_GOAL:") -> GoalEditScreen(planViewModel, goalId = r.substringAfter(":"), onDone = { route = null })
             r == ROUTE_BACKUP -> BackupScreen(backupViewModel, onBack = { route = null })
             r == ROUTE_CLOUD -> CloudScreen(cloudViewModel, onBack = { route = null })
+            r == ROUTE_AI_SEES -> AiSeesScreen(hiltViewModel<AiViewModel>(), onBack = { route = null })
             r == ROUTE_RECURRING -> RecurringScreen(
                 recurringViewModel,
                 onBack = { route = null },
@@ -541,7 +544,7 @@ fun AppShell(viewModel: AppViewModel) {
     ) { padding ->
         Box(Modifier.padding(padding).fillMaxSize()) {
             when (current) {
-                Screen.Settings -> SettingsScreen(viewModel, onOpenAccounts = { route = ROUTE_ACCOUNTS }, onOpenCategories = { route = ROUTE_CATEGORIES }, onOpenTags = { route = ROUTE_TAGS }, onOpenTrash = { route = ROUTE_TRASH }, onOpenTemplates = { route = ROUTE_TEMPLATES }, onOpenRecurring = { route = ROUTE_RECURRING }, onOpenBackup = { route = ROUTE_BACKUP }, onOpenCloud = { route = ROUTE_CLOUD }, onOpenSubscriptions = { route = ROUTE_SUBSCRIPTIONS }, onOpenIncome = { route = ROUTE_INCOME }, onOpenInvestments = { route = ROUTE_INVESTMENTS })
+                Screen.Settings -> SettingsScreen(viewModel, onOpenAccounts = { route = ROUTE_ACCOUNTS }, onOpenCategories = { route = ROUTE_CATEGORIES }, onOpenTags = { route = ROUTE_TAGS }, onOpenTrash = { route = ROUTE_TRASH }, onOpenTemplates = { route = ROUTE_TEMPLATES }, onOpenRecurring = { route = ROUTE_RECURRING }, onOpenBackup = { route = ROUTE_BACKUP }, onOpenCloud = { route = ROUTE_CLOUD }, onOpenSubscriptions = { route = ROUTE_SUBSCRIPTIONS }, onOpenIncome = { route = ROUTE_INCOME }, onOpenInvestments = { route = ROUTE_INVESTMENTS }, onOpenAiSees = { route = ROUTE_AI_SEES })
                 Screen.Home -> Column(Modifier.verticalScroll(rememberScrollState())) {
                     HomeContent(
                         viewModel = listViewModel,
@@ -628,6 +631,7 @@ private const val ROUTE_SIP_NEW = "sip_new"
 private const val ROUTE_SIP_EDIT = "sip_edit"
 // Matches InvestmentRepository.ROUTE, which SIP notifications open.
 private const val ROUTE_SIP = "sip"
+private const val ROUTE_AI_SEES = "ai_sees"
 
 /** Where the back button goes from a screen opened on top of the tabs. */
 private fun parentOf(route: String): String? = when {

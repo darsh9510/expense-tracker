@@ -25,6 +25,10 @@ object ReportAi {
     private val MONTH: DateTimeFormatter = DateTimeFormatter.ofPattern("MMM yyyy")
     private const val TOTAL = "Total"
 
+    /** The first table of a review and of chat. Without it, there was no money in the period. */
+    const val TOTALS = "Totals"
+    const val EACH_MONTH = "Each month"
+
     /** What an entry adds to spending: your share of an expense, less a refund linked to one. */
     fun spending(e: ReportEntry): Long = when {
         e.type == ReportEntry.TYPE_EXPENSE -> e.mySharePaise
@@ -40,6 +44,7 @@ object ReportAi {
     /** Tables for a review of one period, compared with the period before (specs 8.3 and 8.4). */
     fun reportTables(scope: AiScope, entries: List<ReportEntry>, names: Names): List<AiTable> {
         val now = between(entries, scope.start, scope.end)
+        if (now.isEmpty()) return emptyList()
         val before = between(entries, scope.previousStart, scope.previousEnd)
         val tables = mutableListOf<AiTable>()
 
@@ -48,7 +53,7 @@ object ReportAi {
         val earned = ReportMath.income(now)
         val earnedBefore = ReportMath.income(before)
         tables += AiTable(
-            "Totals", listOf(AiColumn("This period"), AiColumn("Period before"), AiColumn("Change")),
+            TOTALS, listOf(AiColumn("This period"), AiColumn("Period before"), AiColumn("Change")),
             listOf(
                 AiRow("Spent", listOf(spent, spentBefore, spent - spentBefore)),
                 AiRow("Income", listOf(earned, earnedBefore, earned - earnedBefore)),
@@ -103,6 +108,7 @@ object ReportAi {
 
     /** Tables for chat: every month of the last 12 and this one (spec 8.5). */
     fun chatTables(scope: AiScope, entries: List<ReportEntry>, names: Names): List<AiTable> {
+        if (between(entries, scope.start, scope.end).isEmpty()) return emptyList()
         val months = scope.months.map(YearMonth::from)
         val byMonth = months.associateWith { m -> between(entries, m.atDay(1), minOf(m.atEndOfMonth(), scope.end)) }
         val tables = mutableListOf<AiTable>()
@@ -114,7 +120,7 @@ object ReportAi {
             AiRow(m.format(MONTH) + if (m == YearMonth.from(scope.today)) " (so far)" else "", listOf(s, i, i - s))
         }
         tables += AiTable(
-            "Each month", listOf(AiColumn("Spent"), AiColumn("Income"), AiColumn("Saved (income - spent)")), monthRows,
+            EACH_MONTH, listOf(AiColumn("Spent"), AiColumn("Income"), AiColumn("Saved (income - spent)")), monthRows,
             total = AiRow("", (0..2).map { i -> monthRows.sumOf { it.values[i] ?: 0L } }),
         )
 
