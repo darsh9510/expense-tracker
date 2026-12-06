@@ -71,4 +71,11 @@ class CloudSchemaTest {
     fun theCloudHasNoForeignKeys() {
         assertTrue("Rows must be able to arrive in any order", "references" !in sql)
     }
+
+    @Test
+    fun syncGoesThroughEverySyncedTableOnce() {
+        val synced = phoneTables().keys.filter { it !in CloudTables.PHONE_ONLY_TABLES }.sorted()
+        assertEquals(synced, CloudTables.SYNC_ORDER.sorted())
+        assertEquals(CloudTables.SYNC_ORDER.size, CloudTables.SYNC_ORDER.toSet().size)
+    }
 }

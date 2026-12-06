@@ -39,6 +39,7 @@ dependencies {
     implementation(libs.androidx.lifecycle.viewmodel.compose)
     implementation(libs.room.ktx)
     implementation(libs.hilt.android)
+    implementation(libs.androidx.work.runtime.ktx)
     ksp(libs.hilt.compiler)
     // Google sign-in through Android's account picker (spec 7.2). No Supabase library: plain HTTPS (D-24).
     implementation(libs.androidx.credentials)
