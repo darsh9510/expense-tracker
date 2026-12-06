@@ -477,14 +477,23 @@ Before testing: follow `docs/CLOUD-SETUP.md` once (Supabase project, Google sign
 
 ### Done when
 
-- [ ] Standard checks pass (see [How we work](#how-we-work)).
+- [x] Standard checks pass (see [How we work](#how-we-work)).
 - [ ] Reports and chat answers match your real numbers.
 - [ ] Inspecting what is sent shows summaries only, no notes or descriptions.
 - [ ] Turning Groq off makes Gemini answer instead (D-26).
+- [ ] The other "Done when" boxes are ticked after Darsh's test checklist on the release build.
 
 ### Test checklist for Darsh
 
-- Ask the chat five questions you already know the answers to.
+Before testing: follow `docs/AI-SETUP.md` once (Groq key, Gemini key, Supabase access token as GitHub secrets). You must be signed in under Settings > Cloud sync.
+
+1. Reports tab > **AI review and chat** > **What the AI sees**: only totals, no notes, and people show as Person 1, Person 2.
+2. **Write a review** of last month. Within about 20 seconds it opens. Its numbers match the Reports tab for that month. It says which AI wrote it.
+3. Copy and Share work. Delete it, then tap Undo: it comes back.
+4. **Ask a question**: ask five questions you already know the answers to (for example "How much did I spend on food in October?", "How much does <a friend> owe me?"). Your friend's real name shows in the answer.
+5. Flight mode on, ask again: "You're offline". The question stays in the box; flight mode off, **Try again** works.
+6. In Supabase > Edge Functions > Secrets, set `AI_ORDER` to `gemini,groq` (or delete `GROQ_API_KEY`) and ask again: the answer says Gemini. Then set it back.
+7. Settings > AI: "Monthly review on the 1st" is on. On 1 January a December review should arrive by itself.
 
 ---
 

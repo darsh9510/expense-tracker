@@ -9,6 +9,24 @@ Every important decision, newest first. Each entry says what was decided, why, a
 
 ---
 
+## D-27: How the AI works (v0.8)
+**Date:** 6 December 2026 · **Status:** Active
+
+**Decision:**
+- **One cloud function, `ai`,** holds the AI keys (Supabase secrets copied from GitHub secrets by the build). It answers only a signed-in user, checked with Supabase Auth on every call, and stores nothing. GitHub Actions tests and deploys it: `ai` from `main` for the daily app, `ai-test` from pull requests for test APKs. Groq first, Gemini as backup (D-26), each with 25 seconds.
+- **The AI sees only a summary:** tables of totals that each feature adds (Reports, Plan, Subscriptions, SIPs, People), with the same money rules as Reports (D-20). Never notes, descriptions or single entries. Every person's name becomes "Person 1", "Person 2"… wherever it appears, and is put back in the answer. The summary is capped at 24,000 characters (smallest lines merged into "Other"). "What the AI sees" shows the exact text.
+- **The AI needs cloud sign-in.** Without it, the app says so and works as before.
+- **Reviews** can be for this month so far, last month, the last 3 months, this year so far or custom dates (up to 3 years). The automatic monthly review is written by the 9 AM job from the 1st, retried up to the 7th, once per month (a deleted one isn't remade), and can be turned off in Settings > AI.
+- **Chat** uses the last 12 months and this month, and the last 6 messages. A question is saved only once answered. Which AI wrote an answer shows only while the app is open (no database change).
+- **Deleting a review or chat** uses Undo, not Trash (Trash holds entries).
+- The AI is open to everyone from v0.8.
+
+**Why:** Specs 8.1 to 8.6, approved by Darsh on 6 December 2026. No database change, no new library (D-13).
+
+**Affects:** `supabase/functions/ai`, `.github/workflows/build.yml`, `docs/AI-SETUP.md`, `core/common` (`AiSummary`, `CloudConfig.aiFunction`, AI reviews channel), `core/database` (`AiDao`, setting `ai_monthly_review`), `feature/ai`, AI sources in `feature/reports`, `feature/planning`, `feature/subscriptions`, `feature/investments`, `feature/splits`, `feature/sync` (`renewAccessToken`), `AppShell`, `SettingsScreen`.
+
+---
+
 ## D-26: Groq answers first, Gemini is the backup (v0.8)
 **Date:** 6 December 2026 · **Status:** Active
 
