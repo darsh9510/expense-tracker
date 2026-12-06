@@ -410,12 +410,13 @@ The other *Done when* boxes are ticked once you have run this checklist on the v
 | # | Feature | What we build | Outcome for you |
 |---|---|---|---|
 | 7.1 | Supabase project | Free Supabase project with the cloud tables already designed in `DATABASE.md` in v0.1, and Row Level Security on every table. | A private cloud copy only you can access. |
-| 7.2 | Login | Sign in with email or Google. The app still works offline after the first sign in. | One account ties your data to you. |
+| 7.2 | Login | Sign in with Google (email login dropped, D-23). The app still works offline after the first sign in. | One account ties your data to you. |
 | 7.3 | Pending changes | Every local change is marked as pending until uploaded. | Offline changes are never lost. |
 | 7.4 | Sync engine | Pushes pending changes and pulls newer ones. Runs after each change when online and every few hours. Last edit wins on conflicts. | Data stays in step without you thinking about it. |
 | 7.5 | First upload | Uploads all existing local data on first sign in. | Everything from v0.2 onwards goes to the cloud. |
 | 7.6 | Restore from cloud | On a fresh install, sign in and download everything. | Phone lost or reset, data back. |
 | 7.7 | Sync status | Last synced time and a manual "sync now" in settings. | You can see that it works. |
+| 7.8 | Remove fingerprint lock | The app opens straight to Home (D-23). | No prompt you don't need. |
 
 ### Flow
 
@@ -425,6 +426,7 @@ The other *Done when* boxes are ticked once you have run this checklist on the v
 4. Push, then pull, then conflict handling.
 5. First upload and restore from cloud.
 6. Sync status in settings.
+7. Remove the fingerprint lock.
 
 ### Done when
 
@@ -591,7 +593,7 @@ Every requirement in `README.md`, and the release that delivers it.
 | 11 Basics | Offline first | v0.1 onwards |
 | 11 Basics | Cloud sync | v0.7 |
 | 11 Basics | Home screen widget and quick add | v0.9 |
-| 11 Basics | Fingerprint lock | v0.1 |
+| 11 Basics | Fingerprint lock | v0.1, removed in v0.7 (D-23) |
 | 11 Basics | Backup and restore | v0.2 (cloud copy v0.7) |
 | 11 Basics | Dark mode | v0.1 |
 | 11 Basics | Indian rupee default | v0.1 |

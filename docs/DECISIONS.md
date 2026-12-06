@@ -9,6 +9,17 @@ Every important decision, newest first. Each entry says what was decided, why, a
 
 ---
 
+## D-23: Google sign-in only, and no fingerprint lock
+**Date:** 6 December 2026 · **Status:** Active
+
+**Decision:** Login in v0.7 is Google sign-in only; email and password login is dropped. The fingerprint lock (spec 1.8, README section 11) is removed in v0.7 (spec 7.8). This replaces the "email or Google" part of D-03 and D-05.
+
+**Why:** Darsh asked for both on 6 December 2026. Google sign-in needs no password to remember, and Darsh doesn't need the lock.
+
+**Affects:** README.md (section 11), ARCHITECTURE.md (sections 7 and 9), PLAN.md (v0.7, requirement map), specs 7.2 and 7.8.
+
+---
+
 ## D-22: Goals show how long they take
 **Date:** 5 December 2026 · **Status:** Active
 
