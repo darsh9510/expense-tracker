@@ -32,11 +32,11 @@ class LocalTables @Inject constructor(private val db: AppDatabase) {
     private fun uploadFilter(table: String) = if (table == "settings") " AND scope != 'DEVICE'" else ""
 
     /** Up to [limit] rows waiting to go up, as the cloud wants them: no phone-only columns, and [userId] as owner. */
-    fun pending(table: String, userId: String, limit: Int, skipIds: Set<String>): List<OutgoingRow> {
-        val skip = if (skipIds.isEmpty()) "" else " AND id NOT IN (" + skipIds.joinToString { "?" } + ")"
+    fun pending(table: String, userId: String, limit: Int, afterId: String): List<OutgoingRow> {
+        // The next batch in id order, after the last one sent. One value only: SQLite allows 999 per query.
         return sql.query(
-            "SELECT * FROM `$table` WHERE sync_status = 'PENDING'${uploadFilter(table)}$skip LIMIT $limit",
-            skipIds.toTypedArray(),
+            "SELECT * FROM `$table` WHERE sync_status = 'PENDING'${uploadFilter(table)} AND id > ? ORDER BY id LIMIT $limit",
+            arrayOf<Any>(afterId),
         ).use { c ->
             buildList {
                 while (c.moveToNext()) {
