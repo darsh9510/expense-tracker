@@ -4,6 +4,8 @@ import android.database.Cursor
 import android.util.Base64
 import com.darsh.expensetracker.core.common.BackupCrypto
 import com.darsh.expensetracker.core.database.AppDatabase
+import com.darsh.expensetracker.core.database.sync.CloudTables
+import androidx.sqlite.db.SupportSQLiteDatabase
 import org.json.JSONArray
 import org.json.JSONObject
 import java.io.File
@@ -63,24 +65,31 @@ class DatabaseBackup(
     fun restore(backup: OpenedBackup, now: Long = System.currentTimeMillis()) {
         safetyFile.parentFile?.mkdirs()
         safetyFile.writeBytes(create(safetyKey(), now))
-        replaceAll(backup.content)
+        replaceAll(backup.content, now)
     }
 
     /** Whether there is a copy from before the last restore. */
     fun canUndoRestore(): Boolean = safetyFile.exists()
 
     /** Puts back the data from before the last restore. */
-    fun undoRestore() {
+    fun undoRestore(now: Long = System.currentTimeMillis()) {
         val backup = open(safetyFile.readBytes(), safetyKey())
-        replaceAll(backup.content)
+        replaceAll(backup.content, now)
         safetyFile.delete()
     }
 
-    private fun replaceAll(content: JSONObject) {
+    /**
+     * Swaps every row for the backup's. For cloud sync (spec 7.3), every restored row counts as changed [now],
+     * so it wins over the cloud copy, while this phone's sign-in and its not-yet-sent permanent deletes are kept.
+     */
+    private fun replaceAll(content: JSONObject, now: Long) {
         val tables = content.getJSONObject("tables")
         db.runInTransaction {
             val sql = db.openHelper.writableDatabase
             val current = tableNames { q -> sql.query(q) }
+            val keys = CloudTables.SESSION_SETTING_KEYS.joinToString { "'$it'" }
+            val session = sql.query("SELECT * FROM settings WHERE `key` IN ($keys)").use { c -> rowsOf(c) }
+            val tombstones = sql.query("SELECT * FROM sync_tombstones").use { c -> rowsOf(c) }
             current.forEach { sql.execSQL("DELETE FROM `$it`") }
             for (table in current) {
                 val data = tables.optJSONObject(table) ?: continue
@@ -98,11 +107,49 @@ class DatabaseBackup(
                     sql.execSQL(insert, keep.map { valueOf(row.get(it)) }.toTypedArray())
                 }
             }
+            sql.execSQL("DELETE FROM settings WHERE `key` IN ($keys)")
+            session.forEach { insertRow(sql, "settings", it) }
+            tombstones.forEach { insertRow(sql, "sync_tombstones", it, orIgnore = true) }
+            sql.execSQL("DELETE FROM sync_state")
+            for (table in current) {
+                val hasStatus = sql.query("PRAGMA table_info(`$table`)").use { c ->
+                    generateSequence { if (c.moveToNext()) c.getString(c.getColumnIndexOrThrow("name")) else null }.any { it == CloudTables.SYNC_STATUS }
+                }
+                if (!hasStatus) continue
+                // The sign-in rows stay as they were: they never leave the phone.
+                val skipSession = if (table == "settings") " WHERE `key` NOT IN ($keys)" else ""
+                sql.execSQL("UPDATE `$table` SET sync_status = 'PENDING', updated_at = ?$skipSession", arrayOf<Any>(now))
+            }
             // The search index is rebuilt from the restored notes.
             if (sql.query("SELECT 1 FROM sqlite_master WHERE name = 'transactions_fts'").use { it.moveToFirst() }) {
                 sql.execSQL("INSERT INTO transactions_fts(transactions_fts) VALUES ('rebuild')")
             }
         }
+    }
+
+    /** Every row of a query, as column name to value. */
+    private fun rowsOf(c: Cursor): List<Map<String, Any?>> = buildList {
+        while (c.moveToNext()) {
+            add(
+                (0 until c.columnCount).associate { i ->
+                    c.getColumnName(i) to when (c.getType(i)) {
+                        Cursor.FIELD_TYPE_NULL -> null
+                        Cursor.FIELD_TYPE_INTEGER -> c.getLong(i)
+                        Cursor.FIELD_TYPE_FLOAT -> c.getDouble(i)
+                        Cursor.FIELD_TYPE_BLOB -> c.getBlob(i)
+                        else -> c.getString(i)
+                    }
+                },
+            )
+        }
+    }
+
+    private fun insertRow(sql: SupportSQLiteDatabase, table: String, row: Map<String, Any?>, orIgnore: Boolean = false) {
+        val columns = row.keys.toList()
+        sql.execSQL(
+            "INSERT ${if (orIgnore) "OR IGNORE " else ""}INTO `$table` (" + columns.joinToString { "`$it`" } + ") VALUES (" + columns.joinToString { "?" } + ")",
+            columns.map { row[it] }.toTypedArray(),
+        )
     }
 
     companion object {

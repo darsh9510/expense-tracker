@@ -2,6 +2,7 @@ package com.darsh.expensetracker.core.database
 
 import com.darsh.expensetracker.core.database.dao.SettingsDao
 import com.darsh.expensetracker.core.database.entity.SettingEntity
+import com.darsh.expensetracker.core.database.entity.SyncStatus
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.map
 import java.util.UUID
@@ -43,7 +44,7 @@ class SettingsStore @Inject constructor(private val dao: SettingsDao) {
     suspend fun set(key: Key, value: String, now: Long = System.currentTimeMillis()) {
         val existing = dao.get(key.key)
         dao.upsert(
-            existing?.copy(value = value, updatedAt = now)
+            existing?.copy(value = value, updatedAt = now, syncStatus = SyncStatus.PENDING)
                 ?: SettingEntity(
                     id = UUID.randomUUID().toString(),
                     createdAt = now,
