@@ -100,9 +100,8 @@ These choices make the data correct today and ready for growth later.
 
 ## 7. Security
 
-- **Fingerprint lock** to open the app.
 - **Encrypted local database** on the phone.
-- **Login with email or Google** through Supabase.
+- **Login with Google** through Supabase (D-23).
 - **The AI key lives only in the cloud function**, never inside the app.
 - **The AI sees summaries only:** totals and categories, never individual raw entries.
 
@@ -141,7 +140,7 @@ The app is built in stages. Each stage is a stable point you can roll back to.
 | v0.4 | Bills and income (credit card cycles, subscriptions, salary) |
 | v0.5 | Reports (periods, comparisons, calendar, net worth, export) |
 | v0.6 | Planning and investments (budgets, goals, safe to spend, SIPs, NAV, 80C) |
-| v0.7 | Cloud sync and login (email or Google) |
+| v0.7 | Cloud sync and login (Google) |
 | v0.8 | AI (monthly report and chat) |
 | v0.9 | Polish (widget, quick add, reminders, dark mode, performance) |
 | v1.0 | First complete release |
@@ -186,7 +185,7 @@ The full, dated list with reasons is in `DECISIONS.md`. In short:
 - One ledger table for splits, loans and settle-ups.
 - Sync conflicts: last edit wins.
 - Supabase Row Level Security.
-- Login with email or Google.
+- Login with Google (D-23).
 - AI through one Edge Function, with Gemini Flash first and Groq as fallback, seeing summaries only.
 - No Android Studio. Builds come from GitHub Actions as signed APKs on GitHub Releases.
 - Ten stages from v0.1 to v1.0, each tagged and released.

@@ -105,7 +105,6 @@ This file is the reference for the app's functional requirements. Requirements a
 
 - Offline first, with cloud sync.
 - Home screen widget and quick add.
-- Fingerprint lock.
 - Backup and restore.
 - Dark mode.
 - Indian rupee (₹) as the default currency.
