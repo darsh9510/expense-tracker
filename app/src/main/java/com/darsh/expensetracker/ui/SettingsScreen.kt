@@ -43,7 +43,6 @@ fun SettingsScreen(
     onOpenSubscriptions: () -> Unit = {},
     onOpenIncome: () -> Unit = {},
     onOpenInvestments: () -> Unit = {},
-    onOpenAiSees: () -> Unit = {},
 ) {
     val showUnfinished by viewModel.showUnfinished.collectAsStateWithLifecycle()
 
@@ -82,7 +81,6 @@ fun SettingsScreen(
                 onCheckedChange = viewModel::setShowUnfinished,
             )
             if (showUnfinished) {
-                SettingsLink("What the AI sees (v0.8)", AppIcon.Search, onOpenAiSees)
                 AppCard {
                     Text(
                         "Sample unfinished entry · In progress",

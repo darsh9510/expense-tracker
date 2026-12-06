@@ -18,6 +18,7 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalClipboardManager
@@ -39,6 +40,7 @@ fun AiSeesScreen(viewModel: AiViewModel, onBack: () -> Unit) {
     val preview by viewModel.preview.collectAsStateWithLifecycle()
     val text by viewModel.text.collectAsStateWithLifecycle()
     @Suppress("DEPRECATION") val clipboard = LocalClipboardManager.current
+    LaunchedEffect(Unit) { viewModel.show(preview) }
     Scaffold(
         topBar = {
             CenterAlignedTopAppBar(

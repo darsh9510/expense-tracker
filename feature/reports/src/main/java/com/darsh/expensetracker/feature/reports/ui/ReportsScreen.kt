@@ -49,7 +49,7 @@ import java.time.ZoneOffset
 
 /** The Reports tab (v0.5): the period bar, then each report for that period. */
 @Composable
-fun ReportsScreen(viewModel: ReportsViewModel, onOpenEntry: (String) -> Unit) {
+fun ReportsScreen(viewModel: ReportsViewModel, onOpenEntry: (String) -> Unit, top: (@Composable () -> Unit)? = null) {
     val period by viewModel.period.collectAsStateWithLifecycle()
     val report by viewModel.report.collectAsStateWithLifecycle()
     val trend by viewModel.trend.collectAsStateWithLifecycle()
@@ -75,6 +75,8 @@ fun ReportsScreen(viewModel: ReportsViewModel, onOpenEntry: (String) -> Unit) {
     }
 
     Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState())) {
+        // The AI review and chat (v0.8) sit above the period bar.
+        top?.invoke()
         PeriodBar(
             period = period,
             today = LocalDate.now(),
