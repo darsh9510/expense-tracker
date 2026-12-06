@@ -39,6 +39,7 @@ fun SettingsScreen(
     onOpenTemplates: () -> Unit = {},
     onOpenRecurring: () -> Unit = {},
     onOpenBackup: () -> Unit = {},
+    onOpenCloud: () -> Unit = {},
     onOpenSubscriptions: () -> Unit = {},
     onOpenIncome: () -> Unit = {},
     onOpenInvestments: () -> Unit = {},
@@ -62,6 +63,8 @@ fun SettingsScreen(
         HorizontalDivider()
         SectionHeading("Your data")
         SettingsLink("Backup and restore", AppIcon.Backup, onOpenBackup)
+        // Cloud sync (v0.7) stays behind the developer switch until its release.
+        if (showUnfinished) SettingsLink("Cloud sync", AppIcon.Cloud, onOpenCloud)
         SettingsLink("Trash", AppIcon.Delete, onOpenTrash)
 
         HorizontalDivider()
