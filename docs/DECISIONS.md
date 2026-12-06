@@ -9,6 +9,17 @@ Every important decision, newest first. Each entry says what was decided, why, a
 
 ---
 
+## D-26: The database opens with a direct key (v0.7.1)
+**Date:** 6 December 2026 · **Status:** Active
+
+**Decision:** The encrypted database is unlocked with its 32-byte random key used directly (SQLCipher's `x'…'` form), not as a password that is stretched with 256,000 rounds of hashing. On the first start of v0.7.1 the existing database is copied to the direct key once. The old file is kept until the copy has the same tables, row counts and version, and is put back if anything fails, so the app then works as before and tries again next start. A file that won't open is never deleted.
+
+**Why:** Darsh saw data take 2 to 3 seconds to appear at every start (GitHub Issue 76). Stretching protects passwords people type; this key is already random and kept in the phone's secure hardware, so stretching added only delay, once for every database connection.
+
+**Affects:** `core/database` (`DatabaseKeyUpgrade`, `SqlCipherFiles`, `DatabaseModule`). Backups are unchanged.
+
+---
+
 ## D-25: How cloud sync works (v0.7)
 **Date:** 6 December 2026 · **Status:** Active
 

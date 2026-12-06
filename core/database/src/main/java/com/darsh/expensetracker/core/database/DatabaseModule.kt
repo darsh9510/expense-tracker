@@ -33,9 +33,10 @@ object DatabaseModule {
     @Singleton
     fun provideDatabase(@ApplicationContext context: Context): AppDatabase {
         System.loadLibrary("sqlcipher")
-        val passphrase = DatabaseKeyProvider(context).getPassphrase()
+        // A direct key opens at once; the old stretched password took seconds at every start (issue 76).
+        val key = DatabaseKeyUpgrade(SqlCipherFiles(context)).keyFor(AppDatabase.NAME, DatabaseKeyProvider(context).getPassphrase())
         return Room.databaseBuilder(context, AppDatabase::class.java, AppDatabase.NAME)
-            .openHelperFactory(SupportOpenHelperFactory(passphrase))
+            .openHelperFactory(SupportOpenHelperFactory(key))
             .addMigrations(*Migrations.ALL)
             // Never add fallbackToDestructiveMigration(): it would wipe all data (CLAUDE.md).
             .build()
