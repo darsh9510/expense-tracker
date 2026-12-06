@@ -220,10 +220,10 @@ jobs:
           [ -n "$GROQ_API_KEY" ] && keys+=("GROQ_API_KEY=$GROQ_API_KEY")
           [ -n "$GEMINI_API_KEY" ] && keys+=("GEMINI_API_KEY=$GEMINI_API_KEY")
           if [ ${#keys[@]} -gt 0 ]; then
-            supabase secrets set --remote "$ref" --yes "${keys[@]}" > /dev/null
+            supabase secrets set --remote="$ref" --yes "${keys[@]}" > /dev/null
           else
             echo "::warning::No AI keys set (GROQ_API_KEY, GEMINI_API_KEY): the function will answer 'AI isn't set up yet'."
           fi
           # The function checks the sign-in itself with Supabase Auth (logic.ts), so the platform check is off.
-          supabase functions deploy "$name" --remote "$ref" --yes --no-verify-jwt --use-api
+          supabase functions deploy "$name" --remote="$ref" --yes --no-verify-jwt --use-api
           echo "Deployed the AI function as '$name'." | tee -a "$GITHUB_STEP_SUMMARY"
