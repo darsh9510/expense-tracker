@@ -1,5 +1,6 @@
 package com.darsh.expensetracker.feature.reports.ui
 
+import com.darsh.expensetracker.core.common.StartupTimes
 import android.content.Context
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
@@ -54,7 +55,13 @@ class ReportsViewModel @Inject constructor(
         netWorthRepo.observeHistory().stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), null)
 
     // Past month ends are saved the first time the screen opens, then each morning (spec 5.7).
-    init { viewModelScope.launch { netWorthRepo.refreshSnapshots() } }
+    init {
+        viewModelScope.launch {
+            StartupTimes.mark("Net worth history: started")
+            netWorthRepo.refreshSnapshots()
+            StartupTimes.mark("Net worth history: done")
+        }
+    }
 
 
     private val _period = MutableStateFlow(Period.of(PeriodKind.MONTH, LocalDate.now()))
