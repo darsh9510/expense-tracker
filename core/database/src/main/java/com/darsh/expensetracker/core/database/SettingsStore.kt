@@ -17,8 +17,6 @@ class SettingsStore @Inject constructor(private val dao: SettingsDao) {
 
     /** Every setting the app uses, with its default and whether it stays on this phone. */
     enum class Key(val key: String, val default: String, val scope: String) {
-        AppLockEnabled("app_lock_enabled", "true", DEVICE),
-        AppLockTimeoutSeconds("app_lock_timeout_seconds", "60", DEVICE),
         DevShowUnfinished("dev_show_unfinished", "false", DEVICE),
         /** The account picked on the last saved entry, preselected next time (spec 2.4). */
         LastEntryAccountId("last_entry_account_id", "", DEVICE),

@@ -117,11 +117,11 @@ import com.darsh.expensetracker.core.designsystem.Spacing
 
 /**
  * The app's layout: five tabs and Settings (spec 1.9). The current screen is saved as text,
- * so rotating the phone or coming back after the lock keeps you where you were.
+ * so rotating the phone or coming back to the app keeps you where you were.
  */
 @OptIn(ExperimentalMaterial3Api::class, kotlinx.coroutines.FlowPreview::class)
 @Composable
-fun AppShell(viewModel: AppViewModel, deviceSecure: Boolean, confirmIdentity: (onSuccess: () -> Unit) -> Unit) {
+fun AppShell(viewModel: AppViewModel) {
     var currentName by rememberSaveable { mutableStateOf(Screen.Home.name) }
     var previousName by rememberSaveable { mutableStateOf<String?>(null) }
     val current = Screen.valueOf(currentName)
@@ -525,7 +525,7 @@ fun AppShell(viewModel: AppViewModel, deviceSecure: Boolean, confirmIdentity: (o
     ) { padding ->
         Box(Modifier.padding(padding).fillMaxSize()) {
             when (current) {
-                Screen.Settings -> SettingsScreen(viewModel, deviceSecure, confirmIdentity, onOpenAccounts = { route = ROUTE_ACCOUNTS }, onOpenCategories = { route = ROUTE_CATEGORIES }, onOpenTags = { route = ROUTE_TAGS }, onOpenTrash = { route = ROUTE_TRASH }, onOpenTemplates = { route = ROUTE_TEMPLATES }, onOpenRecurring = { route = ROUTE_RECURRING }, onOpenBackup = { route = ROUTE_BACKUP }, onOpenSubscriptions = { route = ROUTE_SUBSCRIPTIONS }, onOpenIncome = { route = ROUTE_INCOME }, onOpenInvestments = { route = ROUTE_INVESTMENTS })
+                Screen.Settings -> SettingsScreen(viewModel, onOpenAccounts = { route = ROUTE_ACCOUNTS }, onOpenCategories = { route = ROUTE_CATEGORIES }, onOpenTags = { route = ROUTE_TAGS }, onOpenTrash = { route = ROUTE_TRASH }, onOpenTemplates = { route = ROUTE_TEMPLATES }, onOpenRecurring = { route = ROUTE_RECURRING }, onOpenBackup = { route = ROUTE_BACKUP }, onOpenSubscriptions = { route = ROUTE_SUBSCRIPTIONS }, onOpenIncome = { route = ROUTE_INCOME }, onOpenInvestments = { route = ROUTE_INVESTMENTS })
                 Screen.Home -> Column(Modifier.verticalScroll(rememberScrollState())) {
                     HomeContent(
                         viewModel = listViewModel,

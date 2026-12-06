@@ -28,12 +28,10 @@ import com.darsh.expensetracker.core.designsystem.AppIconView
 import com.darsh.expensetracker.core.designsystem.SectionHeading
 import com.darsh.expensetracker.core.designsystem.Spacing
 
-/** Settings: your money's lists, backup and Trash, the app lock, the version and (test build only) the developer switch. */
+/** Settings: your money's lists, backup and Trash, the version and (test build only) the developer switch. */
 @Composable
 fun SettingsScreen(
     viewModel: AppViewModel,
-    deviceSecure: Boolean,
-    confirmIdentity: (onSuccess: () -> Unit) -> Unit,
     onOpenAccounts: () -> Unit = {},
     onOpenCategories: () -> Unit = {},
     onOpenTags: () -> Unit = {},
@@ -45,7 +43,6 @@ fun SettingsScreen(
     onOpenIncome: () -> Unit = {},
     onOpenInvestments: () -> Unit = {},
 ) {
-    val lockEnabled by viewModel.lockEnabled.collectAsStateWithLifecycle()
     val showUnfinished by viewModel.showUnfinished.collectAsStateWithLifecycle()
 
     Column(
@@ -66,23 +63,6 @@ fun SettingsScreen(
         SectionHeading("Your data")
         SettingsLink("Backup and restore", AppIcon.Backup, onOpenBackup)
         SettingsLink("Trash", AppIcon.Delete, onOpenTrash)
-
-        HorizontalDivider()
-        SectionHeading("Security")
-        SwitchRow(
-            title = "Fingerprint lock",
-            description = if (deviceSecure) {
-                "Ask for your fingerprint or phone PIN when opening the app."
-            } else {
-                "Your phone has no fingerprint or screen lock set up, so the app can't lock. Set one up in the phone's Settings to use this."
-            },
-            checked = lockEnabled && deviceSecure,
-            enabled = deviceSecure,
-            onCheckedChange = { turnOn ->
-                // Turning the lock off needs your fingerprint too (spec 1.8).
-                if (turnOn) viewModel.setLockEnabled(true) else confirmIdentity { viewModel.setLockEnabled(false) }
-            },
-        )
 
         HorizontalDivider()
         SectionHeading("About")

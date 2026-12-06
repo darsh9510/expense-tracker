@@ -33,18 +33,14 @@ class SettingsStoreTest {
     @After
     fun close() = db.close()
 
-    @Test fun lockIsOnByDefault() = runTest { assertTrue(store.getBoolean(Key.AppLockEnabled)) }
-
-    @Test fun lockTimeoutIsOneMinuteByDefault() = runTest { assertEquals(60L, store.getLong(Key.AppLockTimeoutSeconds)) }
-
     @Test fun developerSwitchIsOffByDefault() = runTest { assertFalse(store.getBoolean(Key.DevShowUnfinished)) }
 
     @Test fun savedValueIsReadBackAndObserved() = runTest {
-        store.set(Key.AppLockEnabled, "false")
-        assertFalse(store.getBoolean(Key.AppLockEnabled))
-        assertFalse(store.observeBoolean(Key.AppLockEnabled).first())
-        store.set(Key.AppLockEnabled, "true")
-        assertTrue(store.observeBoolean(Key.AppLockEnabled).first())
+        store.set(Key.DevShowUnfinished, "true")
+        assertTrue(store.getBoolean(Key.DevShowUnfinished))
+        assertTrue(store.observeBoolean(Key.DevShowUnfinished).first())
+        store.set(Key.DevShowUnfinished, "false")
+        assertFalse(store.observeBoolean(Key.DevShowUnfinished).first())
     }
 
     @Test fun deviceSettingsAreMarkedDeviceOnly() = runTest {

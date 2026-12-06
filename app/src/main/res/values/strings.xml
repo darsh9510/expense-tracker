@@ -1,6 +1,3 @@
 <resources>
     <string name="app_name">Expense Tracker</string>
-    <string name="lock_prompt_title">Unlock Expense Tracker</string>
-    <string name="lock_prompt_subtitle">Use your fingerprint or phone PIN</string>
-    <string name="lock_unlock">Unlock</string>
 </resources>
