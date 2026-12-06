@@ -430,16 +430,25 @@ The other *Done when* boxes are ticked once you have run this checklist on the v
 
 ### Done when
 
-- [ ] Standard checks pass (see [How we work](#how-we-work)).
+- [x] Standard checks pass (see [How we work](#how-we-work)).
 - [ ] Data entered offline uploads when back online.
 - [ ] A fresh install restores everything after sign in.
 - [ ] A different test account cannot see your rows.
 - [ ] Editing the same entry in two places keeps the latest edit.
+- [ ] The other "Done when" boxes are ticked after Darsh's test checklist on the release build.
 
 ### Test checklist for Darsh
 
-- Take a backup first. Turn on flight mode, add entries, turn it off, check Supabase.
-- Uninstall, reinstall, sign in and check everything is back.
+Before testing: follow `docs/CLOUD-SETUP.md` once (Supabase project, Google sign-in, the three GitHub secrets). The SHA-1 it asks for is printed in each build's Actions summary.
+
+1. Take a backup first (Settings > Backup and restore).
+2. Open the app: it goes straight to Home, with no fingerprint prompt.
+3. Settings > Cloud sync > **Sign in with Google**. Your email shows, then "Last synced today …" and "Everything is backed up" within a minute.
+4. In Supabase > Table editor > transactions, your entries are there.
+5. Turn on flight mode, add 3 entries. Cloud sync shows "3 changes waiting to upload". Turn flight mode off: it goes back to "Everything is backed up" on its own.
+6. Edit one entry in Supabase's table editor (change the note and set `updated_at` to a larger number), then tap **Sync now**: the app shows your edit.
+7. Uninstall, reinstall the same APK, open it: the welcome screen offers **Restore with Google**. Tap it: everything comes back, with a progress line.
+8. Sign out: your data stays on the phone.
 
 ---
 
