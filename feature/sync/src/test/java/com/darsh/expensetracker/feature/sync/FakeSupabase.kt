@@ -17,6 +17,8 @@ class FakeSupabase : HttpTransport {
     val tables = mutableMapOf<String, MutableMap<Pair<String, String>, JSONObject>>()
     private var clock = 1_000L
     var offline = false
+    /** Goes offline after this many more uploads, to test an interrupted sync. */
+    var uploadsBeforeOffline: Int? = null
     /** Runs during an upload, to change things on the phone while the request is "in flight". */
     var duringUpload: (() -> Unit)? = null
 
@@ -39,6 +41,10 @@ class FakeSupabase : HttpTransport {
             .associate { it.substringBefore("=") to URLDecoder.decode(it.substringAfter("="), "UTF-8") }
         return when (method) {
             "POST" -> {
+                uploadsBeforeOffline?.let { left ->
+                    if (left == 0) throw OfflineException(IOException("connection dropped"))
+                    uploadsBeforeOffline = left - 1
+                }
                 duringUpload?.invoke()
                 val rows = JSONArray(body)
                 for (i in 0 until rows.length()) put(path, rows.getJSONObject(i))

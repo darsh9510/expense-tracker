@@ -63,6 +63,7 @@ class SyncEngine @Inject constructor(
         if (!auth.isSignedIn()) return SyncResult.SignedOut
         var token = auth.accessToken() ?: return SyncResult.SignedOut
         val userId = auth.userId()
+        local.claim(userId)
         var uploaded = 0
         var downloaded = 0
         _progress.value = SyncProgress(0, 0, local.pendingCount())

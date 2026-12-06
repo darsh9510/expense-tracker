@@ -31,9 +31,11 @@ class CategoryRepository @Inject constructor(private val dao: CategoryDao) {
     /** Creates the starting set on first launch. Safe to call every launch. */
     suspend fun ensureStarterSet(now: Long = System.currentTimeMillis()) = seedLock.withLock {
         val rows = StarterCategories.all.flatMapIndexed { index, c ->
-            listOf(entity(c.id, c.name, c.kind, null, c.icon, c.color, index, now)) +
+            // Starter categories count as never edited (updated_at 0), so on a phone that restores from
+            // the cloud, the copies you edited on your old phone always win (spec 7.6).
+            listOf(entity(c.id, c.name, c.kind, null, c.icon, c.color, index, now, updatedAt = 0)) +
                 c.subcategories.mapIndexed { subIndex, (subId, subName) ->
-                    entity(subId, subName, c.kind, c.id, c.icon, c.color, subIndex, now)
+                    entity(subId, subName, c.kind, c.id, c.icon, c.color, subIndex, now, updatedAt = 0)
                 }
         }
         dao.insertStarterSetIfEmpty(rows)
@@ -129,8 +131,9 @@ class CategoryRepository @Inject constructor(private val dao: CategoryDao) {
 
     private fun entity(
         id: String, name: String, kind: CategoryKind, parentId: String?, icon: String, color: String, order: Int, now: Long,
+        updatedAt: Long = now,
     ) = CategoryEntity(
-        id = id, createdAt = now, updatedAt = now, name = name, kind = kind.name, parentId = parentId,
+        id = id, createdAt = now, updatedAt = updatedAt, name = name, kind = kind.name, parentId = parentId,
         icon = icon, color = color, isArchived = false, sortOrder = order,
     )
 

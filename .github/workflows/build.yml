@@ -68,6 +68,18 @@ jobs:
       - name: Run all tests
         run: ./gradlew test --stacktrace
 
+      - name: Show why tests failed
+        if: failure()
+        run: |
+          # Gradle's log only names a failed test. Print each failure's message and first lines.
+          for f in $(grep -l "<failure" $(find . -path "*/build/test-results/*" -name "*.xml") 2>/dev/null); do
+            echo "::group::$f"
+            python3 -c "import sys,xml.etree.ElementTree as E
+          for c in E.parse(sys.argv[1]).iter('testcase'):
+              for x in c.findall('failure'): print(c.get('name')); print('\n'.join((x.text or '').splitlines()[:15]))" "$f"
+            echo "::endgroup::"
+          done
+
       - name: Check the database layout is saved in Git
         run: |
           # Room writes each database version's layout to core/database/schemas/ while compiling.
