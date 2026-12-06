@@ -1,5 +1,6 @@
 package com.darsh.expensetracker.ui
 
+import com.darsh.expensetracker.core.common.StartupTimes
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
@@ -69,6 +70,18 @@ fun SettingsScreen(
         HorizontalDivider()
         SectionHeading("About")
         Text("Version ${BuildConfig.VERSION_NAME} (build ${BuildConfig.VERSION_CODE})")
+
+        // Test builds from pull requests ("0.1.0-build.N") and the test app show how long start-up took (issue 76).
+        if (DevFeatures.AVAILABLE || "-build." in BuildConfig.VERSION_NAME) {
+            HorizontalDivider()
+            SectionHeading("Start-up timings")
+            Text(
+                "Time since the app started, for each step. Close the app fully, open it again, then look here.",
+                style = MaterialTheme.typography.bodyMedium,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+            )
+            StartupTimes.lines().forEach { Text(it, style = MaterialTheme.typography.bodyMedium) }
+        }
 
         if (DevFeatures.AVAILABLE) {
             HorizontalDivider()

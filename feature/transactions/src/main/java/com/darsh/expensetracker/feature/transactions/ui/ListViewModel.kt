@@ -1,5 +1,7 @@
 package com.darsh.expensetracker.feature.transactions.ui
 
+import com.darsh.expensetracker.core.common.StartupTimes
+import kotlinx.coroutines.flow.onEach
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.darsh.expensetracker.core.database.dao.AccountWithBalance
@@ -40,17 +42,17 @@ class ListViewModel @Inject constructor(
         .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), emptyList())
 
     /** Home always shows the current month. */
-    val thisMonth: StateFlow<List<EntryRow>> = entries.observeMonth(YearMonth.now())
+    val thisMonth: StateFlow<List<EntryRow>> = entries.observeMonth(YearMonth.now()).onEach { StartupTimes.mark("Home: this month's entries") }
         .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), emptyList())
 
-    val recent: StateFlow<List<EntryRow>> = entries.observeRecent(5)
+    val recent: StateFlow<List<EntryRow>> = entries.observeRecent(5).onEach { StartupTimes.mark("Home: recent entries") }
         .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), emptyList())
 
-    val accounts: StateFlow<List<AccountWithBalance>> = entries.observeAccounts()
+    val accounts: StateFlow<List<AccountWithBalance>> = entries.observeAccounts().onEach { StartupTimes.mark("Home: account balances") }
         .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), emptyList())
 
     /** Each card's bill line for Home, by account id (spec 4.2). */
-    val cardLines: StateFlow<Map<String, String>> = cards.observe()
+    val cardLines: StateFlow<Map<String, String>> = cards.observe().onEach { StartupTimes.mark("Home: card bills") }
         .map { views -> views.mapValues { (_, v) -> com.darsh.expensetracker.core.common.CardCycle.billedText(v.status) } }
         .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), emptyMap())
 

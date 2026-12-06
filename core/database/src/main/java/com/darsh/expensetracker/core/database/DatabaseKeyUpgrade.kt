@@ -29,6 +29,10 @@ class DatabaseKeyUpgrade(private val files: Files) {
         fun same(a: String, aKey: ByteArray, b: String, bKey: ByteArray): Boolean
     }
 
+    /** What the last [keyFor] did, for the start-up timings. */
+    var outcome: String = ""
+        private set
+
     /** Returns the key Room should open [name] with. */
     fun keyFor(name: String, password: ByteArray): ByteArray {
         val raw = rawKey(password)
@@ -39,12 +43,14 @@ class DatabaseKeyUpgrade(private val files: Files) {
         // A fresh install: the database will be made with the direct key.
         if (!files.exists(name)) {
             files.delete(newCopy)
+            outcome = "new, direct key"
             return raw
         }
         // Already moved over (also clears what a finished move left behind).
         if (files.opens(name, raw)) {
             files.delete(oldCopy)
             files.delete(newCopy)
+            outcome = "direct key"
             return raw
         }
         return try {
@@ -54,8 +60,10 @@ class DatabaseKeyUpgrade(private val files: Files) {
             files.rename(name, oldCopy)
             files.rename(newCopy, name)
             files.delete(oldCopy)
+            outcome = "moved to direct key"
             raw
         } catch (e: Exception) {
+            outcome = "old key, move failed: ${e.message}"
             // Keep the app working exactly as before; it will try again next start.
             if (!files.exists(name) && files.exists(oldCopy)) files.rename(oldCopy, name)
             runCatching { files.delete(newCopy) }

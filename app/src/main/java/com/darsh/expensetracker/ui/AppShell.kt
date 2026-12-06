@@ -1,5 +1,6 @@
 package com.darsh.expensetracker.ui
 
+import com.darsh.expensetracker.core.common.StartupTimes
 import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Row
@@ -126,6 +127,7 @@ import com.darsh.expensetracker.core.designsystem.Spacing
 @OptIn(ExperimentalMaterial3Api::class, kotlinx.coroutines.FlowPreview::class)
 @Composable
 fun AppShell(viewModel: AppViewModel) {
+    androidx.compose.runtime.SideEffect { StartupTimes.mark("First screen drawn") }
     var currentName by rememberSaveable { mutableStateOf(Screen.Home.name) }
     var previousName by rememberSaveable { mutableStateOf<String?>(null) }
     val current = Screen.valueOf(currentName)

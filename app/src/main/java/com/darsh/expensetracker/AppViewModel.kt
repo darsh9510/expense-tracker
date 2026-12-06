@@ -1,5 +1,6 @@
 package com.darsh.expensetracker
 
+import com.darsh.expensetracker.core.common.StartupTimes
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.darsh.expensetracker.core.database.SettingsStore
@@ -24,7 +25,7 @@ class AppViewModel @Inject constructor(
 
     init {
         // The starting categories are created on first launch (spec 2.2). Later launches do nothing.
-        viewModelScope.launch { categories.ensureStarterSet() }
+        viewModelScope.launch { categories.ensureStarterSet(); StartupTimes.mark("Starter categories checked") }
     }
 
     private val _openRecurring = MutableStateFlow<Pair<String, String>?>(null)
