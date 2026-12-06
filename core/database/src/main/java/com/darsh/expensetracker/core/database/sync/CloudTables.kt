@@ -5,6 +5,18 @@ package com.darsh.expensetracker.core.database.sync
  * Every other table and column is synced. CloudSchemaTest checks supabase/migrations against this.
  */
 object CloudTables {
+    /**
+     * Every synced table, in the order sync goes through them (spec 7.4): lists such as accounts and
+     * categories before the entries that point at them. CloudSchemaTest checks nothing is missing.
+     */
+    val SYNC_ORDER = listOf(
+        "settings", "accounts", "credit_cards", "categories", "tags", "people", "events",
+        "recurring_rules", "templates", "subscriptions", "income_sources", "funds", "sips", "sip_versions", "sip_version_funds",
+        "transactions", "transaction_tags", "transaction_history", "splits", "split_shares", "ledger_entries", "fund_transactions",
+        "budgets", "budget_alerts", "savings_goals", "goal_contributions", "net_worth_snapshots",
+        "ai_reports", "ai_chat_messages", "reminders",
+    )
+
     /** Tables that never leave the phone. */
     val PHONE_ONLY_TABLES = setOf("nav_history", "sync_state", "sync_tombstones", "transactions_fts")
 

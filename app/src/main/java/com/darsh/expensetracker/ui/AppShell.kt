@@ -8,6 +8,7 @@ import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.darsh.expensetracker.core.designsystem.AppCard
 import com.darsh.expensetracker.feature.sync.ui.CloudScreen
+import com.darsh.expensetracker.feature.sync.work.SyncScheduler
 import com.darsh.expensetracker.feature.sync.ui.CloudViewModel
 import com.darsh.expensetracker.feature.accounts.ui.AccountEditScreen
 import com.darsh.expensetracker.feature.accounts.ui.AccountsScreen
@@ -133,6 +134,10 @@ fun AppShell(viewModel: AppViewModel) {
     var route by rememberSaveable { mutableStateOf<String?>(null) }
     val accountsViewModel: AccountsViewModel = hiltViewModel()
     val cloudViewModel: CloudViewModel = hiltViewModel()
+    // Cloud sync (spec 7.4): once when the app opens, and a few seconds after any change.
+    val syncContext = androidx.compose.ui.platform.LocalContext.current.applicationContext
+    LaunchedEffect(Unit) { SyncScheduler.start(syncContext) }
+    LaunchedEffect(Unit) { cloudViewModel.needsSync.collect { if (it) SyncScheduler.soon(syncContext) } }
     val categoriesViewModel: CategoriesViewModel = hiltViewModel()
     val tagsViewModel: TagsViewModel = hiltViewModel()
     val entryViewModel: EntryViewModel = hiltViewModel()

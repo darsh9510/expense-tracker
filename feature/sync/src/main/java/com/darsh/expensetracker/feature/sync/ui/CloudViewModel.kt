@@ -5,11 +5,17 @@ import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.darsh.expensetracker.core.common.CloudConfig
 import com.darsh.expensetracker.feature.sync.data.AuthRepository
+import com.darsh.expensetracker.feature.sync.data.SyncEngine
+import com.darsh.expensetracker.feature.sync.work.SyncScheduler
 import com.darsh.expensetracker.feature.sync.domain.AccountState
 import com.darsh.expensetracker.feature.sync.domain.SignInResult
 import com.darsh.expensetracker.feature.sync.domain.SignInRules
 import dagger.hilt.android.lifecycle.HiltViewModel
+import kotlinx.coroutines.FlowPreview
+import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.debounce
 import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
@@ -22,7 +28,17 @@ import javax.inject.Inject
 class CloudViewModel @Inject constructor(
     private val config: CloudConfig,
     private val auth: AuthRepository,
+    engine: SyncEngine,
 ) : ViewModel() {
+    /** Changes waiting to go up (specs 7.4 and 7.7). */
+    val pending: StateFlow<Int> = engine.observePendingCount().stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), 0)
+
+    /** Changes waiting while signed in: the app then asks for a sync a few seconds later (spec 7.4). */
+    @OptIn(FlowPreview::class)
+    val needsSync: Flow<Boolean> = combine(engine.observePendingCount(), auth.observeState()) { count, state ->
+        count > 0 && state is AccountState.SignedIn
+    }.debounce(3_000)
+
     val account: StateFlow<AccountState?> = auth.observeState().stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), null)
 
     private val _busy = MutableStateFlow(false)
@@ -43,6 +59,7 @@ class CloudViewModel @Inject constructor(
                 is PickedAccount.Failed -> SignInResult.Failed(picked.reason)
             }
             _message.value = SignInRules.message(result)
+            if (result is SignInResult.Success) SyncScheduler.soon(context.applicationContext, delaySeconds = 0)
             _busy.value = false
         }
     }

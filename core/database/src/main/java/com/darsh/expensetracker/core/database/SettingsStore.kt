@@ -29,6 +29,9 @@ class SettingsStore @Inject constructor(private val dao: SettingsDao) {
         CloudExpiresAt("cloud_expires_at", "0", DEVICE),
         /** The account this phone's data belongs to, set at the first sign-in and kept after sign-out. */
         DataOwnerId("data_owner_id", "", DEVICE),
+        /** Sync status (spec 7.7): when the last sync worked, and why the last one failed (blank if it worked). */
+        SyncLastOkAt("sync_last_ok_at", "0", DEVICE),
+        SyncLastError("sync_last_error", "", DEVICE),
     }
 
     fun observeString(key: Key): Flow<String> = dao.observe(key.key).map { it?.value ?: key.default }
