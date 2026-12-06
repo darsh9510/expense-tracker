@@ -19,6 +19,7 @@ import dagger.hilt.android.lifecycle.HiltViewModel
 import kotlinx.coroutines.FlowPreview
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.debounce
+import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.SharingStarted
@@ -55,6 +56,14 @@ class CloudViewModel @Inject constructor(
     val needsSync: Flow<Boolean> = combine(engine.observePendingCount(), auth.observeState()) { count, state ->
         count > 0 && state is AccountState.SignedIn
     }.debounce(3_000)
+
+    /** When the last sync finished without a problem, in milliseconds, or 0 (spec 7.7). */
+    val lastOkAt: StateFlow<Long> = settings.observeString(Key.SyncLastOkAt).map { it.toLongOrNull() ?: 0L }
+        .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), 0L)
+
+    /** Why the last sync failed, or blank (spec 7.7). */
+    val lastError: StateFlow<String> = settings.observeString(Key.SyncLastError)
+        .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), "")
 
     val account: StateFlow<AccountState?> = auth.observeState().stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), null)
 
@@ -110,6 +119,12 @@ class CloudViewModel @Inject constructor(
 
     /** Fresh install: use the app without an account. Sign in later from Settings. */
     fun startWithoutAccount() = viewModelScope.launch { settings.set(Key.WelcomeDone, "true") }
+
+    /** The Sync now button (spec 7.7): runs straight away, the result shows in the status lines. */
+    fun syncNow() {
+        if (engine.progress.value != null) return
+        viewModelScope.launch { engine.run() }
+    }
 
     fun signOut() = viewModelScope.launch {
         auth.signOut()
