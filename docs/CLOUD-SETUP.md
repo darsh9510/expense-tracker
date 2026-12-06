@@ -54,7 +54,7 @@ Keep these values private. Never paste them into a chat or a file in the reposit
 |---|---|
 | `SUPABASE_URL` | The Project URL |
 | `SUPABASE_PUBLISHABLE_KEY` | The publishable key |
-| `GOOGLE_WEB_CLIENT_ID` | The Web client ID from step 3.5 |
+| `GOOGLE_WEB_CLIENT_ID` | The Web client **ID** from step 3.5 (ends in `.apps.googleusercontent.com`). Not the secret that starts with `GOCSPX-`: that one goes only into Supabase. |
 
 Then tell Claude it's done. The next build has cloud sync switched on.
 

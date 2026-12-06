@@ -93,6 +93,17 @@ jobs:
             exit 1
           fi
 
+      - name: Check the Google client ID
+        # GOOGLE_WEB_CLIENT_ID must be the Web client's ID, never its secret (GOCSPX-...),
+        # because it is built into the app. A wrong value makes sign-in fail with error 28444.
+        env:
+          GOOGLE_WEB_CLIENT_ID: ${{ secrets.GOOGLE_WEB_CLIENT_ID }}
+        run: |
+          if [ -n "$GOOGLE_WEB_CLIENT_ID" ] && [[ "$GOOGLE_WEB_CLIENT_ID" != *.apps.googleusercontent.com ]]; then
+            echo "::error::The GOOGLE_WEB_CLIENT_ID secret must be the Web client ID, which ends in .apps.googleusercontent.com (see docs/CLOUD-SETUP.md)."
+            exit 1
+          fi
+
       - name: Build the APKs
         env:
           # Cloud sync settings (spec 7.1). Without them the app works offline only.
