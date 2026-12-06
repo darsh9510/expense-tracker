@@ -60,6 +60,22 @@ class LocalTables @Inject constructor(private val db: AppDatabase) {
         CloudTables.SYNC_ORDER.forEach { sql.execSQL("UPDATE `$it` SET user_id = ? WHERE user_id != ?", arrayOf<Any>(userId, userId)) }
     }
 
+    /** Whether you have entered anything on this phone: an account or an entry (spec 7.6). */
+    fun hasOwnData(): Boolean = count("SELECT (SELECT COUNT(*) FROM accounts) + (SELECT COUNT(*) FROM transactions)") > 0
+
+    /**
+     * Clears what a fresh install made by itself (starter categories, this month's snapshot), so a restore
+     * brings back exactly what the cloud has (spec 7.6). This phone's own settings stay.
+     */
+    fun clearForRestore() = db.runInTransaction {
+        CloudTables.SYNC_ORDER.forEach { t -> sql.execSQL(if (t == "settings") "DELETE FROM settings WHERE scope != 'DEVICE'" else "DELETE FROM `$t`") }
+        sql.execSQL("DELETE FROM sync_state")
+        sql.execSQL("DELETE FROM sync_tombstones")
+    }
+
+    /** Whether no table has been downloaded yet. */
+    fun neverDownloaded(): Boolean = count("SELECT COUNT(*) FROM sync_state WHERE last_pulled_at > 0") == 0
+
     /** Marks a row uploaded, unless it was changed again while it was going up. */
     fun markUploaded(table: String, rows: List<OutgoingRow>) = db.runInTransaction {
         rows.forEach { sql.execSQL("UPDATE `$table` SET sync_status = 'SYNCED' WHERE id = ? AND updated_at = ? AND sync_status = 'PENDING'", arrayOf<Any>(it.id, it.updatedAt)) }

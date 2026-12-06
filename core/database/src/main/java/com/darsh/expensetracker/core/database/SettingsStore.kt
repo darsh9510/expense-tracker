@@ -32,6 +32,8 @@ class SettingsStore @Inject constructor(private val dao: SettingsDao) {
         /** Sync status (spec 7.7): when the last sync worked, and why the last one failed (blank if it worked). */
         SyncLastOkAt("sync_last_ok_at", "0", DEVICE),
         SyncLastError("sync_last_error", "", DEVICE),
+        /** The first screen of a fresh install (restore or start without an account) has been answered (spec 7.6). */
+        WelcomeDone("welcome_done", "false", DEVICE),
     }
 
     fun observeString(key: Key): Flow<String> = dao.observe(key.key).map { it?.value ?: key.default }

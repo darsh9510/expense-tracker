@@ -8,7 +8,7 @@ import java.net.URL
 import javax.inject.Inject
 
 /** An answer from the cloud. */
-data class HttpResponse(val code: Int, val body: String) {
+data class HttpResponse(val code: Int, val body: String, val headers: Map<String, String> = emptyMap()) {
     val ok: Boolean get() = code in 200..299
 }
 
@@ -41,7 +41,8 @@ class UrlTransport @Inject constructor() : HttpTransport {
                 }
                 val code = conn.responseCode
                 val stream = if (code in 200..299) conn.inputStream else conn.errorStream
-                HttpResponse(code, stream?.bufferedReader()?.use { it.readText() } ?: "")
+                val responseHeaders = conn.headerFields.filterKeys { it != null }.mapKeys { it.key.lowercase() }.mapValues { it.value.joinToString(",") }
+                HttpResponse(code, stream?.bufferedReader()?.use { it.readText() } ?: "", responseHeaders)
             } catch (e: IOException) {
                 throw OfflineException(e)
             } finally {

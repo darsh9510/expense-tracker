@@ -12,6 +12,12 @@ sealed interface SyncResult {
     data class Failed(val reason: String) : SyncResult
 }
 
+/** How a restore from the cloud ended (spec 7.6). */
+sealed interface RestoreResult {
+    data object NothingToRestore : RestoreResult
+    data class Finished(val sync: SyncResult) : RestoreResult
+}
+
 /** The sync rules of spec 7.4. Pure, so they are tested without a phone. */
 object SyncRules {
     /** Rows go up in batches of this many. */

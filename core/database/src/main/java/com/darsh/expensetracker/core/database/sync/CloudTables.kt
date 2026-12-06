@@ -7,12 +7,15 @@ package com.darsh.expensetracker.core.database.sync
 object CloudTables {
     /**
      * Every synced table, in the order sync goes through them (spec 7.4): lists such as accounts and
-     * categories before the entries that point at them. CloudSchemaTest checks nothing is missing.
+     * categories before the entries that point at them, and rules (recurring entries, subscriptions, SIPs)
+     * after the entries they already made, so a job running during a restore never makes an entry twice (spec 7.6).
+     * CloudSchemaTest checks nothing is missing.
      */
     val SYNC_ORDER = listOf(
         "settings", "accounts", "credit_cards", "categories", "tags", "people", "events",
-        "recurring_rules", "templates", "subscriptions", "income_sources", "funds", "sips", "sip_versions", "sip_version_funds",
-        "transactions", "transaction_tags", "transaction_history", "splits", "split_shares", "ledger_entries", "fund_transactions",
+        "transactions", "transaction_tags", "transaction_history", "splits", "split_shares", "ledger_entries",
+        "funds", "fund_transactions",
+        "recurring_rules", "templates", "subscriptions", "income_sources", "sips", "sip_versions", "sip_version_funds",
         "budgets", "budget_alerts", "savings_goals", "goal_contributions", "net_worth_snapshots",
         "ai_reports", "ai_chat_messages", "reminders",
     )

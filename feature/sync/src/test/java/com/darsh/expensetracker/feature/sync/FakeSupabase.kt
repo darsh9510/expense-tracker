@@ -17,6 +17,8 @@ class FakeSupabase : HttpTransport {
     val tables = mutableMapOf<String, MutableMap<Pair<String, String>, JSONObject>>()
     private var clock = 1_000L
     var offline = false
+    /** Goes offline after this many more downloads, to test an interrupted restore. */
+    var downloadsBeforeOffline: Int? = null
     /** Goes offline after this many more uploads, to test an interrupted sync. */
     var uploadsBeforeOffline: Int? = null
     /** Runs during an upload, to change things on the phone while the request is "in flight". */
@@ -51,6 +53,15 @@ class FakeSupabase : HttpTransport {
                 HttpResponse(201, "")
             }
             "GET" -> {
+                if ("server_updated_at" !in query) {
+                    // A count: "Prefer: count=exact" answers in the content-range header.
+                    val n = rows(path).size
+                    return HttpResponse(200, "[]", mapOf("content-range" to "0-0/$n"))
+                }
+                downloadsBeforeOffline?.let { left ->
+                    if (left == 0) throw OfflineException(IOException("connection dropped"))
+                    downloadsBeforeOffline = left - 1
+                }
                 val since = query.getValue("server_updated_at").removePrefix("gt.").toLong()
                 val limit = query.getValue("limit").toInt()
                 val offset = query.getValue("offset").toInt()
