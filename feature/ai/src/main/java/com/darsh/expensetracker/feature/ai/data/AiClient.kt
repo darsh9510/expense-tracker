@@ -12,9 +12,17 @@ import org.json.JSONObject
 import javax.inject.Inject
 
 /** Where the AI client gets a sign-in from. The real one is [AuthRepository]; tests use a fake. */
-fun interface AccessTokens {
+interface AccessTokens {
     /** A working access token, null when signed out. Throws [OfflineException] when the cloud can't be reached. */
     suspend fun get(): String?
+
+    /** A fresh token after the cloud refused the last one. */
+    suspend fun renew(): String? = null
+}
+
+/** A fixed token, for tests and previews. */
+fun AccessTokens(token: suspend () -> String?): AccessTokens = object : AccessTokens {
+    override suspend fun get(): String? = token()
 }
 
 /**
@@ -27,7 +35,13 @@ class AiClient(
     private val tokens: AccessTokens,
 ) {
     @Inject constructor(config: CloudConfig, http: HttpTransport, auth: AuthRepository) :
-        this(config, http, AccessTokens { auth.accessToken() })
+        this(
+            config, http,
+            object : AccessTokens {
+                override suspend fun get() = auth.accessToken()
+                override suspend fun renew() = auth.renewAccessToken()
+            },
+        )
 
     /** A review of the period in [summary]. [monthly] is true for the automatic one on the 1st (spec 8.3). */
     suspend fun report(summary: String, monthly: Boolean): AiResult =
@@ -44,9 +58,12 @@ class AiClient(
         if (!config.isSetUp) return AiResult.Failed(AiFailure.NOT_IN_BUILD)
         return try {
             val token = tokens.get() ?: return AiResult.Failed(AiFailure.NOT_SIGNED_IN)
-            val url = config.supabaseUrl.trimEnd('/') + "/functions/v1/" + config.aiFunction
-            val headers = mapOf("apikey" to config.supabasePublishableKey, "Authorization" to "Bearer $token")
-            val res = http.send("POST", url, headers, body.toString())
+            var res = send(token, body)
+            // The sign-in ran out between checks: renew it quietly and try once more (spec 8.6).
+            if (res.code == 401) {
+                val fresh = tokens.renew() ?: return AiResult.Failed(AiFailure.NOT_SIGNED_IN)
+                res = send(fresh, body)
+            }
             val json = runCatching { JSONObject(res.body) }.getOrNull()
             val text = json?.optString("text").orEmpty()
             if (res.ok && text.isNotBlank()) AiResult.Answer(text.trim(), json?.optString("model").orEmpty())
@@ -55,6 +72,13 @@ class AiClient(
             AiResult.Failed(AiFailure.OFFLINE)
         }
     }
+
+    private suspend fun send(token: String, body: JSONObject) = http.send(
+        "POST",
+        config.supabaseUrl.trimEnd('/') + "/functions/v1/" + config.aiFunction,
+        mapOf("apikey" to config.supabasePublishableKey, "Authorization" to "Bearer $token"),
+        body.toString(),
+    )
 
     companion object {
         const val MAX_HISTORY = 6
