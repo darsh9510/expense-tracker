@@ -20,7 +20,17 @@ class SettingsStore @Inject constructor(private val dao: SettingsDao) {
         DevShowUnfinished("dev_show_unfinished", "false", DEVICE),
         /** The account picked on the last saved entry, preselected next time (spec 2.4). */
         LastEntryAccountId("last_entry_account_id", "", DEVICE),
+        /** Cloud sign-in (spec 7.2). Kept on this phone only, inside the encrypted database. */
+        CloudUserId("cloud_user_id", "", DEVICE),
+        CloudEmail("cloud_email", "", DEVICE),
+        CloudAccessToken("cloud_access_token", "", DEVICE),
+        CloudRefreshToken("cloud_refresh_token", "", DEVICE),
+        CloudExpiresAt("cloud_expires_at", "0", DEVICE),
+        /** The account this phone's data belongs to, set at the first sign-in and kept after sign-out. */
+        DataOwnerId("data_owner_id", "", DEVICE),
     }
+
+    fun observeString(key: Key): Flow<String> = dao.observe(key.key).map { it?.value ?: key.default }
 
     fun observeBoolean(key: Key): Flow<Boolean> = dao.observe(key.key).map { (it?.value ?: key.default).toBoolean() }
 

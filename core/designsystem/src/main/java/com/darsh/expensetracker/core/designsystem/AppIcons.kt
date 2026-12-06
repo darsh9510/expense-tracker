@@ -25,6 +25,7 @@ enum class AppIcon(@DrawableRes val res: Int) {
     Reports(R.drawable.ic_reports),
     Settings(R.drawable.ic_settings),
     Lock(R.drawable.ic_lock),
+    Cloud(R.drawable.ic_cloud),
     Bank(R.drawable.ic_bank),
     Cash(R.drawable.ic_cash),
     CreditCard(R.drawable.ic_credit_card),
