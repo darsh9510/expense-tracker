@@ -27,6 +27,8 @@ import com.darsh.expensetracker.feature.planning.ui.PlanScreen
 import com.darsh.expensetracker.feature.planning.ui.PlanViewModel
 import com.darsh.expensetracker.feature.planning.ui.SafeToSpendCard
 import com.darsh.expensetracker.feature.planning.ui.UpcomingPreview
+import com.darsh.expensetracker.feature.ai.ui.AiChatScreen
+import com.darsh.expensetracker.feature.ai.ui.AiChatViewModel
 import com.darsh.expensetracker.feature.ai.ui.AiEntryCard
 import com.darsh.expensetracker.feature.ai.ui.AiReviewScreen
 import com.darsh.expensetracker.feature.ai.ui.AiScreen
@@ -95,6 +97,8 @@ import kotlinx.coroutines.flow.drop
 import com.darsh.expensetracker.feature.transactions.ui.TagsViewModel
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.imePadding
+import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
@@ -143,6 +147,7 @@ fun AppShell(viewModel: AppViewModel) {
     val cloudViewModel: CloudViewModel = hiltViewModel()
     // Kept here, so a review keeps being written when you leave the AI screen (spec 8.4).
     val aiViewModel: AiViewModel = hiltViewModel()
+    val aiChatViewModel: AiChatViewModel = hiltViewModel()
     // Cloud sync (spec 7.4): once when the app opens, and a few seconds after any change.
     val syncContext = androidx.compose.ui.platform.LocalContext.current.applicationContext
     LaunchedEffect(Unit) { SyncScheduler.start(syncContext) }
@@ -458,11 +463,31 @@ fun AppShell(viewModel: AppViewModel) {
             r.startsWith("$ROUTE_GOAL:") -> GoalEditScreen(planViewModel, goalId = r.substringAfter(":"), onDone = { route = null })
             r == ROUTE_BACKUP -> BackupScreen(backupViewModel, onBack = { route = null })
             r == ROUTE_CLOUD -> CloudScreen(cloudViewModel, onBack = { route = null })
-            r == ROUTE_AI -> AiScreen(
-                aiViewModel,
-                onBack = { route = null },
-                onOpenReview = { id -> route = "$ROUTE_AI_REVIEW:$id" },
-                onOpenSees = { route = ROUTE_AI_SEES },
+            r == ROUTE_AI -> {
+                val chats by aiChatViewModel.conversations.collectAsStateWithLifecycle()
+                AiScreen(
+                    aiViewModel,
+                    onBack = { route = null },
+                    onOpenReview = { id -> route = "$ROUTE_AI_REVIEW:$id" },
+                    onOpenSees = { route = ROUTE_AI_SEES },
+                    onOpenChat = { aiChatViewModel.open(null); route = ROUTE_AI_CHAT },
+                    chats = chats,
+                    onOpenConversation = { id -> aiChatViewModel.open(id); route = ROUTE_AI_CHAT },
+                )
+            }
+            r == ROUTE_AI_CHAT -> AiChatScreen(
+                aiChatViewModel,
+                onBack = { route = ROUTE_AI },
+                onDeleted = { id, at ->
+                    scope.launch {
+                        val result = withTimeoutOrNull(6_000) {
+                            snackbar.showSnackbar("Chat deleted", actionLabel = "Undo", duration = SnackbarDuration.Indefinite)
+                        }
+                        if (result == SnackbarResult.ActionPerformed) aiChatViewModel.undoDelete(id, at)
+                    }
+                },
+                onOpenSearch = { route = ROUTE_SEARCH },
+                onSignIn = { route = ROUTE_CLOUD },
             )
             r.startsWith("$ROUTE_AI_REVIEW:") -> AiReviewScreen(
                 aiViewModel,
@@ -522,6 +547,8 @@ fun AppShell(viewModel: AppViewModel) {
                 onDone = { route = ROUTE_CATEGORIES },
             )
         }
+        // Undo for deleting an AI review or chat shows over the screen (specs 8.4 and 8.5).
+        Box(Modifier.fillMaxSize().navigationBarsPadding().imePadding(), contentAlignment = Alignment.BottomCenter) { SnackbarHost(snackbar) }
         return
     }
 
@@ -664,6 +691,7 @@ private const val ROUTE_SIP = "sip"
 private const val ROUTE_AI_SEES = "ai_sees"
 private const val ROUTE_AI = "ai"
 private const val ROUTE_AI_REVIEW = "ai_review"
+private const val ROUTE_AI_CHAT = "ai_chat"
 
 /** Where the back button goes from a screen opened on top of the tabs. */
 private fun parentOf(route: String): String? = when {
@@ -679,7 +707,7 @@ private fun parentOf(route: String): String? = when {
     route.startsWith("$ROUTE_ENTRY_HISTORY:") -> "$ROUTE_ENTRY_EDIT:${route.substringAfter(":")}"
     route.startsWith("$ROUTE_CATEGORY_NEW:") || route.startsWith("$ROUTE_CATEGORY_EDIT:") -> ROUTE_CATEGORIES
     route.startsWith("$ROUTE_PERSON_EDIT:") -> "$ROUTE_PERSON:${route.substringAfter(":")}"
-    route.startsWith("$ROUTE_AI_REVIEW:") || route == ROUTE_AI_SEES -> ROUTE_AI
+    route.startsWith("$ROUTE_AI_REVIEW:") || route == ROUTE_AI_SEES || route == ROUTE_AI_CHAT -> ROUTE_AI
     route.startsWith("$ROUTE_SETTLE_NEW:") -> "$ROUTE_PERSON:${route.substringAfter(":")}"
     else -> null
 }
