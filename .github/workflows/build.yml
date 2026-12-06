@@ -175,3 +175,55 @@ jobs:
               gh release edit "$GITHUB_REF_NAME" --notes-file "$RUNNER_TEMP/notes.md"
             fi
           fi
+
+  ai-function:
+    # The AI cloud function (spec 8.1): test it, then put it into Supabase.
+    # Push to main deploys `ai` (the daily app); a pull request deploys `ai-test` (test APKs).
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v5
+
+      - uses: denoland/setup-deno@v2
+        with:
+          deno-version: v2.x
+
+      - name: Test the AI cloud function
+        run: deno test supabase/functions/ai
+
+      - uses: supabase/setup-cli@v1
+        if: (github.event_name == 'push' && github.ref == 'refs/heads/main') || (github.event_name == 'pull_request' && github.event.pull_request.head.repo.full_name == github.repository)
+        with:
+          version: latest
+
+      - name: Deploy the AI cloud function
+        if: (github.event_name == 'push' && github.ref == 'refs/heads/main') || (github.event_name == 'pull_request' && github.event.pull_request.head.repo.full_name == github.repository)
+        env:
+          SUPABASE_ACCESS_TOKEN: ${{ secrets.SUPABASE_ACCESS_TOKEN }}
+          SUPABASE_URL: ${{ secrets.SUPABASE_URL }}
+          GROQ_API_KEY: ${{ secrets.GROQ_API_KEY }}
+          GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
+        run: |
+          if [ -z "$SUPABASE_ACCESS_TOKEN" ] || [ -z "$SUPABASE_URL" ]; then
+            echo "::warning::SUPABASE_ACCESS_TOKEN or SUPABASE_URL is not set, so the AI function was not deployed (docs/AI-SETUP.md)."
+            exit 0
+          fi
+          # The project's id is the first part of its address: https://<id>.supabase.co
+          ref=$(echo "$SUPABASE_URL" | sed -E 's#^https?://([^./]+)\..*#\1#')
+          name=ai
+          if [ "$GITHUB_EVENT_NAME" = "pull_request" ]; then
+            name=ai-test
+            cp -r supabase/functions/ai supabase/functions/ai-test
+          fi
+          # Copy the AI keys into Supabase's secrets, so they live only in GitHub and Supabase, never in the app.
+          keys=()
+          [ -n "$GROQ_API_KEY" ] && keys+=("GROQ_API_KEY=$GROQ_API_KEY")
+          [ -n "$GEMINI_API_KEY" ] && keys+=("GEMINI_API_KEY=$GEMINI_API_KEY")
+          if [ ${#keys[@]} -gt 0 ]; then
+            supabase secrets set --project-ref "$ref" "${keys[@]}" > /dev/null
+          else
+            echo "::warning::No AI keys set (GROQ_API_KEY, GEMINI_API_KEY): the function will answer 'AI isn't set up yet'."
+          fi
+          # The function checks the sign-in itself with Supabase Auth (logic.ts), so the platform check is off.
+          supabase functions deploy "$name" --project-ref "$ref" --no-verify-jwt --use-api
+          echo "Deployed the AI function as '$name'." | tee -a "$GITHUB_STEP_SUMMARY"
