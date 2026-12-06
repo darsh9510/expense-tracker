@@ -8,6 +8,7 @@ import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.darsh.expensetracker.core.designsystem.AppCard
 import com.darsh.expensetracker.feature.sync.ui.CloudScreen
+import com.darsh.expensetracker.feature.sync.ui.WelcomeScreen
 import com.darsh.expensetracker.feature.sync.work.SyncScheduler
 import com.darsh.expensetracker.feature.sync.ui.CloudViewModel
 import com.darsh.expensetracker.feature.accounts.ui.AccountEditScreen
@@ -138,6 +139,13 @@ fun AppShell(viewModel: AppViewModel) {
     val syncContext = androidx.compose.ui.platform.LocalContext.current.applicationContext
     LaunchedEffect(Unit) { SyncScheduler.start(syncContext) }
     LaunchedEffect(Unit) { cloudViewModel.needsSync.collect { if (it) SyncScheduler.soon(syncContext) } }
+    // A fresh install first offers to restore from the cloud (spec 7.6). Behind the developer switch until v0.7 is released.
+    val showWelcome by cloudViewModel.showWelcome.collectAsStateWithLifecycle()
+    val welcomeUnlocked by viewModel.showUnfinished.collectAsStateWithLifecycle()
+    if (showWelcome == true && welcomeUnlocked) {
+        WelcomeScreen(cloudViewModel)
+        return
+    }
     val categoriesViewModel: CategoriesViewModel = hiltViewModel()
     val tagsViewModel: TagsViewModel = hiltViewModel()
     val entryViewModel: EntryViewModel = hiltViewModel()

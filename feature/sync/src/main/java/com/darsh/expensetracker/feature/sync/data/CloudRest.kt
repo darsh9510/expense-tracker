@@ -39,5 +39,11 @@ class CloudRest @Inject constructor(
         return JSONArray(check(http.send("GET", url, headers(token))).body.ifBlank { "[]" })
     }
 
+    /** How many rows the cloud has in [table] for you, from the `content-range` answer ("0-0/3500"). */
+    suspend fun count(table: String, token: String): Int {
+        val r = check(http.send("GET", "$base/$table?select=id&limit=1", headers(token, "count=exact")))
+        return r.headers["content-range"]?.substringAfter("/")?.toIntOrNull() ?: 0
+    }
+
     private fun enc(s: String) = URLEncoder.encode(s, "UTF-8")
 }
