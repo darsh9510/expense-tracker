@@ -77,7 +77,9 @@ class FirstUploadTest {
         val result = engine.run()
         assertTrue("sync gave $result", result is SyncResult.Done)
         CloudTables.SYNC_ORDER.forEach { t ->
-            assertEquals("$t still has local rows", 0, count("SELECT COUNT(*) FROM `$t` WHERE user_id = 'local'"))
+            // This phone's own settings (like "last synced at") never go up, so their owner doesn't matter.
+            val phoneOnly = if (t == "settings") " AND scope != 'DEVICE'" else ""
+            assertEquals("$t still has local rows", 0, count("SELECT COUNT(*) FROM `$t` WHERE user_id = 'local'$phoneOnly"))
         }
         assertEquals(0, count("SELECT COUNT(*) FROM transactions WHERE sync_status != 'SYNCED'"))
         assertEquals(1_200, cloud.rows("transactions").size)
