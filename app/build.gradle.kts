@@ -24,6 +24,11 @@ android {
         versionCode = (System.getenv("VERSION_CODE") ?: "1").toInt()
         versionName = System.getenv("VERSION_NAME") ?: "0.1.0-dev"
 
+        // Cloud sync settings (spec 7.1), from GitHub secrets on CI. Empty locally: the app then works offline only.
+        listOf("SUPABASE_URL", "SUPABASE_PUBLISHABLE_KEY", "GOOGLE_WEB_CLIENT_ID").forEach { name ->
+            buildConfigField("String", name, "\"" + (System.getenv(name) ?: "").trim() + "\"")
+        }
+
         // Only the processor family the Samsung S25 uses (64-bit ARM). This drops three
         // unused copies of the database encryption library (D-13).
         ndk {
