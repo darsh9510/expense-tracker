@@ -60,8 +60,8 @@ object Money {
         return sign + SYMBOL + groupIndian(rupees) + decimals
     }
 
-    /** 1234567 -> "12,34,567": the last three digits, then groups of two. */
-    private fun groupIndian(rupees: Long): String {
+    /** 1234567 -> "12,34,567": the last three digits, then groups of two. Also used for counts. */
+    fun groupIndian(rupees: Long): String {
         val digits = rupees.toString()
         if (digits.length <= 3) return digits
         val last3 = digits.takeLast(3)
