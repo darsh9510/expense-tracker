@@ -22,13 +22,13 @@ import java.util.concurrent.TimeUnit
 @EntryPoint
 @InstallIn(SingletonComponent::class)
 interface SyncEntryPoint {
-    fun engine(): SyncEngine
+    fun syncEngine(): SyncEngine
 }
 
 /** Runs one sync (spec 7.4). Android only starts it when the phone is online. */
 class SyncWorker(context: Context, params: WorkerParameters) : CoroutineWorker(context, params) {
     override suspend fun doWork(): Result {
-        val engine = EntryPointAccessors.fromApplication(applicationContext, SyncEntryPoint::class.java).engine()
+        val engine = EntryPointAccessors.fromApplication(applicationContext, SyncEntryPoint::class.java).syncEngine()
         return when (engine.run()) {
             is SyncResult.Done, SyncResult.SignedOut, SyncResult.NotSetUp -> Result.success()
             SyncResult.Offline, is SyncResult.Failed -> Result.retry()
