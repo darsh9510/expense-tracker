@@ -460,7 +460,7 @@ Before testing: follow `docs/CLOUD-SETUP.md` once (Supabase project, Google sign
 
 | # | Feature | What we build | Outcome for you |
 |---|---|---|---|
-| 8.1 | Edge Function | One Supabase cloud function that holds the AI keys and calls Gemini Flash, falling back to Groq. | The AI key never sits on your phone. |
+| 8.1 | Edge Function | One Supabase cloud function that holds the AI keys and calls Groq first, falling back to Gemini Flash (D-26). | The AI key never sits on your phone. |
 | 8.2 | Summary builder | Turns your data into totals by category, period, account and person, with no notes or descriptions. | The AI gets only summaries, protecting your privacy. |
 | 8.3 | Monthly report | Generated automatically at month end, with suggestions on where to cut back. Saved in the app. | A monthly money review without effort. |
 | 8.4 | On demand report | Generate a report for any period with a button. | Ask for a review whenever you want. |
@@ -469,7 +469,7 @@ Before testing: follow `docs/CLOUD-SETUP.md` once (Supabase project, Google sign
 
 ### Flow
 
-1. Edge Function with Gemini, then Groq fallback.
+1. Edge Function with Groq, then Gemini fallback (D-26).
 2. Summary builder, reviewed together for privacy.
 3. On demand report, then the automatic monthly report.
 4. AI chat.
@@ -480,7 +480,7 @@ Before testing: follow `docs/CLOUD-SETUP.md` once (Supabase project, Google sign
 - [ ] Standard checks pass (see [How we work](#how-we-work)).
 - [ ] Reports and chat answers match your real numbers.
 - [ ] Inspecting what is sent shows summaries only, no notes or descriptions.
-- [ ] Turning Gemini off makes Groq answer instead.
+- [ ] Turning Groq off makes Gemini answer instead (D-26).
 
 ### Test checklist for Darsh
 
