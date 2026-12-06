@@ -17,7 +17,7 @@ The app is **local first**. Almost everything happens on the phone, and the clou
 | **Phone app** | The Android app you install | All screens, the database and every calculation. Works fully offline. |
 | **Supabase** | A free hosted Postgres database with login | Keeps a synced copy of your data so nothing is lost if the phone is. Handles sign in. |
 | **One Edge Function** | A small program that runs in Supabase's cloud | Holds the AI key, sends your *summarised* data to the AI and returns the report. |
-| **Gemini Flash** (Groq as fallback) | Free hosted AI models | Write the monthly report and answer AI chat questions. |
+| **Groq** (Gemini Flash as fallback, D-26) | Free hosted AI models | Write the monthly report and answer AI chat questions. |
 | **AMFI** | The public mutual fund NAV file | The app downloads it once a day to value your SIPs. |
 | **GitHub** | Where the code lives | GitHub Actions builds a signed APK for each version, and you install it from GitHub Releases. |
 
@@ -34,7 +34,7 @@ The app is **local first**. Almost everything happens on the phone, and the clou
 | Local database | **Room on SQLite, encrypted** | A database file on the phone. Encrypted, so it is unreadable without the app. |
 | Cloud sync and login | **Supabase** with **Row Level Security** | Cloud copy of the data. Each user can only ever see their own rows. |
 | AI gateway | **Supabase Edge Function** | The only place the AI key lives. The app never holds it. |
-| AI models | **Gemini Flash**, **Groq** as fallback | Free tiers. If Gemini is down or over its limit, Groq is used. |
+| AI models | **Groq**, **Gemini Flash** as fallback (D-26) | Free tiers. If Groq is down or over its limit, Gemini is used. Groq keeps nothing by default. |
 | Charts | **Vico** | A chart library made for Jetpack Compose. |
 | Background jobs | **WorkManager** | Android's reliable way to run tasks later, even after a restart. |
 | Wiring | **Hilt** (dependency injection) | Automatically hands each part of the app the tools it needs, so parts stay loosely connected and easy to swap or test. |
@@ -186,7 +186,7 @@ The full, dated list with reasons is in `DECISIONS.md`. In short:
 - Sync conflicts: last edit wins.
 - Supabase Row Level Security.
 - Login with Google (D-23).
-- AI through one Edge Function, with Gemini Flash first and Groq as fallback, seeing summaries only.
+- AI through one Edge Function, with Groq first and Gemini Flash as fallback (D-26), seeing summaries only.
 - No Android Studio. Builds come from GitHub Actions as signed APKs on GitHub Releases.
 - Ten stages from v0.1 to v1.0, each tagged and released.
 - The full database (phone and cloud) is designed in v0.1, and later changes only add.

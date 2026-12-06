@@ -9,6 +9,17 @@ Every important decision, newest first. Each entry says what was decided, why, a
 
 ---
 
+## D-26: Groq answers first, Gemini is the backup (v0.8)
+**Date:** 6 December 2026 · **Status:** Active
+
+**Decision:** The AI cloud function (spec 8.1) asks Groq first (`openai/gpt-oss-120b`) and Gemini (`gemini-3.8-flash`) only when Groq fails, is over its free limit or is too slow. The order and model names are Supabase settings, so they can change without a new app. People's names are sent as "Person 1", "Person 2" (spec 8.2). This replaces the "Gemini Flash, with Groq as fallback" order in D-02.
+
+**Why:** Darsh chose it on 6 December 2026. On Gemini's free plan Google may use what is sent to improve its products and people may read it; Groq keeps nothing by default. Both free plans are plenty for one person.
+
+**Affects:** specs 8.1 and 8.2, PLAN.md v0.8, ARCHITECTURE.md (AI gateway and models).
+
+---
+
 ## D-25: How cloud sync works (v0.7)
 **Date:** 6 December 2026 · **Status:** Active
 
