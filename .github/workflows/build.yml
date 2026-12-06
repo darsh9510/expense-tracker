@@ -61,6 +61,9 @@ jobs:
             echo "SIGNING_KEY_ALIAS=$KEY_ALIAS"
             echo "SIGNING_KEY_PASSWORD=$KEY_PASSWORD"
           } >> "$GITHUB_ENV"
+          # The key's SHA-1 fingerprint is public (Google sign-in needs it, docs/CLOUD-SETUP.md step 3).
+          sha1=$(keytool -list -v -keystore "$RUNNER_TEMP/release.jks" -alias "$KEY_ALIAS" -storepass "$KEYSTORE_PASSWORD" | grep -m1 "SHA1:" | sed 's/.*SHA1: *//')
+          echo "Signing key SHA-1 (for Google sign-in): $sha1" | tee -a "$GITHUB_STEP_SUMMARY"
 
       - name: Run all tests
         run: ./gradlew test --stacktrace
@@ -79,6 +82,11 @@ jobs:
           fi
 
       - name: Build the APKs
+        env:
+          # Cloud sync settings (spec 7.1). Without them the app works offline only.
+          SUPABASE_URL: ${{ secrets.SUPABASE_URL }}
+          SUPABASE_PUBLISHABLE_KEY: ${{ secrets.SUPABASE_PUBLISHABLE_KEY }}
+          GOOGLE_WEB_CLIENT_ID: ${{ secrets.GOOGLE_WEB_CLIENT_ID }}
         run: ./gradlew assembleDebug assembleRelease --stacktrace
 
       - name: Name the APKs

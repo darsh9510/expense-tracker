@@ -590,25 +590,33 @@ Text search (README section 2, spec 2.12) uses a full text index on transaction 
 
 ## 12. The cloud copy (Supabase)
 
-Supabase runs **Postgres**, a bigger cousin of the phone's SQLite. The cloud has the same tables with the same columns, with these differences:
+Supabase runs **Postgres**, a bigger cousin of the phone's SQLite. The cloud has the same tables with the same columns and the same kinds of values as the phone (D-24), so sync copies rows without converting them:
 
 | On the phone | In the cloud |
 |---|---|
-| `id` as text | `uuid` |
-| `user_id` as text | `uuid`, linked to the Supabase login (`auth.users`) |
-| Moments as milliseconds | `timestamptz` (a date and time with time zone) |
-| Dates as text | `date` |
-| Money as integer | `bigint` (a large whole number) |
-| JSON as text | `jsonb` |
+| `id` as text | text (starter rows such as `cat_salary` have fixed ids, so ids aren't all UUIDs) |
+| `user_id` as text | `uuid`, the Supabase login (`auth.users`), filled in automatically |
+| Moments as milliseconds | `bigint` milliseconds, the same |
+| Dates and times of day as text | text, the same |
+| Whole numbers, money and true/false (0 or 1) | `bigint` |
+| JSON as text | text, the same |
 | `sync_status` column | Not present |
-| `nav_history`, `sync_state`, `sync_tombstones` | Not present (phone only) |
-| `settings` rows with scope `DEVICE`, `people.contact_key` | Never uploaded |
+| Not present | `server_updated_at`: when Supabase last saved the row, in milliseconds by its own clock |
+| `nav_history`, `sync_state`, `sync_tombstones`, `transactions_fts` | Not present (phone only) |
+| `settings` rows with scope `DEVICE` | Never uploaded |
+| `people.contact_key` | Not present (phone only) |
+
+The key of every cloud table is `user_id` + `id`, so two accounts can both have a `cat_salary` row.
 
 **Row Level Security** is switched on for every cloud table, with one rule: a signed in user can read and write a row only when its `user_id` is their own. Another account can't see, change or even count your rows.
 
-Every cloud table also gets an index on `user_id` + `updated_at`, which is what sync uses to ask "what changed since last time?".
+**Newest edit wins.** A rule on every cloud table (`keep_newest`) ignores an upload whose `updated_at` is older than the cloud row's, and stamps `server_updated_at` on every save.
 
-The cloud tables are written as one SQL file in v0.1 (kept in the code under `supabase/migrations/`), and run against Supabase in v0.7.
+**No foreign keys** in the cloud, so rows can arrive in any order. The phone checks links as before.
+
+Every cloud table also gets an index on `user_id` + `server_updated_at`, which is what sync uses to ask "what changed since last time?". Using Supabase's clock means a wrong phone clock can't make sync miss a change.
+
+The cloud tables are written in `supabase/migrations/0001_cloud_tables.sql` (v0.7) and run once in Supabase's SQL editor (`docs/CLOUD-SETUP.md`). Each later phone database change adds a numbered cloud migration too: the test `CloudSchemaTest` fails the build if a phone table or column is missing from the cloud files.
 
 ---
 

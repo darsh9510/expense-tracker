@@ -9,6 +9,17 @@ Every important decision, newest first. Each entry says what was decided, why, a
 
 ---
 
+## D-24: The cloud tables mirror the phone's values
+**Date:** 6 December 2026 · **Status:** Active
+
+**Decision:** The cloud tables (spec 7.1) keep the phone's kinds of values: text ids and dates, milliseconds, 0/1 for true/false, money in `bigint` paise. Only `user_id` is a `uuid`. Each cloud table's key is `user_id` + `id`, and it gets `server_updated_at` (Supabase's clock), a `keep_newest` rule for last edit wins, Row Level Security and no foreign keys. The app talks to Supabase with Android's own web client and the publishable key, not a Supabase library. This replaces the type list in `DATABASE.md` section 12 written in v0.1 (uuid ids, timestamptz, date, jsonb).
+
+**Why:** Starter rows have fixed ids like `cat_salary`, which aren't UUIDs. Copying values as they are removes conversion bugs (time zones, dates moving a day). Supabase's own clock keeps downloads correct even if the phone clock is wrong. The Supabase Kotlin library is being renamed and rebuilt (v4 alpha) and would add more than 1 MB (D-13). Supabase is replacing the old "anon" key with publishable keys in early 2027.
+
+**Affects:** `DATABASE.md` section 12, `supabase/migrations/`, `docs/CLOUD-SETUP.md`, `core/database` (`CloudTables`, `CloudSchemaTest`), `core/common` (`CloudConfig`), app build (three new secrets), CI (prints the signing key's SHA-1).
+
+---
+
 ## D-23: Google sign-in only, and no fingerprint lock
 **Date:** 6 December 2026 · **Status:** Active
 
