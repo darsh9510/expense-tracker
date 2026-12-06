@@ -52,6 +52,14 @@ class LocalTables @Inject constructor(private val db: AppDatabase) {
         }
     }
 
+    /**
+     * Makes every row yours (spec 7.5): rows made before you signed in say `local`.
+     * They are all still pending, because nothing was ever uploaded before v0.7.
+     */
+    fun claim(userId: String) = db.runInTransaction {
+        CloudTables.SYNC_ORDER.forEach { sql.execSQL("UPDATE `$it` SET user_id = ? WHERE user_id != ?", arrayOf<Any>(userId, userId)) }
+    }
+
     /** Marks a row uploaded, unless it was changed again while it was going up. */
     fun markUploaded(table: String, rows: List<OutgoingRow>) = db.runInTransaction {
         rows.forEach { sql.execSQL("UPDATE `$table` SET sync_status = 'SYNCED' WHERE id = ? AND updated_at = ? AND sync_status = 'PENDING'", arrayOf<Any>(it.id, it.updatedAt)) }
