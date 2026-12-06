@@ -78,18 +78,20 @@ class SyncEngine @Inject constructor(
 
         // 2. Changes up.
         for (table in CloudTables.SYNC_ORDER) {
-            val tried = mutableSetOf<String>()
+            var lastId = ""
+            var sent = false
             while (true) {
-                val rows = local.pending(table, userId, SyncRules.UPLOAD_BATCH, tried)
+                val rows = local.pending(table, userId, SyncRules.UPLOAD_BATCH, lastId)
                 if (rows.isEmpty()) break
                 token = auth.accessToken() ?: return SyncResult.SignedOut
                 cloud.upsert(table, JSONArray(rows.map { it.json }), token)
                 local.markUploaded(table, rows)
-                tried += rows.map { it.id }
+                lastId = rows.last().id
+                sent = true
                 uploaded += rows.size
                 _progress.value = _progress.value?.copy(uploaded = uploaded)
             }
-            if (tried.isNotEmpty()) local.setLastPushedAt(table, now())
+            if (sent) local.setLastPushedAt(table, now())
         }
 
         // 3. Changes down, by the cloud's own clock.
