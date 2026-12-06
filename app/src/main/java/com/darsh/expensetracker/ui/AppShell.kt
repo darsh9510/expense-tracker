@@ -139,10 +139,9 @@ fun AppShell(viewModel: AppViewModel) {
     val syncContext = androidx.compose.ui.platform.LocalContext.current.applicationContext
     LaunchedEffect(Unit) { SyncScheduler.start(syncContext) }
     LaunchedEffect(Unit) { cloudViewModel.needsSync.collect { if (it) SyncScheduler.soon(syncContext) } }
-    // A fresh install first offers to restore from the cloud (spec 7.6). Behind the developer switch until v0.7 is released.
+    // A fresh install first offers to restore from the cloud (spec 7.6).
     val showWelcome by cloudViewModel.showWelcome.collectAsStateWithLifecycle()
-    val welcomeUnlocked by viewModel.showUnfinished.collectAsStateWithLifecycle()
-    if (showWelcome == true && welcomeUnlocked) {
+    if (showWelcome == true) {
         WelcomeScreen(cloudViewModel)
         return
     }

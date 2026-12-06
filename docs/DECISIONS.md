@@ -9,6 +9,24 @@ Every important decision, newest first. Each entry says what was decided, why, a
 
 ---
 
+## D-25: How cloud sync works (v0.7)
+**Date:** 6 December 2026 · **Status:** Active
+
+**Decision:**
+- **Sign-in is optional.** Without it the app works offline as before. The first Google account that signs in owns this phone's data; a different account is refused, so two people's money never mixes. Signing out keeps your data on the phone.
+- **Every change is pending until uploaded.** A sync sends deletions first, then pending rows in batches of 500, then downloads what changed in the cloud since the last time (pages of 1,000, looking back 60 seconds to be safe). It runs a few seconds after a change when online, every 6 hours, and when you tap **Sync now**.
+- **Last edit wins** by each row's `updated_at`. An equal time is not a change. Starter categories count as never edited, so a category from the cloud always wins over a fresh install's copy.
+- **Never uploaded:** this phone's own settings (sign-in, last synced time, developer switch) and the link from a person to your phone's contact.
+- **First sign-in** marks every row as yours and uploads everything. **A fresh install** offers to restore everything before you start, downloading lists first, then entries, then the rules that make entries (recurring, subscriptions, SIPs), so nothing is made twice.
+- **Not end-to-end encrypted.** The cloud copy is protected by Google sign-in and Row Level Security, not by a key only you hold.
+- Cloud sync and the welcome screen are open to everyone from v0.7.
+
+**Why:** Specs 7.1 to 7.8, approved by Darsh on 6 December 2026. Keeps the phone the main copy and the cloud a safe mirror, with no library (D-13, D-24).
+
+**Affects:** `feature/sync`, `core/database` (`CloudTables`, `SettingsStore`, `DatabaseBackup`), `AppShell`, `SettingsScreen`, `PLAN.md` v0.7.
+
+---
+
 ## D-24: The cloud tables mirror the phone's values
 **Date:** 6 December 2026 · **Status:** Active
 
