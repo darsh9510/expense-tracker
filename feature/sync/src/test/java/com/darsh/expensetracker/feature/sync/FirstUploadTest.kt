@@ -74,14 +74,15 @@ class FirstUploadTest {
     private fun count(sql: String): Int = db.openHelper.readableDatabase.query(sql).use { it.moveToFirst(); it.getInt(0) }
 
     @Test fun everythingGoesUpAndBecomesYours() = runTest {
-        assertTrue(engine.run() is SyncResult.Done)
+        val result = engine.run()
+        assertTrue("sync gave $result", result is SyncResult.Done)
         CloudTables.SYNC_ORDER.forEach { t ->
             assertEquals("$t still has local rows", 0, count("SELECT COUNT(*) FROM `$t` WHERE user_id = 'local'"))
         }
         assertEquals(0, count("SELECT COUNT(*) FROM transactions WHERE sync_status != 'SYNCED'"))
         assertEquals(1_200, cloud.rows("transactions").size)
         assertEquals(1, cloud.rows("accounts").size)
-        assertTrue(cloud.rows("transactions").all { it.getString("user_id") == me })
+        assertEquals(emptyList<String>(), cloud.rows("transactions").map { it.getString("user_id") }.filter { it != me }.distinct())
     }
 
     @Test fun anInterruptedFirstUploadFinishesNextTimeWithoutDuplicates() = runTest {
