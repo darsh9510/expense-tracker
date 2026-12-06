@@ -96,7 +96,8 @@ class BackupTest {
         assertEquals(1, count(newPhone, "SELECT COUNT(*) FROM transaction_tags"))
         assertEquals(1, count(newPhone, "SELECT COUNT(*) FROM tags"))
         assertEquals(1, count(newPhone, "SELECT COUNT(*) FROM transaction_history"))
-        assertEquals(newPhone.transactionDao().get("e1"), phone.transactionDao().get("e1"))
+        // Restored rows count as changed now, so they win over the cloud copy (spec 7.3).
+        assertEquals(newPhone.transactionDao().get("e1")!!.copy(updatedAt = 1), phone.transactionDao().get("e1"))
         // The search index covers the restored notes.
         assertEquals(1, count(newPhone, "SELECT COUNT(*) FROM transactions_fts WHERE transactions_fts MATCH 'dmart*'"))
     }
@@ -173,5 +174,25 @@ class BackupTest {
         restore.restore(opened)
         assertEquals(100000L - 2500L, balances(newPhone).single().balancePaise)
         assertEquals(1, count(newPhone, "SELECT COUNT(*) FROM transactions_fts WHERE transactions_fts MATCH 'dmart*'"))
+    }
+
+    @Test fun restoredRowsArePendingAndTheCloudSignInIsKept() = runTest {
+        fill(phone)
+        val file = backupOf(phone, "a").create(password)
+        val sql = newPhone.openHelper.writableDatabase
+        SettingsStore(newPhone.settingsDao()).set(SettingsStore.Key.CloudRefreshToken, "refresh-now")
+        SettingsStore(newPhone.settingsDao()).set(SettingsStore.Key.DataOwnerId, "u1")
+        newPhone.historyDao().insertTombstone(com.darsh.expensetracker.core.database.entity.SyncTombstoneEntity("transactions", "gone", 5))
+        sql.execSQL("INSERT INTO sync_state (table_name, last_pulled_at, last_pushed_at) VALUES ('transactions', 99, 99)")
+        val restore = backupOf(newPhone, "b")
+        restore.restore(restore.open(file, password), now = 12_345)
+
+        assertEquals(0, count(newPhone, "SELECT COUNT(*) FROM transactions WHERE sync_status != 'PENDING' OR updated_at != 12345"))
+        assertEquals(0, count(newPhone, "SELECT COUNT(*) FROM accounts WHERE sync_status != 'PENDING' OR updated_at != 12345"))
+        val settings = SettingsStore(newPhone.settingsDao())
+        assertEquals("refresh-now", settings.getString(SettingsStore.Key.CloudRefreshToken))
+        assertEquals("u1", settings.getString(SettingsStore.Key.DataOwnerId))
+        assertEquals(1, count(newPhone, "SELECT COUNT(*) FROM sync_tombstones WHERE row_id = 'gone'"))
+        assertEquals(0, count(newPhone, "SELECT COUNT(*) FROM sync_state"))
     }
 }

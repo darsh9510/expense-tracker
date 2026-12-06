@@ -47,4 +47,12 @@ class SettingsStoreTest {
         store.set(Key.DevShowUnfinished, "true")
         assertEquals("DEVICE", db.settingsDao().get("dev_show_unfinished")?.scope)
     }
+
+    @Test fun changingASavedSettingMarksItPending() = runTest {
+        store.set(Key.DevShowUnfinished, "true", now = 1)
+        db.openHelper.writableDatabase.execSQL("UPDATE settings SET sync_status = 'SYNCED'")
+        store.set(Key.DevShowUnfinished, "false", now = 2)
+        val status = db.openHelper.readableDatabase.query("SELECT sync_status FROM settings WHERE `key` = 'dev_show_unfinished'").use { it.moveToFirst(); it.getString(0) }
+        assertEquals("PENDING", status)
+    }
 }

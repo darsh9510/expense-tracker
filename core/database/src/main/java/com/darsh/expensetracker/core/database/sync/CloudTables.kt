@@ -16,6 +16,11 @@ object CloudTables {
     /** Cloud-only column: when Supabase last saved the row, in milliseconds by its own clock. */
     const val SERVER_UPDATED_AT = "server_updated_at"
 
+    /** Settings that describe this phone's cloud sign-in. A backup restore keeps the current ones (spec 7.3). */
+    val SESSION_SETTING_KEYS = setOf(
+        "cloud_user_id", "cloud_email", "cloud_access_token", "cloud_refresh_token", "cloud_expires_at", "data_owner_id",
+    )
+
     fun isPhoneOnly(table: String, column: String): Boolean =
         column == SYNC_STATUS || PHONE_ONLY_COLUMNS[table]?.contains(column) == true
 }
