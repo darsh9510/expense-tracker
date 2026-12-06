@@ -11,6 +11,7 @@ enum class ReminderChannel(val id: String, val title: String) {
     SUBSCRIPTIONS("subscriptions", "Subscriptions"),
     BUDGETS("budgets", "Budgets"),
     SIPS("sips", "SIPs"),
+    AI_REVIEWS("ai_reviews", "AI reviews"),
 }
 
 /** What a notification says, and the app screen a tap opens (an AppShell route, or null for Home). */
