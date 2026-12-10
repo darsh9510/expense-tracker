@@ -154,6 +154,8 @@ fun AppShell(viewModel: AppViewModel) {
 
     // Screens opened on top of the tabs, such as Accounts. Saved as text like "account_edit:<id>".
     var route by rememberSaveable { mutableStateOf<String?>(null) }
+    // Each tab keeps its scroll position while a screen is open on top of it, and when you switch tabs (Darsh, 11 Dec 2026).
+    val tabState = androidx.compose.runtime.saveable.rememberSaveableStateHolder()
     val accountsViewModel: AccountsViewModel = hiltViewModel()
     val cloudViewModel: CloudViewModel = hiltViewModel()
     // Kept here, so a review keeps being written when you leave the AI screen (spec 8.4).
@@ -669,6 +671,7 @@ fun AppShell(viewModel: AppViewModel) {
             LocalTopBarSpace provides padding.calculateTopPadding(),
         ) {
         Box(Modifier.fillMaxSize()) {
+          tabState.SaveableStateProvider(current.name) {
             when (current) {
                 Screen.Settings -> SettingsScreen(viewModel, onOpenAccounts = { route = ROUTE_ACCOUNTS }, onOpenCategories = { route = ROUTE_CATEGORIES }, onOpenTags = { route = ROUTE_TAGS }, onOpenTrash = { route = ROUTE_TRASH }, onOpenTemplates = { route = ROUTE_TEMPLATES }, onOpenRecurring = { route = ROUTE_RECURRING }, onOpenBackup = { route = ROUTE_BACKUP }, onOpenCloud = { route = ROUTE_CLOUD }, onOpenSubscriptions = { route = ROUTE_SUBSCRIPTIONS }, onOpenIncome = { route = ROUTE_INCOME }, onOpenInvestments = { route = ROUTE_INVESTMENTS }, notificationsAllowed = notificationsAllowed, onAllowNotifications = askForNotifications)
                 Screen.Home -> Column(Modifier.verticalScroll(rememberScrollState())) {
@@ -703,6 +706,7 @@ fun AppShell(viewModel: AppViewModel) {
                     onOpenRoute = { r -> route = r },
                 )
             }
+          }
         }
         }
     }
