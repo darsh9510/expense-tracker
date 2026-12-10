@@ -26,6 +26,9 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
@@ -55,6 +58,7 @@ fun AiChatScreen(
     val problem by viewModel.problem.collectAsStateWithLifecycle()
     val models by viewModel.models.collectAsStateWithLifecycle()
     val list = rememberLazyListState()
+    var askDelete by remember { mutableStateOf(false) }
     LaunchedEffect(messages.size, thinking) { if (messages.isNotEmpty()) list.animateScrollToItem(messages.size) }
 
     Scaffold(
@@ -65,7 +69,17 @@ fun AiChatScreen(
                 actions = {
                     IconButton(onClick = { viewModel.open(null) }, enabled = !thinking) { AppIconView(AppIcon.Add, "New chat") }
                     if (conversation != null) {
-                        IconButton(onClick = { viewModel.deleteOpen(onDeleted) }, enabled = !thinking) { AppIconView(AppIcon.Delete, "Delete chat") }
+                        // Ask first: there is no Undo bar (D-44).
+                        IconButton(onClick = { askDelete = true }, enabled = !thinking) { AppIconView(AppIcon.Delete, "Delete chat") }
+                        if (askDelete) {
+                            androidx.compose.material3.AlertDialog(
+                                onDismissRequest = { askDelete = false },
+                                title = { Text("Delete this chat?") },
+                                text = { Text("It can't be brought back.") },
+                                confirmButton = { androidx.compose.material3.TextButton(onClick = { askDelete = false; viewModel.deleteOpen(onDeleted) }) { Text("Delete") } },
+                                dismissButton = { androidx.compose.material3.TextButton(onClick = { askDelete = false }) { Text("Cancel") } },
+                            )
+                        }
                     }
                 },
             )

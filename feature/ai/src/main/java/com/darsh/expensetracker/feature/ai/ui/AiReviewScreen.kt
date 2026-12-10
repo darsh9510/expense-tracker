@@ -35,6 +35,7 @@ import com.darsh.expensetracker.core.designsystem.Spacing
 @Composable
 fun AiReviewScreen(viewModel: AiViewModel, reviewId: String, onBack: () -> Unit, onDeleted: (String) -> Unit) {
     var review by remember { mutableStateOf<AiReportEntity?>(null) }
+    var askDelete by remember { mutableStateOf(false) }
     LaunchedEffect(reviewId) { review = viewModel.review(reviewId) }
     val context = LocalContext.current
     @Suppress("DEPRECATION") val clipboard = LocalClipboardManager.current
@@ -51,7 +52,17 @@ fun AiReviewScreen(viewModel: AiViewModel, reviewId: String, onBack: () -> Unit,
                             val send = Intent(Intent.ACTION_SEND).setType("text/plain").putExtra(Intent.EXTRA_TEXT, reviewTitle(r) + "\n\n" + r.content)
                             context.startActivity(Intent.createChooser(send, "Share review"))
                         }) { AppIconView(AppIcon.Share, "Share") }
-                        IconButton(onClick = { viewModel.delete(r.id); onDeleted(r.id) }) { AppIconView(AppIcon.Delete, "Delete") }
+                        // Ask first: there is no Undo bar (D-44).
+                        IconButton(onClick = { askDelete = true }) { AppIconView(AppIcon.Delete, "Delete") }
+                        if (askDelete) {
+                            androidx.compose.material3.AlertDialog(
+                                onDismissRequest = { askDelete = false },
+                                title = { Text("Delete this review?") },
+                                text = { Text("It can't be brought back.") },
+                                confirmButton = { androidx.compose.material3.TextButton(onClick = { askDelete = false; viewModel.delete(r.id); onDeleted(r.id) }) { Text("Delete") } },
+                                dismissButton = { androidx.compose.material3.TextButton(onClick = { askDelete = false }) { Text("Cancel") } },
+                            )
+                        }
                     }
                 },
             )

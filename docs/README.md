@@ -33,7 +33,7 @@ This file is the reference for the app's functional requirements. Requirements a
   - Types: cash, bank, credit card, UPI wallet and investment.
   - Each account has an opening balance and a live balance.
 - **Recurring entries** and **quick templates**.
-- **Edit history** and **undo**.
+- **Edit history**. Deleted entries can be brought back from Trash. No pop-up messages (removed 11 December 2026).
 - **Trash** with restore and permanent delete.
 
 ## 2. Search

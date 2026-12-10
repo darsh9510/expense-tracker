@@ -4,7 +4,6 @@ import android.content.Context
 import android.content.Intent
 import android.graphics.Color
 import android.os.Bundle
-import android.widget.Toast
 import androidx.activity.ComponentActivity
 import androidx.activity.SystemBarStyle
 import androidx.activity.compose.setContent
@@ -54,8 +53,8 @@ class QuickAddActivity : ComponentActivity() {
                 QuickAddScreen(
                     viewModel = quick,
                     type = type,
-                    onSaved = { line ->
-                        Toast.makeText(applicationContext, line, Toast.LENGTH_SHORT).show()
+                    // No pop-up message after saving (D-44): the card just closes.
+                    onSaved = { _ ->
                         // The same follow-ups as an entry saved in the app: budget alerts and sync (spec 9.1).
                         ReminderScheduler.runNow(applicationContext)
                         SyncScheduler.soon(applicationContext)

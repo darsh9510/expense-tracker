@@ -9,6 +9,17 @@ Every important decision, newest first. Each entry says what was decided, why, a
 
 ---
 
+## D-44: No pop-up bars anywhere in the app
+**Date:** 11 December 2026 · **Status:** Active
+
+**Decision:** The app shows no pop-up bars or short pop-up messages. Saving, editing or deleting an entry just closes the entry screen, so the "Saved / Undo" bar from spec 2.10 is gone. A deleted entry can still be brought back from Trash, and the edit history still shows old values. Quick add closes its card without the "Added ₹250 to Food" message. Deleting an AI chat or review now asks "Delete?" first, because those have no Trash. This replaces the Undo bar in specs 2.10, 8.4 and 8.5 and the saved message in spec 9.1.
+
+**Why:** Darsh said on 11 December 2026 that these pop-ups make the app look worse and asked for all of them to be removed.
+
+**Affects:** AppShell, QuickAddActivity, AiChatScreen, AiReviewScreen, README requirement "undo".
+
+---
+
 ## D-43: Pick several people for a split at once
 **Date:** 11 December 2026 · **Status:** Active
 
