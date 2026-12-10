@@ -113,7 +113,8 @@ fun ReminderScreen(viewModel: ReminderViewModel, personId: String, eventId: Stri
             verticalArrangement = Arrangement.spacedBy(Spacing.sm),
         ) {
             AppCard(Modifier.fillMaxWidth()) {
-                SelectionContainer { Text(s.message, style = MaterialTheme.typography.bodyLarge) }
+                // Padding inside the card, so the text never touches its rounded corners.
+                SelectionContainer { Text(s.message, style = MaterialTheme.typography.bodyLarge, modifier = Modifier.padding(Spacing.lg)) }
             }
             val number = Reminder.whatsappNumber(s.phone)
             if (number != null) {
