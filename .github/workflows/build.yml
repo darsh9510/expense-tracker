@@ -68,6 +68,15 @@ jobs:
       - name: Run all tests
         run: ./gradlew test --stacktrace
 
+      - name: Show the speed test times
+        # Spec 9.5: the work behind each screen, timed with ten years of test data.
+        if: always()
+        run: |
+          if [ -f app/build/speed.txt ]; then
+            { echo '### Speed with ten years of data'; echo '```'; cat app/build/speed.txt; echo '```'; } >> "$GITHUB_STEP_SUMMARY"
+            cat app/build/speed.txt
+          fi
+
       - name: Show why tests failed
         if: failure()
         run: |
