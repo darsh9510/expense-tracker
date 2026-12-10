@@ -4,6 +4,7 @@ import androidx.compose.ui.semantics.SemanticsProperties
 import android.content.Context
 import android.os.Looper
 import androidx.compose.ui.test.hasClickAction
+import androidx.compose.ui.test.isRoot
 import androidx.compose.ui.test.hasContentDescription
 import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.printToString
@@ -117,8 +118,8 @@ abstract class ScreenPictures(private val look: String, private val fontScale: F
      * Size is checked on what's fully on screen, since a row half under the tab bar is cut by the screen edge.
      */
     private fun checkTaps(name: String) {
-        val root = compose.onRoot().fetchSemanticsNode()
-        val screen = root.boundsInRoot
+        // A sheet or dialog is a second root; the first is the whole screen.
+        val screen = compose.onAllNodes(isRoot()).fetchSemanticsNodes().first().boundsInRoot
         val min = 48 * compose.density.density - 1
         val problems = mutableListOf<String>()
         compose.onAllNodes(hasClickAction()).fetchSemanticsNodes().forEach { n ->
@@ -128,6 +129,8 @@ abstract class ScreenPictures(private val look: String, private val fontScale: F
                 listOfNotNull(c.getOrNull(SemanticsProperties.EditableText)?.text, c.getOrNull(SemanticsProperties.StateDescription)))
                 .joinToString(" ").trim()
             val b = n.boundsInRoot
+            // Scrolled out of sight or not laid out: nothing to tap there now.
+            if (b.width <= 0f || b.height <= 0f) return@forEach
             val whole = b.top > screen.top + 1 && b.bottom < screen.bottom - 1 && b.left > screen.left - 1 && b.right < screen.right + 1
             if (words.isEmpty()) problems += "no name at $b"
             val big = (n.size.width >= min && n.size.height >= min) || (n.touchBoundsInRoot.width >= min && n.touchBoundsInRoot.height >= min)
