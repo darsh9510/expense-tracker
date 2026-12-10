@@ -29,6 +29,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalDensity
@@ -80,27 +81,34 @@ fun WheelTimePicker(
     val send by rememberUpdatedState(onChange)
     LaunchedEffect(hour24, hour12, min, pm) { send(if (is24Hour) hour24 else WheelTime.to24(hour12, pm), min) }
 
+    WheelFrame(modifier) {
+        if (is24Hour) {
+            WheelPicker(WheelTime.hours24, hour, loop = true, name = "Hour") { hour24 = it }
+        } else {
+            WheelPicker(WheelTime.hours, startHour12 - 1, loop = true, name = "Hour") { hour12 = it + 1 }
+        }
+        Text(":", style = MaterialTheme.typography.headlineMedium, modifier = Modifier.padding(horizontal = Spacing.xs))
+        WheelPicker(WheelTime.minutes, minute, loop = true, name = "Minute") { min = it }
+        if (!is24Hour) {
+            Box(Modifier.width(Spacing.md))
+            WheelPicker(WheelTime.halves, if (startPm) 1 else 0, loop = false, name = "AM or PM") { pm = it == 1 }
+        }
+    }
+}
+
+/**
+ * The frame around a set of wheels: a soft band behind the chosen row, and a fade at the top and bottom
+ * so the wheels look round. Put [WheelPicker]s inside.
+ */
+@Composable
+fun WheelFrame(modifier: Modifier = Modifier, content: @Composable androidx.compose.foundation.layout.RowScope.() -> Unit) {
     val row = WheelRowHeight()
     Box(modifier.fillMaxWidth().height(row * VISIBLE), contentAlignment = Alignment.Center) {
-        // The band that marks the chosen row.
         Box(
             Modifier.fillMaxWidth().height(row).clip(MaterialTheme.shapes.medium)
                 .background(MaterialTheme.colorScheme.secondaryContainer),
         )
-        Row(horizontalArrangement = Arrangement.Center, verticalAlignment = Alignment.CenterVertically) {
-            if (is24Hour) {
-                Wheel(WheelTime.hours24, hour, loop = true, row, "Hour") { hour24 = it }
-            } else {
-                Wheel(WheelTime.hours, startHour12 - 1, loop = true, row, "Hour") { hour12 = it + 1 }
-            }
-            Text(":", style = MaterialTheme.typography.headlineMedium, modifier = Modifier.padding(horizontal = Spacing.xs))
-            Wheel(WheelTime.minutes, minute, loop = true, row, "Minute") { min = it }
-            if (!is24Hour) {
-                Box(Modifier.width(Spacing.md))
-                Wheel(WheelTime.halves, if (startPm) 1 else 0, loop = false, row, "AM or PM") { pm = it == 1 }
-            }
-        }
-        // Soft fade at the top and bottom, so the wheels look round.
+        Row(horizontalArrangement = Arrangement.Center, verticalAlignment = Alignment.CenterVertically, content = content)
         val bg = MaterialTheme.colorScheme.surfaceContainerHigh
         Box(Modifier.fillMaxWidth().height(row * VISIBLE).background(
             Brush.verticalGradient(0f to bg, 0.3f to Color.Transparent, 0.7f to Color.Transparent, 1f to bg),
@@ -114,8 +122,20 @@ private const val LOOPS = 200
 @Composable
 private fun WheelRowHeight(): Dp = 48.dp * LocalDensity.current.fontScale.coerceIn(1f, 2f)
 
+/**
+ * One scroll wheel. Rows grow and brighten smoothly as they near the middle, instead of jumping
+ * from small to big (Darsh, 10 Dec 2026). [onSelected] gets the index in [items] once the wheel stops.
+ */
 @Composable
-private fun Wheel(items: List<String>, initial: Int, loop: Boolean, row: Dp, name: String, onSelected: (Int) -> Unit) {
+fun WheelPicker(
+    items: List<String>,
+    initial: Int,
+    loop: Boolean,
+    name: String,
+    widthFactor: Float = 1.6f,
+    onSelected: (Int) -> Unit,
+) {
+    val row = WheelRowHeight()
     val count = items.size
     val total = if (loop) count * LOOPS else count
     val start = if (loop) count * (LOOPS / 2) + initial else initial
@@ -132,22 +152,31 @@ private fun Wheel(items: List<String>, initial: Int, loop: Boolean, row: Dp, nam
     LaunchedEffect(centre, state.isScrollInProgress) {
         if (!state.isScrollInProgress) pick(WheelTime.wrap(centre, count))
     }
+    val rowPx = with(LocalDensity.current) { row.toPx() }
     LazyColumn(
         state = state,
         flingBehavior = fling,
         contentPadding = PaddingValues(vertical = row * (VISIBLE / 2)),
         horizontalAlignment = Alignment.CenterHorizontally,
-        modifier = Modifier.width(row * 1.6f).height(row * VISIBLE)
+        modifier = Modifier.width(row * widthFactor).height(row * VISIBLE)
             .semantics { contentDescription = name + ": " + items[WheelTime.wrap(centre, count)] },
     ) {
         items(total) { i ->
-            val chosen = i == centre
-            Box(Modifier.height(row).fillMaxWidth(), contentAlignment = Alignment.Center) {
-                Text(
-                    items[i % count],
-                    style = if (chosen) MaterialTheme.typography.headlineMedium else MaterialTheme.typography.titleLarge,
-                    color = if (chosen) MaterialTheme.colorScheme.onSurface else MaterialTheme.colorScheme.onSurfaceVariant,
-                )
+            Box(
+                Modifier.height(row).fillMaxWidth().graphicsLayer {
+                    // Read during drawing only, so scrolling redraws without rebuilding the rows.
+                    val info = state.layoutInfo
+                    val mid = (info.viewportStartOffset + info.viewportEndOffset) / 2f
+                    val item = info.visibleItemsInfo.firstOrNull { it.index == i }
+                    val near = item?.let { 1f - (abs(it.offset + it.size / 2f - mid) / (rowPx * 2f)).coerceIn(0f, 1f) } ?: 0f
+                    val scale = 0.68f + 0.32f * near
+                    scaleX = scale
+                    scaleY = scale
+                    alpha = 0.25f + 0.75f * near
+                },
+                contentAlignment = Alignment.Center,
+            ) {
+                Text(items[i % count], style = MaterialTheme.typography.headlineMedium, color = MaterialTheme.colorScheme.onSurface, maxLines = 1)
             }
         }
     }

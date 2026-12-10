@@ -9,6 +9,17 @@ Every important decision, newest first. Each entry says what was decided, why, a
 
 ---
 
+## D-33: See-through top bar, new icons everywhere, month wheels on Entries
+**Date:** 10 December 2026 · **Status:** Active
+
+**Decision:** The top bar is see-through like the tab bar. Every icon in the app is now Material Symbols Rounded at weight 300, the same family as the tab bar, so no old icons are left. The time wheels grow and fade smoothly as rows pass the middle, instead of jumping between two sizes. Entries has no previous and next arrows: tap the month and year to pick another with the same smooth wheels. Future months can't be picked.
+
+**Why:** Darsh's feedback on the pr-91 test build. Paging month by month was slow, and future months are empty.
+
+**Affects:** core/designsystem (icons, WheelPicker, WheelFrame, LocalTopBarSpace), the app shell, Entries, each tab screen, spec 9.6b. Updates D-11's icon style (still Material Symbols, still never emoji).
+
+---
+
 ## D-32: Ocean by default, commas while typing amounts
 **Date:** 10 December 2026 · **Status:** Active
 

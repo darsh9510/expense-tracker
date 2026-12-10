@@ -1,5 +1,7 @@
 package com.darsh.expensetracker.ui
 
+import com.darsh.expensetracker.core.designsystem.LocalTopBarSpace
+import androidx.compose.material3.TopAppBarDefaults
 import com.darsh.expensetracker.core.designsystem.LocalBottomBarSpace
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.foundation.layout.height
@@ -568,16 +570,29 @@ fun AppShell(viewModel: AppViewModel) {
 
     Scaffold(
         topBar = {
-            CenterAlignedTopAppBar(
-                title = { Text(titleOf(current)) },
-                actions = {
-                    if (current == Screen.Home) {
-                        IconButton(onClick = { previousName = currentName; currentName = Screen.Settings.name }) {
-                            AppIconView(AppIcon.Settings, contentDescription = "Settings")
+            // See-through like the tab bar (D-33): the screen fades out as it scrolls up under the title.
+            val top = MaterialTheme.colorScheme.background
+            Column(
+                Modifier.fillMaxWidth().background(
+                    Brush.verticalGradient(0f to top, 0.6f to top.copy(alpha = 0.9f), 1f to top.copy(alpha = 0f)),
+                ),
+            ) {
+                CenterAlignedTopAppBar(
+                    title = { Text(titleOf(current)) },
+                    actions = {
+                        if (current == Screen.Home) {
+                            IconButton(onClick = { previousName = currentName; currentName = Screen.Settings.name }) {
+                                AppIconView(AppIcon.Settings, contentDescription = "Settings")
+                            }
                         }
-                    }
-                },
-            )
+                    },
+                    colors = TopAppBarDefaults.centerAlignedTopAppBarColors(
+                        containerColor = Color.Transparent,
+                        scrolledContainerColor = Color.Transparent,
+                    ),
+                )
+                Spacer(Modifier.height(Spacing.md))
+            }
         },
         snackbarHost = { SnackbarHost(snackbar) },
         floatingActionButton = {
@@ -622,9 +637,12 @@ fun AppShell(viewModel: AppViewModel) {
             }
         },
     ) { padding ->
-        // The screens run under the see-through tab bar; each ends with BottomBarSpace so nothing stays hidden.
-        CompositionLocalProvider(LocalBottomBarSpace provides padding.calculateBottomPadding()) {
-        Box(Modifier.padding(top = padding.calculateTopPadding()).fillMaxSize()) {
+        // The screens run under the see-through top and tab bars; each starts after LocalTopBarSpace and ends with BottomBarSpace.
+        CompositionLocalProvider(
+            LocalBottomBarSpace provides padding.calculateBottomPadding(),
+            LocalTopBarSpace provides padding.calculateTopPadding(),
+        ) {
+        Box(Modifier.fillMaxSize()) {
             when (current) {
                 Screen.Settings -> SettingsScreen(viewModel, onOpenAccounts = { route = ROUTE_ACCOUNTS }, onOpenCategories = { route = ROUTE_CATEGORIES }, onOpenTags = { route = ROUTE_TAGS }, onOpenTrash = { route = ROUTE_TRASH }, onOpenTemplates = { route = ROUTE_TEMPLATES }, onOpenRecurring = { route = ROUTE_RECURRING }, onOpenBackup = { route = ROUTE_BACKUP }, onOpenCloud = { route = ROUTE_CLOUD }, onOpenSubscriptions = { route = ROUTE_SUBSCRIPTIONS }, onOpenIncome = { route = ROUTE_INCOME }, onOpenInvestments = { route = ROUTE_INVESTMENTS })
                 Screen.Home -> Column(Modifier.verticalScroll(rememberScrollState())) {

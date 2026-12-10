@@ -1,5 +1,18 @@
 package com.darsh.expensetracker.feature.transactions.ui
 
+import com.darsh.expensetracker.core.designsystem.LocalTopBarSpace
+import com.darsh.expensetracker.feature.transactions.domain.MonthChoice
+import com.darsh.expensetracker.core.designsystem.WheelPicker
+import com.darsh.expensetracker.core.designsystem.WheelFrame
+import androidx.compose.ui.draw.clip
+import androidx.compose.runtime.setValue
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.material3.TextButton
+import androidx.compose.material3.AlertDialog
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.clickable
 import com.darsh.expensetracker.core.designsystem.LocalBottomBarSpace
 import com.darsh.expensetracker.core.designsystem.BottomBarSpace
 import androidx.compose.foundation.layout.Arrangement
@@ -41,8 +54,8 @@ fun TransactionsScreen(viewModel: ListViewModel, onAdd: () -> Unit, onOpen: (Str
     val refunds by viewModel.monthRefunds.collectAsStateWithLifecycle()
     val today = LocalDate.now()
 
-    Column(Modifier.fillMaxSize()) {
-        MonthPicker(month, onPrevious = viewModel::previousMonth, onNext = viewModel::nextMonth, onSearch = onSearch)
+    Column(Modifier.fillMaxSize().padding(top = LocalTopBarSpace.current)) {
+        MonthPicker(month, onPick = viewModel::setMonth, onSearch = onSearch)
         val list = entries ?: return@Column
         if (list.isEmpty()) {
             Column(
@@ -50,7 +63,7 @@ fun TransactionsScreen(viewModel: ListViewModel, onAdd: () -> Unit, onOpen: (Str
                 horizontalAlignment = Alignment.CenterHorizontally,
                 verticalArrangement = Arrangement.spacedBy(Spacing.md),
             ) {
-                AppIconView(AppIcon.Transactions, null, size = 56.dp, tint = MaterialTheme.colorScheme.primary)
+                AppIconView(AppIcon.NavEntries, null, size = 56.dp, tint = MaterialTheme.colorScheme.primary)
                 Text("Nothing in ${month.format(MONTH)} yet.", style = MaterialTheme.typography.titleMedium, textAlign = TextAlign.Center)
                 PrimaryButton(text = "Add your first entry", onClick = onAdd)
             }
@@ -85,17 +98,46 @@ fun TransactionsScreen(viewModel: ListViewModel, onAdd: () -> Unit, onOpen: (Str
 
 private val MONTH: DateTimeFormatter = DateTimeFormatter.ofPattern("MMMM yyyy")
 
+/**
+ * The month shown on Entries, with its year (D-33). Tap it to pick another month with wheels.
+ * There are no previous and next arrows, and no future months.
+ */
 @Composable
-internal fun MonthPicker(month: YearMonth, onPrevious: () -> Unit, onNext: () -> Unit, onSearch: (() -> Unit)? = null) {
-    Row(Modifier.fillMaxWidth().padding(horizontal = Spacing.sm), verticalAlignment = Alignment.CenterVertically) {
-        IconButton(onClick = onPrevious) { AppIconView(AppIcon.Back, "Previous month") }
-        Text(month.format(MONTH), style = MaterialTheme.typography.titleMedium, textAlign = TextAlign.Center, modifier = Modifier.weight(1f))
-        IconButton(onClick = onNext) {
-            // The back arrow turned around, so both arrows match.
-            AppIconView(AppIcon.Back, "Next month", modifier = Modifier.graphicsLayer(rotationZ = 180f))
+internal fun MonthPicker(month: YearMonth, onPick: (YearMonth) -> Unit, onSearch: (() -> Unit)? = null) {
+    var picking by remember { mutableStateOf(false) }
+    Row(Modifier.fillMaxWidth().padding(horizontal = Spacing.md), verticalAlignment = Alignment.CenterVertically) {
+        Row(
+            Modifier.clip(MaterialTheme.shapes.medium).clickable { picking = true }.padding(horizontal = Spacing.sm, vertical = Spacing.sm),
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            Text(month.format(MONTH), style = MaterialTheme.typography.titleLarge)
+            AppIconView(AppIcon.ExpandMore, "Pick a month", modifier = Modifier.padding(start = Spacing.xs))
         }
+        Box(Modifier.weight(1f))
         // Search (spec 2.12).
         if (onSearch != null) IconButton(onClick = onSearch) { AppIconView(AppIcon.Search, "Search") }
+    }
+    if (picking) {
+        val now = YearMonth.now()
+        val years = MonthChoice.years(now)
+        var monthIndex by remember { mutableIntStateOf(month.monthValue - 1) }
+        var year by remember { mutableIntStateOf(month.year) }
+        AlertDialog(
+            onDismissRequest = { picking = false },
+            title = { Text("Show month") },
+            text = {
+                WheelFrame {
+                    WheelPicker(MonthChoice.monthNames, month.monthValue - 1, loop = true, name = "Month", widthFactor = 3.6f) { monthIndex = it }
+                    WheelPicker(years.map { it.toString() }, years.indexOf(month.year).coerceAtLeast(0), loop = false, name = "Year", widthFactor = 2.2f) { year = years[it] }
+                }
+            },
+            confirmButton = {
+                TextButton(onClick = { onPick(MonthChoice.pick(year, monthIndex, now)); picking = false }) { Text("Show") }
+            },
+            dismissButton = {
+                TextButton(onClick = { onPick(now); picking = false }) { Text("This month") }
+            },
+        )
     }
 }
 

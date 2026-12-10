@@ -98,3 +98,6 @@ val LocalBottomBarSpace = androidx.compose.runtime.compositionLocalOf { 0.dp }
 fun BottomBarSpace(extra: Dp = 88.dp) {
     androidx.compose.foundation.layout.Spacer(Modifier.height(LocalBottomBarSpace.current + extra))
 }
+
+/** How tall the see-through top bar is (D-33). Screens under it start with this much space. */
+val LocalTopBarSpace = androidx.compose.runtime.compositionLocalOf { 0.dp }

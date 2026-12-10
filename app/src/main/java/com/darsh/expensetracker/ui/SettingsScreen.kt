@@ -1,5 +1,6 @@
 package com.darsh.expensetracker.ui
 
+import com.darsh.expensetracker.core.designsystem.LocalTopBarSpace
 import com.darsh.expensetracker.core.designsystem.Accent
 import androidx.compose.ui.graphics.luminance
 import androidx.compose.ui.graphics.Color
@@ -72,7 +73,7 @@ fun SettingsScreen(
     val showUnfinished by viewModel.showUnfinished.collectAsStateWithLifecycle()
 
     Column(
-        modifier = Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(horizontal = Spacing.md),
+        modifier = Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(horizontal = Spacing.md).padding(top = LocalTopBarSpace.current),
         verticalArrangement = Arrangement.spacedBy(Spacing.xs),
     ) {
         SectionHeading("Look")

@@ -13,7 +13,7 @@ import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 
 /**
- * The app's icons, from Google's Material Symbols (Outlined) pack, stored as vector drawables
+ * The app's icons, from Google's Material Symbols pack (Rounded, weight 300, D-33), stored as vector drawables
  * in res/drawable. Never use emoji as icons (CLAUDE.md, decision D-11).
  * To add one: download its 24px SVG from fonts.google.com/icons and convert it the same way.
  */

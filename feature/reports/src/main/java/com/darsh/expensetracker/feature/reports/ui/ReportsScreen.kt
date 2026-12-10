@@ -1,5 +1,6 @@
 package com.darsh.expensetracker.feature.reports.ui
 
+import com.darsh.expensetracker.core.designsystem.LocalTopBarSpace
 import com.darsh.expensetracker.core.designsystem.LocalBottomBarSpace
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
@@ -71,14 +72,14 @@ fun ReportsScreen(viewModel: ReportsViewModel, onOpenEntry: (String) -> Unit, to
     // The calendar (spec 5.6) takes over the tab until it's closed.
     if (calendarMonth != null) {
         androidx.activity.compose.BackHandler(onBack = viewModel::closeCalendar)
-        androidx.compose.foundation.layout.Box(Modifier.padding(bottom = LocalBottomBarSpace.current)) {
+        androidx.compose.foundation.layout.Box(Modifier.padding(top = LocalTopBarSpace.current, bottom = LocalBottomBarSpace.current)) {
             calendar?.let { (m, list) -> CalendarView(m, list, categories, viewModel::closeCalendar, viewModel::calendarStep, onOpenEntry) }
         }
         return
     }
 
     // Ends clear of the see-through tab bar (D-31).
-    Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(bottom = LocalBottomBarSpace.current + Spacing.md)) {
+    Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(top = LocalTopBarSpace.current, bottom = LocalBottomBarSpace.current + Spacing.md)) {
         // The AI review and chat (v0.8) sit above the period bar.
         top?.invoke()
         PeriodBar(

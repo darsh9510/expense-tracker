@@ -1,5 +1,6 @@
 package com.darsh.expensetracker.feature.splits.ui
 
+import com.darsh.expensetracker.core.designsystem.LocalTopBarSpace
 import com.darsh.expensetracker.core.designsystem.LocalBottomBarSpace
 import com.darsh.expensetracker.core.designsystem.BottomBarSpace
 import androidx.compose.foundation.background
@@ -52,7 +53,7 @@ fun PeopleContent(viewModel: PeopleViewModel, onOpen: (String) -> Unit, onOpenEv
     val archived = everyone.filter { it.isArchived }.sortedBy { it.name.lowercase() }
 
     if (everyone.isEmpty()) {
-        Column(Modifier.fillMaxSize().padding(bottom = LocalBottomBarSpace.current)) {
+        Column(Modifier.fillMaxSize().padding(top = LocalTopBarSpace.current, bottom = LocalBottomBarSpace.current)) {
             EventsLink(onOpenEvents)
             Column(Modifier.weight(1f)) { EmptyPeople() }
         }
@@ -61,7 +62,7 @@ fun PeopleContent(viewModel: PeopleViewModel, onOpen: (String) -> Unit, onOpenEv
 
     LazyColumn(
         modifier = Modifier.fillMaxSize(),
-        contentPadding = PaddingValues(Spacing.md),
+        contentPadding = PaddingValues(start = Spacing.md, end = Spacing.md, bottom = Spacing.md, top = LocalTopBarSpace.current),
         verticalArrangement = Arrangement.spacedBy(Spacing.xs),
     ) {
         item(key = "events") { EventsLink(onOpenEvents) }
@@ -89,7 +90,7 @@ private fun EmptyPeople() {
         horizontalAlignment = Alignment.CenterHorizontally,
         verticalArrangement = Arrangement.Center,
     ) {
-        AppIconView(AppIcon.People, null, size = 64.dp, tint = MaterialTheme.colorScheme.primary)
+        AppIconView(AppIcon.NavPeople, null, size = 64.dp, tint = MaterialTheme.colorScheme.primary)
         Text(
             "Add the friends and family you split bills with or lend money to. Tap + to add the first one.",
             style = MaterialTheme.typography.bodyLarge,

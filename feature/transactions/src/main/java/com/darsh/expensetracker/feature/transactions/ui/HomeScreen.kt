@@ -1,5 +1,6 @@
 package com.darsh.expensetracker.feature.transactions.ui
 
+import com.darsh.expensetracker.core.designsystem.LocalTopBarSpace
 import com.darsh.expensetracker.core.designsystem.BottomBarSpace
 import com.darsh.expensetracker.feature.transactions.domain.Income
 import androidx.compose.foundation.background
@@ -69,7 +70,7 @@ fun HomeContent(
     val grey = MaterialTheme.colorScheme.onSurfaceVariant
 
     Column(Modifier.padding(horizontal = Spacing.md), verticalArrangement = Arrangement.spacedBy(Spacing.sm)) {
-        Spacer(Modifier.height(Spacing.xs))
+        Spacer(Modifier.height(LocalTopBarSpace.current))
         hero()
 
         Row(horizontalArrangement = Arrangement.spacedBy(Spacing.sm)) {
