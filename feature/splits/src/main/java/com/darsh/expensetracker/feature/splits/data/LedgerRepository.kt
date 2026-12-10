@@ -60,6 +60,7 @@ class LedgerRepository @Inject constructor(private val dao: LedgerDao) {
                     id = it.id, amountPaise = it.amountPaise, kind = LedgerKind.valueOf(it.kind), date = it.date,
                     transactionId = it.transactionId, what = it.note ?: it.entryNote ?: it.categoryName,
                     eventName = it.eventName, entryType = it.entryType, categoryName = it.categoryName, eventId = it.eventId,
+                    subcategoryName = it.subcategoryName,
                 )
             },
         )

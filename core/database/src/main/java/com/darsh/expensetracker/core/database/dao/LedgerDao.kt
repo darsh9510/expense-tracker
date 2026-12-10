@@ -20,6 +20,7 @@ data class PersonHistoryRow(
     val entryAmountPaise: Long?,
     val categoryName: String?,
     val eventName: String?,
+    val subcategoryName: String? = null,
     val eventId: String? = null,
 )
 
@@ -45,10 +46,11 @@ interface LedgerDao {
         """
         SELECT l.id, l.amount_paise AS amountPaise, l.kind, l.date, l.created_at AS createdAt, l.note,
                l.transaction_id AS transactionId, t.type AS entryType, t.note AS entryNote, t.amount_paise AS entryAmountPaise,
-               c.name AS categoryName, e.name AS eventName, l.event_id AS eventId
+               c.name AS categoryName, e.name AS eventName, l.event_id AS eventId, s.name AS subcategoryName
         FROM ledger_entries l
         LEFT JOIN transactions t ON t.id = l.transaction_id
         LEFT JOIN categories c ON c.id = t.category_id
+        LEFT JOIN categories s ON s.id = t.subcategory_id
         LEFT JOIN events e ON e.id = l.event_id
         WHERE l.person_id = :personId AND l.is_deleted = 0 AND (l.transaction_id IS NULL OR t.is_deleted = 0)
         ORDER BY l.date, l.created_at
