@@ -88,7 +88,10 @@ fun PersonScreen(
         ) {
             item(key = "top") {
                 AppCard(Modifier.fillMaxWidth()) {
-                    Row(verticalAlignment = Alignment.CenterVertically) {
+                  // Room inside the card on every side, so the picture and buttons don't touch its edge.
+                  Column(Modifier.padding(Spacing.md)) {
+                    // Tap the name to edit their details, the same as the pencil.
+                    Row(Modifier.fillMaxWidth().clickable(onClick = onEdit), verticalAlignment = Alignment.CenterVertically) {
                         Initial(p.name, size = 48)
                         Column(Modifier.padding(start = Spacing.md)) {
                             Text(
@@ -119,6 +122,7 @@ fun PersonScreen(
                             }
                         }
                     }
+                  }
                 }
             }
             notice?.let { n ->

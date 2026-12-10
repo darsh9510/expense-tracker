@@ -50,6 +50,12 @@ class AppViewModel @Inject constructor(
 
     fun consumeOpenRecurring() { _openRecurring.value = null }
 
+    /** A new entry to open filled in: "More details" from quick add (spec 9.1). */
+    private val _openPrefill = MutableStateFlow<com.darsh.expensetracker.feature.transactions.domain.EntryPrefill?>(null)
+    val openPrefill: StateFlow<com.darsh.expensetracker.feature.transactions.domain.EntryPrefill?> = _openPrefill.asStateFlow()
+    fun openPrefill(prefill: com.darsh.expensetracker.feature.transactions.domain.EntryPrefill) { _openPrefill.value = prefill }
+    fun consumeOpenPrefill() { _openPrefill.value = null }
+
     /** A screen a tapped reminder asked to open (spec 4.1), shown when the app opens. */
     private val _openRoute = MutableStateFlow<String?>(null)
     val openRoute: StateFlow<String?> = _openRoute.asStateFlow()

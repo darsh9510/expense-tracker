@@ -192,10 +192,11 @@ fun SplitEditor(
     problem?.let { Text(it, style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.error) }
 
     if (picking) {
-        PersonPickerDialog(
+        // Tick several people at once (Darsh, 11 Dec 2026).
+        PeoplePickerDialog(
             people = people.filter { !it.isArchived && it.id !in split.people },
-            onPick = { id -> onChange(split.withPerson(id)); picking = false },
-            onNew = { name -> onAddPerson(name) { id -> onChange(split.withPerson(id)) }; picking = false },
+            onAddPerson = onAddPerson,
+            onDone = { ids -> onChange(split.withPeople(ids)); picking = false },
             onDismiss = { picking = false },
         )
     }
@@ -255,6 +256,81 @@ fun PersonPickerDialog(people: List<PersonItem>, onPick: (String) -> Unit, onNew
             }
         },
         confirmButton = {},
+        dismissButton = { TextButton(onClick = onDismiss) { Text("Cancel") } },
+    )
+}
+
+/**
+ * Pick people for a split, several at once (Darsh, 11 Dec 2026): tick everyone, then "Add". A search box finds people
+ * by name, and "Add <name>" makes someone new and ticks them. Archived people aren't offered.
+ */
+@Composable
+fun PeoplePickerDialog(
+    people: List<PersonItem>,
+    onAddPerson: (String, (String) -> Unit) -> Unit,
+    onDone: (List<String>) -> Unit,
+    onDismiss: () -> Unit,
+) {
+    var query by remember { mutableStateOf("") }
+    var picked by remember { mutableStateOf(listOf<String>()) }
+    /** People added from here, shown in the list straight away. */
+    var added by remember { mutableStateOf(listOf<PersonItem>()) }
+    val everyone = (people + added).distinctBy { it.id }
+    val found = everyone.filter { it.name.contains(query.trim(), ignoreCase = true) }.sortedBy { it.name.lowercase() }
+    AlertDialog(
+        onDismissRequest = onDismiss,
+        title = { Text("Split with") },
+        text = {
+            Column(verticalArrangement = Arrangement.spacedBy(Spacing.sm)) {
+                OutlinedTextField(
+                    value = query,
+                    onValueChange = { query = it },
+                    singleLine = true,
+                    label = { Text("Search or type a new name") },
+                    leadingIcon = { AppIconView(AppIcon.Search, null) },
+                    modifier = Modifier.fillMaxWidth(),
+                )
+                LazyColumn(Modifier.heightIn(max = 360.dp)) {
+                    items(found, key = { it.id }) { p ->
+                        val on = p.id in picked
+                        Row(
+                            Modifier.fillMaxWidth().clickable { picked = if (on) picked - p.id else picked + p.id }.padding(vertical = Spacing.xs),
+                            verticalAlignment = Alignment.CenterVertically,
+                        ) {
+                            androidx.compose.material3.Checkbox(checked = on, onCheckedChange = { picked = if (on) picked - p.id else picked + p.id })
+                            Initial(p.name, size = 32)
+                            Text(p.name, style = MaterialTheme.typography.bodyLarge, modifier = Modifier.padding(start = Spacing.md))
+                        }
+                    }
+                    val name = query.trim()
+                    if (name.isNotEmpty() && found.none { it.name.equals(name, ignoreCase = true) }) {
+                        item(key = "new") {
+                            Row(
+                                Modifier.fillMaxWidth().clickable {
+                                    onAddPerson(name) { id ->
+                                        added = added + PersonItem(id = id, name = name, phone = null, note = null, isArchived = false, balancePaise = 0L, entryCount = 0)
+                                        picked = picked + id
+                                    }
+                                    query = ""
+                                }.padding(vertical = Spacing.sm),
+                                verticalAlignment = Alignment.CenterVertically,
+                            ) {
+                                AppIconView(AppIcon.PersonAdd, null, tint = MaterialTheme.colorScheme.primary)
+                                Text("Add \"$name\" as a new person", color = MaterialTheme.colorScheme.primary, modifier = Modifier.padding(start = Spacing.md))
+                            }
+                        }
+                    }
+                    if (found.isEmpty() && name.isEmpty()) {
+                        item(key = "empty") { Text("Type a name to add someone new.", color = MaterialTheme.colorScheme.onSurfaceVariant) }
+                    }
+                }
+            }
+        },
+        confirmButton = {
+            TextButton(onClick = { onDone(picked) }, enabled = picked.isNotEmpty()) {
+                Text(if (picked.size <= 1) "Add" else "Add ${picked.size} people")
+            }
+        },
         dismissButton = { TextButton(onClick = onDismiss) { Text("Cancel") } },
     )
 }

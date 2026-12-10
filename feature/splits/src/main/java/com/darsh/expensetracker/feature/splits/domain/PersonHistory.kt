@@ -16,6 +16,7 @@ data class HistoryLine(
     val entryType: String?,
     val categoryName: String? = null,
     val eventId: String? = null,
+    val subcategoryName: String? = null,
 )
 
 /** A history line ready to show: with the balance after it. */
@@ -38,7 +39,8 @@ object PersonHistory {
         LedgerKind.LOAN -> l.what?.let { "Loan · $it" } ?: "Loan"
         LedgerKind.SETTLEMENT -> "Settle up"
         LedgerKind.SPLIT -> {
-            val what = l.what ?: "Shared bill"
+            // A bill with no note is named by its category, and its subcategory when it has one: "Transport › Cab".
+            val what = if (l.what != null && l.what == l.categoryName && l.subcategoryName != null) "${l.what} › ${l.subcategoryName}" else l.what ?: "Shared bill"
             if (l.entryType == "REFUND") "Refund · $what" else what
         }
     }

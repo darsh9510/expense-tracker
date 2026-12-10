@@ -1,0 +1,40 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Long press the app icon (spec 9.1). Each can be dragged onto the home screen as its own icon. -->
+<shortcuts xmlns:android="http://schemas.android.com/apk/res/android">
+    <shortcut
+        android:shortcutId="add_expense"
+        android:enabled="true"
+        android:icon="@drawable/ic_shortcut_add_expense"
+        android:shortcutShortLabel="@string/shortcut_add_expense">
+        <intent
+            android:action="android.intent.action.VIEW"
+            android:targetPackage="com.darsh.expensetracker"
+            android:targetClass="com.darsh.expensetracker.quickadd.QuickAddActivity">
+            <extra android:name="type" android:value="EXPENSE" />
+        </intent>
+    </shortcut>
+    <shortcut
+        android:shortcutId="add_income"
+        android:enabled="true"
+        android:icon="@drawable/ic_shortcut_add_income"
+        android:shortcutShortLabel="@string/shortcut_add_income">
+        <intent
+            android:action="android.intent.action.VIEW"
+            android:targetPackage="com.darsh.expensetracker"
+            android:targetClass="com.darsh.expensetracker.quickadd.QuickAddActivity">
+            <extra android:name="type" android:value="INCOME" />
+        </intent>
+    </shortcut>
+    <shortcut
+        android:shortcutId="search"
+        android:enabled="true"
+        android:icon="@drawable/ic_shortcut_search"
+        android:shortcutShortLabel="@string/shortcut_search">
+        <intent
+            android:action="android.intent.action.VIEW"
+            android:targetPackage="com.darsh.expensetracker"
+            android:targetClass="com.darsh.expensetracker.MainActivity">
+            <extra android:name="open_route" android:value="search" />
+        </intent>
+    </shortcut>
+</shortcuts>

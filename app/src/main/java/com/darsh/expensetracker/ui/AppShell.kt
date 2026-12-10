@@ -67,7 +67,6 @@ import com.darsh.expensetracker.feature.transactions.ui.HistoryScreen
 import com.darsh.expensetracker.feature.transactions.ui.HistoryViewModel
 import com.darsh.expensetracker.feature.transactions.ui.HomeContent
 import com.darsh.expensetracker.feature.transactions.ui.TrashScreen
-import kotlinx.coroutines.withTimeoutOrNull
 import com.darsh.expensetracker.feature.transactions.ui.ListViewModel
 import com.darsh.expensetracker.feature.transactions.ui.TransactionsScreen
 import com.darsh.expensetracker.feature.transactions.ui.SearchScreen
@@ -96,13 +95,7 @@ import com.darsh.expensetracker.feature.splits.ui.SettleScreen
 import com.darsh.expensetracker.feature.splits.ui.SettleViewModel
 import com.darsh.expensetracker.feature.splits.ui.PersonViewModel
 import androidx.compose.material3.FloatingActionButton
-import androidx.compose.material3.SnackbarDuration
-import androidx.compose.material3.SnackbarHost
-import androidx.compose.material3.SnackbarHostState
-import androidx.compose.material3.SnackbarResult
 import androidx.compose.runtime.remember
-import androidx.compose.runtime.rememberCoroutineScope
-import kotlinx.coroutines.launch
 import kotlinx.coroutines.flow.debounce
 import kotlinx.coroutines.flow.drop
 import com.darsh.expensetracker.feature.transactions.ui.TagsViewModel
@@ -154,6 +147,8 @@ fun AppShell(viewModel: AppViewModel) {
 
     // Screens opened on top of the tabs, such as Accounts. Saved as text like "account_edit:<id>".
     var route by rememberSaveable { mutableStateOf<String?>(null) }
+    // Each tab keeps its scroll position while a screen is open on top of it, and when you switch tabs (Darsh, 11 Dec 2026).
+    val tabState = androidx.compose.runtime.saveable.rememberSaveableStateHolder()
     val accountsViewModel: AccountsViewModel = hiltViewModel()
     val cloudViewModel: CloudViewModel = hiltViewModel()
     // Kept here, so a review keeps being written when you leave the AI screen (spec 8.4).
@@ -233,6 +228,9 @@ fun AppShell(viewModel: AppViewModel) {
     LaunchedEffect(Unit) {
         planViewModel.spendingSignal.drop(1).debounce(1_500).collect { ReminderScheduler.runNow(context) }
     }
+    // "More details" from quick add (spec 9.1): a new entry filled in with what was typed there.
+    val openPrefill by viewModel.openPrefill.collectAsStateWithLifecycle()
+    LaunchedEffect(openPrefill) { if (openPrefill != null) route = ROUTE_ENTRY_PREFILL }
     // A reminder was tapped: open the screen it is about (spec 4.1).
     val openRoute by viewModel.openRoute.collectAsStateWithLifecycle()
     LaunchedEffect(openRoute) {
@@ -244,18 +242,9 @@ fun AppShell(viewModel: AppViewModel) {
     // An entry opened from search goes back to the search results when closed.
     var backToSearch by rememberSaveable { mutableStateOf(false) }
     val closeEntry: () -> Unit = { route = if (backToSearch) ROUTE_SEARCH else null }
-    val snackbar = remember { SnackbarHostState() }
-    val scope = rememberCoroutineScope()
     val afterSave = { saved: com.darsh.expensetracker.feature.transactions.data.SavedEntry ->
+        // No "Saved" bar with Undo any more (D-44): the entry just closes. A deleted entry is still in Trash.
         closeEntry()
-        // "Saved", "Updated" or "Moved to Trash" with Undo, for 6 seconds (spec 2.10).
-        scope.launch {
-            val result = withTimeoutOrNull(6_000) {
-                snackbar.showSnackbar(saved.message, actionLabel = "Undo", duration = SnackbarDuration.Indefinite)
-            }
-            if (result == SnackbarResult.ActionPerformed) entryViewModel.undo(saved)
-        }
-        Unit
     }
 
     route?.let { r ->
@@ -295,6 +284,13 @@ fun AppShell(viewModel: AppViewModel) {
             r == ROUTE_ACCOUNT_NEW -> AccountEditScreen(accountsViewModel, accountId = null, onDone = { route = ROUTE_ACCOUNTS })
             r.startsWith("$ROUTE_ACCOUNT_EDIT:") ->
                 AccountEditScreen(accountsViewModel, accountId = r.substringAfter(":"), onDone = { route = ROUTE_ACCOUNTS })
+            r == ROUTE_ENTRY_PREFILL -> openPrefill?.let { prefill ->
+                EntryScreen(
+                    entryViewModel, entryId = null, prefill = prefill,
+                    onSaved = { saved -> afterSave(saved); viewModel.consumeOpenPrefill() },
+                    onClose = { route = null; viewModel.consumeOpenPrefill() },
+                )
+            } ?: LaunchedEffect(Unit) { route = null }
             r == ROUTE_ENTRY_NEW -> EntryScreen(
                 entryViewModel, entryId = null, onSaved = afterSave, onClose = { route = null }, onMakeRecurring = makeRecurring,
                 onLendOrBorrow = { route = "$ROUTE_LOAN_NEW::lend" },
@@ -405,7 +401,7 @@ fun AppShell(viewModel: AppViewModel) {
             r == ROUTE_EVENT_NEW -> EventEditScreen(eventsViewModel, eventId = null, onDone = { id -> route = id?.let { "$ROUTE_EVENT:$it" } ?: ROUTE_EVENTS })
             r.startsWith("$ROUTE_EVENT_EDIT:") -> {
                 val id = r.substringAfter(":")
-                EventEditScreen(eventsViewModel, eventId = id, onDone = { route = "$ROUTE_EVENT:$id" })
+                EventEditScreen(eventsViewModel, eventId = id, onDone = { route = "$ROUTE_EVENT:$id" }, onDeleted = { route = ROUTE_EVENTS })
             }
             r.startsWith("$ROUTE_EVENT:") -> {
                 val id = r.substringAfter(":")
@@ -505,14 +501,8 @@ fun AppShell(viewModel: AppViewModel) {
             r == ROUTE_AI_CHAT -> AiChatScreen(
                 aiChatViewModel,
                 onBack = { route = ROUTE_AI },
-                onDeleted = { id, at ->
-                    scope.launch {
-                        val result = withTimeoutOrNull(6_000) {
-                            snackbar.showSnackbar("Chat deleted", actionLabel = "Undo", duration = SnackbarDuration.Indefinite)
-                        }
-                        if (result == SnackbarResult.ActionPerformed) aiChatViewModel.undoDelete(id, at)
-                    }
-                },
+                // The chat screen asks before deleting (D-44), so there is no Undo bar.
+                onDeleted = { _, _ -> },
                 onOpenSearch = { route = ROUTE_SEARCH },
                 onSignIn = { route = ROUTE_CLOUD },
             )
@@ -520,15 +510,8 @@ fun AppShell(viewModel: AppViewModel) {
                 aiViewModel,
                 reviewId = r.substringAfter(":"),
                 onBack = { route = ROUTE_AI },
-                onDeleted = { id ->
-                    route = ROUTE_AI
-                    scope.launch {
-                        val result = withTimeoutOrNull(6_000) {
-                            snackbar.showSnackbar("Review deleted", actionLabel = "Undo", duration = SnackbarDuration.Indefinite)
-                        }
-                        if (result == SnackbarResult.ActionPerformed) aiViewModel.undoDelete(id)
-                    }
-                },
+                // The review screen asks before deleting (D-44), so there is no Undo bar.
+                onDeleted = { route = ROUTE_AI },
             )
             r == ROUTE_AI_SEES -> AiSeesScreen(aiViewModel, onBack = { route = ROUTE_AI })
             r == ROUTE_RECURRING -> RecurringScreen(
@@ -574,8 +557,6 @@ fun AppShell(viewModel: AppViewModel) {
                 onDone = { route = ROUTE_CATEGORIES },
             )
         }
-        // Undo for deleting an AI review or chat shows over the screen (specs 8.4 and 8.5).
-        Box(Modifier.fillMaxSize().navigationBarsPadding().imePadding(), contentAlignment = Alignment.BottomCenter) { SnackbarHost(snackbar) }
         return
     }
 
@@ -610,7 +591,6 @@ fun AppShell(viewModel: AppViewModel) {
                 Spacer(Modifier.height(Spacing.md))
             }
         },
-        snackbarHost = { SnackbarHost(snackbar) },
         floatingActionButton = {
             // The "+" for a new entry, on Home and Transactions (spec 2.4).
             if (current == Screen.Home || current == Screen.Transactions) {
@@ -659,6 +639,7 @@ fun AppShell(viewModel: AppViewModel) {
             LocalTopBarSpace provides padding.calculateTopPadding(),
         ) {
         Box(Modifier.fillMaxSize()) {
+          tabState.SaveableStateProvider(current.name) {
             when (current) {
                 Screen.Settings -> SettingsScreen(viewModel, onOpenAccounts = { route = ROUTE_ACCOUNTS }, onOpenCategories = { route = ROUTE_CATEGORIES }, onOpenTags = { route = ROUTE_TAGS }, onOpenTrash = { route = ROUTE_TRASH }, onOpenTemplates = { route = ROUTE_TEMPLATES }, onOpenRecurring = { route = ROUTE_RECURRING }, onOpenBackup = { route = ROUTE_BACKUP }, onOpenCloud = { route = ROUTE_CLOUD }, onOpenSubscriptions = { route = ROUTE_SUBSCRIPTIONS }, onOpenIncome = { route = ROUTE_INCOME }, onOpenInvestments = { route = ROUTE_INVESTMENTS })
                 Screen.Home -> Column(Modifier.verticalScroll(rememberScrollState())) {
@@ -693,6 +674,7 @@ fun AppShell(viewModel: AppViewModel) {
                     onOpenRoute = { r -> route = r },
                 )
             }
+          }
         }
         }
     }
@@ -706,6 +688,7 @@ private const val ROUTE_PAY_CARD = "pay_card"
 private const val ROUTE_CATEGORIES = "categories"
 private const val ROUTE_TAGS = "tags"
 private const val ROUTE_ENTRY_NEW = "entry_new"
+private const val ROUTE_ENTRY_PREFILL = "entry_prefill"
 private const val ROUTE_ENTRY_EDIT = "entry_edit"
 private const val ROUTE_ENTRY_REFUND = "entry_refund"
 private const val ROUTE_ENTRY_HISTORY = "entry_history"

@@ -9,6 +9,69 @@ Every important decision, newest first. Each entry says what was decided, why, a
 
 ---
 
+## D-45: Events can be deleted, with or without their entries
+**Date:** 11 December 2026 · **Status:** Active
+
+**Decision:** Edit event has **Delete event**. It asks "Delete Goa trip?" and, when the event has entries (bills, loans, settle ups), offers a tick box **Also delete its N entries**, off at the start.
+- Not ticked: the event goes and its entries stay, still counting in balances, just no longer marked with the event.
+- Ticked: the entries go to Trash too, the same as deleting each one, so they can be brought back from Trash (without the event).
+
+The event itself is marked deleted like every other row, so the deletion syncs.
+
+**Why:** Darsh asked on 11 December 2026 for a way to delete an event, and for the question to offer deleting its entries too. Archive (spec 3.5) stays for events you want to keep but hide.
+
+**Affects:** `EventDao`, `EventRepository.delete`, the `EntryTrash` link from feature:splits to feature:transactions, `EventEditScreen`.
+
+---
+
+## D-44: No pop-up bars anywhere in the app
+**Date:** 11 December 2026 · **Status:** Active
+
+**Decision:** The app shows no pop-up bars or short pop-up messages. Saving, editing or deleting an entry just closes the entry screen, so the "Saved / Undo" bar from spec 2.10 is gone. A deleted entry can still be brought back from Trash, and the edit history still shows old values. Quick add closes its card without the "Added ₹250 to Food" message. Deleting an AI chat or review now asks "Delete?" first, because those have no Trash. This replaces the Undo bar in specs 2.10, 8.4 and 8.5 and the saved message in spec 9.1.
+
+**Why:** Darsh said on 11 December 2026 that these pop-ups make the app look worse and asked for all of them to be removed.
+
+**Affects:** AppShell, QuickAddActivity, AiChatScreen, AiReviewScreen, README requirement "undo".
+
+---
+
+## D-43: Pick several people for a split at once
+**Date:** 11 December 2026 · **Status:** Active
+
+**Decision:** On a split, **Add person** opens a list with a tick box beside each person. You tick everyone who shared the bill, then press **Add 3 people** (the button counts them). Typing a name that isn't in the list offers **Add "name" as a new person**, which makes them and ticks them. Picking who paid the bill, and the person on Settle up, still take one person, because only one person can be picked there.
+
+**Why:** Darsh asked for it on 11 December 2026: adding people one at a time was slow for group bills.
+
+**Affects:** `PeoplePickerDialog` and `SplitForm.withPeople` in feature:splits.
+
+---
+
+## D-42: New categories and subcategories from inside an entry
+**Date:** 11 December 2026 · **Status:** Active
+
+**Decision:** Add entry and quick add can make a new category without leaving the entry. The category sheet ends with **New category**, which starts with any name typed in its search. You pick a name, icon and colour. On Add entry, the chosen category's subcategory chips end with **+ Subcategory**, which asks only for a name and takes the parent's icon and colour. This works for expense and income categories. The new one is picked straight away. The name rules are the same as on the Categories screen.
+
+**Why:** Darsh asked for it on 11 December 2026, before testing quick add.
+
+**Affects:** `CategoryRepository.create`, `CategorySheet`, `NewCategoryDialog`, EntryScreen, QuickAddScreen, and both view models.
+
+---
+
+## D-39: Quick add is its own see-through screen
+**Date:** 10 December 2026 · **Status:** Active
+
+**Decision:**
+- Quick add (spec 9.1) is a separate screen with a see-through background, so its card sits over the home screen and the full app does not open behind it. Only one can be open, and it never shows in recent apps.
+- The long-press shortcuts (Add expense, Add income, Search) are fixed shortcuts on both app icons (D-36). The widget (9.2) and the daily reminder (9.3) will open the same screen.
+- It saves through the same code as the entry screen, then asks for the budget alert check and a sync, the same as a save inside the app. "Added ₹250 to Food" shows as a short pop-up message at the bottom of the screen, because the card has closed by then.
+- "More details" opens the app on the full entry screen, filled in with what was typed.
+
+**Why:** spec 9.1 asks for a card over whatever you are doing, with no app start in between.
+
+**Affects:** `QuickAddActivity` (app), `QuickAddScreen`, `QuickAddViewModel` and `QuickAdd` (feature/transactions), `res/xml/shortcuts.xml`, AndroidManifest, `MainActivity.openEntry`.
+
+---
+
 ## D-38: A fast app start: a direct database key, and start-up jobs wait (issue 76)
 **Date:** 10 December 2026 · **Status:** Active
 

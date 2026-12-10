@@ -66,6 +66,21 @@ class MainActivity : ComponentActivity() {
 
     /** A tapped "Remind me" notification opens its entry, filled in (spec 2.7). */
     private fun handleNotification(intent: Intent?) {
+        // "More details" from quick add (spec 9.1): the full entry screen with what was typed.
+        if (intent?.getStringExtra(EXTRA_ENTRY_TYPE) != null) {
+            val prefill = com.darsh.expensetracker.feature.transactions.domain.EntryPrefill(
+                type = com.darsh.expensetracker.feature.transactions.domain.EntryType.valueOf(intent.getStringExtra(EXTRA_ENTRY_TYPE)!!),
+                amountPaise = intent.getLongExtra(EXTRA_ENTRY_AMOUNT, 0),
+                accountId = intent.getStringExtra(EXTRA_ENTRY_ACCOUNT),
+                categoryId = intent.getStringExtra(EXTRA_ENTRY_CATEGORY),
+                subcategoryId = intent.getStringExtra(EXTRA_ENTRY_SUBCATEGORY),
+                note = intent.getStringExtra(EXTRA_ENTRY_NOTE).orEmpty(),
+                date = intent.getStringExtra(EXTRA_ENTRY_DATE) ?: java.time.LocalDate.now().toString(),
+            )
+            viewModel.openPrefill(prefill)
+            intent.removeExtra(EXTRA_ENTRY_TYPE)
+            return
+        }
         // A reminder (spec 4.1) opens the screen it is about.
         intent?.getStringExtra(ReminderNotifier.EXTRA_ROUTE)?.let {
             viewModel.openRoute(it)
@@ -76,5 +91,27 @@ class MainActivity : ComponentActivity() {
         val date = intent.getStringExtra(RecurringNotifier.EXTRA_DATE) ?: return
         viewModel.openRecurring(ruleId, date)
         intent.removeExtra(RecurringNotifier.EXTRA_RULE)
+    }
+
+    companion object {
+        private const val EXTRA_ENTRY_TYPE = "entry_type"
+        private const val EXTRA_ENTRY_AMOUNT = "entry_amount"
+        private const val EXTRA_ENTRY_ACCOUNT = "entry_account"
+        private const val EXTRA_ENTRY_CATEGORY = "entry_category"
+        private const val EXTRA_ENTRY_SUBCATEGORY = "entry_subcategory"
+        private const val EXTRA_ENTRY_NOTE = "entry_note"
+        private const val EXTRA_ENTRY_DATE = "entry_date"
+
+        /** Opens the app on a new entry filled in with [prefill] (quick add's "More details", spec 9.1). */
+        fun openEntry(context: android.content.Context, prefill: com.darsh.expensetracker.feature.transactions.domain.EntryPrefill): Intent =
+            Intent(context, MainActivity::class.java)
+                .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TOP or Intent.FLAG_ACTIVITY_SINGLE_TOP)
+                .putExtra(EXTRA_ENTRY_TYPE, prefill.type.name)
+                .putExtra(EXTRA_ENTRY_AMOUNT, prefill.amountPaise)
+                .putExtra(EXTRA_ENTRY_ACCOUNT, prefill.accountId)
+                .putExtra(EXTRA_ENTRY_CATEGORY, prefill.categoryId)
+                .putExtra(EXTRA_ENTRY_SUBCATEGORY, prefill.subcategoryId)
+                .putExtra(EXTRA_ENTRY_NOTE, prefill.note)
+                .putExtra(EXTRA_ENTRY_DATE, prefill.date)
     }
 }

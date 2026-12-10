@@ -48,6 +48,27 @@ class CategoryRepository @Inject constructor(private val dao: CategoryDao) {
     }
 
     /**
+     * Adds a new category, or a subcategory under [parentId], from inside an entry (D-42), and hands back
+     * its id so the entry can pick it. A subcategory takes its parent's icon and colour. Same name rules as Categories.
+     */
+    suspend fun create(
+        name: String,
+        kind: CategoryKind,
+        parentId: String?,
+        icon: String = "Category",
+        color: String = "#455A64",
+        now: Long = System.currentTimeMillis(),
+    ): Result<String> {
+        val parent = parentId?.let { dao.get(it) ?: return Result.failure(IllegalArgumentException("That category no longer exists.")) }
+        if (parent?.parentId != null) return Result.failure(IllegalArgumentException("A subcategory can't have subcategories of its own."))
+        val realKind = parent?.let { CategoryKind.from(it.kind) } ?: kind
+        nameError(name, realKind, parentId, null)?.let { return Result.failure(IllegalArgumentException(it)) }
+        val id = UUID.randomUUID().toString()
+        dao.upsert(entity(id, name.trim(), realKind, parentId, parent?.icon ?: icon, parent?.color ?: color, dao.nextSortOrder(realKind.name, parentId), now))
+        return Result.success(id)
+    }
+
+    /**
      * Saves a new category (id null) or changes an existing one's name, icon and colour.
      * Returns null when saved, or the error to show.
      */
