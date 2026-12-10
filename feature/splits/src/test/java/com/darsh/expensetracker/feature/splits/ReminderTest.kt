@@ -2,6 +2,7 @@ package com.darsh.expensetracker.feature.splits
 
 import com.darsh.expensetracker.feature.splits.domain.HistoryLine
 import com.darsh.expensetracker.feature.splits.domain.LedgerKind
+import com.darsh.expensetracker.feature.splits.domain.PersonHistory
 import com.darsh.expensetracker.feature.splits.domain.Reminder
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNull
@@ -53,6 +54,7 @@ class ReminderTest {
         val text = Reminder.message("Yatharth", Reminder.open(listOf(cab, dinner)))
         assertEquals("• 1 Dec · Transport › Cab · your share ₹48", text.lines()[2])
         assertEquals("• 2 Dec · Dinner at Toit (Food › Restaurants) · your share ₹70", text.lines()[3])
+        assertEquals(listOf("Dinner at Toit", "Transport › Cab"), PersonHistory.items(listOf(cab, dinner)).map { it.title })
     }
 
     @Test fun whatsappNumbers() {
