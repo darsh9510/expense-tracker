@@ -14,7 +14,6 @@ import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.imePadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
@@ -49,6 +48,7 @@ import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import com.darsh.expensetracker.core.designsystem.KeyboardSpace
 import com.darsh.expensetracker.core.designsystem.AppCard
 import com.darsh.expensetracker.core.designsystem.AppIcon
 import com.darsh.expensetracker.core.designsystem.AppIconView
@@ -148,7 +148,7 @@ fun RecurringEditScreen(viewModel: RecurringViewModel, onDone: () -> Unit) {
     ) { padding ->
         val rule = editing ?: return@Scaffold
         Column(
-            Modifier.padding(padding).fillMaxSize().imePadding().verticalScroll(rememberScrollState()).padding(Spacing.md),
+            Modifier.padding(padding).fillMaxSize().verticalScroll(rememberScrollState()).padding(Spacing.md),
             verticalArrangement = Arrangement.spacedBy(Spacing.sm),
         ) {
             AppTextField(value = rule.name, onValueChange = { v -> viewModel.update { it.copy(name = v) } }, label = "Name")
@@ -239,6 +239,7 @@ fun RecurringEditScreen(viewModel: RecurringViewModel, onDone: () -> Unit) {
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                 )
             }
+            KeyboardSpace()
         }
     }
 

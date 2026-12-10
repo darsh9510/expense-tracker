@@ -6,7 +6,6 @@ import androidx.compose.foundation.layout.ExperimentalLayoutApi
 import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.imePadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
@@ -32,6 +31,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import com.darsh.expensetracker.core.designsystem.KeyboardSpace
 import com.darsh.expensetracker.core.designsystem.AmountField
 import com.darsh.expensetracker.core.designsystem.AppIcon
 import com.darsh.expensetracker.core.designsystem.AppIconView
@@ -102,7 +102,7 @@ fun SettleScreen(
     ) { padding ->
         val f = form ?: return@Scaffold
         Column(
-            Modifier.padding(padding).fillMaxSize().imePadding().verticalScroll(rememberScrollState()).padding(Spacing.md),
+            Modifier.padding(padding).fillMaxSize().verticalScroll(rememberScrollState()).padding(Spacing.md),
             verticalArrangement = Arrangement.spacedBy(Spacing.sm),
         ) {
             if (loan) {
@@ -162,6 +162,7 @@ fun SettleScreen(
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
             )
             PrimaryButton(text = "Save", onClick = { viewModel.save(onSaved = onSaved) }, modifier = Modifier.fillMaxWidth())
+            KeyboardSpace()
         }
 
         if (pickingDate) {

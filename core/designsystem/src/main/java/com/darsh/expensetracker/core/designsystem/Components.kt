@@ -1,6 +1,10 @@
 package com.darsh.expensetracker.core.designsystem
 
 import androidx.compose.foundation.layout.ColumnScope
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.foundation.layout.ime
+import androidx.compose.foundation.layout.windowInsetsBottomHeight
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.text.KeyboardOptions
@@ -97,4 +101,14 @@ fun AmountText(paise: Long, isIncome: Boolean, modifier: Modifier = Modifier, de
         softWrap = false,
         modifier = modifier,
     )
+}
+
+/**
+ * Room for the keyboard, placed as the LAST item inside a scrolling form, so you can scroll to the bottom fields.
+ * Never pad the whole scrolling screen by the keyboard (`imePadding()` before `verticalScroll`): Samsung's keyboard
+ * changes height a little as you type, and the whole screen would jump with it on every key (issue 87).
+ */
+@Composable
+fun KeyboardSpace() {
+    Spacer(Modifier.windowInsetsBottomHeight(WindowInsets.ime))
 }
