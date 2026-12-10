@@ -80,6 +80,20 @@ class EntryViewModel @Inject constructor(
         }
     }
 
+    /**
+     * A new category (or a subcategory of [parentId]) from inside the entry (D-42). On success it is picked.
+     * Hands back an error to show, or null.
+     */
+    fun addCategory(name: String, icon: String, color: String, parentId: String?, onDone: (String?) -> Unit) = viewModelScope.launch {
+        val kind = _form.value.type.categoryKind ?: return@launch onDone("This kind of entry has no category.")
+        categoryRepo.create(name, kind, parentId, icon, color)
+            .onSuccess { id ->
+                update { if (parentId == null) it.withCategory(id) else it.copy(categoryId = parentId, subcategoryId = id) }
+                onDone(null)
+            }
+            .onFailure { onDone(it.message) }
+    }
+
     /** Events a split bill can belong to (spec 3.5). */
     val events: StateFlow<List<EventItem>> =
         eventRepo.observeAll().stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), emptyList())
