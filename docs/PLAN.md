@@ -505,7 +505,7 @@ Before testing: follow `docs/AI-SETUP.md` once (Groq key, Gemini key, Supabase a
 
 | # | Feature | What we build | Outcome for you |
 |---|---|---|---|
-| 9.1 | Quick add | A small add card that opens over the home screen from an app icon shortcut (long press), the widget and the daily reminder. Amount, your most used categories, last account, Save. | Log an expense in a couple of seconds. |
+| 9.1 | Quick add | A small add card that opens over the home screen from an app icon shortcut (long press), the widget and the daily reminders. Amount, your most used categories, default account, Save. | Log an expense in a couple of seconds. |
 | 9.2 | Home screen widget | Small and medium widgets: today's and this month's spending and safe to spend, with a + button for quick add. Option to hide amounts. | Check your money without opening the app. |
 | 9.3 | Daily reminders | Three notifications a day at times you choose (1:30, 6:30 and 9:30 PM by default) to log what you spent. Each is skipped if you added an entry yourself since the one before. | Build the habit without nagging. |
 | 9.4 | Automatic clean up | Delete Trash entries after a set time (default 90 days), and the history of entries deleted forever 90 days later. Remove old temporary files. (There are no automatic local backups to trim: backups go where you choose, and the cloud keeps a copy.) | Storage stays small. |
