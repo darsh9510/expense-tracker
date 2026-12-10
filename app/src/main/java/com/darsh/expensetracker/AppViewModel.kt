@@ -76,6 +76,34 @@ class AppViewModel @Inject constructor(
 
     fun setAiMonthlyReview(on: Boolean) = viewModelScope.launch { settings.set(Key.AiMonthlyReview, on.toString()) }
 
+    private val dailyTimeKeys = listOf(Key.DailyReminder1Time, Key.DailyReminder2Time, Key.DailyReminder3Time)
+    private val dailyOnKeys = listOf(Key.DailyReminder1Enabled, Key.DailyReminder2Enabled, Key.DailyReminder3Enabled)
+
+    /** Settings > Reminders > Daily log reminders (spec 9.3). Null until read. */
+    val dailyReminders: StateFlow<List<com.darsh.expensetracker.core.common.DailyReminders.Slot>?> =
+        combine((dailyTimeKeys + dailyOnKeys).map { settings.observeString(it) }) { v ->
+            (0..2).map { i ->
+                com.darsh.expensetracker.core.common.DailyReminders.Slot(
+                    i + 1,
+                    com.darsh.expensetracker.reminders.DailyReminderEngine.parseTime(v[i], com.darsh.expensetracker.core.common.DailyReminders.DEFAULTS[i]),
+                    v[i + 3].toBoolean(),
+                )
+            }
+        }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), null)
+
+    /** Changes one daily reminder. Hands back why it can't be saved (times out of order), or null when saved. */
+    fun setDailyReminder(number: Int, time: java.time.LocalTime? = null, enabled: Boolean? = null, onDone: (String?) -> Unit = {}) {
+        val slots = dailyReminders.value ?: return
+        val changed = slots.map { s -> if (s.number == number) s.copy(time = time ?: s.time, enabled = enabled ?: s.enabled) else s }
+        com.darsh.expensetracker.core.common.DailyReminders.problem(changed)?.let { onDone(it); return }
+        viewModelScope.launch {
+            val i = number - 1
+            time?.let { settings.set(dailyTimeKeys[i], it.toString()) }
+            enabled?.let { settings.set(dailyOnKeys[i], it.toString()) }
+            onDone(null)
+        }
+    }
+
     /** Settings > Widget > Hide amounts (spec 9.2). */
     val widgetHideAmounts: StateFlow<Boolean> =
         settings.observeBoolean(Key.WidgetHideAmounts).stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), false)

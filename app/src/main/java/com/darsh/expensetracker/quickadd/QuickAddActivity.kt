@@ -46,6 +46,10 @@ class QuickAddActivity : ComponentActivity() {
         )
         ClockStyle.is24Hour = android.text.format.DateFormat.is24HourFormat(this)
         type = typeOf(intent)
+        // Opened from a daily reminder's Add expense (spec 9.3): the reminder has done its job.
+        if (intent.getBooleanExtra(com.darsh.expensetracker.reminders.DailyReminderNotifier.EXTRA_FROM_REMINDER, false)) {
+            com.darsh.expensetracker.reminders.DailyReminderNotifier.dismiss(this)
+        }
         setContent {
             val look by app.themeLook.collectAsStateWithLifecycle()
             val accent by app.themeAccent.collectAsStateWithLifecycle()

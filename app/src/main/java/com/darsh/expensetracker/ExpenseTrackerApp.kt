@@ -21,6 +21,11 @@ class ExpenseTrackerApp : Application() {
         RecurringScheduler.start(this)
         // Books the 9 AM reminders job, and runs it once now (spec 4.1).
         ReminderScheduler.start(this)
+        // Books the next daily log reminder (spec 9.3), after Home has loaded.
+        widgetScope.launch {
+            kotlinx.coroutines.delay(com.darsh.expensetracker.core.common.StartupWork.DELAY_SECONDS * 1_000)
+            com.darsh.expensetracker.reminders.DailyReminderScheduler.bookFromSettings(this@ExpenseTrackerApp)
+        }
         // Keeps the home screen widget up to date while the app's process runs (spec 9.2), after Home has loaded.
         widgetScope.launch {
             kotlinx.coroutines.delay(com.darsh.expensetracker.core.common.StartupWork.DELAY_SECONDS * 1_000)

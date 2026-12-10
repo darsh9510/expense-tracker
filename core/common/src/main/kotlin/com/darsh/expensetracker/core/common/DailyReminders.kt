@@ -1,0 +1,80 @@
+package com.darsh.expensetracker.core.common
+
+import java.time.LocalDate
+import java.time.LocalDateTime
+import java.time.LocalTime
+import java.time.ZoneId
+
+/**
+ * The three daily log reminders (spec 9.3). Plain rules, so they can be tested without a phone.
+ * A reminder shows only if nothing was added by hand since the reminder before it (see [since]).
+ */
+object DailyReminders {
+    data class Slot(val number: Int, val time: LocalTime, val enabled: Boolean) {
+        val name: String get() = NAMES[number - 1]
+    }
+
+    val NAMES = listOf("Afternoon", "Evening", "Night")
+    val DEFAULTS = listOf(LocalTime.of(13, 30), LocalTime.of(18, 30), LocalTime.of(21, 30))
+
+    /** What to do now: which reminder to show (if any), and which reminders count as done for today. */
+    data class Decision(val show: Slot?, val doneToday: List<Int>, val since: Long?)
+
+    /** Times must be in order and at least an hour apart. Null when they are fine. */
+    fun problem(slots: List<Slot>): String? {
+        val ok = slots.zipWithNext().all { (a, b) -> !b.time.isBefore(a.time.plusHours(1)) && b.time.isAfter(a.time) }
+        return if (ok) null else "Times must be in order (afternoon, evening, night) and at least an hour apart."
+    }
+
+    /**
+     * The start of what [slot] asks about, in epoch ms (D-41). Entries added in the hour after the previous
+     * reminder answer that one, so they don't keep this one quiet: lunch logged at 2 PM after the 1:30 PM
+     * reminder still lets the 6:30 PM one ask. "Nothing to add" tapped after the previous reminder counts
+     * from the moment it was tapped. The first reminder of the day counts from midnight.
+     */
+    fun since(slot: Slot, slots: List<Slot>, day: LocalDate, loggedUntil: Long, zone: ZoneId): Long {
+        val previous = slots.filter { it.enabled && it.time.isBefore(slot.time) }.maxByOrNull { it.time }
+            ?: return maxOf(day.atStartOfDay(zone).toInstant().toEpochMilli(), loggedUntil)
+        val previousAt = day.atTime(previous.time).atZone(zone).toInstant().toEpochMilli()
+        return if (loggedUntil > previousAt) loggedUntil else previousAt + ANSWER_WINDOW_MS
+    }
+
+    /** How long after a reminder an entry counts as the answer to it. */
+    const val ANSWER_WINDOW_MS = 60 * 60 * 1000L
+
+    /**
+     * Run at [now]. The latest reminder that is on, whose time has come today and that hasn't come round
+     * today, is the one considered; any earlier ones missed while the phone slept are skipped.
+     * [lastDay] is the day each reminder last came round, by number. [lastAddedByHand] is the newest
+     * entry you added yourself (epoch ms), or null.
+     */
+    fun decide(
+        now: LocalDateTime,
+        slots: List<Slot>,
+        lastDay: Map<Int, LocalDate?>,
+        loggedUntil: Long,
+        lastAddedByHand: Long?,
+        zone: ZoneId,
+    ): Decision {
+        val today = now.toLocalDate()
+        val due = slots.filter { it.enabled && !it.time.isAfter(now.toLocalTime()) && lastDay[it.number] != today }
+        val slot = due.maxByOrNull { it.time } ?: return Decision(null, emptyList(), null)
+        val from = since(slot, slots, today, loggedUntil, zone)
+        val quiet = lastAddedByHand != null && lastAddedByHand >= from
+        return Decision(if (quiet) null else slot, due.map { it.number }, from)
+    }
+
+    /** When to check next: the next time any reminder that is on comes round, or null if all are off. */
+    fun next(now: LocalDateTime, slots: List<Slot>): LocalDateTime? =
+        slots.filter { it.enabled }.map { s ->
+            val today = now.toLocalDate().atTime(s.time)
+            if (today.isAfter(now)) today else today.plusDays(1)
+        }.minOrNull()
+
+    /** "Anything to log since 1:30 PM?", or "Anything to log today?" for the first reminder of the day. */
+    fun message(slot: Slot, slots: List<Slot>, h24: Boolean = ClockStyle.is24Hour): String {
+        val previous = slots.filter { it.enabled && it.time.isBefore(slot.time) }.maxByOrNull { it.time }
+            ?: return "Anything to log today?"
+        return "Anything to log since ${ClockStyle.time(previous.time, h24)}?"
+    }
+}
