@@ -40,6 +40,13 @@ data class BudgetAlert(val budgetId: String, val categoryId: String?, val level:
 
 /** The budget rules of spec 6.1. Pure, so they are tested without a phone. */
 object Budgets {
+    /** The four quick category chips on the budget screen, always including the chosen one. */
+    fun <T> quickChoices(items: List<T>, selected: String?, id: (T) -> String?): List<T> {
+        val few = items.take(4)
+        val chosen = items.firstOrNull { id(it) == selected } ?: return few
+        return if (chosen in few) few else few.take(3) + chosen
+    }
+
     const val WARN_PERCENT = 80
     const val FULL_PERCENT = 100
     const val TYPE_EXPENSE = "EXPENSE"

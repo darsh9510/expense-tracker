@@ -1,5 +1,21 @@
 package com.darsh.expensetracker.feature.planning.ui
 
+import com.darsh.expensetracker.core.designsystem.GridChoice
+import com.darsh.expensetracker.core.designsystem.ChoiceGridSheet
+import com.darsh.expensetracker.core.designsystem.PickRowIndent
+import com.darsh.expensetracker.core.designsystem.PickRow
+import com.darsh.expensetracker.core.designsystem.BigAmountField
+import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.foundation.verticalScroll
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.layout.statusBarsPadding
+import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.material3.IconButton
+import androidx.compose.material3.TopAppBarDefaults
+import androidx.compose.material3.CenterAlignedTopAppBar
+import androidx.compose.material3.Surface
+import androidx.compose.ui.window.DialogProperties
+import androidx.compose.ui.window.Dialog
 import com.darsh.expensetracker.core.designsystem.LocalTopBarSpace
 import com.darsh.expensetracker.core.designsystem.BottomBarSpace
 import androidx.compose.foundation.clickable
@@ -167,41 +183,75 @@ private fun BudgetCard(s: BudgetStatus, category: ReportCategoryRow?, viewModel:
     }
 }
 
-@OptIn(ExperimentalLayoutApi::class)
+/**
+ * Add or change a budget, as a full screen like Add entry (Darsh, 10 Dec 2026): the big amount on top, and the category
+ * as a row with four quick chips and a sheet of all of them. Everything sits at the top and Save is in the top bar,
+ * so nothing jumps when the keyboard changes height (issue 87).
+ */
+@OptIn(ExperimentalLayoutApi::class, ExperimentalMaterial3Api::class)
 @Composable
 private fun BudgetDialog(form: BudgetForm, month: BudgetMonth, viewModel: PlanViewModel) {
     val hasOverall = month.statuses.any { it.categoryId == null }
-    val choices: List<Pair<String?, String>> = buildList {
-        if (!hasOverall || (!form.isNew && form.categoryId == null)) add(null to BudgetRepository.ALL_NAME)
-        viewModel.freeCategories(month).forEach { add(it.id to it.name) }
+    val allTint = MaterialTheme.colorScheme.primary
+    val choices: List<GridChoice> = buildList {
+        if (!hasOverall || (!form.isNew && form.categoryId == null)) add(GridChoice(null, BudgetRepository.ALL_NAME, AppIcon.Wallet, allTint))
+        viewModel.freeCategories(month).forEach { add(GridChoice(it.id, it.name, iconByName(it.icon), hexColor(it.color))) }
     }
-    val currentName = if (form.categoryId == null) BudgetRepository.ALL_NAME else month.categories.firstOrNull { it.id == form.categoryId }?.name.orEmpty()
-    AlertDialog(
-        onDismissRequest = viewModel::dismiss,
-        title = { Text(if (form.isNew) "Add budget" else "$currentName budget") },
-        text = {
-            Column(verticalArrangement = Arrangement.spacedBy(Spacing.sm)) {
-                if (form.isNew) {
-                    Text("Category", style = MaterialTheme.typography.labelLarge)
-                    FlowRow(horizontalArrangement = Arrangement.spacedBy(Spacing.xs)) {
-                        choices.forEach { (id, label) ->
-                            FilterChip(selected = form.categoryId == id, onClick = { viewModel.pickCategory(id) }, label = { Text(label) })
+    val current = month.categories.firstOrNull { it.id == form.categoryId }
+    val currentName = if (form.categoryId == null) BudgetRepository.ALL_NAME else current?.name.orEmpty()
+    var picking by remember { mutableStateOf(false) }
+    // A new budget starts with nothing picked when "All spending" is already taken.
+    val picked = form.categoryId != null || choices.any { it.id == null }
+
+    Dialog(onDismissRequest = viewModel::dismiss, properties = DialogProperties(usePlatformDefaultWidth = false)) {
+        Surface(Modifier.fillMaxSize(), color = MaterialTheme.colorScheme.background) {
+            Column(Modifier.fillMaxSize().statusBarsPadding()) {
+                CenterAlignedTopAppBar(
+                    title = { Text(if (form.isNew) "New budget" else "$currentName budget") },
+                    navigationIcon = { IconButton(onClick = viewModel::dismiss) { AppIconView(AppIcon.Close, "Close") } },
+                    actions = { TextButton(onClick = viewModel::save) { Text("Save", style = MaterialTheme.typography.titleSmall) } },
+                    colors = TopAppBarDefaults.centerAlignedTopAppBarColors(containerColor = MaterialTheme.colorScheme.background),
+                )
+                Column(
+                    Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(horizontal = Spacing.md),
+                    verticalArrangement = Arrangement.spacedBy(Spacing.sm),
+                ) {
+                    BigAmountField(form.amountText, viewModel::setAmount, Modifier.padding(vertical = Spacing.lg), label = "Monthly limit")
+                    form.error?.let { Text(it, color = MaterialTheme.colorScheme.error, style = MaterialTheme.typography.bodyMedium, modifier = Modifier.fillMaxWidth(), textAlign = TextAlign.Center) }
+                    AppCard {
+                        val chosen = choices.firstOrNull { it.id == form.categoryId }?.takeIf { picked }
+                        PickRow(
+                            icon = chosen?.icon ?: current?.let { iconByName(it.icon) } ?: AppIcon.Category,
+                            tint = chosen?.color ?: current?.let { hexColor(it.color) } ?: allTint,
+                            label = "Category",
+                            value = if (form.isNew) chosen?.name else currentName,
+                            placeholder = "Pick a category",
+                            onClick = { if (form.isNew) picking = true },
+                        )
+                        if (form.isNew) {
+                            FlowRow(
+                                Modifier.padding(start = PickRowIndent, end = Spacing.md, bottom = Spacing.sm),
+                                horizontalArrangement = Arrangement.spacedBy(Spacing.sm),
+                            ) {
+                                Budgets.quickChoices(choices, form.categoryId) { it.id }.forEach { c ->
+                                    FilterChip(
+                                        selected = picked && form.categoryId == c.id,
+                                        onClick = { viewModel.pickCategory(c.id) },
+                                        label = { Text(c.name, maxLines = 1, softWrap = false) },
+                                    )
+                                }
+                            }
                         }
                     }
-                }
-                AmountField(form.amountText, viewModel::setAmount, "Monthly limit")
-                form.error?.let { Text(it, color = MaterialTheme.colorScheme.error, style = MaterialTheme.typography.bodySmall) }
-                if (!form.isNew) {
-                    Text("A new limit applies from this month. Earlier months keep theirs.", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                    if (!form.isNew) {
+                        Text("A new limit applies from this month. Earlier months keep theirs.", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                        TextButton(onClick = viewModel::delete) { Text("Remove this budget", color = MaterialTheme.colorScheme.error) }
+                    }
                 }
             }
-        },
-        confirmButton = { TextButton(onClick = viewModel::save) { Text("Save") } },
-        dismissButton = {
-            Row {
-                if (!form.isNew) TextButton(onClick = viewModel::delete) { Text("Remove", color = MaterialTheme.colorScheme.error) }
-                TextButton(onClick = viewModel::dismiss) { Text("Cancel") }
-            }
-        },
-    )
+        }
+        if (picking) {
+            ChoiceGridSheet("Category", choices, form.categoryId, onClose = { picking = false }) { id -> viewModel.pickCategory(id); picking = false }
+        }
+    }
 }

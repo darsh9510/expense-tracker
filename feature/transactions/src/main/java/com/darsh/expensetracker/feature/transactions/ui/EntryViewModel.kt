@@ -214,6 +214,9 @@ class EntryViewModel @Inject constructor(
     }
 
     /** Saves. Calls [onSaved] with what changed (for Undo) only when the form was valid. */
+    /** The "Can't save yet" pop-up was closed. */
+    fun clearMessage() { _message.value = null }
+
     fun save(id: String?, onSaved: (SavedEntry) -> Unit) = viewModelScope.launch {
         entries.save(id, _form.value, recurringRuleId = if (id == null) fromRuleId else null)
             .onSuccess { opened = _form.value; onSaved(it) }

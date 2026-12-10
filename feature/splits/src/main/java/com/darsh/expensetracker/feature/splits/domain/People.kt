@@ -79,4 +79,21 @@ object People {
     /** The People tab's top line: what you're owed in total, and what you owe. */
     fun totals(people: List<PersonItem>): Pair<Long, Long> =
         people.filter { it.balancePaise > 0 }.sumOf { it.balancePaise } to people.filter { it.balancePaise < 0 }.sumOf { -it.balancePaise }
+
+    /** Which people the list shows after tapping a total. */
+    enum class Filter(val label: String) {
+        OWED_TO_YOU("Showing people who owe you"),
+        YOU_OWE("Showing people you owe");
+
+        companion object {
+            /** Tapping the chosen total again clears it. */
+            fun toggle(current: Filter?, tapped: Filter): Filter? = if (current == tapped) null else tapped
+        }
+    }
+
+    fun filtered(people: List<PersonItem>, filter: Filter?): List<PersonItem> = when (filter) {
+        null -> people
+        Filter.OWED_TO_YOU -> people.filter { it.balancePaise > 0 }
+        Filter.YOU_OWE -> people.filter { it.balancePaise < 0 }
+    }
 }

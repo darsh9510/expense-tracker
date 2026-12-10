@@ -103,4 +103,12 @@ class BudgetsTest {
         assertEquals(null, Budgets.parseLimit("0"))
         assertEquals(600_000L, Budgets.parseLimit("6000"))
     }
+
+    // Darsh, 10 Dec 2026: the budget's category picker works like Add entry's: four quick chips, the chosen one always among them.
+    @Test fun fourQuickCategoriesKeepTheChosenOne() {
+        val ids = listOf<String?>(null, "a", "b", "c", "d", "e")
+        assertEquals(listOf<String?>(null, "a", "b", "c"), Budgets.quickChoices(ids, null) { it })
+        assertEquals(listOf<String?>(null, "a", "b", "e"), Budgets.quickChoices(ids, "e") { it })
+        assertEquals(listOf<String?>(null, "a", "b", "c"), Budgets.quickChoices(ids, "zzz") { it })
+    }
 }
