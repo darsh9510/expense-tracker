@@ -50,6 +50,7 @@ object SyncRules {
         is SyncResult.Done, SyncResult.NotSetUp -> ""
         SyncResult.Offline -> "You're offline"
         SyncResult.SignedOut -> "Signed out: sign in again"
-        is SyncResult.Failed -> "Couldn't reach the cloud. Will try again"
+        // The reason (for example "the cloud answered 404: ...") is shown so a problem can be found from a screenshot.
+        is SyncResult.Failed -> "Couldn't sync (${result.reason}). Will try again"
     }
 }
