@@ -15,5 +15,6 @@ object CloudModule {
         supabaseUrl = BuildConfig.SUPABASE_URL,
         supabasePublishableKey = BuildConfig.SUPABASE_PUBLISHABLE_KEY,
         googleWebClientId = BuildConfig.GOOGLE_WEB_CLIENT_ID,
+        aiFunction = if (BuildConfig.DEBUG) "ai-test" else "ai",
     )
 }

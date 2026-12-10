@@ -9,6 +9,8 @@ data class CloudConfig(
     val supabaseUrl: String,
     val supabasePublishableKey: String,
     val googleWebClientId: String,
+    /** The AI cloud function (spec 8.1): `ai` for the daily app, `ai-test` for test builds, so a change can be tried first. */
+    val aiFunction: String = "ai",
 ) {
     val isSetUp: Boolean get() = supabaseUrl.isNotBlank() && supabasePublishableKey.isNotBlank() && googleWebClientId.isNotBlank()
 }

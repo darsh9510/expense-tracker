@@ -27,6 +27,9 @@ import com.darsh.expensetracker.feature.planning.ui.PlanScreen
 import com.darsh.expensetracker.feature.planning.ui.PlanViewModel
 import com.darsh.expensetracker.feature.planning.ui.SafeToSpendCard
 import com.darsh.expensetracker.feature.planning.ui.UpcomingPreview
+import com.darsh.expensetracker.feature.ai.ui.AiEntryCard
+import com.darsh.expensetracker.feature.ai.ui.AiReviewScreen
+import com.darsh.expensetracker.feature.ai.ui.AiScreen
 import com.darsh.expensetracker.feature.ai.ui.AiSeesScreen
 import com.darsh.expensetracker.feature.ai.ui.AiViewModel
 import com.darsh.expensetracker.feature.reports.ui.ReportsScreen
@@ -131,12 +134,15 @@ fun AppShell(viewModel: AppViewModel) {
     var currentName by rememberSaveable { mutableStateOf(Screen.Home.name) }
     var previousName by rememberSaveable { mutableStateOf<String?>(null) }
     val current = Screen.valueOf(currentName)
-    // New screens stay behind the developer switch until their release (none right now: v0.6 is released).
+    // New screens stay behind the developer switch until their release: the AI (v0.8).
+    val showUnfinished by viewModel.showUnfinished.collectAsStateWithLifecycle()
 
     // Screens opened on top of the tabs, such as Accounts. Saved as text like "account_edit:<id>".
     var route by rememberSaveable { mutableStateOf<String?>(null) }
     val accountsViewModel: AccountsViewModel = hiltViewModel()
     val cloudViewModel: CloudViewModel = hiltViewModel()
+    // Kept here, so a review keeps being written when you leave the AI screen (spec 8.4).
+    val aiViewModel: AiViewModel = hiltViewModel()
     // Cloud sync (spec 7.4): once when the app opens, and a few seconds after any change.
     val syncContext = androidx.compose.ui.platform.LocalContext.current.applicationContext
     LaunchedEffect(Unit) { SyncScheduler.start(syncContext) }
@@ -452,7 +458,27 @@ fun AppShell(viewModel: AppViewModel) {
             r.startsWith("$ROUTE_GOAL:") -> GoalEditScreen(planViewModel, goalId = r.substringAfter(":"), onDone = { route = null })
             r == ROUTE_BACKUP -> BackupScreen(backupViewModel, onBack = { route = null })
             r == ROUTE_CLOUD -> CloudScreen(cloudViewModel, onBack = { route = null })
-            r == ROUTE_AI_SEES -> AiSeesScreen(hiltViewModel<AiViewModel>(), onBack = { route = null })
+            r == ROUTE_AI -> AiScreen(
+                aiViewModel,
+                onBack = { route = null },
+                onOpenReview = { id -> route = "$ROUTE_AI_REVIEW:$id" },
+                onOpenSees = { route = ROUTE_AI_SEES },
+            )
+            r.startsWith("$ROUTE_AI_REVIEW:") -> AiReviewScreen(
+                aiViewModel,
+                reviewId = r.substringAfter(":"),
+                onBack = { route = ROUTE_AI },
+                onDeleted = { id ->
+                    route = ROUTE_AI
+                    scope.launch {
+                        val result = withTimeoutOrNull(6_000) {
+                            snackbar.showSnackbar("Review deleted", actionLabel = "Undo", duration = SnackbarDuration.Indefinite)
+                        }
+                        if (result == SnackbarResult.ActionPerformed) aiViewModel.undoDelete(id)
+                    }
+                },
+            )
+            r == ROUTE_AI_SEES -> AiSeesScreen(aiViewModel, onBack = { route = ROUTE_AI })
             r == ROUTE_RECURRING -> RecurringScreen(
                 recurringViewModel,
                 onBack = { route = null },
@@ -544,7 +570,7 @@ fun AppShell(viewModel: AppViewModel) {
     ) { padding ->
         Box(Modifier.padding(padding).fillMaxSize()) {
             when (current) {
-                Screen.Settings -> SettingsScreen(viewModel, onOpenAccounts = { route = ROUTE_ACCOUNTS }, onOpenCategories = { route = ROUTE_CATEGORIES }, onOpenTags = { route = ROUTE_TAGS }, onOpenTrash = { route = ROUTE_TRASH }, onOpenTemplates = { route = ROUTE_TEMPLATES }, onOpenRecurring = { route = ROUTE_RECURRING }, onOpenBackup = { route = ROUTE_BACKUP }, onOpenCloud = { route = ROUTE_CLOUD }, onOpenSubscriptions = { route = ROUTE_SUBSCRIPTIONS }, onOpenIncome = { route = ROUTE_INCOME }, onOpenInvestments = { route = ROUTE_INVESTMENTS }, onOpenAiSees = { route = ROUTE_AI_SEES })
+                Screen.Settings -> SettingsScreen(viewModel, onOpenAccounts = { route = ROUTE_ACCOUNTS }, onOpenCategories = { route = ROUTE_CATEGORIES }, onOpenTags = { route = ROUTE_TAGS }, onOpenTrash = { route = ROUTE_TRASH }, onOpenTemplates = { route = ROUTE_TEMPLATES }, onOpenRecurring = { route = ROUTE_RECURRING }, onOpenBackup = { route = ROUTE_BACKUP }, onOpenCloud = { route = ROUTE_CLOUD }, onOpenSubscriptions = { route = ROUTE_SUBSCRIPTIONS }, onOpenIncome = { route = ROUTE_INCOME }, onOpenInvestments = { route = ROUTE_INVESTMENTS })
                 Screen.Home -> Column(Modifier.verticalScroll(rememberScrollState())) {
                     HomeContent(
                         viewModel = listViewModel,
@@ -564,7 +590,11 @@ fun AppShell(viewModel: AppViewModel) {
                     onSearch = { route = ROUTE_SEARCH },
                 )
                 Screen.People -> PeopleContent(peopleViewModel, onOpen = { id -> route = "$ROUTE_PERSON:$id" }, onOpenEvents = { route = ROUTE_EVENTS })
-                Screen.Reports -> ReportsScreen(reportsViewModel, onOpenEntry = { id -> route = "$ROUTE_OPEN:$id" })
+                Screen.Reports -> ReportsScreen(
+                    reportsViewModel,
+                    onOpenEntry = { id -> route = "$ROUTE_OPEN:$id" },
+                    top = if (showUnfinished) ({ AiEntryCard(onOpen = { route = ROUTE_AI }) }) else null,
+                )
                 Screen.Plan -> PlanScreen(
                     planViewModel,
                     onOpenBudget = { id -> route = "$ROUTE_BUDGET:${id ?: BudgetRepository.ALL}" },
@@ -632,6 +662,8 @@ private const val ROUTE_SIP_EDIT = "sip_edit"
 // Matches InvestmentRepository.ROUTE, which SIP notifications open.
 private const val ROUTE_SIP = "sip"
 private const val ROUTE_AI_SEES = "ai_sees"
+private const val ROUTE_AI = "ai"
+private const val ROUTE_AI_REVIEW = "ai_review"
 
 /** Where the back button goes from a screen opened on top of the tabs. */
 private fun parentOf(route: String): String? = when {
@@ -647,6 +679,7 @@ private fun parentOf(route: String): String? = when {
     route.startsWith("$ROUTE_ENTRY_HISTORY:") -> "$ROUTE_ENTRY_EDIT:${route.substringAfter(":")}"
     route.startsWith("$ROUTE_CATEGORY_NEW:") || route.startsWith("$ROUTE_CATEGORY_EDIT:") -> ROUTE_CATEGORIES
     route.startsWith("$ROUTE_PERSON_EDIT:") -> "$ROUTE_PERSON:${route.substringAfter(":")}"
+    route.startsWith("$ROUTE_AI_REVIEW:") || route == ROUTE_AI_SEES -> ROUTE_AI
     route.startsWith("$ROUTE_SETTLE_NEW:") -> "$ROUTE_PERSON:${route.substringAfter(":")}"
     else -> null
 }
