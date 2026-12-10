@@ -2,6 +2,13 @@ package com.darsh.expensetracker.feature.transactions.ui
 
 import com.darsh.expensetracker.core.common.ClockStyle
 import androidx.activity.compose.BackHandler
+import com.darsh.expensetracker.core.designsystem.BigAmountField
+import com.darsh.expensetracker.core.designsystem.AppCard
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.border
+import androidx.compose.ui.graphics.luminance
+import androidx.compose.material3.TopAppBarDefaults
 import com.darsh.expensetracker.feature.transactions.domain.EntryLayout
 import com.darsh.expensetracker.core.database.accounts.DefaultAccount
 import androidx.compose.material3.SingleChoiceSegmentedButtonRow
@@ -142,7 +149,7 @@ fun EntryScreen(
     var tagText by remember { mutableStateOf("") }
     val categoryUse by viewModel.categoryUse.collectAsStateWithLifecycle()
     val moreOpen by viewModel.moreOpen.collectAsStateWithLifecycle()
-    var showAllCategories by remember { mutableStateOf(false) }
+    var sheet by remember { mutableStateOf<Sheet?>(null) }
     /** "+ New account" is open: false for the entry's account, true for a transfer's To, null when closed. */
     var newAccountFor by remember { mutableStateOf<Boolean?>(null) }
     val amountFocus = remember { FocusRequester() }
@@ -160,21 +167,26 @@ fun EntryScreen(
     Scaffold(
         topBar = {
             CenterAlignedTopAppBar(
-                title = { Text(if (entryId != null) "Edit entry" else if (refundOf != null) "New refund" else "New entry") },
+                title = {
+                    // What kind of entry, as one switch in the top bar (D-35). Refunds are added from their expense, so they keep a title.
+                    if (form.type == EntryType.REFUND) Text(if (entryId != null) "Edit refund" else "New refund")
+                    else TypeSwitch(form.type) { t -> viewModel.update { it.withType(t) } }
+                },
                 navigationIcon = { IconButton(onClick = leave) { AppIconView(AppIcon.Close, "Close") } },
                 actions = {
                     if (entryId != null) {
                         IconButton(onClick = { viewModel.moveToTrash(entryId) { saved -> if (saved != null) onSaved(saved) else onClose() } }) { AppIconView(AppIcon.Delete, "Move to Trash") }
                     }
                 },
+                colors = TopAppBarDefaults.centerAlignedTopAppBarColors(containerColor = MaterialTheme.colorScheme.background),
             )
         },
-        // Save stays in sight above the keyboard (spec 9.8).
+        // Save stays in sight above the keyboard (spec 9.8), and says what it saves (D-35).
         bottomBar = {
             if (ready) {
-                Surface(tonalElevation = 3.dp) {
+                Surface(color = MaterialTheme.colorScheme.background) {
                     PrimaryButton(
-                        text = "Save",
+                        text = EntryLayout.saveLabel(form.type),
                         onClick = { viewModel.save(entryId, onSaved) },
                         modifier = Modifier.fillMaxWidth().navigationBarsPadding().imePadding().padding(horizontal = Spacing.md, vertical = Spacing.sm),
                     )
@@ -183,8 +195,10 @@ fun EntryScreen(
         },
     ) { padding ->
         if (!ready) return@Scaffold
+        val tints = RowTints.of(MaterialTheme.colorScheme.background.luminance() < 0.5f)
+        val todayDate = LocalDate.parse(EntryViewModel.today())
         Column(
-            Modifier.padding(padding).fillMaxSize().verticalScroll(rememberScrollState()).padding(Spacing.md),
+            Modifier.padding(padding).fillMaxSize().verticalScroll(rememberScrollState()).padding(horizontal = Spacing.md),
             verticalArrangement = Arrangement.spacedBy(Spacing.sm),
         ) {
             // Quick templates for a new entry: tap fills the form, long press saves it for today (spec 2.8).
@@ -201,221 +215,200 @@ fun EntryScreen(
                 )
             }
 
-            // 1. What kind of entry (spec 9.8). Refunds are added from their expense, so they aren't in this toggle.
-            if (form.type != EntryType.REFUND) {
-                val kinds = listOf(EntryType.EXPENSE, EntryType.INCOME, EntryType.TRANSFER)
-                SingleChoiceSegmentedButtonRow(Modifier.fillMaxWidth()) {
-                    kinds.forEachIndexed { i, t ->
-                        SegmentedButton(
-                            selected = form.type == t,
-                            onClick = { viewModel.update { it.withType(t) } },
-                            shape = SegmentedButtonDefaults.itemShape(i, kinds.size),
-                            label = { Text(t.label) },
-                        )
-                    }
-                }
-            }
-
-            // 2. The amount, large, with the number keyboard up.
-            AmountField(
+            // 1. The amount, huge, with the number keyboard up.
+            BigAmountField(
                 value = form.amountText,
                 onValueChange = { v -> viewModel.update { it.copy(amountText = v) } },
-                label = "Amount",
-                large = true,
-                modifier = Modifier.focusRequester(amountFocus),
+                modifier = Modifier.padding(vertical = Spacing.lg).focusRequester(amountFocus),
             )
 
-            // 3. Category: the most used first, the rest under "All".
+            // 2. Category: one row saying what's chosen, the four most used right under it, all of them in a sheet.
             val kind = form.type.categoryKind
             if (kind != null) {
-                SectionHeading("Category")
                 val uses = categoryUse[form.type].orEmpty()
                 val groups = EntryLayout.byUse(CategoryRules.tree(categories, kind, forPicker = true), uses) { it.category.id }
-                val shown = if (showAllCategories) groups else EntryLayout.firstFew(groups, form.categoryId) { it.category.id }
-                FlowRow(horizontalArrangement = Arrangement.spacedBy(Spacing.xs), verticalArrangement = Arrangement.spacedBy(Spacing.sm)) {
-                    shown.forEach { g ->
-                        val c = g.category
-                        val selected = form.categoryId == c.id
-                        Column(
-                            Modifier.width(76.dp).clip(MaterialTheme.shapes.medium)
-                                .clickable { viewModel.update { it.withCategory(c.id) } }
-                                .padding(vertical = Spacing.xs),
-                            horizontalAlignment = Alignment.CenterHorizontally,
-                        ) {
-                            Box(
-                                Modifier.size(44.dp).clip(CircleShape)
-                                    .background(if (selected) hexColor(c.color) else MaterialTheme.colorScheme.surfaceVariant),
-                                contentAlignment = Alignment.Center,
-                            ) {
-                                AppIconView(categoryIcon(c.icon), null, tint = if (selected) Color.White else hexColor(c.color))
-                            }
-                            Text(
-                                c.name, style = MaterialTheme.typography.labelSmall, maxLines = 1, softWrap = false, textAlign = TextAlign.Center,
-                                overflow = TextOverflow.Ellipsis, modifier = Modifier.padding(top = 2.dp),
-                            )
-                        }
-                    }
-                }
-                if (groups.size > shown.size || showAllCategories) {
-                    TextButton(onClick = { showAllCategories = !showAllCategories }) {
-                        Text(if (showAllCategories) "Fewer categories" else "All categories (${groups.size})")
-                    }
-                }
-                val subs = groups.firstOrNull { it.category.id == form.categoryId }?.subcategories.orEmpty()
-                if (subs.isNotEmpty()) {
-                    FlowRow(horizontalArrangement = Arrangement.spacedBy(Spacing.sm)) {
-                        subs.forEach { s ->
+                val chosen = groups.firstOrNull { it.category.id == form.categoryId }
+                val sub = chosen?.subcategories?.firstOrNull { it.id == form.subcategoryId }
+                AppCard {
+                    PickRowCard(
+                        icon = chosen?.let { categoryIcon(it.category.icon) } ?: AppIcon.Category,
+                        tint = chosen?.let { hexColor(it.category.color) } ?: MaterialTheme.colorScheme.primary,
+                        label = "Category",
+                        value = chosen?.let { c -> listOfNotNull(c.category.name, sub?.name).joinToString(" · ") },
+                        placeholder = "Pick a category",
+                        onClick = { sheet = Sheet.CATEGORY },
+                    )
+                    val quick = EntryLayout.firstFew(groups, form.categoryId, EntryLayout.QUICK) { it.category.id }
+                    FlowRow(
+                        Modifier.padding(start = RowIndent, end = Spacing.md, bottom = Spacing.sm),
+                        horizontalArrangement = Arrangement.spacedBy(Spacing.sm),
+                    ) {
+                        quick.forEach { g ->
                             FilterChip(
-                                selected = form.subcategoryId == s.id,
-                                onClick = { viewModel.update { it.copy(subcategoryId = if (it.subcategoryId == s.id) null else s.id) } },
-                                label = { Text(s.name) },
+                                selected = form.categoryId == g.category.id,
+                                onClick = { viewModel.update { it.withCategory(g.category.id) } },
+                                label = { Text(g.category.name, maxLines = 1, softWrap = false) },
                             )
+                        }
+                    }
+                    val subs = chosen?.subcategories.orEmpty()
+                    if (subs.isNotEmpty()) {
+                        FlowRow(
+                            Modifier.padding(start = RowIndent, end = Spacing.md, bottom = Spacing.sm),
+                            horizontalArrangement = Arrangement.spacedBy(Spacing.sm),
+                        ) {
+                            subs.forEach { s ->
+                                FilterChip(
+                                    selected = form.subcategoryId == s.id,
+                                    onClick = { viewModel.update { it.copy(subcategoryId = if (it.subcategoryId == s.id) null else s.id) } },
+                                    label = { Text(s.name) },
+                                    leadingIcon = { AppIconView(AppIcon.Subcategory, null, size = 16.dp) },
+                                )
+                            }
                         }
                     }
                 }
             }
 
-            // 4. Account, with the default already picked and "+ New account" at the end.
-            if (form.type == EntryType.TRANSFER) {
-                AccountChips("From", accounts, form.accountId, onNew = { newAccountFor = false }) { id -> viewModel.update { it.copy(accountId = id) } }
-                AccountChips("To", accounts.filter { it.id != form.accountId }, form.toAccountId, onNew = { newAccountFor = true }) { id ->
-                    viewModel.update { it.copy(toAccountId = id) }
+            // 3. Account(s), When and Note: one row each, in one card.
+            AppCard {
+                val accountName = { id: String? -> accounts.firstOrNull { it.id == id }?.name }
+                val accountIcon = { id: String? -> accountIcon(accounts.firstOrNull { it.id == id }?.type) }
+                when {
+                    form.type == EntryType.TRANSFER -> {
+                        PickRowCard(accountIcon(form.accountId), tints.account, "From", accountName(form.accountId), "Pick an account") { sheet = Sheet.ACCOUNT }
+                        RowDivider()
+                        PickRowCard(accountIcon(form.toAccountId), tints.account, "To", accountName(form.toAccountId), "Pick an account") { sheet = Sheet.TO_ACCOUNT }
+                        RowDivider()
+                    }
+                    form.type == EntryType.REFUND -> {
+                        PickRowCard(accountIcon(form.accountId), tints.account, "Back to account", accountName(form.accountId), "Pick an account") { sheet = Sheet.ACCOUNT }
+                        RowDivider()
+                    }
+                    // Someone else paid: no money left your accounts, so there's nothing to pick (spec 3.4).
+                    form.split?.paidBy == null -> {
+                        val label = if (form.type == EntryType.INCOME) "Into" else "Paid from"
+                        PickRowCard(accountIcon(form.accountId), tints.account, label, accountName(form.accountId), "Pick an account") { sheet = Sheet.ACCOUNT }
+                        RowDivider()
+                    }
                 }
-            } else if (form.type == EntryType.REFUND) {
-                AccountChips("Back to account", accounts, form.accountId, onNew = { newAccountFor = false }) { id -> viewModel.update { it.copy(accountId = id) } }
-                RefundOfPicker(recentExpenses, categories, form.refundOfId, onPick = { viewModel.pickRefundOf(it) })
-            } else if (form.split?.paidBy == null) {
-                // Someone else paid: no money left your accounts, so there's nothing to pick (spec 3.4).
-                AccountChips(if (form.type == EntryType.INCOME) "Into" else "Paid from", accounts, form.accountId, onNew = { newAccountFor = false }) { id ->
-                    viewModel.update { it.copy(accountId = id) }
-                }
+                val day = LocalDate.parse(form.date)
+                PickRowCard(
+                    icon = AppIcon.Calendar,
+                    tint = tints.date,
+                    label = if (EntryForm.isUpcoming(form.date, EntryViewModel.today())) "When · Upcoming" else "When",
+                    value = EntryLayout.whenText(day, todayDate, form.time?.let { ClockStyle.time(LocalTime.parse(it)) }),
+                    placeholder = "",
+                    onClick = { sheet = Sheet.WHEN },
+                )
+                RowDivider()
+                NoteRow(form.note, tints.note) { v -> viewModel.update { it.copy(note = v) } }
             }
 
-            // 5. Date: today, yesterday or another day.
-            SectionHeading("Date")
-            val todayDate = LocalDate.parse(EntryViewModel.today())
-            val day = LocalDate.parse(form.date)
-            FlowRow(horizontalArrangement = Arrangement.spacedBy(Spacing.sm)) {
-                FilterChip(selected = day == todayDate, onClick = { viewModel.update { it.copy(date = todayDate.toString()) } }, label = { Text("Today") })
-                FilterChip(
-                    selected = day == todayDate.minusDays(1),
-                    onClick = { viewModel.update { it.copy(date = todayDate.minusDays(1).toString()) } },
-                    label = { Text("Yesterday") },
-                )
-                val other = day != todayDate && day != todayDate.minusDays(1)
-                FilterChip(
-                    selected = other,
-                    onClick = { pickingDate = true },
-                    label = { Text(if (other) day.format(DateTimeFormatter.ofPattern("d MMM yyyy")) else "Pick a date") },
-                    leadingIcon = { AppIconView(AppIcon.Calendar, null, size = 18.dp) },
-                )
+            if (form.type == EntryType.REFUND) {
+                AppCard { Column(Modifier.padding(Spacing.md)) { RefundOfPicker(recentExpenses, categories, form.refundOfId, onPick = { viewModel.pickRefundOf(it) }) } }
             }
-            if (EntryForm.isUpcoming(form.date, EntryViewModel.today())) {
-                Text("Upcoming", style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.primary)
-            }
-
-            // 6. Note.
-            AppTextField(value = form.note, onValueChange = { v -> viewModel.update { it.copy(note = v) } }, label = "Note (optional)")
 
             message?.let { Text(it, color = MaterialTheme.colorScheme.error, style = MaterialTheme.typography.bodyMedium) }
 
-            // Everything else, one tap away (spec 9.8). Opens by itself when an entry being edited uses any of it.
+            // 4. Everything else, one tap away (spec 9.8). Opens by itself when an entry being edited uses any of it.
             val canSplit = form.type == EntryType.EXPENSE && (showSplit || form.split != null)
             val summary = EntryLayout.moreSummary(splitPeople = form.split?.people?.size, tags = form.tags.size)
-            HorizontalDivider()
             Row(
-                Modifier.fillMaxWidth().clip(MaterialTheme.shapes.small).clickable { moreShown = !moreShown; viewModel.setMoreOpen(moreShown) }
-                    .padding(vertical = Spacing.sm),
+                Modifier.fillMaxWidth().clip(MaterialTheme.shapes.large)
+                    .border(1.dp, MaterialTheme.colorScheme.outlineVariant, MaterialTheme.shapes.large)
+                    .clickable(onClickLabel = if (moreShown) "Hide more options" else "Show more options") { moreShown = !moreShown; viewModel.setMoreOpen(moreShown) }
+                    .padding(horizontal = Spacing.md, vertical = Spacing.md),
                 verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(Spacing.md),
             ) {
+                AppIconView(if (moreShown) AppIcon.Remove else AppIcon.Add, null, size = 20.dp, tint = MaterialTheme.colorScheme.onSurfaceVariant)
                 Column(Modifier.weight(1f)) {
-                    Text("More options", style = MaterialTheme.typography.titleMedium)
+                    Text("More options", style = MaterialTheme.typography.titleSmall)
                     Text(
                         summary ?: "Split, tags, time, template, repeat",
                         style = MaterialTheme.typography.bodySmall,
                         color = if (summary != null) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurfaceVariant,
                     )
                 }
-                AppIconView(if (moreShown) AppIcon.ExpandLess else AppIcon.ExpandMore, if (moreShown) "Hide more options" else "Show more options")
+                AppIconView(if (moreShown) AppIcon.ExpandLess else AppIcon.ExpandMore, null, tint = MaterialTheme.colorScheme.onSurfaceVariant)
             }
 
             if (moreShown) {
-                if (canSplit) {
-                    SplitEditor(
-                        split = form.split,
-                        totalPaise = Money.parse(form.amountText.trim())?.takeIf { it > 0 },
-                        people = people,
-                        onChange = viewModel::updateSplit,
-                        onAddPerson = viewModel::addPerson,
-                        events = events,
-                    )
-                }
+                AppCard {
+                    Column(Modifier.padding(Spacing.md), verticalArrangement = Arrangement.spacedBy(Spacing.sm)) {
+                        if (canSplit) {
+                            SplitEditor(
+                                split = form.split,
+                                totalPaise = Money.parse(form.amountText.trim())?.takeIf { it > 0 },
+                                people = people,
+                                onChange = viewModel::updateSplit,
+                                onAddPerson = viewModel::addPerson,
+                                events = events,
+                            )
+                        }
 
-                // A transfer is just money moving between your accounts: no tags (spec 2.5).
-                if (form.type != EntryType.TRANSFER) {
-                    SectionHeading("Tags")
-                    if (form.tags.isNotEmpty()) {
-                        FlowRow(horizontalArrangement = Arrangement.spacedBy(Spacing.sm)) {
-                            form.tags.forEach { t ->
-                                InputChip(
-                                    selected = false,
-                                    onClick = { viewModel.update { it.withoutTag(t) } },
-                                    label = { Text(t) },
-                                    trailingIcon = { AppIconView(AppIcon.Close, "Remove $t", size = 16.dp) },
-                                )
+                        // A transfer is just money moving between your accounts: no tags (spec 2.5).
+                        if (form.type != EntryType.TRANSFER) {
+                            SectionHeading("Tags")
+                            if (form.tags.isNotEmpty()) {
+                                FlowRow(horizontalArrangement = Arrangement.spacedBy(Spacing.sm)) {
+                                    form.tags.forEach { t ->
+                                        InputChip(
+                                            selected = false,
+                                            onClick = { viewModel.update { it.withoutTag(t) } },
+                                            label = { Text(t) },
+                                            trailingIcon = { AppIconView(AppIcon.Close, "Remove $t", size = 16.dp) },
+                                        )
+                                    }
+                                }
+                            }
+                            val addTag = { text: String ->
+                                // "goa" picks an existing "Goa" rather than making a second tag (spec 2.3).
+                                val name = TagRules.existing(text, allTags)?.name ?: text
+                                viewModel.update { it.withTag(name) }
+                                tagText = ""
+                            }
+                            OutlinedTextField(
+                                value = tagText,
+                                onValueChange = { tagText = it },
+                                label = { Text("Add a tag") },
+                                singleLine = true,
+                                keyboardOptions = KeyboardOptions(imeAction = ImeAction.Done),
+                                keyboardActions = KeyboardActions(onDone = { addTag(tagText) }),
+                                modifier = Modifier.fillMaxWidth(),
+                            )
+                            val suggestions = TagRules.suggestions(tagText, allTags).filter { s -> form.tags.none { TagRules.sameName(it, s.name) } }
+                            if (suggestions.isNotEmpty()) {
+                                FlowRow(horizontalArrangement = Arrangement.spacedBy(Spacing.sm)) {
+                                    suggestions.forEach { s -> SuggestionChip(onClick = { addTag(s.name) }, label = { Text(s.name) }) }
+                                }
                             }
                         }
-                    }
-                    val addTag = { text: String ->
-                        // "goa" picks an existing "Goa" rather than making a second tag (spec 2.3).
-                        val name = TagRules.existing(text, allTags)?.name ?: text
-                        viewModel.update { it.withTag(name) }
-                        tagText = ""
-                    }
-                    OutlinedTextField(
-                        value = tagText,
-                        onValueChange = { tagText = it },
-                        label = { Text("Add a tag") },
-                        singleLine = true,
-                        keyboardOptions = KeyboardOptions(imeAction = ImeAction.Done),
-                        keyboardActions = KeyboardActions(onDone = { addTag(tagText) }),
-                        modifier = Modifier.fillMaxWidth(),
-                    )
-                    val suggestions = TagRules.suggestions(tagText, allTags).filter { s -> form.tags.none { TagRules.sameName(it, s.name) } }
-                    if (suggestions.isNotEmpty()) {
-                        FlowRow(horizontalArrangement = Arrangement.spacedBy(Spacing.sm)) {
-                            suggestions.forEach { s -> SuggestionChip(onClick = { addTag(s.name) }, label = { Text(s.name) }) }
+
+                        if (refundOf == null) {
+                            TextButton(
+                                onClick = { templateError = null; templateSaved = false; templateName = viewModel.suggestedTemplateName() },
+                                modifier = Modifier.fillMaxWidth(),
+                            ) {
+                                AppIconView(AppIcon.Template, null, size = 18.dp)
+                                Text(if (templateSaved) "  Saved as template" else "  Save as template")
+                            }
                         }
-                    }
-                }
 
-                SectionHeading("Time")
-                OutlinedButton(onClick = { pickingTime = true }) {
-                    AppIconView(AppIcon.Time, null, size = 18.dp)
-                    Text("  " + (form.time?.let { ClockStyle.time(LocalTime.parse(it)) } ?: "No time"))
-                }
+                        if (onMakeRecurring != null && refundOf == null && fromRule == null && form.type != EntryType.REFUND) {
+                            TextButton(onClick = { onMakeRecurring(viewModel.recurringStart(savedEntry = entryId != null)) }, modifier = Modifier.fillMaxWidth()) {
+                                AppIconView(AppIcon.Repeat, null, size = 18.dp)
+                                Text("  Make recurring")
+                            }
+                        }
 
-                if (refundOf == null) {
-                    TextButton(
-                        onClick = { templateError = null; templateSaved = false; templateName = viewModel.suggestedTemplateName() },
-                        modifier = Modifier.fillMaxWidth(),
-                    ) {
-                        AppIconView(AppIcon.Template, null, size = 18.dp)
-                        Text(if (templateSaved) "  Saved as template" else "  Save as template")
-                    }
-                }
-
-                if (onMakeRecurring != null && refundOf == null && fromRule == null && form.type != EntryType.REFUND) {
-                    TextButton(onClick = { onMakeRecurring(viewModel.recurringStart(savedEntry = entryId != null)) }, modifier = Modifier.fillMaxWidth()) {
-                        AppIconView(AppIcon.Repeat, null, size = 18.dp)
-                        Text("  Make recurring")
-                    }
-                }
-
-                if (entryId == null && refundOf == null && onLendOrBorrow != null) {
-                    TextButton(onClick = onLendOrBorrow, modifier = Modifier.fillMaxWidth()) {
-                        AppIconView(AppIcon.People, null, size = 18.dp)
-                        Text("  Lend or borrow money")
+                        if (entryId == null && refundOf == null && onLendOrBorrow != null) {
+                            TextButton(onClick = onLendOrBorrow, modifier = Modifier.fillMaxWidth()) {
+                                AppIconView(AppIcon.People, null, size = 18.dp)
+                                Text("  Lend or borrow money")
+                            }
+                        }
                     }
                 }
             }
@@ -440,7 +433,46 @@ fun EntryScreen(
                     OutlinedButton(onClick = { onAddRefund(entryId) }, modifier = Modifier.fillMaxWidth()) { Text("Add refund") }
                 }
             }
+            Spacer(Modifier.height(Spacing.md))
         }
+    }
+
+    // The sheets that open from a row (D-35).
+    when (sheet) {
+        Sheet.CATEGORY -> form.type.categoryKind?.let { kind ->
+            val uses = categoryUse[form.type].orEmpty()
+            val groups = EntryLayout.byUse(CategoryRules.tree(categories, kind, forPicker = true), uses) { it.category.id }
+            CategorySheet(groups, form.categoryId, onClose = { sheet = null }) { id -> viewModel.update { it.withCategory(id) }; sheet = null }
+        }
+        Sheet.ACCOUNT, Sheet.TO_ACCOUNT -> {
+            val asTo = sheet == Sheet.TO_ACCOUNT
+            val title = when {
+                asTo -> "To"
+                form.type == EntryType.TRANSFER -> "From"
+                form.type == EntryType.REFUND -> "Back to account"
+                form.type == EntryType.INCOME -> "Into"
+                else -> "Paid from"
+            }
+            val list = if (asTo) accounts.filter { it.id != form.accountId } else accounts
+            AccountSheet(
+                title, list, if (asTo) form.toAccountId else form.accountId,
+                onNew = { sheet = null; newAccountFor = asTo },
+                onClose = { sheet = null },
+            ) { id -> viewModel.update { if (asTo) it.copy(toAccountId = id) else it.copy(accountId = id) }; sheet = null }
+        }
+        Sheet.WHEN -> {
+            val day = LocalDate.parse(form.date)
+            WhenSheet(
+                day = day,
+                today = LocalDate.parse(EntryViewModel.today()),
+                time = form.time?.let { ClockStyle.time(LocalTime.parse(it)) },
+                onDay = { d -> viewModel.update { it.copy(date = d.toString()) } },
+                onPickDate = { pickingDate = true },
+                onPickTime = { pickingTime = true },
+                onClose = { sheet = null },
+            )
+        }
+        null -> Unit
     }
 
     templateName?.let { name ->
@@ -526,16 +558,6 @@ fun EntryScreen(
                 TextButton(onClick = { viewModel.update { it.copy(time = null) }; pickingTime = false }) { Text("No time") }
             },
         )
-    }
-}
-
-@OptIn(ExperimentalLayoutApi::class)
-@Composable
-private fun AccountChips(title: String, accounts: List<AccountWithBalance>, selected: String?, onNew: () -> Unit, onPick: (String) -> Unit) {
-    SectionHeading(title)
-    FlowRow(horizontalArrangement = Arrangement.spacedBy(Spacing.sm)) {
-        accounts.forEach { a -> FilterChip(selected = selected == a.id, onClick = { onPick(a.id) }, label = { Text(a.name) }) }
-        AssistChip(onClick = onNew, label = { Text("New account") }, leadingIcon = { AppIconView(AppIcon.Add, null, size = 18.dp) })
     }
 }
 

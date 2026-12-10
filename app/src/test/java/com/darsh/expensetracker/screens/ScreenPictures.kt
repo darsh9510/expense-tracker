@@ -5,6 +5,8 @@ import android.os.Looper
 import androidx.compose.ui.test.hasClickAction
 import androidx.compose.ui.test.hasContentDescription
 import androidx.compose.ui.test.hasText
+import androidx.compose.ui.test.printToString
+import androidx.compose.ui.test.hasTestTag
 import androidx.compose.ui.test.junit4.createAndroidComposeRule
 import androidx.compose.ui.test.onFirst
 import androidx.compose.ui.test.onLast
@@ -12,6 +14,7 @@ import androidx.compose.ui.test.onRoot
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performSemanticsAction
 import androidx.compose.ui.semantics.SemanticsActions
+import androidx.compose.ui.semantics.getOrNull
 import androidx.test.core.app.ApplicationProvider
 import androidx.work.testing.WorkManagerTestInitHelper
 import com.darsh.expensetracker.MainActivity
@@ -116,6 +119,41 @@ abstract class ScreenPictures(private val look: String, private val fontScale: F
         compose.onNode(hasContentDescription("Add entry")).performClick()
         settle()
         picture("05-add-entry")
+    }
+    /** D-35: the sheets that open from Add entry's rows. */
+    @Test fun addEntrySheets() {
+        withSample()
+        compose.onNode(hasContentDescription("Add entry")).performClick()
+        settle()
+        tapRow("Category")
+        picture("05b-add-entry-category-sheet")
+        compose.onAllNodes(hasText("Food") and hasClickAction()).onLast().performSemanticsAction(SemanticsActions.OnClick)
+        settle()
+        picture("05c-add-entry-filled")
+        tapRow("When")
+        picture("05d-add-entry-when-sheet")
+    }
+
+    /** Every text and tag on screen, in one line, so a failure message shows what was there. */
+    private fun screenWords(): String {
+        val out = mutableListOf<String>()
+        fun walk(n: androidx.compose.ui.semantics.SemanticsNode) {
+            n.config.getOrNull(androidx.compose.ui.semantics.SemanticsProperties.Text)?.let { t -> out += t.joinToString("/") }
+            n.config.getOrNull(androidx.compose.ui.semantics.SemanticsProperties.TestTag)?.let { out += "#$it" }
+            n.children.forEach(::walk)
+        }
+        walk(compose.onRoot(useUnmergedTree = true).fetchSemanticsNode())
+        return out.joinToString(" | ")
+    }
+
+    /** Taps one of Add entry's rows by its tag; if it isn't there, the failure shows what the screen holds. */
+    private fun tapRow(label: String) {
+        val rows = compose.onAllNodes(hasTestTag("row-$label"))
+        // The form appears once the database has answered, which can take a moment longer than one settle().
+        repeat(10) { if (rows.fetchSemanticsNodes().isEmpty()) settle() }
+        if (rows.fetchSemanticsNodes().isEmpty()) throw AssertionError("No row $label. On screen: " + screenWords())
+        rows.onFirst().performSemanticsAction(SemanticsActions.OnClick)
+        settle()
     }
     @Test fun peopleEmpty() { tab("People"); picture("06-people-empty") }
     @Test fun people() { withSample(); tab("People"); picture("07-people") }
