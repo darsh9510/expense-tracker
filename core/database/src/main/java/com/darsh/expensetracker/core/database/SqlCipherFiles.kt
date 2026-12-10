@@ -35,16 +35,19 @@ internal class SqlCipherFiles(private val context: Context) : DatabaseKeyUpgrade
     }.getOrDefault(false)
 
     override fun copy(from: String, fromKey: ByteArray, to: String, toKey: ByteArray) {
-        open(from, fromKey) { db ->
+        val version = open(from, fromKey) { db ->
             // Write everything waiting in the WAL file into the database first.
             db.rawQuery("PRAGMA wal_checkpoint(TRUNCATE)", null).use { it.moveToFirst() }
-            val version = db.version
+            val v = db.version
             val path = file(to).path.replace("'", "''")
             db.rawExecSQL("ATTACH DATABASE '$path' AS directkey KEY \"${String(toKey, Charsets.US_ASCII)}\"")
             db.rawExecSQL("SELECT sqlcipher_export('directkey')")
-            db.rawExecSQL("PRAGMA directkey.user_version = $version")
             db.rawExecSQL("DETACH DATABASE directkey")
+            v
         }
+        // The version is set by opening the copy itself: a PRAGMA on the attached copy can run on another
+        // connection that never saw the ATTACH, which made every move fail on phones (found by the emulator test).
+        open(to, toKey) { it.version = version }
     }
 
     override fun same(a: String, aKey: ByteArray, b: String, bKey: ByteArray): Boolean =
