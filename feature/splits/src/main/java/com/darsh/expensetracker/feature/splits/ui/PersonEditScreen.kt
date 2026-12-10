@@ -26,6 +26,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import com.darsh.expensetracker.core.designsystem.rememberSteadyText
 import com.darsh.expensetracker.core.designsystem.AppIcon
 import com.darsh.expensetracker.core.designsystem.AppIconView
 import com.darsh.expensetracker.core.designsystem.AppTextField
@@ -66,9 +67,10 @@ fun PersonEditScreen(viewModel: PeopleViewModel, personId: String?, onDone: () -
                 Text("  Pick from contacts")
             }
             AppTextField(value = form.name, onValueChange = { v -> viewModel.update { it.copy(name = v) } }, label = "Name")
+            val (phone, setPhone) = rememberSteadyText(form.phone) { v -> viewModel.update { it.copy(phone = v) } }
             OutlinedTextField(
-                value = form.phone,
-                onValueChange = { v -> viewModel.update { it.copy(phone = v) } },
+                value = phone,
+                onValueChange = setPhone,
                 label = { Text("Phone number (optional)") },
                 supportingText = { Text("Used for WhatsApp reminders. A 10 digit number gets +91.") },
                 singleLine = true,

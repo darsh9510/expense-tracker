@@ -14,7 +14,6 @@ import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.imePadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
@@ -49,6 +48,8 @@ import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import com.darsh.expensetracker.core.designsystem.rememberSteadyText
+import com.darsh.expensetracker.core.designsystem.KeyboardSpace
 import com.darsh.expensetracker.core.designsystem.AppCard
 import com.darsh.expensetracker.core.designsystem.AppIcon
 import com.darsh.expensetracker.core.designsystem.AppIconView
@@ -148,7 +149,7 @@ fun RecurringEditScreen(viewModel: RecurringViewModel, onDone: () -> Unit) {
     ) { padding ->
         val rule = editing ?: return@Scaffold
         Column(
-            Modifier.padding(padding).fillMaxSize().imePadding().verticalScroll(rememberScrollState()).padding(Spacing.md),
+            Modifier.padding(padding).fillMaxSize().verticalScroll(rememberScrollState()).padding(Spacing.md),
             verticalArrangement = Arrangement.spacedBy(Spacing.sm),
         ) {
             AppTextField(value = rule.name, onValueChange = { v -> viewModel.update { it.copy(name = v) } }, label = "Name")
@@ -162,9 +163,13 @@ fun RecurringEditScreen(viewModel: RecurringViewModel, onDone: () -> Unit) {
             }
             Row(verticalAlignment = Alignment.CenterVertically) {
                 Text("Every", style = MaterialTheme.typography.bodyLarge)
+                // Keeps its own typed text so the keyboard stays steady (issue 87).
+                val (every, setEvery) = rememberSteadyText(rule.interval.toString()) { v ->
+                    v.filter(Char::isDigit).take(2).toIntOrNull()?.let { n -> viewModel.update { it.copy(interval = n) } }
+                }
                 OutlinedTextField(
-                    value = rule.interval.toString(),
-                    onValueChange = { v -> v.filter(Char::isDigit).take(2).toIntOrNull()?.let { n -> viewModel.update { it.copy(interval = n) } } },
+                    value = every,
+                    onValueChange = setEvery,
                     singleLine = true,
                     keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
                     modifier = Modifier.width(72.dp).padding(horizontal = Spacing.sm),
@@ -183,9 +188,12 @@ fun RecurringEditScreen(viewModel: RecurringViewModel, onDone: () -> Unit) {
                 }
                 Frequency.MONTHLY -> Row(verticalAlignment = Alignment.CenterVertically) {
                     Text("On date", style = MaterialTheme.typography.bodyLarge)
+                    val (day, setDay) = rememberSteadyText(rule.dayOfMonth?.toString().orEmpty()) { v ->
+                        viewModel.update { it.copy(dayOfMonth = v.filter(Char::isDigit).take(2).toIntOrNull()) }
+                    }
                     OutlinedTextField(
-                        value = rule.dayOfMonth?.toString().orEmpty(),
-                        onValueChange = { v -> viewModel.update { it.copy(dayOfMonth = v.filter(Char::isDigit).take(2).toIntOrNull()) } },
+                        value = day,
+                        onValueChange = setDay,
                         singleLine = true,
                         keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
                         modifier = Modifier.width(72.dp).padding(horizontal = Spacing.sm),
@@ -239,6 +247,7 @@ fun RecurringEditScreen(viewModel: RecurringViewModel, onDone: () -> Unit) {
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                 )
             }
+            KeyboardSpace()
         }
     }
 
