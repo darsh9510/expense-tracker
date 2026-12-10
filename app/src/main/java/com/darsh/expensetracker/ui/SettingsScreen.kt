@@ -201,6 +201,27 @@ fun SettingsScreen(
                 enabled = true,
                 onCheckedChange = viewModel::setWidgetHideAmounts,
             )
+            val widgetBackground by viewModel.widgetBackground.collectAsStateWithLifecycle()
+            Column(Modifier.fillMaxWidth().padding(horizontal = Spacing.md, vertical = Spacing.sm)) {
+                Text("Background", style = MaterialTheme.typography.bodyLarge)
+                Text(
+                    "Solid, see-through, or clear so your wallpaper shows.",
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                )
+                androidx.compose.foundation.layout.Row(
+                    Modifier.fillMaxWidth().padding(top = Spacing.sm),
+                    horizontalArrangement = androidx.compose.foundation.layout.Arrangement.spacedBy(Spacing.sm),
+                ) {
+                    com.darsh.expensetracker.widget.WidgetBackground.entries.forEach { b ->
+                        androidx.compose.material3.FilterChip(
+                            selected = widgetBackground == b.key,
+                            onClick = { viewModel.setWidgetBackground(b.key) },
+                            label = { Text(b.label) },
+                        )
+                    }
+                }
+            }
         }
 
         SectionHeading("Your data")

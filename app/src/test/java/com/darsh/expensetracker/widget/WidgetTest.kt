@@ -56,6 +56,21 @@ class WidgetTest {
         assertEquals("Tap + to add your first expense", WidgetText.lines(WidgetNumbers(0, 0, null, false), hide = false).single())
     }
 
+    @Test fun eachAccountsBalanceInTheAccountsScreensOrder() {
+        val accounts = listOf(WidgetAccount("HDFC", 42_000_00, false), WidgetAccount("Amex", -4_200_00, true), WidgetAccount("Cash", 1_200_00, false))
+        val n = WidgetNumbers.of(emptyList(), emptyList(), "2026-12-10", null, true, accounts)
+        assertEquals(listOf("HDFC", "Amex", "Cash"), n.accounts.map { it.name })
+        assertEquals("₹42,000", WidgetText.balance(n.accounts[0], hide = false))
+        assertEquals("Owed ₹4,200", WidgetText.balance(n.accounts[1], hide = false))
+        assertEquals(WidgetText.HIDDEN, WidgetText.balance(n.accounts[1], hide = true))
+    }
+
+    @Test fun backgroundChoices() {
+        assertEquals(WidgetBackground.SOLID, WidgetBackground.of("anything else"))
+        assertEquals(0f, WidgetBackground.of("clear").alpha)
+        assertEquals(listOf("Solid", "See-through", "Clear"), WidgetBackground.entries.map { it.label })
+    }
+
     @Test fun safeToSpendBelowZeroHasAMinus() {
         assertEquals("−₹1,500 safe to spend", WidgetText.lines(WidgetNumbers(0, 0, -1_500_00, true), hide = false).last())
     }

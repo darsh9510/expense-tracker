@@ -82,6 +82,12 @@ class AppViewModel @Inject constructor(
 
     fun setWidgetHideAmounts(on: Boolean) = viewModelScope.launch { settings.set(Key.WidgetHideAmounts, on.toString()) }
 
+    /** The widget's background (D-46). */
+    val widgetBackground: StateFlow<String> =
+        settings.observeString(Key.WidgetBackground).stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), "solid")
+
+    fun setWidgetBackground(key: String) = viewModelScope.launch { settings.set(Key.WidgetBackground, key) }
+
     /** Settings > Look (spec 9.6b): dark (the default), light, or the same as the phone. */
     val themeLook: StateFlow<String> =
         settings.observeString(Key.ThemeLook).stateIn(viewModelScope, SharingStarted.Eagerly, Key.ThemeLook.default)
