@@ -1,0 +1,92 @@
+package com.darsh.expensetracker.feature.transactions.ui
+
+import androidx.lifecycle.ViewModel
+import androidx.lifecycle.viewModelScope
+import com.darsh.expensetracker.core.common.Money
+import com.darsh.expensetracker.core.database.accounts.DefaultAccount
+import com.darsh.expensetracker.core.database.dao.AccountWithBalance
+import com.darsh.expensetracker.feature.transactions.data.CategoryRepository
+import com.darsh.expensetracker.feature.transactions.data.EntryRepository
+import com.darsh.expensetracker.feature.transactions.domain.CategoryItem
+import com.darsh.expensetracker.feature.transactions.domain.EntryForm
+import com.darsh.expensetracker.feature.transactions.domain.EntryType
+import com.darsh.expensetracker.feature.transactions.domain.QuickAdd
+import dagger.hilt.android.lifecycle.HiltViewModel
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.SharingStarted
+import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.flow.stateIn
+import kotlinx.coroutines.launch
+import java.time.LocalTime
+import javax.inject.Inject
+
+/** The quick add card (spec 9.1). Saves through the same code as the entry screen. */
+@HiltViewModel
+class QuickAddViewModel @Inject constructor(
+    private val entries: EntryRepository,
+    categoryRepo: CategoryRepository,
+    private val defaultAccount: DefaultAccount,
+) : ViewModel() {
+
+    val categories: StateFlow<List<CategoryItem>> =
+        categoryRepo.observe().stateIn(viewModelScope, SharingStarted.Eagerly, emptyList())
+    val accounts: StateFlow<List<AccountWithBalance>> =
+        entries.observeAccounts().stateIn(viewModelScope, SharingStarted.Eagerly, emptyList())
+
+    private val _uses = MutableStateFlow<Map<EntryType, Map<String, Int>>>(emptyMap())
+    /** How often each category was used in the last 90 days, by entry type. */
+    val uses: StateFlow<Map<EntryType, Map<String, Int>>> = _uses.asStateFlow()
+
+    private val _form = MutableStateFlow<EntryForm?>(null)
+    /** Null until the default account has been looked up. */
+    val form: StateFlow<EntryForm?> = _form.asStateFlow()
+
+    private val _message = MutableStateFlow<String?>(null)
+    val message: StateFlow<String?> = _message.asStateFlow()
+
+    /** Opens the card for [type]. Opening it again keeps what is already typed (spec 9.1: one card, not two). */
+    fun start(type: EntryType) {
+        val current = _form.value
+        if (current != null) {
+            if (!QuickAdd.asksToDiscard(current) && current.type != type) _form.value = current.withType(type)
+            return
+        }
+        viewModelScope.launch {
+            _uses.value = QuickAdd.types.associateWith { entries.categoryUse(it) }
+            defaultAccount.ensureStarter()
+            val account = defaultAccount.pick(entries.observeAccounts().first())
+            _form.value = QuickAdd.blank(type, account, EntryViewModel.today()).copy(time = LocalTime.now().format(EntryViewModel.TIME))
+        }
+    }
+
+    fun update(change: (EntryForm) -> EntryForm) {
+        _form.value = _form.value?.let(change)
+        _message.value = null
+    }
+
+    fun clearMessage() { _message.value = null }
+
+    /** "+ New account" (spec 9.8): the new account is picked. Hands back an error to show, or null. */
+    fun addAccount(name: String, type: DefaultAccount.Type, openingText: String, onDone: (String?) -> Unit) = viewModelScope.launch {
+        val opening = if (openingText.isBlank()) 0L else Money.parse(openingText.trim())
+        if (opening == null) { onDone("Check the opening balance."); return@launch }
+        when (val r = defaultAccount.add(name, type, opening)) {
+            is DefaultAccount.Added.Invalid -> onDone(r.message)
+            is DefaultAccount.Added.Ok -> { update { it.copy(accountId = r.id) }; onDone(null) }
+        }
+    }
+
+    /** Saves, then hands back the line to show, such as "Added ₹250 to Food". */
+    fun save(onSaved: (String) -> Unit) = viewModelScope.launch {
+        val f = _form.value ?: return@launch
+        if (!QuickAdd.canSave(f)) return@launch
+        entries.save(null, f)
+            .onSuccess {
+                val name = categories.value.firstOrNull { it.id == f.categoryId }?.name
+                onSaved(QuickAdd.savedText(Money.parse(f.amountText.trim()) ?: 0, name))
+            }
+            .onFailure { _message.value = it.message }
+    }
+}

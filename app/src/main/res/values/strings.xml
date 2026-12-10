@@ -1,3 +1,7 @@
 <resources>
     <string name="app_name">Expense Tracker</string>
+    <!-- Long press the app icon (spec 9.1). -->
+    <string name="shortcut_add_expense">Add expense</string>
+    <string name="shortcut_add_income">Add income</string>
+    <string name="shortcut_search">Search</string>
 </resources>

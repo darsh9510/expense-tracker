@@ -233,6 +233,9 @@ fun AppShell(viewModel: AppViewModel) {
     LaunchedEffect(Unit) {
         planViewModel.spendingSignal.drop(1).debounce(1_500).collect { ReminderScheduler.runNow(context) }
     }
+    // "More details" from quick add (spec 9.1): a new entry filled in with what was typed there.
+    val openPrefill by viewModel.openPrefill.collectAsStateWithLifecycle()
+    LaunchedEffect(openPrefill) { if (openPrefill != null) route = ROUTE_ENTRY_PREFILL }
     // A reminder was tapped: open the screen it is about (spec 4.1).
     val openRoute by viewModel.openRoute.collectAsStateWithLifecycle()
     LaunchedEffect(openRoute) {
@@ -295,6 +298,13 @@ fun AppShell(viewModel: AppViewModel) {
             r == ROUTE_ACCOUNT_NEW -> AccountEditScreen(accountsViewModel, accountId = null, onDone = { route = ROUTE_ACCOUNTS })
             r.startsWith("$ROUTE_ACCOUNT_EDIT:") ->
                 AccountEditScreen(accountsViewModel, accountId = r.substringAfter(":"), onDone = { route = ROUTE_ACCOUNTS })
+            r == ROUTE_ENTRY_PREFILL -> openPrefill?.let { prefill ->
+                EntryScreen(
+                    entryViewModel, entryId = null, prefill = prefill,
+                    onSaved = { saved -> afterSave(saved); viewModel.consumeOpenPrefill() },
+                    onClose = { route = null; viewModel.consumeOpenPrefill() },
+                )
+            } ?: LaunchedEffect(Unit) { route = null }
             r == ROUTE_ENTRY_NEW -> EntryScreen(
                 entryViewModel, entryId = null, onSaved = afterSave, onClose = { route = null }, onMakeRecurring = makeRecurring,
                 onLendOrBorrow = { route = "$ROUTE_LOAN_NEW::lend" },
@@ -706,6 +716,7 @@ private const val ROUTE_PAY_CARD = "pay_card"
 private const val ROUTE_CATEGORIES = "categories"
 private const val ROUTE_TAGS = "tags"
 private const val ROUTE_ENTRY_NEW = "entry_new"
+private const val ROUTE_ENTRY_PREFILL = "entry_prefill"
 private const val ROUTE_ENTRY_EDIT = "entry_edit"
 private const val ROUTE_ENTRY_REFUND = "entry_refund"
 private const val ROUTE_ENTRY_HISTORY = "entry_history"

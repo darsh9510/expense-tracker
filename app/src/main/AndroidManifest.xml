@@ -18,6 +18,16 @@
             android:name=".MainActivity"
             android:exported="true" />
 
+        <!-- Quick add (spec 9.1): a card over the home screen. One at a time, never in recent apps. -->
+        <activity
+            android:name=".quickadd.QuickAddActivity"
+            android:exported="true"
+            android:theme="@style/Theme.ExpenseTracker.QuickAdd"
+            android:launchMode="singleTask"
+            android:taskAffinity="com.darsh.expensetracker.quickadd"
+            android:excludeFromRecents="true"
+            android:windowSoftInputMode="adjustResize" />
+
         <!-- The two app icons (D-36). Exactly one is turned on; Settings > Look > App icon switches them. -->
         <activity-alias
             android:name=".IconTrend"
@@ -30,6 +40,8 @@
                 <action android:name="android.intent.action.MAIN" />
                 <category android:name="android.intent.category.LAUNCHER" />
             </intent-filter>
+            <!-- Long-press shortcuts: Add expense, Add income, Search (spec 9.1). -->
+            <meta-data android:name="android.app.shortcuts" android:resource="@xml/shortcuts" />
         </activity-alias>
         <activity-alias
             android:name=".IconRing"
@@ -42,6 +54,8 @@
                 <action android:name="android.intent.action.MAIN" />
                 <category android:name="android.intent.category.LAUNCHER" />
             </intent-filter>
+            <!-- Long-press shortcuts: Add expense, Add income, Search (spec 9.1). -->
+            <meta-data android:name="android.app.shortcuts" android:resource="@xml/shortcuts" />
         </activity-alias>
 
         <!-- Shares exported CSV and PDF files from the app's private cache (spec 5.9). -->

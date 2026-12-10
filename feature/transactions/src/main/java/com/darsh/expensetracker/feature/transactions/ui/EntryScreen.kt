@@ -573,7 +573,7 @@ fun EntryScreen(
 /** "+ New account" from inside an entry (spec 9.8): name, type and an optional opening balance. */
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
-private fun NewAccountDialog(onAdd: (name: String, type: DefaultAccount.Type, opening: String, done: (String?) -> Unit) -> Unit, onClose: () -> Unit) {
+internal fun NewAccountDialog(onAdd: (name: String, type: DefaultAccount.Type, opening: String, done: (String?) -> Unit) -> Unit, onClose: () -> Unit) {
     var name by remember { mutableStateOf("") }
     var type by remember { mutableStateOf(DefaultAccount.Type.BANK) }
     var opening by remember { mutableStateOf("") }

@@ -9,6 +9,21 @@ Every important decision, newest first. Each entry says what was decided, why, a
 
 ---
 
+## D-39: Quick add is its own see-through screen
+**Date:** 10 December 2026 · **Status:** Active
+
+**Decision:**
+- Quick add (spec 9.1) is a separate screen with a see-through background, so its card sits over the home screen and the full app does not open behind it. Only one can be open, and it never shows in recent apps.
+- The long-press shortcuts (Add expense, Add income, Search) are fixed shortcuts on both app icons (D-36). The widget (9.2) and the daily reminder (9.3) will open the same screen.
+- It saves through the same code as the entry screen, then asks for the budget alert check and a sync, the same as a save inside the app. "Added ₹250 to Food" shows as a short pop-up message at the bottom of the screen, because the card has closed by then.
+- "More details" opens the app on the full entry screen, filled in with what was typed.
+
+**Why:** spec 9.1 asks for a card over whatever you are doing, with no app start in between.
+
+**Affects:** `QuickAddActivity` (app), `QuickAddScreen`, `QuickAddViewModel` and `QuickAdd` (feature/transactions), `res/xml/shortcuts.xml`, AndroidManifest, `MainActivity.openEntry`.
+
+---
+
 ## D-38: A fast app start: a direct database key, and start-up jobs wait (issue 76)
 **Date:** 10 December 2026 · **Status:** Active
 
