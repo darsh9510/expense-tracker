@@ -68,7 +68,7 @@ object TenYears {
                     w.insert("transactions", *base("t${n++}", "TRANSFER", 25_000_00L, date, "acc_hdfc", "Card bill"), "to_account_id" to "acc_card1")
                 }
                 // About ten everyday spends.
-                repeat(7 + r.nextInt(6)) {
+                repeat(8 + r.nextInt(6)) {
                     val c = spend[r.nextInt(spend.size)]
                     val sub = r.nextInt(c.subs.size)
                     val paise = (c.low + r.nextLong(c.high - c.low)) / 100 * 100

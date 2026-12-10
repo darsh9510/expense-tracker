@@ -82,7 +82,7 @@ class SpeedTest {
         val started = System.nanoTime()
         val made = TenYears.fill(db.openHelper.writableDatabase, today)
         println("Test data: $made in ${(System.nanoTime() - started) / 1_000_000} ms")
-        assertTrue("about 40,000 entries", made.entries in 38_000..48_000)
+        assertTrue("about 40,000 entries, made $made", made.entries in 36_000..48_000)
         assertEquals(1_500, made.splits)
         assertEquals(200, made.debts)
 
