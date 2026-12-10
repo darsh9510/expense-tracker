@@ -128,6 +128,8 @@ That is **33 tables** in total.
 ### `accounts`
 Where money lives: your wallet, a bank account, a credit card, a UPI wallet or an investment account.
 
+A starter Cash account (fixed id `acc_cash`) is made once on each phone if you have no Cash account (spec 9.8). It is an ordinary account. The setting `default_account_id` names the account new entries start with.
+
 | Column | Type | Meaning |
 |---|---|---|
 | `name` | text | For example "HDFC Savings". |

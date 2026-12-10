@@ -41,6 +41,8 @@ enum class AppIcon(@DrawableRes val res: Int) {
     Check(R.drawable.ic_check),
     Delete(R.drawable.ic_delete),
     ChevronRight(R.drawable.ic_chevron_right),
+    ExpandMore(R.drawable.ic_expand_more),
+    ExpandLess(R.drawable.ic_expand_less),
 
     // Categories (spec 2.2) and tags (spec 2.3).
     Food(R.drawable.ic_food),

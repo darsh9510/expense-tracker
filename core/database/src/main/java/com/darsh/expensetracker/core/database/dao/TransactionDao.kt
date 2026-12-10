@@ -28,6 +28,16 @@ interface TransactionDao {
     @Query("SELECT id FROM transaction_tags WHERE transaction_id = :transactionId")
     suspend fun tagLinkIds(transactionId: String): List<String>
 
+    /** How often each category was used since [from] (spec 9.8: most used first). Subcategory entries count for their parent. */
+    @Query(
+        """
+        SELECT category_id AS categoryId, COUNT(*) AS uses FROM transactions
+        WHERE is_deleted = 0 AND category_id IS NOT NULL AND date >= :from AND type = :type
+        GROUP BY category_id
+        """,
+    )
+    suspend fun categoryUse(from: String, type: String): List<CategoryUse>
+
     /** Entries in Trash, most recently deleted first (spec 2.11). */
     @Query(
         """
@@ -255,3 +265,6 @@ data class TrashListRow(
     val debtKind: String? = null,
     val deletedAt: Long?,
 )
+
+/** One category and how many entries used it (spec 9.8). */
+data class CategoryUse(val categoryId: String, val uses: Int)

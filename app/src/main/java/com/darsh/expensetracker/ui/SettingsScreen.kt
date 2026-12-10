@@ -1,6 +1,13 @@
 package com.darsh.expensetracker.ui
 
 import androidx.compose.foundation.clickable
+import com.darsh.expensetracker.core.database.dao.AccountWithBalance
+import androidx.compose.runtime.setValue
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.material3.TextButton
+import androidx.compose.material3.RadioButton
+import androidx.compose.material3.AlertDialog
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -52,6 +59,8 @@ fun SettingsScreen(
     ) {
         SectionHeading("Your money")
         SettingsLink("Accounts", AppIcon.Bank, onOpenAccounts)
+        val (defaultId, usable) = viewModel.defaultAccount.collectAsStateWithLifecycle().value
+        DefaultAccountRow(defaultId, usable, viewModel::setDefaultAccount)
         SettingsLink("Categories", AppIcon.Category, onOpenCategories)
         SettingsLink("Tags", AppIcon.Tag, onOpenTags)
         SettingsLink("Templates", AppIcon.Template, onOpenTemplates)
@@ -131,5 +140,53 @@ private fun SwitchRow(
             Text(description, style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
         }
         Switch(checked = checked, onCheckedChange = onCheckedChange, enabled = enabled)
+    }
+}
+
+/** Settings > Default account (spec 9.8): the account new entries and quick add start with. */
+@Composable
+private fun DefaultAccountRow(selected: String?, accounts: List<AccountWithBalance>, onPick: (String) -> Unit) {
+    var picking by remember { mutableStateOf(false) }
+    Row(
+        Modifier.fillMaxWidth().clip(MaterialTheme.shapes.medium).clickable(enabled = accounts.isNotEmpty()) { picking = true }
+            .padding(vertical = Spacing.md, horizontal = Spacing.xs),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        AppIconView(AppIcon.Wallet, null, tint = MaterialTheme.colorScheme.primary)
+        Column(Modifier.weight(1f).padding(start = Spacing.md)) {
+            Text("Default account", style = MaterialTheme.typography.bodyLarge)
+            Text(
+                accounts.firstOrNull { it.id == selected }?.name ?: "None yet",
+                style = MaterialTheme.typography.bodyMedium,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+            )
+        }
+        AppIconView(AppIcon.ChevronRight, null, tint = MaterialTheme.colorScheme.onSurfaceVariant)
+    }
+    if (picking) {
+        AlertDialog(
+            onDismissRequest = { picking = false },
+            title = { Text("Default account") },
+            text = {
+                Column {
+                    Text(
+                        "New entries start with this account. You can still change it on each entry.",
+                        style = MaterialTheme.typography.bodyMedium,
+                        modifier = Modifier.padding(bottom = Spacing.sm),
+                    )
+                    accounts.forEach { a ->
+                        Row(
+                            Modifier.fillMaxWidth().clip(MaterialTheme.shapes.small).clickable { onPick(a.id); picking = false }
+                                .padding(vertical = Spacing.sm),
+                            verticalAlignment = Alignment.CenterVertically,
+                        ) {
+                            RadioButton(selected = a.id == selected, onClick = { onPick(a.id); picking = false })
+                            Text(a.name, style = MaterialTheme.typography.bodyLarge)
+                        }
+                    }
+                }
+            },
+            confirmButton = { TextButton(onClick = { picking = false }) { Text("Close") } },
+        )
     }
 }

@@ -64,6 +64,10 @@ class EntryRepository @Inject constructor(
     private val history: HistoryDao,
     private val splits: SplitRepository,
 ) {
+    /** How often each category was used by [type] entries in the last 90 days (spec 9.8: most used first). */
+    suspend fun categoryUse(type: EntryType, today: LocalDate = LocalDate.now()): Map<String, Int> =
+        dao.categoryUse(today.minusDays(90).toString(), type.name).associate { it.categoryId to it.uses }
+
     /** Accounts that can take a new entry: not archived. */
     fun observeAccounts(): Flow<List<AccountWithBalance>> = accounts.observeWithBalances().map { list -> list.filter { !it.isArchived } }
 
