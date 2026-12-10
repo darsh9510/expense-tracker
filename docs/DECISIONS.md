@@ -9,6 +9,17 @@ Every important decision, newest first. Each entry says what was decided, why, a
 
 ---
 
+## D-36: App icon is a glowing trend line, with a glow ring as the other choice
+**Date:** 10 December 2026 · **Status:** Active
+
+**Decision:** The app icon is the "trend line": a smooth line fading from blue into a glowing white dot, on near-black. Settings > Look > App icon can switch to the "glow ring", a mint-to-blue ring with a glow. Each icon is an activity alias in the manifest, and exactly one is turned on. The art is rendered to PNG pictures for each density (the glow can't be a vector), and each icon has a one-colour vector for themed icons. Test builds add a TEST label.
+
+**Why:** Darsh wanted an icon that gives off a nice feel through glow and a gradual change of colour, rather than a symbol with a meaning. He rejected round 1's flat symbols and picked C4 (default) and C6 from round 2. This replaces spec 9.7's "white Material Symbol on the main colour" idea.
+
+**Affects:** The app's manifest (activity aliases), res/mipmap and res/drawable launcher files, the debug res folder, LauncherIcon in app/ui, and the Settings Look card.
+
+---
+
 ## D-35: Add entry as summary rows
 **Date:** 10 December 2026 · **Status:** Active
 

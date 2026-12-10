@@ -9,17 +9,40 @@
     <application
         android:name=".ExpenseTrackerApp"
         android:allowBackup="false"
+        android:icon="@mipmap/ic_launcher_trend"
+        android:roundIcon="@mipmap/ic_launcher_trend"
         android:label="@string/app_name"
         android:supportsRtl="true"
         android:theme="@style/Theme.ExpenseTracker">
         <activity
             android:name=".MainActivity"
+            android:exported="true" />
+
+        <!-- The two app icons (D-36). Exactly one is turned on; Settings > Look > App icon switches them. -->
+        <activity-alias
+            android:name=".IconTrend"
+            android:targetActivity=".MainActivity"
+            android:icon="@mipmap/ic_launcher_trend"
+            android:roundIcon="@mipmap/ic_launcher_trend"
+            android:enabled="true"
             android:exported="true">
             <intent-filter>
                 <action android:name="android.intent.action.MAIN" />
                 <category android:name="android.intent.category.LAUNCHER" />
             </intent-filter>
-        </activity>
+        </activity-alias>
+        <activity-alias
+            android:name=".IconRing"
+            android:targetActivity=".MainActivity"
+            android:icon="@mipmap/ic_launcher_ring"
+            android:roundIcon="@mipmap/ic_launcher_ring"
+            android:enabled="false"
+            android:exported="true">
+            <intent-filter>
+                <action android:name="android.intent.action.MAIN" />
+                <category android:name="android.intent.category.LAUNCHER" />
+            </intent-filter>
+        </activity-alias>
 
         <!-- Shares exported CSV and PDF files from the app's private cache (spec 5.9). -->
         <provider
