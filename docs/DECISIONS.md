@@ -9,6 +9,26 @@ Every important decision, newest first. Each entry says what was decided, why, a
 
 ---
 
+## D-28: What v0.9 Polish builds
+**Date:** 10 December 2026 · **Status:** Active
+
+**Decision:**
+- **Quick add** is a small card over the home screen, opened from app icon shortcuts, the widget's + and the reminders. It saves with just an amount and a category, on the default account.
+- **Default account:** a starter Cash account (`acc_cash`, ordinary and renamable) is the default from the start, changeable in Settings (`default_account_id`). Accounts can be created from inside Add entry. This replaces "the account you used last".
+- **Add entry is simpler:** type, amount, category, account, date, note and Save. Split, tags, time, event and templates move under More options. Refunds are added only from their expense.
+- **Widget** built with Jetpack Glance (small and medium sizes, Hide amounts option).
+- **Three daily reminders** (1:30, 6:30 and 9:30 PM by default, each changeable). Each one is skipped if you added an entry yourself since the one before. They use WorkManager, so timing is within about 10 minutes and no alarms permission is needed.
+- **Clean up:** Trash entries are deleted for good after 90 days (30, 90, 180 or Never). History of entries deleted forever goes 90 days later. The app keeps no automatic local backups, so PLAN.md's "keep the last few local backups" is dropped.
+- **Speed:** ten years of generated test data, with timed tests in CI. Test builds get a separate test database ("Use test data"). Debug and release share the app id, so test data must never touch the real database.
+- **Screen pictures** of every screen, made by Roborazzi (a test-only library) and attached to pull requests. Darsh's list of what feels confusing drives the finishing touches.
+- **App icon:** a new adaptive and themed icon, chosen by Darsh from three options, with a TEST band on test builds.
+
+**Why:** Specs 9.1 to 9.8 were approved by Darsh on 10 December 2026, including his asks for three reminders, a default account, creating accounts from an entry and a simpler entry screen. No database change is planned. Speed fixes may add indexes in a migration.
+
+**Affects:** PLAN.md v0.9, specs/v0.9, `feature/transactions`, `feature/accounts`, `app` (widget, shortcuts, icon), the reminder engine and CI.
+
+---
+
 ## D-27: How the AI works (v0.8)
 **Date:** 6 December 2026 · **Status:** Active
 
