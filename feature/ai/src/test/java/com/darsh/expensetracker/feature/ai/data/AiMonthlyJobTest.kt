@@ -63,7 +63,6 @@ class AiMonthlyJobTest {
         db = Room.inMemoryDatabaseBuilder(ApplicationProvider.getApplicationContext<Context>(), AppDatabase::class.java)
             .allowMainThreadQueries().build()
         settings = SettingsStore(db.settingsDao())
-        settings.set(Key.DevShowUnfinished, "true")
         val summaries = AiSummaryRepository(setOf(source), db.reportDao())
         val client = AiClient(CloudConfig("https://x.supabase.co", "sb_publishable_x", "web"), cloud, AccessTokens { "tok" })
         job = AiMonthlyJob(AiReportRepository(db.aiDao(), summaries, client), settings)

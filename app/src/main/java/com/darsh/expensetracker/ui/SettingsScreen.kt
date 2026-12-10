@@ -60,18 +60,16 @@ fun SettingsScreen(
         SettingsLink("Income", AppIcon.Income, onOpenIncome)
         SettingsLink("Investments", AppIcon.Investment, onOpenInvestments)
 
-        if (showUnfinished) {
-            val aiMonthly by viewModel.aiMonthlyReview.collectAsStateWithLifecycle()
-            HorizontalDivider()
-            SectionHeading("AI")
-            SwitchRow(
-                title = "Monthly review on the 1st",
-                description = "Writes a review of last month by itself and tells you when it's ready.",
-                checked = aiMonthly,
-                enabled = true,
-                onCheckedChange = viewModel::setAiMonthlyReview,
-            )
-        }
+        val aiMonthly by viewModel.aiMonthlyReview.collectAsStateWithLifecycle()
+        HorizontalDivider()
+        SectionHeading("AI")
+        SwitchRow(
+            title = "Monthly review on the 1st",
+            description = "Writes a review of last month by itself and tells you when it's ready.",
+            checked = aiMonthly,
+            enabled = true,
+            onCheckedChange = viewModel::setAiMonthlyReview,
+        )
 
         HorizontalDivider()
         SectionHeading("Your data")

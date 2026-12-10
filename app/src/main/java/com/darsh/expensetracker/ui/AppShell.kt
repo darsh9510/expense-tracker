@@ -138,8 +138,7 @@ fun AppShell(viewModel: AppViewModel) {
     var currentName by rememberSaveable { mutableStateOf(Screen.Home.name) }
     var previousName by rememberSaveable { mutableStateOf<String?>(null) }
     val current = Screen.valueOf(currentName)
-    // New screens stay behind the developer switch until their release: the AI (v0.8).
-    val showUnfinished by viewModel.showUnfinished.collectAsStateWithLifecycle()
+    // New screens stay behind the developer switch until their release (none right now: v0.8 is released).
 
     // Screens opened on top of the tabs, such as Accounts. Saved as text like "account_edit:<id>".
     var route by rememberSaveable { mutableStateOf<String?>(null) }
@@ -621,7 +620,7 @@ fun AppShell(viewModel: AppViewModel) {
                 Screen.Reports -> ReportsScreen(
                     reportsViewModel,
                     onOpenEntry = { id -> route = "$ROUTE_OPEN:$id" },
-                    top = if (showUnfinished) ({ AiEntryCard(onOpen = { route = ROUTE_AI }) }) else null,
+                    top = { AiEntryCard(onOpen = { route = ROUTE_AI }) },
                 )
                 Screen.Plan -> PlanScreen(
                     planViewModel,

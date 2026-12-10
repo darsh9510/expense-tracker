@@ -27,8 +27,6 @@ class AiMonthlyJob @Inject constructor(
     private val settings: SettingsStore,
 ) : DailyTask {
     override suspend fun run(now: Long, zone: ZoneId): List<Notice> {
-        // Until the v0.8 release the AI is an unfinished feature: only with the developer switch on (test build).
-        if (!settings.getBoolean(Key.DevShowUnfinished)) return emptyList()
         if (!settings.getBoolean(Key.AiMonthlyReview)) return emptyList()
         val today = Instant.ofEpochMilli(now).atZone(zone).toLocalDate()
         val month = MonthlyRules.monthToReview(today) ?: return emptyList()

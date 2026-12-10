@@ -34,7 +34,7 @@ class SyncRulesTest {
     @Test fun failureReasons() {
         assertEquals("You're offline", SyncRules.errorText(SyncResult.Offline))
         assertEquals("Signed out: sign in again", SyncRules.errorText(SyncResult.SignedOut))
-        assertEquals("Couldn't reach the cloud. Will try again", SyncRules.errorText(SyncResult.Failed("x")))
+        assertEquals("Couldn't sync (the cloud answered 404: no table). Will try again", SyncRules.errorText(SyncResult.Failed("the cloud answered 404: no table")))
         assertEquals("", SyncRules.errorText(SyncResult.Done(1, 2)))
     }
 }
