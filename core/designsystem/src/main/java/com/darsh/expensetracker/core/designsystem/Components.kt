@@ -10,6 +10,7 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material3.Button
 import androidx.compose.material3.Card
+import androidx.compose.material3.LocalTextStyle
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.OutlinedTextField
@@ -132,13 +133,17 @@ fun AmountField(
     onValueChange: (String) -> Unit,
     label: String,
     modifier: Modifier = Modifier,
+    /** The main amount of a screen, such as Add entry's (spec 9.8): shown in large type. */
+    large: Boolean = false,
 ) {
     val (field, setField) = rememberSteadyText(value, onValueChange)
+    val style = if (large) MaterialTheme.typography.headlineMedium else LocalTextStyle.current
     OutlinedTextField(
         value = field,
         onValueChange = { new -> if (new.text.isEmpty() || new.text == "." || Money.parse(new.text) != null) setField(new) },
         label = { Text(label) },
-        prefix = { Text("₹") },
+        prefix = { Text("₹", style = style) },
+        textStyle = style,
         singleLine = true,
         keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal),
         modifier = modifier.fillMaxWidth(),

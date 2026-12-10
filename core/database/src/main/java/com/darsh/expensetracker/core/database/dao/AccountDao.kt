@@ -96,6 +96,10 @@ interface AccountDao {
     @Query("SELECT COUNT(*) FROM accounts WHERE is_deleted = 0 AND id != :exceptId AND name = :name COLLATE NOCASE")
     suspend fun countWithName(name: String, exceptId: String): Int
 
+    /** Cash accounts you still have (spec 9.8: a starter Cash account only if there is none). */
+    @Query("SELECT id FROM accounts WHERE is_deleted = 0 AND type = 'CASH' ORDER BY is_archived, sort_order")
+    suspend fun cashIds(): List<String>
+
     @Upsert
     suspend fun upsert(account: AccountEntity)
 

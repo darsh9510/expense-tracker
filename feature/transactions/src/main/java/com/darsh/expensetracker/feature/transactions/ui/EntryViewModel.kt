@@ -2,7 +2,10 @@ package com.darsh.expensetracker.feature.transactions.ui
 
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
+import com.darsh.expensetracker.core.common.Money
 import com.darsh.expensetracker.core.database.dao.AccountWithBalance
+import com.darsh.expensetracker.core.database.SettingsStore
+import com.darsh.expensetracker.core.database.accounts.DefaultAccount
 import com.darsh.expensetracker.core.database.entity.TransactionEntity
 import com.darsh.expensetracker.feature.splits.data.EventRepository
 import com.darsh.expensetracker.feature.splits.data.PeopleRepository
@@ -47,7 +50,35 @@ class EntryViewModel @Inject constructor(
     private val recurringRepo: RecurringRepository,
     private val peopleRepo: PeopleRepository,
     eventRepo: EventRepository,
+    private val defaultAccount: DefaultAccount,
+    private val settings: SettingsStore,
 ) : ViewModel() {
+
+    /** How often each category was used lately, by entry type: the category grid shows the most used first (spec 9.8). */
+    private val _categoryUse = MutableStateFlow<Map<EntryType, Map<String, Int>>>(emptyMap())
+    val categoryUse: StateFlow<Map<EntryType, Map<String, Int>>> = _categoryUse.asStateFlow()
+
+    /** "More options" was open last time (spec 9.8). */
+    val moreOpen: StateFlow<Boolean> =
+        settings.observeBoolean(SettingsStore.Key.EntryMoreOpen).stateIn(viewModelScope, SharingStarted.Eagerly, false)
+
+    fun setMoreOpen(open: Boolean) = viewModelScope.launch { settings.set(SettingsStore.Key.EntryMoreOpen, open.toString()) }
+
+    /**
+     * "+ New account" inside an entry (spec 9.8). On success the new account is picked: as To for a transfer
+     * when [asTo], otherwise as the entry's account. Hands back an error to show, or null.
+     */
+    fun addAccount(name: String, type: DefaultAccount.Type, openingText: String, asTo: Boolean, onDone: (String?) -> Unit) = viewModelScope.launch {
+        val opening = if (openingText.isBlank()) 0L else Money.parse(openingText.trim())
+        if (opening == null) { onDone("Check the opening balance."); return@launch }
+        when (val r = defaultAccount.add(name, type, opening)) {
+            is DefaultAccount.Added.Invalid -> onDone(r.message)
+            is DefaultAccount.Added.Ok -> {
+                update { if (asTo) it.copy(toAccountId = r.id) else it.copy(accountId = r.id) }
+                onDone(null)
+            }
+        }
+    }
 
     /** Events a split bill can belong to (spec 3.5). */
     val events: StateFlow<List<EventItem>> =
@@ -109,10 +140,12 @@ class EntryViewModel @Inject constructor(
         _refundInfo.value = null
         viewModelScope.launch {
             _recentExpenses.value = entries.recentExpenses()
+            _categoryUse.value = listOf(EntryType.EXPENSE, EntryType.INCOME).associateWith { entries.categoryUse(it) }
             val f = if (id == null) {
+                // Opening Add entry means a fresh install's first question is answered: the Cash account can be made (spec 9.8).
+                defaultAccount.ensureStarter()
                 val active = entries.observeAccounts().first()
-                val last = entries.lastAccountId()?.takeIf { l -> active.any { it.id == l } }
-                val blank = EntryForm(date = today(), time = LocalTime.now().format(TIME), accountId = last ?: active.firstOrNull()?.id)
+                val blank = EntryForm(date = today(), time = LocalTime.now().format(TIME), accountId = defaultAccount.pick(active))
                 val rule = fromRule?.let { (ruleId, _) -> recurringRepo.get(ruleId) }
                 when {
                     rule != null -> recurringRepo.formFor(rule, fromRule!!.second).also { fromRuleId = rule.id }

@@ -4,12 +4,17 @@ import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.darsh.expensetracker.core.database.SettingsStore
 import com.darsh.expensetracker.core.database.SettingsStore.Key
+import com.darsh.expensetracker.core.database.accounts.DefaultAccount
+import com.darsh.expensetracker.core.database.dao.AccountDao
+import com.darsh.expensetracker.core.database.dao.AccountWithBalance
 import com.darsh.expensetracker.feature.transactions.data.CategoryRepository
 import dagger.hilt.android.lifecycle.HiltViewModel
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
@@ -19,12 +24,22 @@ import javax.inject.Inject
 @HiltViewModel
 class AppViewModel @Inject constructor(
     private val settings: SettingsStore,
+    accountDao: AccountDao,
     categories: CategoryRepository,
+    private val starter: DefaultAccount,
 ) : ViewModel() {
 
     init {
         // The starting categories are created on first launch (spec 2.2). Later launches do nothing.
         viewModelScope.launch { categories.ensureStarterSet() }
+        // The starter Cash account (spec 9.8), once a fresh install's "restore or start" question is answered,
+        // so it never hides that question or doubles a Cash account coming back from the cloud.
+        viewModelScope.launch {
+            combine(settings.observeString(Key.WelcomeDone), settings.observeString(Key.DataOwnerId)) { done, owner ->
+                done == "true" || owner.isNotBlank()
+            }.first { it }
+            starter.ensureStarter()
+        }
     }
 
     private val _openRecurring = MutableStateFlow<Pair<String, String>?>(null)
@@ -54,4 +69,13 @@ class AppViewModel @Inject constructor(
         settings.observeBoolean(Key.AiMonthlyReview).stateIn(viewModelScope, SharingStarted.Eagerly, true)
 
     fun setAiMonthlyReview(on: Boolean) = viewModelScope.launch { settings.set(Key.AiMonthlyReview, on.toString()) }
+
+    /** Settings > Default account (spec 9.8): the accounts you can pick, and which one new entries start with. */
+    val defaultAccount: StateFlow<Pair<String?, List<AccountWithBalance>>> =
+        combine(accountDao.observeWithBalances(), starter.observeDefault()) { all, chosen ->
+            val usable = all.filter { !it.isArchived }
+            DefaultAccount.choose(chosen, usable) to usable
+        }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), null to emptyList())
+
+    fun setDefaultAccount(id: String) = viewModelScope.launch { starter.setDefault(id) }
 }

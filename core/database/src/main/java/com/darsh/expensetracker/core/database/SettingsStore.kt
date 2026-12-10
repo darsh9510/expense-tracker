@@ -36,6 +36,12 @@ class SettingsStore @Inject constructor(private val dao: SettingsDao) {
         WelcomeDone("welcome_done", "false", DEVICE),
         /** Write a review of last month on the 1st (spec 8.3). The same on every phone. */
         AiMonthlyReview("ai_monthly_review", "true", SYNCED),
+        /** The account new entries and quick add start with (spec 9.8). Blank: Cash, or the first account. */
+        DefaultAccountId("default_account_id", "", SYNCED),
+        /** The starter Cash account has been made, or an existing Cash account chosen (spec 9.8). Done once per phone. */
+        StarterCashDone("starter_cash_done", "false", DEVICE),
+        /** Add entry's "More options" was open last time (spec 9.8). */
+        EntryMoreOpen("entry_more_open", "false", DEVICE),
     }
 
     fun observeString(key: Key): Flow<String> = dao.observe(key.key).map { it?.value ?: key.default }
