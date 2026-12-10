@@ -54,9 +54,9 @@ object SyncScheduler {
         WorkManager.getInstance(context).enqueueUniqueWork(SOON, ExistingWorkPolicy.KEEP, request)
     }
 
-    /** Called when the app opens: syncs now and makes sure the 6-hourly run is booked. */
+    /** Called when the app opens: syncs once Home has loaded (issue 76) and makes sure the 6-hourly run is booked. */
     fun start(context: Context) {
-        soon(context, delaySeconds = 0)
+        soon(context, delaySeconds = com.darsh.expensetracker.core.common.StartupWork.DELAY_SECONDS)
         val periodic = PeriodicWorkRequestBuilder<SyncWorker>(6, TimeUnit.HOURS).setConstraints(online).build()
         WorkManager.getInstance(context).enqueueUniquePeriodicWork(PERIODIC, ExistingPeriodicWorkPolicy.KEEP, periodic)
     }

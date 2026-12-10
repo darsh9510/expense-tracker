@@ -50,11 +50,14 @@ object RecurringScheduler {
     private const val DAILY = "recurring_daily"
     private const val NOW = "recurring_now"
 
-    /** Called when the app starts: keeps the daily job booked, and runs it once now. */
+    /** Called when the app starts: keeps the daily job booked, and runs it once, after Home has loaded (issue 76). */
     fun start(context: Context) {
         val wm = WorkManager.getInstance(context)
         wm.enqueueUniquePeriodicWork(DAILY, ExistingPeriodicWorkPolicy.KEEP, PeriodicWorkRequestBuilder<RecurringWorker>(1, TimeUnit.DAYS).build())
-        wm.enqueueUniqueWork(NOW, ExistingWorkPolicy.KEEP, OneTimeWorkRequestBuilder<RecurringWorker>().build())
+        val once = OneTimeWorkRequestBuilder<RecurringWorker>()
+            .setInitialDelay(com.darsh.expensetracker.core.common.StartupWork.DELAY_SECONDS, TimeUnit.SECONDS)
+            .build()
+        wm.enqueueUniqueWork(NOW, ExistingWorkPolicy.KEEP, once)
     }
 }
 

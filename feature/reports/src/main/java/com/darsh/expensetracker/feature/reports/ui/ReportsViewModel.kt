@@ -55,8 +55,10 @@ class ReportsViewModel @Inject constructor(
         netWorthRepo.observeHistory().stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), null)
 
     // Past month ends are saved the first time the screen opens, then each morning (spec 5.7).
+    // This model is made when the app opens, so it waits until Home has loaded (issue 76).
     init {
         viewModelScope.launch {
+            kotlinx.coroutines.delay(com.darsh.expensetracker.core.common.StartupWork.DELAY_SECONDS * 1_000)
             StartupTimes.mark("Net worth history: started")
             netWorthRepo.refreshSnapshots()
             StartupTimes.mark("Net worth history: done")

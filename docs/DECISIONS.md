@@ -9,6 +9,21 @@ Every important decision, newest first. Each entry says what was decided, why, a
 
 ---
 
+## D-38: A fast app start: a direct database key, and start-up jobs wait (issue 76)
+**Date:** 10 December 2026 · **Status:** Active
+
+**Decision:**
+- The encrypted database is unlocked with its 32-byte random key used directly (SQLCipher's `x'…'` form), not as a password stretched with 256,000 rounds of hashing. The first start after this update copies the database to the direct key once. The old file is kept until the copy has the same tables, row counts and version, and is put back if anything fails, so the app then works as before and tries again next start. A file that won't open is never deleted. Backups are unchanged.
+- The work that runs each time the app opens (recurring entries, reminders and the daily jobs, cloud sync, net worth history) now starts 8 seconds after the app opens instead of at once.
+- A new CI job runs the database move on a real Android emulator with the real SQLCipher, and prints how long one connection takes to unlock with each kind of key.
+- Test builds show "Start-up timings" at the bottom of Settings.
+
+**Why:** Darsh still sees about 2 seconds before his data appears. Stretching protects passwords people type; this key is already random and kept in the phone's secure hardware, so the stretching only added delay, once for every database connection, and the app opens several at start. At the same time five background jobs used the database while Home was loading. An earlier try (PR 77, never merged) could only be tested on Darsh's phone; this one is checked on an emulator first.
+
+**Affects:** `core/database` (`DatabaseKeyUpgrade`, `SqlCipherFiles`, `DatabaseModule`, new on-device test), `StartupWork` and `StartupTimes` in `core/common`, the recurring, reminder and sync schedulers, `ReportsViewModel`, Settings, `.github/workflows/build.yml`.
+
+---
+
 ## D-37: Round 6 fixes: People filters, Events card, budget screen like Add entry
 **Date:** 10 December 2026 · **Status:** Active
 
