@@ -10,7 +10,8 @@ import androidx.compose.ui.test.onFirst
 import androidx.compose.ui.test.onLast
 import androidx.compose.ui.test.onRoot
 import androidx.compose.ui.test.performClick
-import androidx.compose.ui.test.performScrollTo
+import androidx.compose.ui.test.performSemanticsAction
+import androidx.compose.ui.semantics.SemanticsActions
 import androidx.test.core.app.ApplicationProvider
 import androidx.work.testing.WorkManagerTestInitHelper
 import com.darsh.expensetracker.MainActivity
@@ -119,9 +120,10 @@ abstract class ScreenPictures(private val look: String, private val fontScale: F
         withSample()
         compose.onNode(hasContentDescription("Add entry")).performClick()
         settle()
-        compose.onNode(hasText("More options") and hasClickAction()).performClick()
+        // Clicked through the click action rather than a touch, because these sit below the visible part of the screen.
+        compose.onNode(hasText("More options") and hasClickAction()).performSemanticsAction(SemanticsActions.OnClick)
         settle()
-        compose.onAllNodes(hasText("No time", substring = true) and hasClickAction()).onFirst().performScrollTo().performClick()
+        compose.onAllNodes(hasText("No time", substring = true) and hasClickAction()).onFirst().performSemanticsAction(SemanticsActions.OnClick)
         picture("13-time-wheels")
     }
     @Test fun peopleEmpty() { tab("People"); picture("06-people-empty") }
