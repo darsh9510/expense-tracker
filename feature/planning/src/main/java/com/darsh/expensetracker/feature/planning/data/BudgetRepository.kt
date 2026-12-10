@@ -1,5 +1,7 @@
 package com.darsh.expensetracker.feature.planning.data
 
+import com.darsh.expensetracker.core.database.dao.NwAccountRow
+import com.darsh.expensetracker.core.database.dao.AccountWithBalance
 import androidx.room.withTransaction
 import com.darsh.expensetracker.core.common.DailyTask
 import com.darsh.expensetracker.core.common.Notice
@@ -57,10 +59,21 @@ class BudgetRepository @Inject constructor(private val db: AppDatabase) {
 
     /** Accounts with their live balance and whether they count in net worth, for safe to spend (spec 6.3). */
     fun observeSpendAccounts(): Flow<List<SpendAccount>> =
-        combine(db.accountDao().observeWithBalances(), reports.observeNwAccounts()) { balances, nw ->
-            val included = nw.associate { it.id to it.includeInNetWorth }
-            balances.filter { !it.isArchived || it.balancePaise != 0L }.map { SpendAccount(it.id, it.type, it.balancePaise, included[it.id] ?: true) }
-        }
+        combine(db.accountDao().observeWithBalances(), reports.observeNwAccounts()) { balances, nw -> spendAccounts(balances, nw) }
+
+    /**
+     * Every account with its balance, and the same as [observeSpendAccounts], from one read of the balances
+     * (spec 9.5: the widget needs both, and the balances are the slow part).
+     */
+    suspend fun balancesAndSpendAccounts(): Pair<List<AccountWithBalance>, List<SpendAccount>> {
+        val balances = db.accountDao().observeWithBalancesOnce()
+        return balances to spendAccounts(balances, reports.observeNwAccounts().first())
+    }
+
+    private fun spendAccounts(balances: List<AccountWithBalance>, nw: List<NwAccountRow>): List<SpendAccount> {
+        val included = nw.associate { it.id to it.includeInNetWorth }
+        return balances.filter { !it.isArchived || it.balancePaise != 0L }.map { SpendAccount(it.id, it.type, it.balancePaise, included[it.id] ?: true) }
+    }
 
     fun observeAccountNames(): Flow<Map<String, String>> = db.accountDao().observeWithBalances().map { list -> list.associate { it.id to it.name } }
 
