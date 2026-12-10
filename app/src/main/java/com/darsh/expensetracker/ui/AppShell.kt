@@ -401,7 +401,7 @@ fun AppShell(viewModel: AppViewModel) {
             r == ROUTE_EVENT_NEW -> EventEditScreen(eventsViewModel, eventId = null, onDone = { id -> route = id?.let { "$ROUTE_EVENT:$it" } ?: ROUTE_EVENTS })
             r.startsWith("$ROUTE_EVENT_EDIT:") -> {
                 val id = r.substringAfter(":")
-                EventEditScreen(eventsViewModel, eventId = id, onDone = { route = "$ROUTE_EVENT:$id" })
+                EventEditScreen(eventsViewModel, eventId = id, onDone = { route = "$ROUTE_EVENT:$id" }, onDeleted = { route = ROUTE_EVENTS })
             }
             r.startsWith("$ROUTE_EVENT:") -> {
                 val id = r.substringAfter(":")

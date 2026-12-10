@@ -74,4 +74,12 @@ class EventsViewModel @Inject constructor(private val repository: EventRepositor
     }
 
     fun setArchived(id: String, archived: Boolean) = viewModelScope.launch { repository.setArchived(id, archived) }
+
+    /** For the delete question: how many entries the event has. */
+    fun entryCount(id: String, onCount: (Int) -> Unit) = viewModelScope.launch { onCount(repository.entryCount(id)) }
+
+    fun delete(id: String, alsoEntries: Boolean, onDone: () -> Unit) = viewModelScope.launch {
+        repository.delete(id, alsoEntries)
+        onDone()
+    }
 }

@@ -4,6 +4,7 @@ import com.darsh.expensetracker.core.database.dao.EventBillRow
 import com.darsh.expensetracker.core.database.dao.EventDao
 import com.darsh.expensetracker.core.database.entity.EventEntity
 import com.darsh.expensetracker.core.database.entity.SyncStatus
+import com.darsh.expensetracker.feature.splits.domain.EntryTrash
 import com.darsh.expensetracker.feature.splits.domain.EventItem
 import com.darsh.expensetracker.feature.splits.domain.EventPerson
 import com.darsh.expensetracker.feature.splits.domain.EventSummary
@@ -21,7 +22,7 @@ data class EventForm(val name: String = "", val startDate: String? = null, val e
 
 /** Events such as "Goa trip" (spec 3.5). */
 @Singleton
-class EventRepository @Inject constructor(private val dao: EventDao) {
+class EventRepository @Inject constructor(private val dao: EventDao, private val trash: EntryTrash) {
 
     /** Every event, archived included. */
     fun observeAll(): Flow<List<EventItem>> = dao.observeAll().map { rows ->
@@ -56,5 +57,21 @@ class EventRepository @Inject constructor(private val dao: EventDao) {
     suspend fun setArchived(id: String, archived: Boolean, now: Long = System.currentTimeMillis()) {
         val row = dao.get(id) ?: return
         dao.upsert(row.copy(isArchived = archived, updatedAt = now, syncStatus = SyncStatus.PENDING))
+    }
+
+    /** How many entries (bills, loans, settle ups) are marked with the event, not counting Trash. */
+    suspend fun entryCount(id: String): Int = dao.entryIds(id).size
+
+    /**
+     * Deletes the event (D-45). Its entries lose the event either way. With [alsoEntries] they move to
+     * Trash too, where they can still be brought back (without the event); otherwise they stay as they are.
+     */
+    suspend fun delete(id: String, alsoEntries: Boolean, now: Long = System.currentTimeMillis()) {
+        val row = dao.get(id) ?: return
+        val ids = dao.entryIds(id)
+        if (alsoEntries && ids.isNotEmpty()) trash.moveToTrash(ids)
+        dao.unlinkSplits(id, now)
+        dao.unlinkLedger(id, now)
+        dao.upsert(row.copy(isDeleted = true, deletedAt = now, updatedAt = now, syncStatus = SyncStatus.PENDING))
     }
 }
