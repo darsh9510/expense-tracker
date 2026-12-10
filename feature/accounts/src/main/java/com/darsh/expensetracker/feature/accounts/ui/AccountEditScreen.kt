@@ -174,25 +174,6 @@ fun AccountEditScreen(
 
             PrimaryButton(text = "Save", onClick = { viewModel.save(onSaved = onDone) }, modifier = Modifier.fillMaxWidth())
 
-            if (accountId != null && saved != null && !saved.isArchived) {
-                val defaultId by viewModel.defaultId.collectAsStateWithLifecycle()
-                val isDefault = defaultId == accountId
-                Row(
-                    Modifier.fillMaxWidth().clickable(enabled = !isDefault) { viewModel.setDefault(accountId) }.padding(vertical = Spacing.xs),
-                    verticalAlignment = Alignment.CenterVertically,
-                ) {
-                    Column(Modifier.weight(1f)) {
-                        Text("Default account", style = MaterialTheme.typography.bodyLarge)
-                        Text(
-                            if (isDefault) "New entries and quick add start with this account. To change it, open another account and turn this on there."
-                            else "New entries and quick add will start with this account.",
-                            style = MaterialTheme.typography.bodySmall,
-                            color = MaterialTheme.colorScheme.onSurfaceVariant,
-                        )
-                    }
-                    androidx.compose.material3.Switch(checked = isDefault, onCheckedChange = { if (it) viewModel.setDefault(accountId) }, enabled = !isDefault)
-                }
-            }
             if (accountId != null && saved != null) {
                 OutlinedButton(onClick = { viewModel.setArchived(accountId, !saved.isArchived); onDone() }, modifier = Modifier.fillMaxWidth()) {
                     AppIconView(if (saved.isArchived) AppIcon.Unarchive else AppIcon.Archive, null)
