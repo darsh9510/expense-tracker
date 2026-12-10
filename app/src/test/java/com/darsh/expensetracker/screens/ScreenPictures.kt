@@ -1,5 +1,6 @@
 package com.darsh.expensetracker.screens
 
+import androidx.compose.ui.semantics.SemanticsProperties
 import android.content.Context
 import android.os.Looper
 import androidx.compose.ui.test.hasClickAction
@@ -108,6 +109,31 @@ abstract class ScreenPictures(private val look: String, private val fontScale: F
     private fun picture(name: String) {
         settle()
         compose.onRoot().captureRoboImage("build/outputs/roborazzi/$name-$look.png")
+        checkTaps(name)
+    }
+
+    /**
+     * Spec 9.6 accessibility: everything you can tap has a name TalkBack can read, and is at least 48 dp each way.
+     * Size is checked on what's fully on screen, since a row half under the tab bar is cut by the screen edge.
+     */
+    private fun checkTaps(name: String) {
+        val root = compose.onRoot().fetchSemanticsNode()
+        val screen = root.boundsInRoot
+        val min = 48 * compose.density.density - 1
+        val problems = mutableListOf<String>()
+        compose.onAllNodes(hasClickAction()).fetchSemanticsNodes().forEach { n ->
+            val c = n.config
+            val words = (c.getOrNull(SemanticsProperties.Text).orEmpty().map { it.text } +
+                c.getOrNull(SemanticsProperties.ContentDescription).orEmpty() +
+                listOfNotNull(c.getOrNull(SemanticsProperties.EditableText)?.text, c.getOrNull(SemanticsProperties.StateDescription)))
+                .joinToString(" ").trim()
+            val b = n.boundsInRoot
+            val whole = b.top > screen.top + 1 && b.bottom < screen.bottom - 1 && b.left > screen.left - 1 && b.right < screen.right + 1
+            if (words.isEmpty()) problems += "no name at $b"
+            val big = (n.size.width >= min && n.size.height >= min) || (n.touchBoundsInRoot.width >= min && n.touchBoundsInRoot.height >= min)
+            if (whole && b.width > 0 && !big) problems += "\"$words\" is ${(n.size.width / compose.density.density).toInt()}x${(n.size.height / compose.density.density).toInt()} dp"
+        }
+        if (problems.isNotEmpty()) throw AssertionError("$name-$look taps:\n" + problems.joinToString("\n"))
     }
 
     @Test fun homeEmpty() = picture("01-home-empty")

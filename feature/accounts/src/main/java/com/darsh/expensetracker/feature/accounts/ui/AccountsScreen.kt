@@ -1,5 +1,6 @@
 package com.darsh.expensetracker.feature.accounts.ui
 
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
@@ -155,7 +156,7 @@ private fun AccountRow(
         ) { AppIconView(iconFromName(a.icon, type), null, tint = Color.White, size = 22.dp) }
         Spacer(Modifier.width(Spacing.md))
         Column(Modifier.weight(1f)) {
-            Text(a.name, style = MaterialTheme.typography.bodyLarge, fontWeight = FontWeight.Medium,
+            Text(a.name, style = MaterialTheme.typography.bodyLarge, fontWeight = FontWeight.Medium, maxLines = 1, overflow = TextOverflow.Ellipsis,
                 color = if (dimmed) MaterialTheme.colorScheme.onSurfaceVariant else MaterialTheme.colorScheme.onSurface)
             Text(subtitle ?: type.label, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
         }

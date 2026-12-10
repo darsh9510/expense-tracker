@@ -1,5 +1,7 @@
 package com.darsh.expensetracker.feature.transactions.ui
 
+import com.darsh.expensetracker.core.designsystem.LoadingRows
+import com.darsh.expensetracker.core.designsystem.EmptyState
 import com.darsh.expensetracker.core.designsystem.LocalTopBarSpace
 import com.darsh.expensetracker.core.common.MonthChoice
 import com.darsh.expensetracker.core.designsystem.WheelPicker
@@ -56,17 +58,10 @@ fun TransactionsScreen(viewModel: ListViewModel, onAdd: () -> Unit, onOpen: (Str
 
     Column(Modifier.fillMaxSize().padding(top = LocalTopBarSpace.current)) {
         MonthPicker(month, onPick = viewModel::setMonth, onSearch = onSearch)
-        val list = entries ?: return@Column
+        val list = entries ?: run { LoadingRows(); return@Column }
         if (list.isEmpty()) {
-            Column(
-                Modifier.fillMaxWidth().padding(Spacing.lg),
-                horizontalAlignment = Alignment.CenterHorizontally,
-                verticalArrangement = Arrangement.spacedBy(Spacing.md),
-            ) {
-                AppIconView(AppIcon.NavEntries, null, size = 56.dp, tint = MaterialTheme.colorScheme.primary)
-                Text("Nothing in ${month.format(MONTH)} yet.", style = MaterialTheme.typography.titleMedium, textAlign = TextAlign.Center)
-                PrimaryButton(text = "Add your first entry", onClick = onAdd)
-            }
+            EmptyState(AppIcon.NavEntries, "Nothing in ${month.format(MONTH)} yet. Every expense, income and transfer you add shows here.",
+                actionLabel = "Add entry", onAction = onAdd)
             return@Column
         }
         val summary = EntryList.summary(list, refunds)
@@ -90,7 +85,8 @@ fun TransactionsScreen(viewModel: ListViewModel, onAdd: () -> Unit, onOpen: (Str
                         }
                     }
                 }
-                items(day.entries, key = { it.id }) { e -> EntryRowView(e, onClick = { onOpen(e.id) }) }
+                // New rows fade in and deleted ones fold away (spec 9.6).
+                items(day.entries, key = { it.id }) { e -> Box(Modifier.animateItem()) { EntryRowView(e, onClick = { onOpen(e.id) }) } }
             }
         }
     }

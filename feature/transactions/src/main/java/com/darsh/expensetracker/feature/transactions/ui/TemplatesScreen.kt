@@ -1,5 +1,6 @@
 package com.darsh.expensetracker.feature.transactions.ui
 
+import com.darsh.expensetracker.core.designsystem.LoadingRows
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -50,7 +51,7 @@ fun TemplatesScreen(viewModel: TemplatesViewModel, onBack: () -> Unit) {
             )
         },
     ) { padding ->
-        val list = templates ?: return@Scaffold
+        val list = templates ?: run { LoadingRows(Modifier.padding(padding)); return@Scaffold }
         if (list.isEmpty()) {
             Box(Modifier.padding(padding).fillMaxSize().padding(Spacing.lg), contentAlignment = Alignment.Center) {
                 Text(

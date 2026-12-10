@@ -1,5 +1,7 @@
 package com.darsh.expensetracker.feature.planning.ui
 
+import androidx.compose.ui.text.style.TextOverflow
+import com.darsh.expensetracker.core.designsystem.LoadingRows
 import com.darsh.expensetracker.core.designsystem.GridChoice
 import com.darsh.expensetracker.core.designsystem.ChoiceGridSheet
 import com.darsh.expensetracker.core.designsystem.PickRowIndent
@@ -75,7 +77,10 @@ fun PlanScreen(viewModel: PlanViewModel, onOpenBudget: (String?) -> Unit, onAddG
     val accountNames by viewModel.accountNames.collectAsStateWithLifecycle()
     val tax by viewModel.tax.collectAsStateWithLifecycle()
     var showFinished by remember { mutableStateOf(false) }
-    val month = view ?: return
+    val month = view ?: run {
+        LoadingRows(Modifier.padding(top = LocalTopBarSpace.current))
+        return
+    }
 
     LazyColumn(
         Modifier.fillMaxSize(),
@@ -166,7 +171,7 @@ private fun BudgetCard(s: BudgetStatus, category: ReportCategoryRow?, viewModel:
                     category?.let { iconByName(it.icon) } ?: AppIcon.Plan, null,
                     tint = category?.let { hexColor(it.color) } ?: MaterialTheme.colorScheme.primary,
                 )
-                Text(name, Modifier.weight(1f).padding(start = Spacing.sm), style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Medium)
+                Text(name, Modifier.weight(1f).padding(start = Spacing.sm), style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Medium, maxLines = 1, overflow = TextOverflow.Ellipsis)
                 TextButton(onClick = { viewModel.startEdit(s.categoryId, s.limitPaise) }) { Text("Edit") }
             }
             Text(

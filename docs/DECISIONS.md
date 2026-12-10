@@ -9,6 +9,17 @@ Every important decision, newest first. Each entry says what was decided, why, a
 
 ---
 
+## D-49: Finishing touches are shared pieces, and taps are checked on every screen picture
+**Date:** 11 December 2026 · **Status:** Active
+
+**Decision:** Spec 9.6 is built from a few shared pieces in `core/designsystem`: `EmptyState` (icon, one line, the button to add the first one) and `LoadingRows` (grey pulsing rows while a list loads). Screens slide in from the right as you go deeper and slide back out when you go back (250 ms); tabs fade (180 ms); list rows fade in and fold away. TalkBack reads amounts as words ("250 rupees 50 paise"). Instead of adding Google's accessibility library, the screen picture tests check every tappable thing themselves: it must have a name TalkBack can read and be at least 48 dp each way, or the build fails.
+
+**Why:** One piece per job keeps every screen the same. Our own check is a few lines, needs no new library, and runs on every screen in light, dark and the largest font.
+
+**Affects:** `Look.kt`, `Components.kt` (`AmountText`), `Money.spoken`, AppShell, the list screens, `ScreenPictures`.
+
+---
+
 ## D-48: How "Use test data" keeps your own data safe
 **Date:** 11 December 2026 · **Status:** Active
 

@@ -1,5 +1,7 @@
 package com.darsh.expensetracker.feature.splits.ui
 
+import androidx.compose.ui.text.style.TextOverflow
+import com.darsh.expensetracker.core.designsystem.EmptyState
 import com.darsh.expensetracker.core.designsystem.IconBubble
 import androidx.compose.material3.InputChip
 import com.darsh.expensetracker.core.designsystem.LocalTopBarSpace
@@ -48,7 +50,7 @@ import com.darsh.expensetracker.feature.splits.domain.PersonItem
 
 /** The People tab: everyone with where you stand, open balances first (spec 3.1). */
 @Composable
-fun PeopleContent(viewModel: PeopleViewModel, onOpen: (String) -> Unit, onOpenEvents: () -> Unit = {}) {
+fun PeopleContent(viewModel: PeopleViewModel, onOpen: (String) -> Unit, onOpenEvents: () -> Unit = {}, onAdd: () -> Unit = {}) {
     val everyone by viewModel.people.collectAsStateWithLifecycle()
     var showArchived by rememberSaveable { mutableStateOf(false) }
     var filter by rememberSaveable { mutableStateOf<People.Filter?>(null) }
@@ -58,7 +60,7 @@ fun PeopleContent(viewModel: PeopleViewModel, onOpen: (String) -> Unit, onOpenEv
     if (everyone.isEmpty()) {
         Column(Modifier.fillMaxSize().padding(top = LocalTopBarSpace.current, bottom = LocalBottomBarSpace.current).padding(horizontal = Spacing.md)) {
             EventsLink(onOpenEvents)
-            Column(Modifier.weight(1f)) { EmptyPeople() }
+            Column(Modifier.weight(1f)) { EmptyPeople(onAdd) }
         }
         return
     }
@@ -98,19 +100,10 @@ private fun EventsLink(onClick: () -> Unit) {
 }
 
 @Composable
-private fun EmptyPeople() {
-    Column(
-        Modifier.fillMaxSize().padding(Spacing.lg),
-        horizontalAlignment = Alignment.CenterHorizontally,
-        verticalArrangement = Arrangement.Center,
-    ) {
-        AppIconView(AppIcon.NavPeople, null, size = 64.dp, tint = MaterialTheme.colorScheme.primary)
-        Text(
-            "Add the friends and family you split bills with or lend money to. Tap + to add the first one.",
-            style = MaterialTheme.typography.bodyLarge,
-            textAlign = TextAlign.Center,
-            modifier = Modifier.padding(top = Spacing.md),
-        )
+private fun EmptyPeople(onAdd: () -> Unit) {
+    Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
+        EmptyState(AppIcon.NavPeople, "Nobody here yet. Add someone to split bills with or lend money to.",
+            actionLabel = "Add person", onAction = onAdd)
     }
 }
 
@@ -144,7 +137,7 @@ private fun androidx.compose.foundation.lazy.LazyListScope.peopleItems(
         }
     }
     val shown = People.filtered(active, filter)
-    items(shown, key = { it.id }) { p -> PersonRow(p, onClick = { onOpen(p.id) }) }
+    items(shown, key = { it.id }) { p -> Box(Modifier.animateItem()) { PersonRow(p, onClick = { onOpen(p.id) }) } }
     if (filter != null && shown.isEmpty()) {
         item(key = "none") {
             Text(
@@ -201,6 +194,8 @@ fun PersonRow(p: PersonItem, onClick: () -> Unit, dimmed: Boolean = false) {
                 p.name,
                 style = MaterialTheme.typography.bodyLarge,
                 fontWeight = FontWeight.Medium,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis,
                 color = if (dimmed) MaterialTheme.colorScheme.onSurfaceVariant else MaterialTheme.colorScheme.onSurface,
             )
             p.phone?.let { Text(it, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant) }

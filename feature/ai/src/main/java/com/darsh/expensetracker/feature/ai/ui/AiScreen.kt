@@ -1,5 +1,6 @@
 package com.darsh.expensetracker.feature.ai.ui
 
+import com.darsh.expensetracker.core.designsystem.EmptyState
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
@@ -151,10 +152,11 @@ fun AiScreen(
 
             TextButton(onClick = onOpenSees) { Text("What the AI sees") }
 
-            if (reviews.isNotEmpty()) {
-                SectionHeading("Your reviews")
-                reviews.forEach { r -> ReviewRow(r) { onOpenReview(r.id) } }
+            SectionHeading("Your reviews")
+            if (reviews.isEmpty()) {
+                EmptyState(AppIcon.Ai, "No reviews yet. Pick a period above and ask for one.")
             }
+            reviews.forEach { r -> ReviewRow(r) { onOpenReview(r.id) } }
         }
     }
 

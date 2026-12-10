@@ -84,6 +84,17 @@ object Money {
         return sign + SYMBOL + groupIndian(rupees) + decimals
     }
 
+    /** How TalkBack reads an amount (spec 9.6): 25050 -> "250 rupees 50 paise", with "minus" for money out. */
+    fun spoken(paise: Long): String {
+        val abs = Math.abs(paise)
+        val rupees = abs / 100
+        val rest = abs % 100
+        val parts = mutableListOf<String>()
+        if (rupees > 0 || rest == 0L) parts += groupIndian(rupees) + if (rupees == 1L) " rupee" else " rupees"
+        if (rest > 0) parts += "$rest " + if (rest == 1L) "paisa" else "paise"
+        return (if (paise < 0) "minus " else "") + parts.joinToString(" ")
+    }
+
     /** 1234567 -> "12,34,567": the last three digits, then groups of two. Also used for counts. */
     fun groupIndian(rupees: Long): String {
         val digits = rupees.toString()
