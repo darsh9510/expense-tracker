@@ -80,6 +80,19 @@ jobs:
             echo "::endgroup::"
           done
 
+      - name: Draw the screens
+        # Spec 9.6a: pictures of the main screens (light, dark, largest font), for review without installing.
+        run: |
+          ./gradlew :app:recordRoborazziDebug --stacktrace
+          mkdir -p out/screens
+          cp app/build/outputs/roborazzi/*.png out/screens/ 2>/dev/null || true
+          ls out/screens | tee -a "$GITHUB_STEP_SUMMARY"
+
+      - uses: actions/upload-artifact@v5
+        with:
+          name: screens-${{ github.run_number }}
+          path: out/screens
+
       - name: Check the database layout is saved in Git
         run: |
           # Room writes each database version's layout to core/database/schemas/ while compiling.
@@ -154,10 +167,10 @@ jobs:
           PR_TITLE: ${{ github.event.pull_request.title }}
         run: |
           gh release delete "pr-${PR_NUMBER}" --cleanup-tag --yes || true
-          gh release create "pr-${PR_NUMBER}" out/*.apk \
+          gh release create "pr-${PR_NUMBER}" out/*.apk $(ls out/screens/*.png 2>/dev/null) \
             --prerelease --target "${{ github.event.pull_request.head.sha }}" \
             --title "Test build for PR ${PR_NUMBER}: ${PR_TITLE}" \
-            --notes "Test APK for pull request #${PR_NUMBER}. Deleted when the PR is finished."
+            --notes "Test APK for pull request #${PR_NUMBER}, and pictures of the main screens (light, dark, largest font). Deleted when the PR is finished."
 
       - name: Publish release (version tag)
         if: startsWith(github.ref, 'refs/tags/v')

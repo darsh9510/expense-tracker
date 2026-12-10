@@ -1,0 +1,118 @@
+package com.darsh.expensetracker.screens
+
+import android.content.Context
+import androidx.compose.ui.test.hasClickAction
+import androidx.compose.ui.test.hasContentDescription
+import androidx.compose.ui.test.hasText
+import androidx.compose.ui.test.junit4.createAndroidComposeRule
+import androidx.compose.ui.test.onLast
+import androidx.compose.ui.test.onRoot
+import androidx.compose.ui.test.performClick
+import androidx.test.core.app.ApplicationProvider
+import androidx.work.testing.WorkManagerTestInitHelper
+import com.darsh.expensetracker.MainActivity
+import com.darsh.expensetracker.core.database.AppDatabase
+import com.darsh.expensetracker.feature.transactions.data.CategoryRepository
+import com.github.takahirom.roborazzi.captureRoboImage
+import dagger.hilt.android.testing.HiltAndroidRule
+import dagger.hilt.android.testing.HiltAndroidTest
+import dagger.hilt.android.testing.HiltTestApplication
+import kotlinx.coroutines.runBlocking
+import org.junit.Before
+import org.junit.Rule
+import org.junit.Test
+import org.junit.rules.RuleChain
+import org.junit.rules.TestRule
+import org.junit.runner.Description
+import org.junit.runner.RunWith
+import org.junit.runners.model.Statement
+import org.robolectric.RobolectricTestRunner
+import org.robolectric.RuntimeEnvironment
+import org.robolectric.annotation.Config
+import org.robolectric.annotation.GraphicsMode
+import javax.inject.Inject
+
+/**
+ * Spec 9.6a: draws the app's main screens as pictures, with sample data and empty, so the look can be reviewed
+ * on every pull request without installing anything. CI records them with `recordRoborazziDebug` and attaches
+ * them to the pull request's test build. A plain `./gradlew test` runs the same steps without saving pictures,
+ * so a screen that crashes still fails the build.
+ *
+ * Each subclass is one look: light, dark, or the largest font.
+ */
+@RunWith(RobolectricTestRunner::class)
+@GraphicsMode(GraphicsMode.Mode.NATIVE)
+abstract class ScreenPictures(private val look: String, private val fontScale: Float = 1f) {
+    private val hilt = HiltAndroidRule(this)
+    private val compose = createAndroidComposeRule<MainActivity>()
+
+    /** WorkManager needs setting up before the app starts, because the app books its daily jobs on start. */
+    private val work = TestRule { base, _: Description ->
+        object : Statement() {
+            override fun evaluate() {
+                WorkManagerTestInitHelper.initializeTestWorkManager(ApplicationProvider.getApplicationContext<Context>())
+                if (fontScale != 1f) RuntimeEnvironment.setFontScale(fontScale)
+                base.evaluate()
+            }
+        }
+    }
+
+    @get:Rule val rules: RuleChain = RuleChain.outerRule(hilt).around(work).around(compose)
+
+    @Inject lateinit var db: AppDatabase
+    @Inject lateinit var categories: CategoryRepository
+
+    @Before fun inject() = hilt.inject()
+
+    private fun withSample() {
+        runBlocking {
+            categories.ensureStarterSet()
+            SampleData.fill(db)
+        }
+        compose.waitForIdle()
+    }
+
+    private fun tab(name: String) {
+        compose.onAllNodes(hasText(name) and hasClickAction()).onLast().performClick()
+        compose.waitForIdle()
+    }
+
+    private fun picture(name: String) {
+        compose.waitForIdle()
+        compose.onRoot().captureRoboImage("build/outputs/roborazzi/$name-$look.png")
+    }
+
+    @Test fun homeEmpty() = picture("01-home-empty")
+    @Test fun home() { withSample(); picture("02-home") }
+    @Test fun transactionsEmpty() { tab("Transactions"); picture("03-transactions-empty") }
+    @Test fun transactions() { withSample(); tab("Transactions"); picture("04-transactions") }
+    @Test fun addEntry() {
+        withSample()
+        compose.onNode(hasContentDescription("Add entry")).performClick()
+        picture("05-add-entry")
+    }
+    @Test fun peopleEmpty() { tab("People"); picture("06-people-empty") }
+    @Test fun people() { withSample(); tab("People"); picture("07-people") }
+    @Test fun planEmpty() { tab("Plan"); picture("08-plan-empty") }
+    @Test fun plan() { withSample(); tab("Plan"); picture("09-plan") }
+    @Test fun reportsEmpty() { tab("Reports"); picture("10-reports-empty") }
+    @Test fun reports() { withSample(); tab("Reports"); picture("11-reports") }
+    @Test fun settings() {
+        compose.onNode(hasContentDescription("Settings")).performClick()
+        picture("12-settings")
+    }
+}
+
+
+// A phone the size of the Samsung S25 (about 411 x 891 dp).
+@HiltAndroidTest
+@Config(application = HiltTestApplication::class, sdk = [35], qualifiers = "w411dp-h891dp-notnight-xxhdpi")
+class ScreenPicturesLight : ScreenPictures("light")
+
+@HiltAndroidTest
+@Config(application = HiltTestApplication::class, sdk = [35], qualifiers = "w411dp-h891dp-night-xxhdpi")
+class ScreenPicturesDark : ScreenPictures("dark")
+
+@HiltAndroidTest
+@Config(application = HiltTestApplication::class, sdk = [35], qualifiers = "w411dp-h891dp-notnight-xxhdpi")
+class ScreenPicturesLargeFont : ScreenPictures("large-font", fontScale = 2f)
