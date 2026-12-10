@@ -64,8 +64,10 @@ fun TrashScreen(viewModel: HistoryViewModel, onBack: () -> Unit) {
             items(items, key = { it.row.id }) { item ->
                 EntryRowView(item.row, onClick = { picked = item })
                 item.deletedAt?.let {
+                    // When the clean up removes it (spec 9.4), so nothing disappears by surprise.
+                    val goes = item.goesAt?.let { at -> " · Deleted forever on " + GOES.format(Instant.ofEpochMilli(at).atZone(ZoneId.systemDefault())) }.orEmpty()
                     Text(
-                        "Deleted " + DELETED.format(Instant.ofEpochMilli(it).atZone(ZoneId.systemDefault())),
+                        "Deleted " + DELETED.format(Instant.ofEpochMilli(it).atZone(ZoneId.systemDefault())) + goes,
                         style = MaterialTheme.typography.labelSmall,
                         color = MaterialTheme.colorScheme.onSurfaceVariant,
                         modifier = Modifier.padding(start = 64.dp),
@@ -117,3 +119,4 @@ fun TrashScreen(viewModel: HistoryViewModel, onBack: () -> Unit) {
 }
 
 private val DELETED: DateTimeFormatter get() = ClockStyle.formatter("d MMM, ")
+private val GOES: DateTimeFormatter = DateTimeFormatter.ofPattern("d MMM")

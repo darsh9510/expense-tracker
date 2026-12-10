@@ -27,7 +27,18 @@ class AppViewModel @Inject constructor(
     accountDao: AccountDao,
     categories: CategoryRepository,
     private val starter: DefaultAccount,
+    private val cleanUp: com.darsh.expensetracker.feature.transactions.data.CleanUpRepository,
 ) : ViewModel() {
+
+    /** Settings > Your data > Clean up (spec 9.4): how long Trash keeps entries (null: never), and the last clean up. */
+    val trashKeepDays: StateFlow<Int?> =
+        cleanUp.observeKeepDays().stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), com.darsh.expensetracker.feature.transactions.domain.CleanUp.DEFAULT_DAYS)
+    val lastCleanUp: StateFlow<Pair<Long, Int>?> = cleanUp.observeLast().stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), null)
+
+    fun setTrashKeepDays(days: Int?) = viewModelScope.launch { cleanUp.setKeepDays(days) }
+
+    /** How many entries the next clean up would remove with [days]. */
+    fun countDue(days: Int?, onCount: (Int) -> Unit) = viewModelScope.launch { onCount(cleanUp.countDue(days)) }
 
     init {
         // The starting categories are created on first launch (spec 2.2). Later launches do nothing.

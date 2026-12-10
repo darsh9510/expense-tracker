@@ -233,6 +233,7 @@ fun SettingsScreen(
             SettingsLink("Backup and restore", AppIcon.Backup, onOpenBackup)
             SettingsLink("Cloud sync", AppIcon.Cloud, onOpenCloud)
             SettingsLink("Trash", AppIcon.Delete, onOpenTrash)
+            CleanUpRow(viewModel)
         }
 
         SectionHeading("About")
@@ -315,6 +316,76 @@ private fun SwitchRow(
             Text(description, style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
         }
         Switch(checked = checked, onCheckedChange = onCheckedChange, enabled = enabled)
+    }
+}
+
+/** Settings > Your data > Clean up (spec 9.4): how long Trash keeps entries, and the last clean up. */
+@Composable
+private fun CleanUpRow(viewModel: AppViewModel) {
+    val days by viewModel.trashKeepDays.collectAsStateWithLifecycle()
+    val last by viewModel.lastCleanUp.collectAsStateWithLifecycle()
+    var picking by remember { mutableStateOf(false) }
+    /** A shorter period that would remove entries: (days, how many), waiting for a yes. */
+    var asking by remember { mutableStateOf<Pair<Int?, Int>?>(null) }
+    val choose: (Int?) -> Unit = { d ->
+        picking = false
+        viewModel.countDue(d) { n -> if (n > 0 && d != days) asking = d to n else viewModel.setTrashKeepDays(d) }
+    }
+    Row(
+        Modifier.fillMaxWidth().clip(MaterialTheme.shapes.medium).clickable { picking = true }.padding(vertical = 12.dp, horizontal = Spacing.sm),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        IconBubble(AppIcon.History, MaterialTheme.colorScheme.primary, size = 36.dp)
+        Column(Modifier.weight(1f).padding(start = Spacing.md)) {
+            Text("Clean up", style = MaterialTheme.typography.bodyLarge)
+            val period = days?.let { "Trash empties after $it days" } ?: "Trash never empties by itself"
+            val lastText = last?.let { (at, n) ->
+                val day = java.time.Instant.ofEpochMilli(at).atZone(java.time.ZoneId.systemDefault()).format(java.time.format.DateTimeFormatter.ofPattern("d MMM"))
+                "Last cleaned: $day, ${if (n == 1) "1 entry" else "$n entries"} removed"
+            }
+            Text(
+                listOfNotNull(period, lastText).joinToString("\n"),
+                style = MaterialTheme.typography.bodyMedium,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+            )
+        }
+        AppIconView(AppIcon.ChevronRight, null, tint = MaterialTheme.colorScheme.onSurfaceVariant)
+    }
+    if (picking) {
+        AlertDialog(
+            onDismissRequest = { picking = false },
+            title = { Text("Empty Trash after") },
+            text = {
+                Column {
+                    Text(
+                        "Entries in Trash are deleted for good after this long. Each one shows its date in Trash.",
+                        style = MaterialTheme.typography.bodyMedium,
+                        modifier = Modifier.padding(bottom = Spacing.sm),
+                    )
+                    com.darsh.expensetracker.feature.transactions.domain.CleanUp.CHOICES.forEach { d ->
+                        Row(
+                            Modifier.fillMaxWidth().clip(MaterialTheme.shapes.small).clickable { choose(d) }.padding(vertical = Spacing.sm),
+                            verticalAlignment = Alignment.CenterVertically,
+                        ) {
+                            RadioButton(selected = d == days, onClick = { choose(d) })
+                            Text(com.darsh.expensetracker.feature.transactions.domain.CleanUp.label(d), style = MaterialTheme.typography.bodyLarge)
+                        }
+                    }
+                }
+            },
+            confirmButton = { TextButton(onClick = { picking = false }) { Text("Close") } },
+        )
+    }
+    asking?.let { (d, n) ->
+        AlertDialog(
+            onDismissRequest = { asking = null },
+            title = { Text("Delete ${if (n == 1) "1 entry" else "$n entries"} from Trash?") },
+            text = { Text("With ${com.darsh.expensetracker.feature.transactions.domain.CleanUp.label(d)}, the next clean up deletes ${if (n == 1) "1 entry" else "$n entries"} in Trash for good.") },
+            confirmButton = {
+                TextButton(onClick = { viewModel.setTrashKeepDays(d); asking = null }) { Text("Change", color = MaterialTheme.colorScheme.error) }
+            },
+            dismissButton = { TextButton(onClick = { asking = null }) { Text("Cancel") } },
+        )
     }
 }
 
