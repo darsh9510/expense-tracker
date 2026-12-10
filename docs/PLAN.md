@@ -505,20 +505,23 @@ Before testing: follow `docs/AI-SETUP.md` once (Groq key, Gemini key, Supabase a
 
 | # | Feature | What we build | Outcome for you |
 |---|---|---|---|
-| 9.1 | Home screen widget | Shows today's or this month's spending and safe to spend, with an add button. | Check your money without opening the app. |
-| 9.2 | Quick add | Fast entry from the widget, an app shortcut (long press the icon) and a notification action. | Log an expense in a couple of seconds. |
-| 9.3 | Daily reminder | Notification at a time you choose to log the day's expenses. Skipped if you already logged today. | Build the habit without nagging. |
-| 9.4 | Automatic clean up | Empty trash and old edit history after a set time (default 90 days). Keep only the last few local backups. | Storage stays small. |
-| 9.5 | Performance | Check speed with several years of test data, add indexes where needed. | The app stays instant. |
-| 9.6 | Finishing touches | Empty states, loading states, error messages, animations, accessibility and an app icon. | It feels like a finished app. |
+| 9.1 | Quick add | A small add card that opens over the home screen from an app icon shortcut (long press), the widget and the daily reminder. Amount, your most used categories, last account, Save. | Log an expense in a couple of seconds. |
+| 9.2 | Home screen widget | Small and medium widgets: today's and this month's spending and safe to spend, with a + button for quick add. Option to hide amounts. | Check your money without opening the app. |
+| 9.3 | Daily reminder | Notification at a time you choose (9:30 PM by default) to log the day's expenses. Skipped if you already added an entry yourself today. | Build the habit without nagging. |
+| 9.4 | Automatic clean up | Delete Trash entries after a set time (default 90 days), and the history of entries deleted forever 90 days later. Remove old temporary files. (There are no automatic local backups to trim: backups go where you choose, and the cloud keeps a copy.) | Storage stays small. |
+| 9.5 | Performance | Speed tests with ten years of test data on every pull request, indexes where needed, and a test-builds-only "Use test data" switch that never touches your data. | The app stays instant. |
+| 9.6 | Finishing touches | Screen pictures of every screen in each pull request, your list of what to fix, empty states, loading states, error messages, animations and accessibility. | It feels like a finished app. |
+| 9.7 | App icon | Its own adaptive icon (you pick from three), a themed icon, and a TEST band on test builds. | The app looks like yours on the home screen. |
 
 ### Flow
 
-1. Quick add, then the widget.
-2. Daily reminder.
-3. Clean up jobs.
-4. Performance testing with large data.
-5. Finishing touches across every screen.
+1. Screen pictures (9.6a), so every later pull request shows its screens.
+2. Quick add, then the widget.
+3. Daily reminder.
+4. Clean up jobs.
+5. Performance testing with large data.
+6. App icon.
+7. Finishing touches across every screen, from Darsh's list.
 
 ### Done when
 
