@@ -1,8 +1,12 @@
+import java.time.Duration
+
 plugins {
     alias(libs.plugins.android.application)
     alias(libs.plugins.kotlin.compose)
     alias(libs.plugins.ksp)
     alias(libs.plugins.hilt)
+    // Draws every screen as a picture in the tests (spec 9.6a). Test only: adds nothing to the APK.
+    alias(libs.plugins.roborazzi)
 }
 
 // Signing: CI passes the release key through environment variables (from GitHub secrets).
@@ -80,6 +84,16 @@ android {
         compose = true
         buildConfig = true
     }
+
+    testOptions {
+        unitTests.isIncludeAndroidResources = true
+        unitTests.all { test ->
+            // Name each test in the log as it finishes, so a slow or stuck one is easy to find.
+            test.testLogging { events("passed", "failed", "skipped") }
+            // A stuck test fails the build after 15 minutes instead of using up the whole job.
+            test.timeout.set(Duration.ofMinutes(15))
+        }
+    }
 }
 
 dependencies {
@@ -113,4 +127,18 @@ dependencies {
     debugImplementation(libs.compose.ui.tooling)
 
     testImplementation(libs.junit)
+    // Screen pictures (spec 9.6a): the whole app in the tests, with a database in memory.
+    testImplementation(libs.robolectric)
+    testImplementation(libs.androidx.test.ext.junit)
+    testImplementation(libs.androidx.test.core)
+    testImplementation(libs.kotlinx.coroutines.test)
+    testImplementation(libs.hilt.android.testing)
+    kspTest(libs.hilt.compiler)
+    testImplementation(libs.androidx.work.testing)
+    testImplementation(platform(libs.compose.bom))
+    testImplementation(libs.compose.ui.test.junit4)
+    testImplementation(libs.compose.ui.test.manifest)
+    testImplementation(libs.roborazzi)
+    testImplementation(libs.roborazzi.compose)
+    testImplementation(libs.room.runtime)
 }
