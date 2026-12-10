@@ -108,8 +108,8 @@ abstract class ScreenPictures(private val look: String, private val fontScale: F
 
     @Test fun homeEmpty() = picture("01-home-empty")
     @Test fun home() { withSample(); picture("02-home") }
-    @Test fun transactionsEmpty() { tab("Transactions"); picture("03-transactions-empty") }
-    @Test fun transactions() { withSample(); tab("Transactions"); picture("04-transactions") }
+    @Test fun transactionsEmpty() { tab("Entries"); picture("03-transactions-empty") }
+    @Test fun transactions() { withSample(); tab("Entries"); picture("04-transactions") }
     @Test fun addEntry() {
         withSample()
         compose.onNode(hasContentDescription("Add entry")).performClick()

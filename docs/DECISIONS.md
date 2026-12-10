@@ -9,6 +9,17 @@ Every important decision, newest first. Each entry says what was decided, why, a
 
 ---
 
+## D-30: Inter font, "Entries" tab and look A's tab bar
+**Date:** 10 December 2026 · **Status:** Active
+
+**Decision:** After seeing look C, Darsh asked for a font like Samsung's or Apple's own: minimal, but not the old default. The app now uses Inter (free, SIL Open Font License, about 860 KB), in its text cut for normal sizes and its display cut for headings and amounts. Manrope and Space Grotesk from D-29 are dropped. The Transactions tab is renamed Entries. The bottom tab bar follows look A, which he liked: a plain bar with a thin line on top, light line icons (Material Symbols Rounded, weight 300) and a soft pill behind the chosen tab. Everything else in D-29 stays.
+
+**Why:** Darsh's feedback on the pr-91 test build.
+
+**Affects:** core/designsystem (Type, AppIcons, NavLabel), the app shell's tab bar, spec 9.6b. Replaces the fonts part of D-29.
+
+---
+
 ## D-29: The app's new look is "dark and premium"
 **Date:** 10 December 2026 · **Status:** Active
 

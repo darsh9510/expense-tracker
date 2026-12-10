@@ -19,6 +19,12 @@ import androidx.compose.ui.unit.dp
  */
 enum class AppIcon(@DrawableRes val res: Int) {
     Home(R.drawable.ic_home),
+    /** The bottom tab bar's lighter icons (Material Symbols Rounded, weight 300, D-30). */
+    NavHome(R.drawable.ic_nav_home),
+    NavEntries(R.drawable.ic_nav_entries),
+    NavPeople(R.drawable.ic_nav_people),
+    NavPlan(R.drawable.ic_nav_plan),
+    NavReports(R.drawable.ic_nav_reports),
     Transactions(R.drawable.ic_transactions),
     People(R.drawable.ic_people),
     Plan(R.drawable.ic_plan),

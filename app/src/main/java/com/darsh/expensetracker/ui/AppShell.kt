@@ -1,5 +1,7 @@
 package com.darsh.expensetracker.ui
 
+import androidx.compose.material3.HorizontalDivider
+import androidx.compose.material3.NavigationBarItemDefaults
 import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Row
@@ -582,14 +584,27 @@ fun AppShell(viewModel: AppViewModel) {
         },
         bottomBar = {
             if (current != Screen.Settings) {
-                NavigationBar {
-                    Screen.tabs.forEach { tab ->
-                        NavigationBarItem(
-                            selected = tab == current,
-                            onClick = { currentName = tab.name },
-                            icon = { AppIconView(iconOf(tab), contentDescription = null) },
-                            label = { NavLabel(titleOf(tab)) },
-                        )
+                // The tab bar from look A that Darsh liked (D-30): a plain bar with a thin line on top,
+                // light line icons, and a soft pill behind the chosen tab.
+                Column {
+                    HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
+                    NavigationBar(containerColor = MaterialTheme.colorScheme.surfaceContainerLow, tonalElevation = 0.dp) {
+                        Screen.tabs.forEach { tab ->
+                            val chosen = tab == current
+                            NavigationBarItem(
+                                selected = chosen,
+                                onClick = { currentName = tab.name },
+                                icon = { AppIconView(iconOf(tab), contentDescription = null) },
+                                label = { NavLabel(titleOf(tab), bold = chosen) },
+                                colors = NavigationBarItemDefaults.colors(
+                                    selectedIconColor = MaterialTheme.colorScheme.primary,
+                                    selectedTextColor = MaterialTheme.colorScheme.onSurface,
+                                    indicatorColor = MaterialTheme.colorScheme.secondaryContainer,
+                                    unselectedIconColor = MaterialTheme.colorScheme.onSurfaceVariant,
+                                    unselectedTextColor = MaterialTheme.colorScheme.onSurfaceVariant,
+                                ),
+                            )
+                        }
                     }
                 }
             }
@@ -714,7 +729,7 @@ private fun parentOf(route: String): String? = when {
 
 private fun titleOf(screen: Screen) = when (screen) {
     Screen.Home -> "Home"
-    Screen.Transactions -> "Transactions"
+    Screen.Transactions -> "Entries"
     Screen.People -> "People"
     Screen.Plan -> "Plan"
     Screen.Reports -> "Reports"
@@ -722,10 +737,10 @@ private fun titleOf(screen: Screen) = when (screen) {
 }
 
 private fun iconOf(screen: Screen): AppIcon = when (screen) {
-    Screen.Home -> AppIcon.Home
-    Screen.Transactions -> AppIcon.Transactions
-    Screen.People -> AppIcon.People
-    Screen.Plan -> AppIcon.Plan
-    Screen.Reports -> AppIcon.Reports
+    Screen.Home -> AppIcon.NavHome
+    Screen.Transactions -> AppIcon.NavEntries
+    Screen.People -> AppIcon.NavPeople
+    Screen.Plan -> AppIcon.NavPlan
+    Screen.Reports -> AppIcon.NavReports
     Screen.Settings -> AppIcon.Settings
 }
