@@ -1,5 +1,7 @@
 package com.darsh.expensetracker.feature.transactions.ui
 
+import com.darsh.expensetracker.core.designsystem.LocalBottomBarSpace
+import com.darsh.expensetracker.core.designsystem.BottomBarSpace
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
@@ -55,7 +57,7 @@ fun TransactionsScreen(viewModel: ListViewModel, onAdd: () -> Unit, onOpen: (Str
             return@Column
         }
         val summary = EntryList.summary(list, refunds)
-        LazyColumn(contentPadding = PaddingValues(start = Spacing.md, end = Spacing.md, bottom = 96.dp)) {
+        LazyColumn(contentPadding = PaddingValues(start = Spacing.md, end = Spacing.md, bottom = LocalBottomBarSpace.current + 96.dp)) {
             item(key = "totals") {
                 Row(Modifier.fillMaxWidth().padding(vertical = Spacing.sm)) {
                     Total("Spent", Money.formatList(summary.spentPaise), AppTheme.money.expense, Modifier.weight(1f))

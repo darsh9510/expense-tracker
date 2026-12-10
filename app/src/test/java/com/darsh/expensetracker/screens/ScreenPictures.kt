@@ -17,6 +17,7 @@ import androidx.work.testing.WorkManagerTestInitHelper
 import com.darsh.expensetracker.MainActivity
 import com.darsh.expensetracker.core.database.AppDatabase
 import com.darsh.expensetracker.core.database.SettingsStore
+import com.darsh.expensetracker.core.designsystem.Accent
 import com.darsh.expensetracker.core.designsystem.ThemeChoice
 import com.darsh.expensetracker.feature.transactions.data.CategoryRepository
 import com.github.takahirom.roborazzi.captureRoboImage
@@ -122,6 +123,15 @@ abstract class ScreenPictures(private val look: String, private val fontScale: F
     @Test fun plan() { withSample(); tab("Plan"); picture("09-plan") }
     @Test fun reportsEmpty() { tab("Reports"); picture("10-reports-empty") }
     @Test fun reports() { withSample(); tab("Reports"); picture("11-reports") }
+    /** D-31: Home in each colour choice, so Darsh can compare them. */
+    @Test fun homeInEveryColour() {
+        withSample()
+        for (a in Accent.entries) {
+            runBlocking { settings.set(SettingsStore.Key.ThemeAccent, a.key) }
+            settle()
+            picture("16-home-colour-${a.key}")
+        }
+    }
     @Test fun settings() {
         compose.onNode(hasContentDescription("Settings")).performClick()
         picture("12-settings")

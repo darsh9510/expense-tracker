@@ -1,5 +1,6 @@
 package com.darsh.expensetracker.feature.transactions.ui
 
+import com.darsh.expensetracker.core.designsystem.BottomBarSpace
 import com.darsh.expensetracker.feature.transactions.domain.Income
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
@@ -157,6 +158,6 @@ fun HomeContent(
                 }
             }
         }
-        Spacer(Modifier.size(96.dp))
+        BottomBarSpace()
     }
 }

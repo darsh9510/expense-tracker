@@ -174,3 +174,77 @@ val DarkLookColors = LookColors(
     heroSpend = Palette.Coral,
     accent2 = Palette.Amber,
 )
+
+/**
+ * The main colour, picked in Settings > Look (D-31). It colours buttons, chosen chips, the + button and
+ * the hero card. Money keeps its own colours whatever is picked: red for spending, green for income.
+ */
+enum class Accent(
+    val key: String,
+    val label: String,
+    val dark: Color,
+    val light: Color,
+    /** Soft fills behind chosen chips and rows. */
+    val darkTint: Color,
+    val lightTint: Color,
+    /** Pale text on deep fills. */
+    val soft: Color,
+    val heroDarkTop: Color,
+    val heroDarkBottom: Color,
+    val heroLightTop: Color,
+    val heroLightBottom: Color,
+) {
+    MINT(
+        "mint", "Mint", Palette.Mint, Palette.Forest, Palette.MintTint, Palette.ForestTint, Palette.MintSoft,
+        Palette.HeroDarkTop, Palette.HeroDarkBottom, Palette.HeroLightTop, Palette.HeroLightBottom,
+    ),
+    OCEAN(
+        "ocean", "Ocean", Color(0xFF7AB8FF), Color(0xFF1F5FBF), Color(0xFF1C2A3D), Color(0xFFDCE8FB), Color(0xFFA9CBF5),
+        Color(0xFF1B2738), Color(0xFF141C28), Color(0xFF173A6B), Color(0xFF0F2748),
+    ),
+    VIOLET(
+        "violet", "Violet", Color(0xFFB9A4FF), Color(0xFF5B3FD0), Color(0xFF2A2440), Color(0xFFE7E0FB), Color(0xFFCFC2FF),
+        Color(0xFF251F38), Color(0xFF1A1628), Color(0xFF3A2A7A), Color(0xFF271C55),
+    ),
+    GOLD(
+        "gold", "Gold", Color(0xFFF5C26B), Color(0xFF8A5A00), Color(0xFF3A2E17), Color(0xFFFBEBCB), Color(0xFFF3D9A6),
+        Color(0xFF2F2617), Color(0xFF211B10), Color(0xFF5A3D08), Color(0xFF3D2905),
+    ),
+    GRAPHITE(
+        "graphite", "Graphite", Palette.NightInk, Palette.Ink, Palette.NightHighest, Palette.PaperHighest, Color(0xFFB8BEC8),
+        Color(0xFF1F2329), Color(0xFF16191E), Color(0xFF2A2F36), Color(0xFF1A1D22),
+    ),
+    ;
+
+    companion object {
+        fun of(key: String): Accent = entries.firstOrNull { it.key == key } ?: MINT
+    }
+}
+
+fun darkColors(accent: Accent): ColorScheme = DarkColors.copy(
+    primary = accent.dark,
+    onPrimary = Palette.Night,
+    primaryContainer = accent.darkTint,
+    onPrimaryContainer = accent.soft,
+    secondary = accent.soft,
+    secondaryContainer = accent.darkTint,
+    onSecondaryContainer = accent.soft,
+    surfaceTint = accent.dark,
+)
+
+fun lightColors(accent: Accent): ColorScheme = LightColors.copy(
+    primary = accent.light,
+    onPrimary = Color.White,
+    primaryContainer = accent.lightTint,
+    onPrimaryContainer = accent.heroLightBottom,
+    secondaryContainer = accent.lightTint,
+    onSecondaryContainer = accent.heroLightBottom,
+    surfaceTint = accent.light,
+)
+
+fun lookColors(accent: Accent, dark: Boolean): LookColors = (if (dark) DarkLookColors else LightLookColors).copy(
+    heroTop = if (dark) accent.heroDarkTop else accent.heroLightTop,
+    heroBottom = if (dark) accent.heroDarkBottom else accent.heroLightBottom,
+    onHeroSoft = accent.soft,
+    heroAccent = if (accent == Accent.GRAPHITE) Palette.NightInk else accent.dark,
+)

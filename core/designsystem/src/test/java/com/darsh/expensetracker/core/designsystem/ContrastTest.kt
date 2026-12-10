@@ -50,4 +50,26 @@ class ContrastTest {
             assertTrue(m.income.green > m.income.red)
         }
     }
+
+    /** D-31: every colour choice keeps buttons and headings readable in both looks. */
+    @Test fun everyAccentIsReadable() {
+        for (a in Accent.entries) {
+            val dark = darkColors(a)
+            val light = lightColors(a)
+            assertReadable("${a.label} dark button text", dark.onPrimary, dark.primary)
+            assertReadable("${a.label} dark heading", dark.primary, dark.surface)
+            assertReadable("${a.label} light button text", light.onPrimary, light.primary)
+            assertReadable("${a.label} light heading", light.primary, light.surface)
+            for (isDark in listOf(true, false)) {
+                val look = lookColors(a, isDark)
+                assertReadable("${a.label} hero text", look.onHero, look.heroTop)
+                assertReadable("${a.label} hero soft text", look.onHeroSoft, look.heroTop)
+            }
+        }
+    }
+
+    @Test fun unknownAccentIsMint() {
+        assertTrue(Accent.of("nope") == Accent.MINT)
+        assertTrue(Accent.of("ocean") == Accent.OCEAN)
+    }
 }

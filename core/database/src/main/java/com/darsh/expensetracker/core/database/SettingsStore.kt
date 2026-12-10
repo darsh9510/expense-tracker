@@ -44,6 +44,8 @@ class SettingsStore @Inject constructor(private val dao: SettingsDao) {
         EntryMoreOpen("entry_more_open", "false", DEVICE),
         /** The app's look (spec 9.6b): "dark" (the default), "light", or "phone" to follow the phone. */
         ThemeLook("theme_look", "dark", DEVICE),
+        /** The main colour (D-31): mint, ocean, violet, gold or graphite. */
+        ThemeAccent("theme_accent", "mint", DEVICE),
     }
 
     fun observeString(key: Key): Flow<String> = dao.observe(key.key).map { it?.value ?: key.default }

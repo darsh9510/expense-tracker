@@ -1,5 +1,14 @@
 package com.darsh.expensetracker.ui
 
+import com.darsh.expensetracker.core.designsystem.Accent
+import androidx.compose.ui.graphics.luminance
+import androidx.compose.ui.graphics.Color
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.layout.navigationBarsPadding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.border
+import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import com.darsh.expensetracker.core.database.dao.AccountWithBalance
 import androidx.compose.runtime.setValue
@@ -82,6 +91,30 @@ fun SettingsScreen(
                         )
                     }
                 }
+                Text("Colour", style = MaterialTheme.typography.bodyLarge, modifier = Modifier.padding(top = Spacing.md))
+                val accent by viewModel.themeAccent.collectAsStateWithLifecycle()
+                val dark = MaterialTheme.colorScheme.background.luminance() < 0.5f
+                Row(Modifier.fillMaxWidth().padding(top = Spacing.sm), horizontalArrangement = Arrangement.SpaceBetween) {
+                    Accent.entries.forEach { a ->
+                        val chosen = Accent.of(accent) == a
+                        Column(
+                            Modifier.clip(MaterialTheme.shapes.medium).clickable { viewModel.setThemeAccent(a.key) }.padding(Spacing.xs),
+                            horizontalAlignment = Alignment.CenterHorizontally,
+                        ) {
+                            Box(
+                                Modifier.size(44.dp).clip(CircleShape)
+                                    .border(2.dp, if (chosen) MaterialTheme.colorScheme.onSurface else Color.Transparent, CircleShape)
+                                    .padding(5.dp).clip(CircleShape).background(if (dark) a.dark else a.light),
+                            )
+                            Text(
+                                a.label,
+                                style = MaterialTheme.typography.labelMedium,
+                                color = if (chosen) MaterialTheme.colorScheme.onSurface else MaterialTheme.colorScheme.onSurfaceVariant,
+                                modifier = Modifier.padding(top = Spacing.xs),
+                            )
+                        }
+                    }
+                }
             }
         }
 
@@ -146,7 +179,7 @@ fun SettingsScreen(
                 }
             }
         }
-        Spacer(Modifier.height(Spacing.xl))
+        Spacer(Modifier.navigationBarsPadding().height(Spacing.xl))
     }
 }
 

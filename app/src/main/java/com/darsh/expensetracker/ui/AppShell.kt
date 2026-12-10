@@ -1,5 +1,12 @@
 package com.darsh.expensetracker.ui
 
+import com.darsh.expensetracker.core.designsystem.LocalBottomBarSpace
+import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.background
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.Brush
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.NavigationBarItemDefaults
 import androidx.activity.compose.BackHandler
@@ -584,22 +591,27 @@ fun AppShell(viewModel: AppViewModel) {
         },
         bottomBar = {
             if (current != Screen.Settings) {
-                // The tab bar from look A that Darsh liked (D-30): a plain bar with a thin line on top,
-                // light line icons, and a soft pill behind the chosen tab.
-                Column {
-                    HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
-                    NavigationBar(containerColor = MaterialTheme.colorScheme.surfaceContainerLow, tonalElevation = 0.dp) {
+                // A see-through tab bar like Spotify's (D-31): the screen fades out behind it, with no line on top.
+                // The chosen tab shows a filled icon and bold name, with no coloured highlight.
+                val bg = MaterialTheme.colorScheme.background
+                Column(
+                    Modifier.fillMaxWidth().background(
+                        Brush.verticalGradient(0f to bg.copy(alpha = 0f), 0.45f to bg.copy(alpha = 0.88f), 1f to bg),
+                    ),
+                ) {
+                    Spacer(Modifier.height(20.dp))
+                    NavigationBar(containerColor = Color.Transparent, tonalElevation = 0.dp) {
                         Screen.tabs.forEach { tab ->
                             val chosen = tab == current
                             NavigationBarItem(
                                 selected = chosen,
                                 onClick = { currentName = tab.name },
-                                icon = { AppIconView(iconOf(tab), contentDescription = null) },
+                                icon = { AppIconView(iconOf(tab, chosen), contentDescription = null) },
                                 label = { NavLabel(titleOf(tab), bold = chosen) },
                                 colors = NavigationBarItemDefaults.colors(
-                                    selectedIconColor = MaterialTheme.colorScheme.primary,
+                                    selectedIconColor = MaterialTheme.colorScheme.onSurface,
                                     selectedTextColor = MaterialTheme.colorScheme.onSurface,
-                                    indicatorColor = MaterialTheme.colorScheme.secondaryContainer,
+                                    indicatorColor = Color.Transparent,
                                     unselectedIconColor = MaterialTheme.colorScheme.onSurfaceVariant,
                                     unselectedTextColor = MaterialTheme.colorScheme.onSurfaceVariant,
                                 ),
@@ -610,7 +622,9 @@ fun AppShell(viewModel: AppViewModel) {
             }
         },
     ) { padding ->
-        Box(Modifier.padding(padding).fillMaxSize()) {
+        // The screens run under the see-through tab bar; each ends with BottomBarSpace so nothing stays hidden.
+        CompositionLocalProvider(LocalBottomBarSpace provides padding.calculateBottomPadding()) {
+        Box(Modifier.padding(top = padding.calculateTopPadding()).fillMaxSize()) {
             when (current) {
                 Screen.Settings -> SettingsScreen(viewModel, onOpenAccounts = { route = ROUTE_ACCOUNTS }, onOpenCategories = { route = ROUTE_CATEGORIES }, onOpenTags = { route = ROUTE_TAGS }, onOpenTrash = { route = ROUTE_TRASH }, onOpenTemplates = { route = ROUTE_TEMPLATES }, onOpenRecurring = { route = ROUTE_RECURRING }, onOpenBackup = { route = ROUTE_BACKUP }, onOpenCloud = { route = ROUTE_CLOUD }, onOpenSubscriptions = { route = ROUTE_SUBSCRIPTIONS }, onOpenIncome = { route = ROUTE_INCOME }, onOpenInvestments = { route = ROUTE_INVESTMENTS })
                 Screen.Home -> Column(Modifier.verticalScroll(rememberScrollState())) {
@@ -645,6 +659,7 @@ fun AppShell(viewModel: AppViewModel) {
                     onOpenRoute = { r -> route = r },
                 )
             }
+        }
         }
     }
 }
@@ -736,11 +751,11 @@ private fun titleOf(screen: Screen) = when (screen) {
     Screen.Settings -> "Settings"
 }
 
-private fun iconOf(screen: Screen): AppIcon = when (screen) {
-    Screen.Home -> AppIcon.NavHome
-    Screen.Transactions -> AppIcon.NavEntries
-    Screen.People -> AppIcon.NavPeople
-    Screen.Plan -> AppIcon.NavPlan
-    Screen.Reports -> AppIcon.NavReports
+private fun iconOf(screen: Screen, chosen: Boolean = false): AppIcon = when (screen) {
+    Screen.Home -> if (chosen) AppIcon.NavHomeOn else AppIcon.NavHome
+    Screen.Transactions -> if (chosen) AppIcon.NavEntriesOn else AppIcon.NavEntries
+    Screen.People -> if (chosen) AppIcon.NavPeopleOn else AppIcon.NavPeople
+    Screen.Plan -> if (chosen) AppIcon.NavPlanOn else AppIcon.NavPlan
+    Screen.Reports -> if (chosen) AppIcon.NavReportsOn else AppIcon.NavReports
     Screen.Settings -> AppIcon.Settings
 }

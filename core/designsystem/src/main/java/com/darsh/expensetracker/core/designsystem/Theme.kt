@@ -7,6 +7,8 @@ import androidx.compose.material3.Shapes
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.staticCompositionLocalOf
+import androidx.compose.foundation.layout.height
+import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 
@@ -62,14 +64,15 @@ object ThemeChoice {
 fun ExpenseTrackerTheme(
     choice: String = ThemeChoice.DARK,
     darkTheme: Boolean = ThemeChoice.isDark(choice, isSystemInDarkTheme()),
+    accent: Accent = Accent.MINT,
     content: @Composable () -> Unit,
 ) {
     CompositionLocalProvider(
         LocalMoneyColors provides if (darkTheme) DarkMoneyColors else LightMoneyColors,
-        LocalLookColors provides if (darkTheme) DarkLookColors else LightLookColors,
+        LocalLookColors provides lookColors(accent, darkTheme),
     ) {
         MaterialTheme(
-            colorScheme = if (darkTheme) DarkColors else LightColors,
+            colorScheme = if (darkTheme) darkColors(accent) else lightColors(accent),
             typography = AppTypography,
             shapes = AppShapes,
             content = content,
@@ -83,4 +86,15 @@ object AppTheme {
         @Composable get() = LocalMoneyColors.current
     val look: LookColors
         @Composable get() = LocalLookColors.current
+}
+
+/**
+ * How far the see-through tab bar reaches up from the bottom (D-31). Screens behind it end with
+ * [BottomBarSpace] so their last row can scroll clear of the bar and the + button.
+ */
+val LocalBottomBarSpace = androidx.compose.runtime.compositionLocalOf { 0.dp }
+
+@Composable
+fun BottomBarSpace(extra: Dp = 88.dp) {
+    androidx.compose.foundation.layout.Spacer(Modifier.height(LocalBottomBarSpace.current + extra))
 }

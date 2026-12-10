@@ -1,5 +1,7 @@
 package com.darsh.expensetracker.feature.splits.ui
 
+import com.darsh.expensetracker.core.designsystem.LocalBottomBarSpace
+import com.darsh.expensetracker.core.designsystem.BottomBarSpace
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
@@ -50,7 +52,7 @@ fun PeopleContent(viewModel: PeopleViewModel, onOpen: (String) -> Unit, onOpenEv
     val archived = everyone.filter { it.isArchived }.sortedBy { it.name.lowercase() }
 
     if (everyone.isEmpty()) {
-        Column(Modifier.fillMaxSize()) {
+        Column(Modifier.fillMaxSize().padding(bottom = LocalBottomBarSpace.current)) {
             EventsLink(onOpenEvents)
             Column(Modifier.weight(1f)) { EmptyPeople() }
         }
@@ -123,7 +125,7 @@ private fun androidx.compose.foundation.lazy.LazyListScope.peopleItems(
         }
         if (showArchived) items(archived, key = { it.id }) { p -> PersonRow(p, onClick = { onOpen(p.id) }, dimmed = true) }
     }
-    item { Spacer(Modifier.size(80.dp)) }
+    item { BottomBarSpace() }
 }
 
 @Composable

@@ -12,6 +12,7 @@ import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import com.darsh.expensetracker.core.designsystem.Accent
 import com.darsh.expensetracker.core.designsystem.ThemeChoice
 import androidx.activity.enableEdgeToEdge
 import androidx.activity.viewModels
@@ -45,7 +46,8 @@ class MainActivity : ComponentActivity() {
                 val bars = if (dark) SystemBarStyle.dark(Color.TRANSPARENT) else SystemBarStyle.light(Color.TRANSPARENT, Color.TRANSPARENT)
                 enableEdgeToEdge(statusBarStyle = bars, navigationBarStyle = bars)
             }
-            ExpenseTrackerTheme(darkTheme = dark) {
+            val accent by viewModel.themeAccent.collectAsStateWithLifecycle()
+            ExpenseTrackerTheme(darkTheme = dark, accent = Accent.of(accent)) {
                 AppShell(viewModel = viewModel)
             }
         }

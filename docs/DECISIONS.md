@@ -9,6 +9,17 @@ Every important decision, newest first. Each entry says what was decided, why, a
 
 ---
 
+## D-31: See-through tab bar and a choice of colours
+**Date:** 10 December 2026 · **Status:** Active
+
+**Decision:** The tab bar becomes see-through like Spotify's: the screen fades out behind it, with no line on top, and the chosen tab shows a filled icon and a bold name instead of a green pill. The main colour is no longer fixed to mint: Settings > Look > Colour offers Mint, Ocean, Violet, Gold and Graphite (a near-white accent). It colours buttons, chosen chips, the + button and the hero card. Money keeps its own colours in every choice: red for spending, green for income.
+
+**Why:** Darsh liked Spotify's bar, didn't like the green highlight and asked for more colour options.
+
+**Affects:** core/designsystem (Accent, Theme, LocalBottomBarSpace), the app shell, Settings, the tab screens, spec 9.6b. Replaces the tab bar part of D-30.
+
+---
+
 ## D-30: Inter font, "Entries" tab and look A's tab bar
 **Date:** 10 December 2026 · **Status:** Active
 
