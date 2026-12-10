@@ -1,3 +1,5 @@
+import java.time.Duration
+
 plugins {
     alias(libs.plugins.android.application)
     alias(libs.plugins.kotlin.compose)
@@ -89,7 +91,7 @@ android {
             // Name each test in the log as it finishes, so a slow or stuck one is easy to find.
             test.testLogging { events("passed", "failed", "skipped") }
             // A stuck test fails the build after 15 minutes instead of using up the whole job.
-            test.timeout.set(java.time.Duration.ofMinutes(15))
+            test.timeout.set(Duration.ofMinutes(15))
         }
     }
 }
