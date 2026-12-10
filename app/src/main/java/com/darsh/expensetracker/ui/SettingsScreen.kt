@@ -1,5 +1,11 @@
 package com.darsh.expensetracker.ui
 
+import androidx.compose.foundation.layout.requiredSize
+import androidx.compose.ui.res.painterResource
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.graphics.Brush
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.Image
 import com.darsh.expensetracker.core.designsystem.LocalTopBarSpace
 import com.darsh.expensetracker.core.designsystem.Accent
 import androidx.compose.ui.graphics.luminance
@@ -116,6 +122,46 @@ fun SettingsScreen(
                         }
                     }
                 }
+                // D-36: the home screen icon.
+                Text("App icon", style = MaterialTheme.typography.bodyLarge, modifier = Modifier.padding(top = Spacing.md))
+                val context = LocalContext.current
+                var icon by remember { mutableStateOf(LauncherIcon.current(context)) }
+                Row(Modifier.fillMaxWidth().padding(top = Spacing.sm), horizontalArrangement = Arrangement.spacedBy(Spacing.md)) {
+                    LauncherIcon.entries.forEach { li ->
+                        val chosen = icon == li
+                        Column(
+                            Modifier.clip(MaterialTheme.shapes.medium)
+                                .clickable(enabled = !chosen) { LauncherIcon.choose(context, li); icon = li }
+                                .padding(Spacing.xs),
+                            horizontalAlignment = Alignment.CenterHorizontally,
+                        ) {
+                            Box(
+                                Modifier.size(64.dp).clip(RoundedCornerShape(20.dp))
+                                    .border(2.dp, if (chosen) MaterialTheme.colorScheme.onSurface else Color.Transparent, RoundedCornerShape(20.dp))
+                                    .padding(4.dp).clip(RoundedCornerShape(16.dp))
+                                    .background(Brush.linearGradient(listOf(Color(0xFF161A22), Color(0xFF07080A)))),
+                                contentAlignment = Alignment.Center,
+                            ) {
+                                Image(
+                                    painter = painterResource(li.foreground),
+                                    contentDescription = null,
+                                    modifier = Modifier.requiredSize(84.dp),
+                                )
+                            }
+                            Text(
+                                li.label,
+                                style = MaterialTheme.typography.labelMedium,
+                                color = if (chosen) MaterialTheme.colorScheme.onSurface else MaterialTheme.colorScheme.onSurfaceVariant,
+                                modifier = Modifier.padding(top = Spacing.xs),
+                            )
+                        }
+                    }
+                }
+                Text(
+                    "Your home screen can take a few seconds to show the new icon.",
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                )
             }
         }
 
