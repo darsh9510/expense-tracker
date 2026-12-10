@@ -117,6 +117,21 @@ abstract class ScreenPictures(private val look: String, private val fontScale: F
         settle()
         picture("05-add-entry")
     }
+    /** D-35: the sheets that open from Add entry's rows. */
+    @Test fun addEntrySheets() {
+        withSample()
+        compose.onNode(hasContentDescription("Add entry")).performClick()
+        settle()
+        compose.onAllNodes(hasText("Category") and hasClickAction()).onFirst().performClick()
+        settle()
+        picture("05b-add-entry-category-sheet")
+        compose.onAllNodes(hasText("Food") and hasClickAction()).onLast().performClick()
+        settle()
+        picture("05c-add-entry-filled")
+        compose.onAllNodes(hasText("When") and hasClickAction()).onFirst().performClick()
+        settle()
+        picture("05d-add-entry-when-sheet")
+    }
     @Test fun peopleEmpty() { tab("People"); picture("06-people-empty") }
     @Test fun people() { withSample(); tab("People"); picture("07-people") }
     @Test fun planEmpty() { tab("Plan"); picture("08-plan-empty") }

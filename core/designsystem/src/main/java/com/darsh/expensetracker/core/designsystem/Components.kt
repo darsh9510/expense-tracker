@@ -1,6 +1,14 @@
 package com.darsh.expensetracker.core.designsystem
 
 import androidx.compose.foundation.BorderStroke
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.graphics.SolidColor
+import androidx.compose.ui.Alignment
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.text.BasicTextField
 import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.material3.CardDefaults
@@ -206,4 +214,51 @@ val IndianCommas = VisualTransformation { text ->
             override fun transformedToOriginal(offset: Int): Int = (0 until text.length).count { at[it] < offset }
         },
     )
+}
+
+/** [IndianCommas] with "₹ " drawn in front (D-35): for the big amount on Add entry, which has no box around it. */
+val RupeeCommas = VisualTransformation { text ->
+    val base = IndianCommas.filter(text)
+    TransformedText(
+        AnnotatedString("₹ " + base.text.text),
+        object : OffsetMapping {
+            override fun originalToTransformed(offset: Int): Int = base.offsetMapping.originalToTransformed(offset) + 2
+            override fun transformedToOriginal(offset: Int): Int = base.offsetMapping.transformedToOriginal((offset - 2).coerceAtLeast(0))
+        },
+    )
+}
+
+/**
+ * Add entry's amount (D-35): huge, centred, no box, "How much?" above it. Same typing rules as [AmountField]:
+ * only amounts Money.parse reads, and commas are only drawn.
+ */
+@Composable
+fun BigAmountField(value: String, onValueChange: (String) -> Unit, modifier: Modifier = Modifier, label: String = "How much?") {
+    val (field, setField) = rememberSteadyText(value.replace(",", ""), onValueChange)
+    val style = MaterialTheme.typography.displayMedium.copy(
+        fontWeight = FontWeight.Bold,
+        textAlign = TextAlign.Center,
+        color = MaterialTheme.colorScheme.onSurface,
+    )
+    Column(modifier.fillMaxWidth(), horizontalAlignment = Alignment.CenterHorizontally) {
+        Text(label, style = MaterialTheme.typography.labelLarge, color = MaterialTheme.colorScheme.onSurfaceVariant)
+        BasicTextField(
+            value = field,
+            onValueChange = { new ->
+                if (',' !in new.text && (new.text.isEmpty() || new.text == "." || Money.parse(new.text) != null)) setField(new)
+            },
+            textStyle = style,
+            singleLine = true,
+            visualTransformation = if (field.text.isEmpty()) VisualTransformation.None else RupeeCommas,
+            keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal),
+            cursorBrush = SolidColor(MaterialTheme.colorScheme.primary),
+            modifier = Modifier.fillMaxWidth().semantics { contentDescription = "Amount" },
+            decorationBox = { inner ->
+                Box(Modifier.fillMaxWidth(), contentAlignment = Alignment.Center) {
+                    if (field.text.isEmpty()) Text("₹ 0", style = style.copy(color = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.5f)))
+                    inner()
+                }
+            },
+        )
+    }
 }

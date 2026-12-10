@@ -9,6 +9,17 @@ Every important decision, newest first. Each entry says what was decided, why, a
 
 ---
 
+## D-35: Add entry as summary rows
+**Date:** 10 December 2026 · **Status:** Active
+
+**Decision:** The Add entry screen uses design B, "summary rows". The type switch sits in the top bar and the amount is huge and centred. A Category card shows the chosen category plus four quick chips, and a details card has one row each for account, When and Note. Each row has its own coloured icon, and tapping a row opens a sheet with the choices. The Save button says what it saves. This changes the layout part of spec 9.8. Nothing about what an entry holds changes.
+
+**Why:** Darsh found the first layout unintuitive because its parts weren't distinguishable at a glance. He picked B from three drawn options (cards, summary rows, sentence and number pad).
+
+**Affects:** EntryScreen and the new EntryParts, EntryLayout (QUICK, whenText, saveLabel, matches), BigAmountField and RupeeCommas in core/designsystem, and the screen pictures 05b to 05d.
+
+---
+
 ## D-34: Add bill inside an event, period wheels on Reports
 **Date:** 10 December 2026 · **Status:** Active
 
