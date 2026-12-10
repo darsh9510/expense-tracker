@@ -64,7 +64,7 @@ object ThemeChoice {
 fun ExpenseTrackerTheme(
     choice: String = ThemeChoice.DARK,
     darkTheme: Boolean = ThemeChoice.isDark(choice, isSystemInDarkTheme()),
-    accent: Accent = Accent.MINT,
+    accent: Accent = Accent.OCEAN,
     content: @Composable () -> Unit,
 ) {
     CompositionLocalProvider(

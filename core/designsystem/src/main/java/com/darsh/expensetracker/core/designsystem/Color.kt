@@ -217,7 +217,7 @@ enum class Accent(
     ;
 
     companion object {
-        fun of(key: String): Accent = entries.firstOrNull { it.key == key } ?: MINT
+        fun of(key: String): Accent = entries.firstOrNull { it.key == key } ?: OCEAN
     }
 }
 

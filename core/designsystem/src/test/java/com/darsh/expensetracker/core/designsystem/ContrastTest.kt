@@ -68,8 +68,8 @@ class ContrastTest {
         }
     }
 
-    @Test fun unknownAccentIsMint() {
-        assertTrue(Accent.of("nope") == Accent.MINT)
+    @Test fun unknownAccentIsOcean() {
+        assertTrue(Accent.of("nope") == Accent.OCEAN)
         assertTrue(Accent.of("ocean") == Accent.OCEAN)
     }
 }

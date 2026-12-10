@@ -32,6 +32,8 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.KeyboardType
+import androidx.compose.ui.text.input.VisualTransformation
+import com.darsh.expensetracker.core.designsystem.IndianCommas
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import com.darsh.expensetracker.core.common.Money
@@ -158,7 +160,7 @@ fun SplitEditor(
                 val (field, setField) = rememberSteadyText(split.inputs[key].orEmpty()) { v -> onChange(split.withInput(key, v)) }
                 OutlinedTextField(
                     value = field,
-                    onValueChange = setField,
+                    onValueChange = { if (',' !in it.text) setField(it) },
                     singleLine = true,
                     prefix = rupeePrefix.takeIf { split.method == SplitMethod.EXACT },
                     suffix = when (split.method) {
@@ -167,6 +169,7 @@ fun SplitEditor(
                         else -> null
                     },
                     keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal),
+                    visualTransformation = if (split.method == SplitMethod.EXACT) IndianCommas else VisualTransformation.None,
                     modifier = Modifier.width(120.dp),
                 )
                 Spacer(Modifier.width(Spacing.sm))

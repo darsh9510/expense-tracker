@@ -9,6 +9,17 @@ Every important decision, newest first. Each entry says what was decided, why, a
 
 ---
 
+## D-32: Ocean by default, commas while typing amounts
+**Date:** 10 December 2026 · **Status:** Active
+
+**Decision:** Darsh liked Ocean and Graphite. Both stay in Settings > Look > Colour, and Ocean is the default. Amounts get Indian thousands commas while they are typed (1,08,942.50), the same as everywhere they are shown. The commas are only drawn on screen, so a typed comma is ignored and never ends up in the amount. Which keys the keyboard shows is up to the phone's keyboard app: Android has no setting for "numbers and a point only" that still allows paise.
+
+**Why:** Darsh's feedback on the pr-91 test build.
+
+**Affects:** core/common Money.groupTyped, core/designsystem AmountField and IndianCommas, the split editor, the Accent default. Updates D-31's default colour.
+
+---
+
 ## D-31: See-through tab bar and a choice of colours
 **Date:** 10 December 2026 · **Status:** Active
 
