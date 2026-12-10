@@ -15,6 +15,7 @@ import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.text.BasicTextField
 import androidx.compose.foundation.text.KeyboardOptions
@@ -195,7 +196,7 @@ private fun EntrySheet(title: String, onClose: () -> Unit, content: @Composable 
 /** Every category as a grid of icons, most used first, with a search box. */
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
-internal fun CategorySheet(groups: List<CategoryGroup>, selected: String?, onClose: () -> Unit, onPick: (String) -> Unit) {
+internal fun CategorySheet(groups: List<CategoryGroup>, selected: String?, onClose: () -> Unit, onNew: ((String) -> Unit)? = null, onPick: (String) -> Unit) {
     var query by remember { mutableStateOf("") }
     EntrySheet("Category", onClose) {
         OutlinedTextField(
@@ -221,6 +222,17 @@ internal fun CategorySheet(groups: List<CategoryGroup>, selected: String?, onClo
             ) {
                 IconBubble(categoryIcon(c.icon), hexColor(c.color), size = 44.dp)
                 Text(c.name, style = MaterialTheme.typography.labelMedium, maxLines = 1, overflow = TextOverflow.Ellipsis, textAlign = TextAlign.Center)
+            }
+        }
+        // A new category without leaving the entry (D-42).
+        if (onNew != null) {
+            Row(
+                Modifier.fillMaxWidth().clip(MaterialTheme.shapes.medium).clickable { onNew(query.trim()) }.heightIn(min = 56.dp).padding(horizontal = Spacing.sm),
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(Spacing.md),
+            ) {
+                IconBubble(AppIcon.Add, MaterialTheme.colorScheme.primary, size = 36.dp)
+                Text(if (query.isBlank()) "New category" else "New category \"${query.trim()}\"", style = MaterialTheme.typography.titleMedium)
             }
         }
         Text("Most used come first.", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
@@ -301,4 +313,66 @@ internal fun WhenSheet(
             color = MaterialTheme.colorScheme.onSurfaceVariant,
         )
     }
+}
+
+/**
+ * A new category, or a subcategory of [parentName], from inside an entry (D-42). A category gets a name, an
+ * icon and a colour; a subcategory only a name (it takes its parent's look). [onAdd] calls back with an error or null.
+ */
+@OptIn(ExperimentalLayoutApi::class)
+@Composable
+internal fun NewCategoryDialog(
+    parentName: String?,
+    startName: String = "",
+    onAdd: (name: String, icon: String, color: String, done: (String?) -> Unit) -> Unit,
+    onClose: () -> Unit,
+) {
+    var name by remember { mutableStateOf(startName) }
+    var icon by remember { mutableStateOf(AppIcon.Category) }
+    var color by remember { mutableStateOf(categoryColors[10]) }
+    var error by remember { mutableStateOf<String?>(null) }
+    androidx.compose.material3.AlertDialog(
+        onDismissRequest = onClose,
+        title = { Text(if (parentName == null) "New category" else "New subcategory of $parentName") },
+        text = {
+            Column(verticalArrangement = Arrangement.spacedBy(Spacing.sm)) {
+                OutlinedTextField(
+                    value = name,
+                    onValueChange = { name = it; error = null },
+                    label = { Text("Name") },
+                    singleLine = true,
+                    isError = error != null,
+                    supportingText = error?.let { e -> { Text(e) } },
+                    keyboardOptions = KeyboardOptions(capitalization = KeyboardCapitalization.Words),
+                    modifier = Modifier.fillMaxWidth(),
+                )
+                if (parentName == null) {
+                    Text("Icon", style = MaterialTheme.typography.labelLarge, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                    FlowRow(horizontalArrangement = Arrangement.spacedBy(Spacing.xs), verticalArrangement = Arrangement.spacedBy(Spacing.xs)) {
+                        categoryIcons.forEach { i ->
+                            Box(
+                                Modifier.clip(MaterialTheme.shapes.small)
+                                    .background(if (i == icon) MaterialTheme.colorScheme.primary.copy(alpha = 0.18f) else Color.Transparent)
+                                    .clickable { icon = i }.padding(4.dp),
+                            ) { IconBubble(i, hexColor(color), size = 32.dp) }
+                        }
+                    }
+                    Text("Colour", style = MaterialTheme.typography.labelLarge, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                    FlowRow(horizontalArrangement = Arrangement.spacedBy(Spacing.xs), verticalArrangement = Arrangement.spacedBy(Spacing.xs)) {
+                        categoryColors.forEach { c ->
+                            Box(
+                                Modifier.size(32.dp).clip(androidx.compose.foundation.shape.CircleShape).background(hexColor(c))
+                                    .clickable(onClickLabel = "Colour $c") { color = c },
+                                contentAlignment = Alignment.Center,
+                            ) { if (c == color) AppIconView(AppIcon.Check, "Chosen", size = 18.dp, tint = Color.White) }
+                        }
+                    }
+                }
+            }
+        },
+        confirmButton = {
+            androidx.compose.material3.TextButton(onClick = { onAdd(name, icon.name, color) { e -> if (e == null) onClose() else error = e } }) { Text("Add") }
+        },
+        dismissButton = { androidx.compose.material3.TextButton(onClick = onClose) { Text("Cancel") } },
+    )
 }

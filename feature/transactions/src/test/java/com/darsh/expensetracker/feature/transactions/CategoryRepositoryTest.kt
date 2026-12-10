@@ -132,4 +132,22 @@ class CategoryRepositoryTest {
         val top = CategoryRules.tree(repo.observe().first(), CategoryKind.EXPENSE, forPicker = false).map { it.category.name }
         assertEquals(listOf("Transport", "Food"), top.take(2))
     }
+
+    // D-42: new categories and subcategories from inside an entry.
+    @Test fun aNewCategoryAndSubcategoryFromAnEntry() = runTest {
+        repo.ensureStarterSet()
+        val gym = repo.create("Gym", CategoryKind.EXPENSE, parentId = null, icon = "Health", color = "#C62828").getOrThrow()
+        val yoga = repo.create("Yoga", CategoryKind.EXPENSE, parentId = gym).getOrThrow()
+        val all = repo.observe().first()
+        assertEquals("Gym", all.single { it.id == gym }.name)
+        val sub = all.single { it.id == yoga }
+        assertEquals(gym, sub.parentId)
+        assertEquals("Health", sub.icon)
+        assertEquals("#C62828", sub.color)
+        val bonus = repo.create("Bonus", CategoryKind.INCOME, parentId = null).getOrThrow()
+        assertEquals(CategoryKind.INCOME, all.let { repo.observe().first() }.single { it.id == bonus }.kind)
+        // The same rules as Categories: no duplicate names, no sub-subcategories.
+        assertTrue(repo.create("gym", CategoryKind.EXPENSE, parentId = null).isFailure)
+        assertTrue(repo.create("Mat", CategoryKind.EXPENSE, parentId = yoga).isFailure)
+    }
 }
