@@ -17,6 +17,7 @@ import com.darsh.expensetracker.feature.splits.data.SplitRepository
 import com.darsh.expensetracker.feature.splits.domain.Settle
 import com.darsh.expensetracker.feature.splits.domain.SplitForm
 import com.darsh.expensetracker.feature.transactions.data.EntryRepository
+import com.darsh.expensetracker.feature.transactions.data.EventEntryTrash
 import com.darsh.expensetracker.feature.transactions.data.TagRepository
 import com.darsh.expensetracker.feature.transactions.domain.EntryForm
 import com.darsh.expensetracker.feature.transactions.domain.EntryType
@@ -24,6 +25,8 @@ import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.test.runTest
 import org.junit.After
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
+import org.junit.Assert.assertTrue
 import org.junit.Before
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -51,7 +54,7 @@ class EventTest {
             db.transactionDao(), TagRepository(db.tagDao()), SettingsStore(db.settingsDao()), db.accountDao(), db.historyDao(),
             SplitRepository(db.splitDao(), ledger),
         )
-        events = EventRepository(db.eventDao())
+        events = EventRepository(db.eventDao(), EventEntryTrash(entries))
         debts = DebtRepository(db.transactionDao(), db.accountDao(), ledger)
         people = PeopleRepository(db.personDao())
         rahul = people.save(PersonForm("Rahul")).getOrThrow()
@@ -99,6 +102,27 @@ class EventTest {
         val forGoa = events.observeSummary(goa).first().people.single { it.personId == rahul }.balancePaise
         assertEquals(1_200_00L, forGoa)
         assertEquals(forGoa + 250_00L, people.get(rahul)!!.balancePaise)
+    }
+
+    @Test
+    fun deletingAnEventCanKeepOrTrashItsEntries() = runTest {
+        val dinner = bill("3000", SplitForm(people = listOf(rahul, priya), eventId = goa)).id
+        bill("500", SplitForm(people = listOf(rahul)), date = "2026-12-01")
+        assertEquals(1, events.entryCount(goa))
+
+        // Keep the entries: the event goes, the bill stays and still counts, without the event.
+        events.delete(goa, alsoEntries = false)
+        assertTrue(events.observeAll().first().none { it.id == goa })
+        assertFalse(db.transactionDao().get(dinner)!!.isDeleted)
+        assertEquals(1_250_00L, people.get(rahul)!!.balancePaise)
+
+        // Trash the entries: a second event's bill moves to Trash and stops counting.
+        val pune = events.save(EventForm("Pune")).getOrThrow()
+        val lunch = bill("600", SplitForm(people = listOf(rahul), eventId = pune)).id
+        assertEquals(1, events.entryCount(pune))
+        events.delete(pune, alsoEntries = true)
+        assertTrue(db.transactionDao().get(lunch)!!.isDeleted)
+        assertEquals(1_250_00L, people.get(rahul)!!.balancePaise)
     }
 
     @Test

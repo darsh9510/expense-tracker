@@ -28,6 +28,7 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
+import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.TextButton
 import androidx.compose.material3.rememberDatePickerState
 import androidx.compose.runtime.Composable
@@ -238,13 +239,16 @@ fun EventScreen(
 /** Add or edit an event: a name and optional dates (spec 3.5). */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
-fun EventEditScreen(viewModel: EventsViewModel, eventId: String?, onDone: (String?) -> Unit) {
+fun EventEditScreen(viewModel: EventsViewModel, eventId: String?, onDone: (String?) -> Unit, onDeleted: () -> Unit = { onDone(null) }) {
     LaunchedEffect(eventId) { if (eventId == null) viewModel.startNew() else viewModel.startEdit(eventId) }
     val form by viewModel.form.collectAsStateWithLifecycle()
     val message by viewModel.message.collectAsStateWithLifecycle()
     val events by viewModel.events.collectAsStateWithLifecycle()
     val saved = events.firstOrNull { it.id == eventId }
     var picking by remember { mutableStateOf<String?>(null) }
+    /** The delete question is open, with the event's entry count. */
+    var deleting by remember { mutableStateOf<Int?>(null) }
+    var alsoEntries by remember { mutableStateOf(false) }
 
     Scaffold(
         topBar = {
@@ -289,8 +293,49 @@ fun EventEditScreen(viewModel: EventsViewModel, eventId: String?, onDone: (Strin
                     style = MaterialTheme.typography.bodySmall,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                 )
+                TextButton(
+                    onClick = { viewModel.entryCount(saved.id) { n -> alsoEntries = false; deleting = n } },
+                    modifier = Modifier.fillMaxWidth(),
+                ) {
+                    AppIconView(AppIcon.Delete, null, tint = MaterialTheme.colorScheme.error)
+                    Text("  Delete event", color = MaterialTheme.colorScheme.error)
+                }
             }
         }
+    }
+
+    val count = deleting
+    if (count != null && saved != null) {
+        AlertDialog(
+            onDismissRequest = { deleting = null },
+            title = { Text("Delete ${saved.name}?") },
+            text = {
+                Column(verticalArrangement = Arrangement.spacedBy(Spacing.sm)) {
+                    if (count == 0) {
+                        Text("It has no entries.")
+                    } else {
+                        Row(
+                            Modifier.fillMaxWidth().clickable { alsoEntries = !alsoEntries },
+                            verticalAlignment = Alignment.CenterVertically,
+                        ) {
+                            androidx.compose.material3.Checkbox(checked = alsoEntries, onCheckedChange = { alsoEntries = it })
+                            Text(if (count == 1) "Also delete its 1 entry" else "Also delete its $count entries")
+                        }
+                        Text(
+                            if (alsoEntries) "They go to Trash, where you can bring them back." else "Its entries stay, just without the event.",
+                            style = MaterialTheme.typography.bodySmall,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        )
+                    }
+                }
+            },
+            confirmButton = {
+                TextButton(onClick = { deleting = null; viewModel.delete(saved.id, alsoEntries && count > 0, onDeleted) }) {
+                    Text("Delete", color = MaterialTheme.colorScheme.error)
+                }
+            },
+            dismissButton = { TextButton(onClick = { deleting = null }) { Text("Cancel") } },
+        )
     }
 
     picking?.let { which ->

@@ -37,6 +37,25 @@ interface EventDao {
     @Upsert
     suspend fun upsert(event: EventEntity)
 
+    /** The entries (bills, loans, settle ups) marked with the event that aren't in Trash (D-45). */
+    @Query(
+        """
+        SELECT t.id FROM transactions t
+        WHERE t.is_deleted = 0 AND (
+            t.id IN (SELECT transaction_id FROM splits WHERE event_id = :eventId AND is_deleted = 0)
+            OR t.id IN (SELECT transaction_id FROM ledger_entries WHERE event_id = :eventId AND is_deleted = 0 AND transaction_id IS NOT NULL))
+        """,
+    )
+    suspend fun entryIds(eventId: String): List<String>
+
+    /** Takes the event off its splits (D-45). */
+    @Query("UPDATE splits SET event_id = NULL, updated_at = :now, sync_status = 'PENDING' WHERE event_id = :eventId")
+    suspend fun unlinkSplits(eventId: String, now: Long)
+
+    /** Takes the event off its ledger lines (D-45). */
+    @Query("UPDATE ledger_entries SET event_id = NULL, updated_at = :now, sync_status = 'PENDING' WHERE event_id = :eventId")
+    suspend fun unlinkLedger(eventId: String, now: Long)
+
     /** The event's split bills that aren't in Trash, newest first. */
     @Query(
         """
