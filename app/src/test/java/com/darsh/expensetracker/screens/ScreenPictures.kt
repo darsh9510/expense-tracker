@@ -5,6 +5,8 @@ import android.os.Looper
 import androidx.compose.ui.test.hasClickAction
 import androidx.compose.ui.test.hasContentDescription
 import androidx.compose.ui.test.hasText
+import androidx.compose.ui.test.printToString
+import androidx.compose.ui.test.hasTestTag
 import androidx.compose.ui.test.junit4.createAndroidComposeRule
 import androidx.compose.ui.test.onFirst
 import androidx.compose.ui.test.onLast
@@ -122,15 +124,21 @@ abstract class ScreenPictures(private val look: String, private val fontScale: F
         withSample()
         compose.onNode(hasContentDescription("Add entry")).performClick()
         settle()
-        compose.onAllNodes(hasText("Category") and hasClickAction()).onFirst().performClick()
-        settle()
+        tapRow("Category")
         picture("05b-add-entry-category-sheet")
-        compose.onAllNodes(hasText("Food") and hasClickAction()).onLast().performClick()
+        compose.onAllNodes(hasText("Food") and hasClickAction()).onLast().performSemanticsAction(SemanticsActions.OnClick)
         settle()
         picture("05c-add-entry-filled")
-        compose.onAllNodes(hasText("When") and hasClickAction()).onFirst().performClick()
-        settle()
+        tapRow("When")
         picture("05d-add-entry-when-sheet")
+    }
+
+    /** Taps one of Add entry's rows by its tag; if it isn't there, the failure shows what the screen holds. */
+    private fun tapRow(label: String) {
+        val rows = compose.onAllNodes(hasTestTag("row-$label"))
+        if (rows.fetchSemanticsNodes().isEmpty()) throw AssertionError("No row $label. Screen:\n" + compose.onRoot().printToString())
+        rows.onFirst().performSemanticsAction(SemanticsActions.OnClick)
+        settle()
     }
     @Test fun peopleEmpty() { tab("People"); picture("06-people-empty") }
     @Test fun people() { withSample(); tab("People"); picture("07-people") }
