@@ -34,6 +34,8 @@ class SettingsStore @Inject constructor(private val dao: SettingsDao) {
         SyncLastError("sync_last_error", "", DEVICE),
         /** The first screen of a fresh install (restore or start without an account) has been answered (spec 7.6). */
         WelcomeDone("welcome_done", "false", DEVICE),
+        /** Write a review of last month on the 1st (spec 8.3). The same on every phone. */
+        AiMonthlyReview("ai_monthly_review", "true", SYNCED),
     }
 
     fun observeString(key: Key): Flow<String> = dao.observe(key.key).map { it?.value ?: key.default }

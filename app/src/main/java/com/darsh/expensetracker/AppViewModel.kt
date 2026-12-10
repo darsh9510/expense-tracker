@@ -48,4 +48,10 @@ class AppViewModel @Inject constructor(
             .stateIn(viewModelScope, SharingStarted.Eagerly, false)
 
     fun setShowUnfinished(show: Boolean) = viewModelScope.launch { settings.set(Key.DevShowUnfinished, show.toString()) }
+
+    /** Settings > AI: write a review of last month on the 1st (spec 8.3). */
+    val aiMonthlyReview: StateFlow<Boolean> =
+        settings.observeBoolean(Key.AiMonthlyReview).stateIn(viewModelScope, SharingStarted.Eagerly, true)
+
+    fun setAiMonthlyReview(on: Boolean) = viewModelScope.launch { settings.set(Key.AiMonthlyReview, on.toString()) }
 }
