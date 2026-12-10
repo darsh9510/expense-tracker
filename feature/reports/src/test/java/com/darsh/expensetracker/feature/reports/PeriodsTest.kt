@@ -99,4 +99,13 @@ class PeriodsTest {
         assertEquals("30 Nov – 6 Dec 2026", Period.of(PeriodKind.WEEK, d("2026-12-02")).label())
         assertEquals("1 – 10 Dec 2026", Period.custom(d("2026-12-01"), d("2026-12-10")).getOrThrow().label())
     }
+
+    /** D-34: the week wheel lists past weeks up to this one, oldest first. */
+    @Test fun recentWeeksEndWithThisWeek() {
+        val today = java.time.LocalDate.of(2026, 12, 10)
+        val weeks = Period.recentWeeks(today, 3)
+        org.junit.Assert.assertEquals(3, weeks.size)
+        org.junit.Assert.assertEquals(Period.of(PeriodKind.WEEK, today), weeks.last())
+        org.junit.Assert.assertEquals(weeks.last().start.minusWeeks(2), weeks.first().start)
+    }
 }

@@ -1,5 +1,6 @@
 package com.darsh.expensetracker.feature.splits.ui
 
+import androidx.compose.material3.ExtendedFloatingActionButton
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
@@ -141,6 +142,8 @@ fun EventScreen(
     onOpenBill: (String) -> Unit,
     /** WhatsApp reminder for this event only (spec 3.9). */
     onRemind: (personId: String) -> Unit = {},
+    /** A new split bill already in this event (D-34). */
+    onAddBill: () -> Unit = {},
 ) {
     LaunchedEffect(eventId) { viewModel.open(eventId) }
     val events by viewModel.events.collectAsStateWithLifecycle()
@@ -156,12 +159,22 @@ fun EventScreen(
                 actions = { IconButton(onClick = onEdit) { AppIconView(AppIcon.Edit, "Edit event") } },
             )
         },
+        floatingActionButton = {
+            ExtendedFloatingActionButton(
+                onClick = onAddBill,
+                icon = { AppIconView(AppIcon.Add, null) },
+                text = { Text("Add bill") },
+                containerColor = MaterialTheme.colorScheme.primary,
+                contentColor = MaterialTheme.colorScheme.onPrimary,
+            )
+        },
     ) { padding ->
         val e = event ?: return@Scaffold
         val s = summary
         LazyColumn(Modifier.padding(padding).fillMaxSize(), contentPadding = PaddingValues(Spacing.md), verticalArrangement = Arrangement.spacedBy(Spacing.xs)) {
             item(key = "totals") {
                 AppCard(Modifier.fillMaxWidth()) {
+                  Column(Modifier.padding(Spacing.md)) {
                     datesText(e)?.let { Text(it, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant) }
                     Row(Modifier.fillMaxWidth().padding(top = Spacing.xs)) {
                         Column(Modifier.weight(1f)) {
@@ -173,6 +186,7 @@ fun EventScreen(
                             Text(Money.formatList(s?.mySharePaise ?: 0), style = MaterialTheme.typography.headlineSmall, fontWeight = FontWeight.SemiBold)
                         }
                     }
+                  }
                 }
             }
             if (!s?.people.isNullOrEmpty()) item(key = "people-h") { SectionHeading("People") }
@@ -195,7 +209,7 @@ fun EventScreen(
             item(key = "bills-h") { SectionHeading("Bills") }
             if (bills.isEmpty()) {
                 item(key = "no-bills") {
-                    Text("No bills yet. Turn on Split for an expense and pick this event.", color = MaterialTheme.colorScheme.onSurfaceVariant)
+                    Text("No bills yet. Tap Add bill to add the first one.", color = MaterialTheme.colorScheme.onSurfaceVariant)
                 }
             }
             items(bills, key = { "b-" + it.id }) { b ->
@@ -216,7 +230,7 @@ fun EventScreen(
                     }
                 }
             }
-            item { Spacer(Modifier.size(24.dp)) }
+            item { Spacer(Modifier.size(96.dp)) }
         }
     }
 }

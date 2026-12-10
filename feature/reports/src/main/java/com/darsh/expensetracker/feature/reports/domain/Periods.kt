@@ -83,6 +83,12 @@ data class Period(val kind: PeriodKind, val start: LocalDate, val end: LocalDate
             PeriodKind.CUSTOM -> Period(kind, date, date)
         }
 
+        /** The last [count] weeks up to this one, oldest first, for the week wheel (D-34). */
+        fun recentWeeks(today: LocalDate, count: Int = 104): List<Period> {
+            val now = of(PeriodKind.WEEK, today)
+            return (count - 1 downTo 0).map { back -> of(PeriodKind.WEEK, now.start.minusWeeks(back.toLong())) }
+        }
+
         /** A custom range, or an error to show. */
         fun custom(start: LocalDate, end: LocalDate): Result<Period> = when {
             end.isBefore(start) -> Result.failure(IllegalArgumentException("The end can't be before the start."))

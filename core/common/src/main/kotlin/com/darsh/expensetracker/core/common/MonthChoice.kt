@@ -1,4 +1,4 @@
-package com.darsh.expensetracker.feature.transactions.domain
+package com.darsh.expensetracker.core.common
 
 import java.time.YearMonth
 

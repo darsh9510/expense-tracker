@@ -1,7 +1,7 @@
 package com.darsh.expensetracker.feature.transactions.ui
 
 import com.darsh.expensetracker.core.designsystem.LocalTopBarSpace
-import com.darsh.expensetracker.feature.transactions.domain.MonthChoice
+import com.darsh.expensetracker.core.common.MonthChoice
 import com.darsh.expensetracker.core.designsystem.WheelPicker
 import com.darsh.expensetracker.core.designsystem.WheelFrame
 import androidx.compose.ui.draw.clip

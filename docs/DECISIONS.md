@@ -9,6 +9,17 @@ Every important decision, newest first. Each entry says what was decided, why, a
 
 ---
 
+## D-34: Add bill inside an event, period wheels on Reports
+**Date:** 10 December 2026 · **Status:** Active
+
+**Decision:** An event's screen has an "Add bill" button that opens Add entry as a split bill already in that event; saving goes back to the event. Reports has no previous and next arrows: tap the period to pick another with wheels (month and year for a month, year for a year, the last two years of weeks for a week). Custom still opens the date range.
+
+**Why:** Darsh found no way to add a bill from an event, and wanted Reports to pick periods like Entries does (D-33).
+
+**Affects:** EntryPrefill (eventId), EventScreen, the app shell, Reports' period bar, Period.recentWeeks, MonthChoice moved to core/common.
+
+---
+
 ## D-33: See-through top bar, new icons everywhere, month wheels on Entries
 **Date:** 10 December 2026 · **Status:** Active
 

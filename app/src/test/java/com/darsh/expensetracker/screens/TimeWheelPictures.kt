@@ -22,7 +22,7 @@ import com.darsh.expensetracker.core.designsystem.ExpenseTrackerTheme
 import com.darsh.expensetracker.core.designsystem.WheelFrame
 import com.darsh.expensetracker.core.designsystem.WheelPicker
 import com.darsh.expensetracker.core.designsystem.WheelTimePicker
-import com.darsh.expensetracker.feature.transactions.domain.MonthChoice
+import com.darsh.expensetracker.core.common.MonthChoice
 import com.github.takahirom.roborazzi.captureRoboImage
 import org.junit.Rule
 import org.junit.Test

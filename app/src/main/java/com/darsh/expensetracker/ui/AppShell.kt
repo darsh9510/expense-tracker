@@ -415,6 +415,21 @@ fun AppShell(viewModel: AppViewModel) {
                     onSettle = { personId -> route = "$ROUTE_SETTLE_EVENT:$personId:$id" },
                     onOpenBill = { billId -> route = "$ROUTE_OPEN:$billId" },
                     onRemind = { personId -> route = "$ROUTE_REMIND:$personId:$id" },
+                    onAddBill = { route = "$ROUTE_EVENT_BILL:$id" },
+                )
+            }
+            // A new bill from inside an event (D-34): a split expense already in that event.
+            r.startsWith("$ROUTE_EVENT_BILL:") -> {
+                val id = r.substringAfter(":")
+                val prefill = remember(id) {
+                    EntryPrefill(
+                        type = EntryType.EXPENSE, amountPaise = 0, accountId = null, categoryId = null, subcategoryId = null,
+                        note = "", date = java.time.LocalDate.now().toString(), eventId = id,
+                    )
+                }
+                EntryScreen(
+                    entryViewModel, entryId = null, prefill = prefill,
+                    onSaved = { route = "$ROUTE_EVENT:$id" }, onClose = { route = "$ROUTE_EVENT:$id" },
                 )
             }
             // "Settle this event" (spec 3.5): settle up with the event's amount, then back to the event.
@@ -712,6 +727,7 @@ private const val ROUTE_OPEN = "open"
 private const val ROUTE_LOAN_NEW = "loan_new"
 private const val ROUTE_EVENTS = "events"
 private const val ROUTE_EVENT_NEW = "event_new"
+private const val ROUTE_EVENT_BILL = "event_bill"
 private const val ROUTE_EVENT_EDIT = "event_edit"
 private const val ROUTE_EVENT = "event"
 private const val ROUTE_SETTLE_EVENT = "settle_event"

@@ -1,6 +1,5 @@
-package com.darsh.expensetracker.feature.transactions
+package com.darsh.expensetracker.core.common
 
-import com.darsh.expensetracker.feature.transactions.domain.MonthChoice
 import org.junit.Assert.assertEquals
 import org.junit.Test
 import java.time.YearMonth
