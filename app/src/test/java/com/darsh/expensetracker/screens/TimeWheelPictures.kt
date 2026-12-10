@@ -2,6 +2,8 @@ package com.darsh.expensetracker.screens
 
 import android.app.Application
 import android.content.ComponentName
+import android.content.Intent
+import android.content.IntentFilter
 import androidx.activity.ComponentActivity
 import androidx.test.core.app.ApplicationProvider
 import org.junit.rules.RuleChain
@@ -38,7 +40,10 @@ class TimeWheelPictures {
         object : Statement() {
             override fun evaluate() {
                 val app = ApplicationProvider.getApplicationContext<Application>()
-                shadowOf(app.packageManager).addActivityIfNotPresent(ComponentName(app, ComponentActivity::class.java))
+                val screen = ComponentName(app, ComponentActivity::class.java)
+                val pm = shadowOf(app.packageManager)
+                pm.addActivityIfNotPresent(screen)
+                pm.addIntentFilterForActivity(screen, IntentFilter(Intent.ACTION_MAIN).apply { addCategory(Intent.CATEGORY_LAUNCHER) })
                 base.evaluate()
             }
         }
