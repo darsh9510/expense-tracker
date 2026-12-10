@@ -58,6 +58,7 @@ fun AccountsScreen(
     onOpenCard: (String) -> Unit = onEdit,
 ) {
     val accounts by viewModel.accounts.collectAsStateWithLifecycle()
+    val defaultId by viewModel.defaultId.collectAsStateWithLifecycle()
     val cards by viewModel.cardViews.collectAsStateWithLifecycle()
     var reordering by remember { mutableStateOf(false) }
     var showArchived by remember { mutableStateOf(false) }
@@ -110,10 +111,11 @@ fun AccountsScreen(
                         item(key = "h-${type.name}") { SectionHeading(type.label) }
                         items(ofType, key = { it.id }) { a ->
                             val isCard = type == AccountType.CREDIT_CARD
+                            val subtitle = cards[a.id]?.status?.let { CardCycle.billedText(it) }
                             AccountRow(
                                 a,
                                 onClick = { if (isCard) onOpenCard(a.id) else onEdit(a.id) },
-                                subtitle = cards[a.id]?.status?.let { CardCycle.billedText(it) },
+                                subtitle = if (a.id == defaultId) listOfNotNull("Default", subtitle).joinToString(" · ") else subtitle,
                             )
                         }
                     }

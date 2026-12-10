@@ -61,6 +61,8 @@ class SettingsStore @Inject constructor(private val dao: SettingsDao) {
         DailyReminder1LastDay("daily_reminder_1_last_day", "", DEVICE),
         DailyReminder2LastDay("daily_reminder_2_last_day", "", DEVICE),
         DailyReminder3LastDay("daily_reminder_3_last_day", "", DEVICE),
+        /** The widget's background (D-46): solid, see_through or clear. */
+        WidgetBackground("widget_background", "solid", DEVICE),
     }
 
     fun observeString(key: Key): Flow<String> = dao.observe(key.key).map { it?.value ?: key.default }

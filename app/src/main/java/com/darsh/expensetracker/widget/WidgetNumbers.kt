@@ -10,6 +10,8 @@ data class WidgetNumbers(
     val monthPaise: Long,
     val safePaise: Long?,
     val hasAccounts: Boolean,
+    /** Each account's balance, in the Accounts screen's order (D-46). */
+    val accounts: List<WidgetAccount> = emptyList(),
 ) {
     companion object {
         /** Before the first load: nothing yet. */
@@ -20,14 +22,31 @@ data class WidgetNumbers(
          * transfers and money others owe don't count. [monthEntries] are this month's entries and
          * [refundsOfMonth] the refunds of this month's expenses.
          */
-        fun of(monthEntries: List<EntryRow>, refundsOfMonth: List<EntryRow>, today: String, safePaise: Long?, hasAccounts: Boolean): WidgetNumbers {
+        fun of(
+            monthEntries: List<EntryRow>, refundsOfMonth: List<EntryRow>, today: String, safePaise: Long?, hasAccounts: Boolean,
+            accounts: List<WidgetAccount> = emptyList(),
+        ): WidgetNumbers {
             val month = EntryList.summary(monthEntries, refundsOfMonth).spentPaise
             val todays = monthEntries.filter { it.date == today }
             val todayIds = todays.filter { it.type == "EXPENSE" }.map { it.id }.toSet()
             val todayRefunds = refundsOfMonth.filter { it.refundOfId in todayIds }
             val day = EntryList.summary(todays, todayRefunds).spentPaise
-            return WidgetNumbers(day, month, safePaise, hasAccounts)
+            return WidgetNumbers(day, month, safePaise, hasAccounts, accounts)
         }
+    }
+}
+
+/** One account on the widget (D-46). */
+data class WidgetAccount(val name: String, val balancePaise: Long, val isCard: Boolean)
+
+/** How see-through the widget's background is (D-46): solid, see-through or clear. */
+enum class WidgetBackground(val key: String, val label: String, val alpha: Float) {
+    SOLID("solid", "Solid", 1f),
+    SEE_THROUGH("see_through", "See-through", 0.55f),
+    CLEAR("clear", "Clear", 0f);
+
+    companion object {
+        fun of(key: String): WidgetBackground = entries.firstOrNull { it.key == key } ?: SOLID
     }
 }
 
@@ -36,6 +55,16 @@ object WidgetText {
     const val HIDDEN = "₹ •••••"
 
     fun amount(paise: Long, hide: Boolean): String = if (hide) HIDDEN else Money.formatShort(paise)
+
+    /** A card shows what you owe on it, like the Accounts screen: "Owed ₹4,200". */
+    fun balance(a: WidgetAccount, hide: Boolean): String = when {
+        hide -> HIDDEN
+        a.isCard && a.balancePaise < 0 -> "Owed " + Money.formatShort(-a.balancePaise)
+        else -> Money.formatShort(a.balancePaise)
+    }
+
+    /** Red for money owed or below zero. */
+    fun isBad(a: WidgetAccount): Boolean = a.balancePaise < 0
 
     /** Every line of text the widget shows, for the medium size (the small one shows the first). */
     fun lines(n: WidgetNumbers, hide: Boolean): List<String> = buildList {

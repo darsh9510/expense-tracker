@@ -9,6 +9,21 @@ Every important decision, newest first. Each entry says what was decided, why, a
 
 ---
 
+## D-46: A bigger widget with each account, and a see-through background
+**Date:** 11 December 2026 · **Status:** Active
+
+**Decision:**
+- The widget comes in three sizes. Small (2 x 1): spent today and +. Medium (4 x 2): spent today large at the top with + beside it, then this month and safe to spend side by side. Large (4 x 3): the same, then a line and each account's balance in the Accounts screen's order, scrolling if there are many. A medium widget stretched tall enough shows the accounts too.
+- A card shows "Owed ₹4,200" in red, like the Accounts screen. Hide amounts hides these too.
+- Settings > Widget > Background: Solid, See-through (about half see-through) or Clear (no background, light text for the wallpaper).
+- Each account's edit screen has a **Default account** switch, and the Accounts list marks the default. It is the same setting as Settings > Default account (spec 9.8).
+
+**Why:** Darsh asked on 11 December 2026 for each account's amount on the widget, a better placement of the numbers, a transparent widget, and a default account he can set from the account itself.
+
+**Affects:** `MoneyWidget`, `WidgetNumbers`, `WidgetData`, Settings > Widget, `widget_large_info.xml`, AccountEditScreen, AccountsScreen.
+
+---
+
 ## D-45: Events can be deleted, with or without their entries
 **Date:** 11 December 2026 · **Status:** Active
 

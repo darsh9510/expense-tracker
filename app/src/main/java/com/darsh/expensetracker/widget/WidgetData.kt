@@ -37,16 +37,20 @@ class WidgetData @Inject constructor(
         return WidgetNumbers.of(
             entries.observeMonth(month).first(), entries.observeRefundsOfMonth(month).first(),
             today.toString(), safe, hasAccounts = accounts.isNotEmpty(),
+            accounts = accounts.sortedBy { it.sortOrder }.map { WidgetAccount(it.name, it.balancePaise, it.type == "CREDIT_CARD") },
         )
     }
 
     suspend fun hideAmounts(): Boolean = settings.getBoolean(SettingsStore.Key.WidgetHideAmounts)
 
+    suspend fun background(): WidgetBackground = WidgetBackground.of(settings.getString(SettingsStore.Key.WidgetBackground))
+
     /** Changes whenever anything the widget shows could have changed. */
     fun changes(month: YearMonth = YearMonth.now()): Flow<Any> = combine(
         entries.observeMonth(month), entries.observeRefundsOfMonth(month), entries.observeAccounts(),
         settings.observeBoolean(SettingsStore.Key.WidgetHideAmounts),
-    ) { a, b, c, d -> listOf(a, b, c, d) }
+        settings.observeString(SettingsStore.Key.WidgetBackground),
+    ) { a, b, c, d, e -> listOf(a, b, c, d, e) }
 }
 
 /** Lets the widget, which Hilt can't build, reach its data. */
