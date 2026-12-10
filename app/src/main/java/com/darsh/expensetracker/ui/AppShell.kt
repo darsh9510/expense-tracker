@@ -596,7 +596,7 @@ fun AppShell(viewModel: AppViewModel) {
                 val bg = MaterialTheme.colorScheme.background
                 Column(
                     Modifier.fillMaxWidth().background(
-                        Brush.verticalGradient(0f to bg.copy(alpha = 0f), 0.45f to bg.copy(alpha = 0.88f), 1f to bg),
+                        Brush.verticalGradient(0f to bg.copy(alpha = 0f), 0.3f to bg.copy(alpha = 0.85f), 0.5f to bg.copy(alpha = 0.97f), 1f to bg),
                     ),
                 ) {
                     Spacer(Modifier.height(20.dp))
