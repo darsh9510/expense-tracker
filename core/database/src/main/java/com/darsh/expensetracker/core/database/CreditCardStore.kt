@@ -6,7 +6,6 @@ import com.darsh.expensetracker.core.common.CardStatus
 import com.darsh.expensetracker.core.database.dao.AccountDao
 import com.darsh.expensetracker.core.database.dao.AccountWithBalance
 import com.darsh.expensetracker.core.database.dao.CardEntryRow
-import com.darsh.expensetracker.core.database.dao.CardOlderRow
 import com.darsh.expensetracker.core.database.dao.CreditCardDao
 import com.darsh.expensetracker.core.database.entity.CreditCardEntity
 import com.darsh.expensetracker.core.database.entity.SyncStatus
@@ -29,15 +28,15 @@ class CreditCardStore @Inject constructor(private val cards: CreditCardDao, priv
     /** Every card with a cycle, worked out for [today]. */
     fun observe(today: () -> LocalDate = { LocalDate.now() }): Flow<Map<String, CardView>> {
         val since = sinceFor(today())
-        return combine(accounts.observeWithBalances(), cards.observeAll(), cards.observeEntries(since.toString()), cards.observeOlder(since.toString())) { a, c, e, o ->
-            build(a, c, e, o, since, today())
+        return combine(accounts.observeWithBalances(), cards.observeAll(), cards.observeEntries(since.toString())) { a, c, e ->
+            build(a, c, e, since, today())
         }
     }
 
     /** The same, read once (for the background reminder job). */
     suspend fun current(today: LocalDate): Map<String, CardView> {
         val since = sinceFor(today)
-        return build(accounts.observeWithBalancesOnce(), cards.all(), cards.entries(since.toString()), cards.older(since.toString()), since, today)
+        return build(accounts.observeWithBalancesOnce(), cards.all(), cards.entries(since.toString()), since, today)
     }
 
     /** Saves a card's cycle. Both days null removes it. */
@@ -88,8 +87,9 @@ class CreditCardStore @Inject constructor(private val cards: CreditCardDao, priv
         }
 
         /**
-         * Entries before this day are read as one total per card (spec 9.5: ten years of card spends). The last
-         * statement is at most a month back, so six months leaves room for a screen left open for months.
+         * Only entries from this day are read one by one (spec 9.5: ten years of card spends). Older ones count as
+         * one total, worked out from the card's balance, which follows the same rules. The last statement is at
+         * most a month back, so six months leaves room for a screen left open for months.
          */
         fun sinceFor(today: LocalDate): LocalDate = today.minusMonths(6).withDayOfMonth(1)
 
@@ -102,14 +102,16 @@ class CreditCardStore @Inject constructor(private val cards: CreditCardDao, priv
 
         private fun build(
             accounts: List<AccountWithBalance>, cards: List<CreditCardEntity>, rows: List<CardEntryRow>,
-            older: List<CardOlderRow>, since: LocalDate, today: LocalDate,
+            since: LocalDate, today: LocalDate,
         ): Map<String, CardView> {
             val byAccount = rows.groupBy { it.accountId }
-            val olderBy = older.associate { it.accountId to it.netPaise }
             return cards.mapNotNull { c ->
                 val a = accounts.firstOrNull { it.id == c.accountId && it.type == "CREDIT_CARD" } ?: return@mapNotNull null
+                val recent = moves(byAccount[a.id].orEmpty(), a) // includes the opening balance
+                // What you owe in all is the card's balance turned round; what the recent entries don't explain is older.
+                val olderNet = -a.balancePaise - recent.sumOf { if (it.kind == CardMove.Kind.CHARGE) it.paise else -it.paise }
                 val status = CardCycle.status(
-                    olderMove(olderBy[a.id] ?: 0L, since) + moves(byAccount[a.id].orEmpty(), a),
+                    olderMove(olderNet, since) + recent,
                     c.statementDay, c.dueDay, c.creditLimitPaise, today, LocalDate.parse(a.openingDate),
                 )
                 a.id to CardView(a, c, status)

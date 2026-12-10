@@ -37,17 +37,7 @@ interface CreditCardDao {
 
     @Query(CARD_ENTRIES)
     suspend fun entries(since: String): List<CardEntryRow>
-
-    /** What every card entry before [since] adds up to, per card, by the same rules as `CreditCardStore.moves`. */
-    @Query(CARD_OLDER)
-    fun observeOlder(since: String): Flow<List<CardOlderRow>>
-
-    @Query(CARD_OLDER)
-    suspend fun older(since: String): List<CardOlderRow>
 }
-
-/** What a card's older entries add up to: positive is owed. */
-data class CardOlderRow(val accountId: String, val netPaise: Long)
 
 /**
  * Every live entry on a card account, from its opening date. Money out and money in are read separately, so each
@@ -70,15 +60,3 @@ private const val CARD_IN = """
     WHERE c.is_deleted = 0 AND a.is_deleted = 0 AND t.is_deleted = 0 AND t.date >= a.opening_date
 """
 private const val CARD_ENTRIES = "$CARD_OUT AND t.date >= :since UNION ALL $CARD_IN AND t.date >= :since"
-private const val CARD_OLDER = """
-    SELECT accountId, SUM(CASE
-        WHEN incoming = 1 AND type = 'TRANSFER' THEN -amountPaise
-        WHEN incoming = 1 THEN 0
-        WHEN type IN ('EXPENSE', 'TRANSFER') THEN amountPaise
-        WHEN type = 'DEBT' AND direction = 'OUT' THEN amountPaise
-        WHEN type = 'DEBT' THEN -amountPaise
-        WHEN type IN ('INCOME', 'REFUND') THEN -amountPaise
-        ELSE 0 END) AS netPaise
-    FROM ($CARD_OUT AND t.date < :since UNION ALL $CARD_IN AND t.date < :since)
-    GROUP BY accountId
-"""
