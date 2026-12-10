@@ -1,6 +1,7 @@
 package com.darsh.expensetracker.screens
 
 import android.content.Context
+import android.os.Looper
 import androidx.compose.ui.test.hasClickAction
 import androidx.compose.ui.test.hasContentDescription
 import androidx.compose.ui.test.hasText
@@ -28,6 +29,7 @@ import org.junit.runner.RunWith
 import org.junit.runners.model.Statement
 import org.robolectric.RobolectricTestRunner
 import org.robolectric.RuntimeEnvironment
+import org.robolectric.Shadows.shadowOf
 import org.robolectric.annotation.Config
 import org.robolectric.annotation.GraphicsMode
 import javax.inject.Inject
@@ -62,23 +64,38 @@ abstract class ScreenPictures(private val look: String, private val fontScale: F
     @Inject lateinit var db: AppDatabase
     @Inject lateinit var categories: CategoryRepository
 
-    @Before fun inject() = hilt.inject()
+    @Before fun inject() {
+        hilt.inject()
+        // Screens with a moving part (a loading spinner, a chart drawing in) never become "idle" by themselves,
+        // so the tests move the clock on by hand instead of waiting for stillness.
+        compose.mainClock.autoAdvance = false
+        settle()
+    }
+
+    /** Lets the database answer and the screen draw: about 3 seconds of app time. */
+    private fun settle() {
+        repeat(6) {
+            Thread.sleep(50)
+            shadowOf(Looper.getMainLooper()).idle()
+            compose.mainClock.advanceTimeBy(500)
+        }
+    }
 
     private fun withSample() {
         runBlocking {
             categories.ensureStarterSet()
             SampleData.fill(db)
         }
-        compose.waitForIdle()
+        settle()
     }
 
     private fun tab(name: String) {
         compose.onAllNodes(hasText(name) and hasClickAction()).onLast().performClick()
-        compose.waitForIdle()
+        settle()
     }
 
     private fun picture(name: String) {
-        compose.waitForIdle()
+        settle()
         compose.onRoot().captureRoboImage("build/outputs/roborazzi/$name-$look.png")
     }
 
@@ -89,6 +106,7 @@ abstract class ScreenPictures(private val look: String, private val fontScale: F
     @Test fun addEntry() {
         withSample()
         compose.onNode(hasContentDescription("Add entry")).performClick()
+        settle()
         picture("05-add-entry")
     }
     @Test fun peopleEmpty() { tab("People"); picture("06-people-empty") }
