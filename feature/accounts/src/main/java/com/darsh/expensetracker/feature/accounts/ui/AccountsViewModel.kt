@@ -22,14 +22,7 @@ import javax.inject.Inject
 class AccountsViewModel @Inject constructor(
     private val repository: AccountRepository,
     private val cards: CreditCardStore,
-    private val defaults: com.darsh.expensetracker.core.database.accounts.DefaultAccount,
 ) : ViewModel() {
-
-    /** The account new entries and quick add start with (spec 9.8). Empty when none is chosen. */
-    val defaultId: StateFlow<String> = defaults.observeDefault().stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), "")
-
-    /** Makes [id] the default account, from the account's own screen (Darsh, 11 Dec 2026). */
-    fun setDefault(id: String) = viewModelScope.launch { defaults.setDefault(id) }
 
     val accounts: StateFlow<List<AccountWithBalance>> =
         repository.observe().stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), emptyList())
