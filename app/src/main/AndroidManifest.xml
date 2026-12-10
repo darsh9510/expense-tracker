@@ -58,6 +58,9 @@
             <meta-data android:name="android.app.shortcuts" android:resource="@xml/shortcuts" />
         </activity-alias>
 
+        <!-- "Nothing to add" on a daily reminder (spec 9.3). -->
+        <receiver android:name=".reminders.NothingToAddReceiver" android:exported="false" />
+
         <!-- The home screen widget in two sizes (spec 9.2). -->
         <receiver
             android:name=".widget.SmallMoneyWidgetReceiver"

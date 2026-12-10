@@ -48,6 +48,19 @@ class SettingsStore @Inject constructor(private val dao: SettingsDao) {
         ThemeAccent("theme_accent", "ocean", DEVICE),
         /** The widget shows "₹ •••••" instead of amounts (spec 9.2). */
         WidgetHideAmounts("widget_hide_amounts", "false", DEVICE),
+        /** The three daily log reminders (spec 9.3): their times and whether each is on. The same on every phone. */
+        DailyReminder1Time("daily_reminder_1_time", "13:30", SYNCED),
+        DailyReminder2Time("daily_reminder_2_time", "18:30", SYNCED),
+        DailyReminder3Time("daily_reminder_3_time", "21:30", SYNCED),
+        DailyReminder1Enabled("daily_reminder_1_enabled", "true", SYNCED),
+        DailyReminder2Enabled("daily_reminder_2_enabled", "true", SYNCED),
+        DailyReminder3Enabled("daily_reminder_3_enabled", "true", SYNCED),
+        /** "Nothing to add" was tapped at this time (epoch ms): logged up to here (spec 9.3). */
+        DailyReminderLoggedUntil("daily_reminder_logged_until", "0", DEVICE),
+        /** The day each daily reminder last came round ("yyyy-MM-dd"), so each fires at most once a day. */
+        DailyReminder1LastDay("daily_reminder_1_last_day", "", DEVICE),
+        DailyReminder2LastDay("daily_reminder_2_last_day", "", DEVICE),
+        DailyReminder3LastDay("daily_reminder_3_last_day", "", DEVICE),
     }
 
     fun observeString(key: Key): Flow<String> = dao.observe(key.key).map { it?.value ?: key.default }

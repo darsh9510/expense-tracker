@@ -670,7 +670,7 @@ fun AppShell(viewModel: AppViewModel) {
         ) {
         Box(Modifier.fillMaxSize()) {
             when (current) {
-                Screen.Settings -> SettingsScreen(viewModel, onOpenAccounts = { route = ROUTE_ACCOUNTS }, onOpenCategories = { route = ROUTE_CATEGORIES }, onOpenTags = { route = ROUTE_TAGS }, onOpenTrash = { route = ROUTE_TRASH }, onOpenTemplates = { route = ROUTE_TEMPLATES }, onOpenRecurring = { route = ROUTE_RECURRING }, onOpenBackup = { route = ROUTE_BACKUP }, onOpenCloud = { route = ROUTE_CLOUD }, onOpenSubscriptions = { route = ROUTE_SUBSCRIPTIONS }, onOpenIncome = { route = ROUTE_INCOME }, onOpenInvestments = { route = ROUTE_INVESTMENTS })
+                Screen.Settings -> SettingsScreen(viewModel, onOpenAccounts = { route = ROUTE_ACCOUNTS }, onOpenCategories = { route = ROUTE_CATEGORIES }, onOpenTags = { route = ROUTE_TAGS }, onOpenTrash = { route = ROUTE_TRASH }, onOpenTemplates = { route = ROUTE_TEMPLATES }, onOpenRecurring = { route = ROUTE_RECURRING }, onOpenBackup = { route = ROUTE_BACKUP }, onOpenCloud = { route = ROUTE_CLOUD }, onOpenSubscriptions = { route = ROUTE_SUBSCRIPTIONS }, onOpenIncome = { route = ROUTE_INCOME }, onOpenInvestments = { route = ROUTE_INVESTMENTS }, notificationsAllowed = notificationsAllowed, onAllowNotifications = askForNotifications)
                 Screen.Home -> Column(Modifier.verticalScroll(rememberScrollState())) {
                     HomeContent(
                         viewModel = listViewModel,

@@ -9,6 +9,21 @@ Every important decision, newest first. Each entry says what was decided, why, a
 
 ---
 
+## D-41: How a daily reminder decides to stay quiet
+**Date:** 10 December 2026 · **Status:** Active
+
+**Decision:**
+- Spec 9.3's rule ("nothing added since the previous reminder's time") and its example (lunch logged at 2 PM still lets the 6:30 PM reminder come) disagree. We follow the example. An entry added in the hour after a reminder counts as the answer to that reminder, so it doesn't keep the next one quiet. An entry added later than that does.
+- "Nothing to add" tapped after a reminder counts from the moment it was tapped. The first reminder of the day counts from midnight.
+- Each reminder's "came round today" mark is kept as a device setting (`daily_reminder_N_last_day`), not in the `reminders` table. This needs no new rows and no sync.
+- Reminders are booked with WorkManager, so they arrive within about 10 minutes of their time and need no "alarms" permission.
+
+**Why:** this matches Darsh's example, and an hour is enough time to log what the reminder asked about.
+
+**Affects:** `DailyReminders` (core/common), `DailyReminderEngine`, `DailyReminderWorker`, `NothingToAddReceiver` (app/reminders), `TransactionDao.lastAddedByHandAt`, Settings > Reminders.
+
+---
+
 ## D-40: The widget is built with Jetpack Glance, redrawn by the app
 **Date:** 10 December 2026 · **Status:** Active
 

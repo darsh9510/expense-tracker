@@ -75,6 +75,8 @@ fun SettingsScreen(
     onOpenSubscriptions: () -> Unit = {},
     onOpenIncome: () -> Unit = {},
     onOpenInvestments: () -> Unit = {},
+    notificationsAllowed: Boolean = true,
+    onAllowNotifications: () -> Unit = {},
 ) {
     val showUnfinished by viewModel.showUnfinished.collectAsStateWithLifecycle()
 
@@ -190,6 +192,8 @@ fun SettingsScreen(
                 onCheckedChange = viewModel::setAiMonthlyReview,
             )
         }
+
+        DailyRemindersCard(viewModel, notificationsAllowed, onAllowNotifications)
 
         val hideWidget by viewModel.widgetHideAmounts.collectAsStateWithLifecycle()
         SectionHeading("Widget")
@@ -337,6 +341,67 @@ private fun DefaultAccountRow(selected: String?, accounts: List<AccountWithBalan
                 }
             },
             confirmButton = { TextButton(onClick = { picking = false }) { Text("Close") } },
+        )
+    }
+}
+
+/** Settings > Reminders > Daily log reminders (spec 9.3): three reminders, each with its own on/off and time. */
+@Composable
+private fun DailyRemindersCard(viewModel: AppViewModel, notificationsAllowed: Boolean, onAllowNotifications: () -> Unit) {
+    val slots = viewModel.dailyReminders.collectAsStateWithLifecycle().value ?: return
+    val context = LocalContext.current.applicationContext
+    // Any change books the next reminder again.
+    androidx.compose.runtime.LaunchedEffect(slots) { com.darsh.expensetracker.reminders.DailyReminderScheduler.book(context, slots) }
+    var editing by remember { mutableStateOf<com.darsh.expensetracker.core.common.DailyReminders.Slot?>(null) }
+    var problem by remember { mutableStateOf<String?>(null) }
+
+    SectionHeading("Reminders")
+    SettingsGroup {
+        Text(
+            "Daily log reminders. Each one stays quiet if you added something since the one before.",
+            style = MaterialTheme.typography.bodyMedium,
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
+            modifier = Modifier.padding(Spacing.sm),
+        )
+        slots.forEach { s ->
+            Row(modifier = Modifier.fillMaxWidth().padding(horizontal = Spacing.sm, vertical = Spacing.xs), verticalAlignment = Alignment.CenterVertically) {
+                Column(Modifier.weight(1f)) {
+                    Text(s.name, style = MaterialTheme.typography.bodyLarge)
+                    TextButton(onClick = { editing = s }, contentPadding = androidx.compose.foundation.layout.PaddingValues(0.dp)) {
+                        Text(com.darsh.expensetracker.core.common.ClockStyle.time(s.time))
+                    }
+                }
+                androidx.compose.material3.Switch(
+                    checked = s.enabled,
+                    onCheckedChange = { on ->
+                        if (on && !notificationsAllowed) onAllowNotifications()
+                        viewModel.setDailyReminder(s.number, enabled = on) { problem = it }
+                    },
+                )
+            }
+        }
+        problem?.let { Text(it, color = MaterialTheme.colorScheme.error, style = MaterialTheme.typography.bodySmall, modifier = Modifier.padding(Spacing.sm)) }
+        if (!notificationsAllowed && slots.any { it.enabled }) {
+            Row(Modifier.fillMaxWidth().padding(Spacing.sm), verticalAlignment = Alignment.CenterVertically) {
+                Text("Notifications are off for this app", style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.error, modifier = Modifier.weight(1f))
+                TextButton(onClick = onAllowNotifications) { Text("Turn on") }
+            }
+        }
+    }
+
+    editing?.let { s ->
+        var picked by remember(s) { mutableStateOf(s.time.hour to s.time.minute) }
+        AlertDialog(
+            onDismissRequest = { editing = null },
+            title = { Text(s.name) },
+            text = { com.darsh.expensetracker.core.designsystem.WheelTimePicker(s.time.hour, s.time.minute, onChange = { h, m -> picked = h to m }) },
+            confirmButton = {
+                TextButton(onClick = {
+                    viewModel.setDailyReminder(s.number, time = java.time.LocalTime.of(picked.first, picked.second)) { problem = it }
+                    editing = null
+                }) { Text("OK") }
+            },
+            dismissButton = { TextButton(onClick = { editing = null }) { Text("Cancel") } },
         )
     }
 }

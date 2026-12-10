@@ -28,6 +28,18 @@ interface TransactionDao {
     @Query("SELECT id FROM transaction_tags WHERE transaction_id = :transactionId")
     suspend fun tagLinkIds(transactionId: String): List<String>
 
+    /**
+     * When you last added an entry yourself (spec 9.3). Entries the app made by itself (recurring entries,
+     * subscription renewals, salary, SIPs) don't count. Null when there are none.
+     */
+    @Query(
+        """
+        SELECT MAX(created_at) FROM transactions
+        WHERE recurring_rule_id IS NULL AND subscription_id IS NULL AND income_source_id IS NULL AND sip_id IS NULL
+        """,
+    )
+    suspend fun lastAddedByHandAt(): Long?
+
     /** How often each category was used since [from] (spec 9.8: most used first). Subcategory entries count for their parent. */
     @Query(
         """
