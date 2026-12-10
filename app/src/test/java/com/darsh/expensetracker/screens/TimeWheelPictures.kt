@@ -19,7 +19,10 @@ import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.compose.ui.test.onRoot
 import androidx.compose.ui.unit.dp
 import com.darsh.expensetracker.core.designsystem.ExpenseTrackerTheme
+import com.darsh.expensetracker.core.designsystem.WheelFrame
+import com.darsh.expensetracker.core.designsystem.WheelPicker
 import com.darsh.expensetracker.core.designsystem.WheelTimePicker
+import com.darsh.expensetracker.feature.transactions.domain.MonthChoice
 import com.github.takahirom.roborazzi.captureRoboImage
 import org.junit.Rule
 import org.junit.Test
@@ -61,6 +64,22 @@ class TimeWheelPictures {
         }
         compose.waitForIdle()
         compose.onRoot().captureRoboImage("build/outputs/roborazzi/$name.png")
+    }
+
+    @Test fun monthWheels() {
+        val years = MonthChoice.years(java.time.YearMonth.of(2026, 12)).map { it.toString() }
+        compose.setContent {
+            ExpenseTrackerTheme(darkTheme = true) {
+                Surface(color = MaterialTheme.colorScheme.surfaceContainerHigh) {
+                    WheelFrame(Modifier.padding(24.dp)) {
+                        WheelPicker(MonthChoice.monthNames, 11, loop = true, name = "Month", widthFactor = 3.6f) {}
+                        WheelPicker(years, years.size - 1, loop = false, name = "Year", widthFactor = 2.2f) {}
+                    }
+                }
+            }
+        }
+        compose.waitForIdle()
+        compose.onRoot().captureRoboImage("build/outputs/roborazzi/17-month-wheels-dark.png")
     }
 
     @Test fun wheels24Dark() = draw("13-time-wheels-24h-dark", dark = true, is24Hour = true)
