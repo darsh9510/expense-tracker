@@ -110,6 +110,9 @@ class SpeedTest {
         time("Reports for all 10 years", 800, report(today.minusYears(10), today, today.minusYears(10)))
         time("Calendar month", 100) { SpendingCalendar.month(reports.observe(month.atDay(1), month.atEndOfMonth()).first(), month, today) }
         time("Net worth, 10 years month by month", 300) { netWorth.observeHistory(today).first() }
+        time("  (accounts with balances)", 1_000) { entries.observeAccounts().first() }
+        time("  (budgets this month)", 1_000) { budgets.observeMonth(month).first() }
+        time("  (widget numbers)", 1_000) { widget.load(today) }
         time("Safe to spend, budgets and widget numbers", 100) {
             widget.load(today)
             budgets.observeMonth(month).first()
