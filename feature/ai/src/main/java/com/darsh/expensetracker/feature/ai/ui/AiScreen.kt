@@ -31,6 +31,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import com.darsh.expensetracker.core.database.dao.AiConversationRow
 import com.darsh.expensetracker.core.database.entity.AiReportEntity
 import com.darsh.expensetracker.core.designsystem.AppCard
 import com.darsh.expensetracker.core.designsystem.AppIcon
@@ -57,6 +58,8 @@ fun AiScreen(
     onOpenReview: (String) -> Unit,
     onOpenSees: () -> Unit,
     onOpenChat: (() -> Unit)? = null,
+    chats: List<AiConversationRow> = emptyList(),
+    onOpenConversation: (String) -> Unit = {},
 ) {
     val reviews by viewModel.reviews.collectAsStateWithLifecycle()
     val writing by viewModel.writing.collectAsStateWithLifecycle()
@@ -126,6 +129,18 @@ fun AiScreen(
                             Text("\"How much did I spend on food in October?\"", style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
                         }
                         AppIconView(AppIcon.ChevronRight, null)
+                    }
+                }
+            }
+
+            if (onOpenChat != null && chats.isNotEmpty()) {
+                SectionHeading("Your chats")
+                chats.take(10).forEach { c ->
+                    AppCard(Modifier.clickable { onOpenConversation(c.conversationId) }) {
+                        Row(Modifier.padding(Spacing.md), verticalAlignment = Alignment.CenterVertically) {
+                            Text(c.title, style = MaterialTheme.typography.bodyLarge, maxLines = 1, overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis, modifier = Modifier.weight(1f))
+                            AppIconView(AppIcon.ChevronRight, null)
+                        }
                     }
                 }
             }
