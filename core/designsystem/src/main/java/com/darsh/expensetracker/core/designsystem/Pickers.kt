@@ -3,6 +3,7 @@ package com.darsh.expensetracker.core.designsystem
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ExperimentalLayoutApi
 import androidx.compose.foundation.layout.FlowRow
@@ -76,23 +77,38 @@ fun ChoiceGridSheet(title: String, choices: List<GridChoice>, selected: String?,
             verticalArrangement = Arrangement.spacedBy(Spacing.md),
         ) {
             Text(title, style = MaterialTheme.typography.titleLarge)
-            FlowRow(horizontalArrangement = Arrangement.spacedBy(Spacing.xs), verticalArrangement = Arrangement.spacedBy(Spacing.sm)) {
-                choices.forEach { c ->
-                    val on = c.id == selected
-                    Column(
-                        Modifier.width(80.dp).clip(MaterialTheme.shapes.medium)
-                            .background(if (on) MaterialTheme.colorScheme.primary.copy(alpha = 0.14f) else Color.Transparent)
-                            .clickable { onPick(c.id) }
-                            .padding(vertical = Spacing.sm),
-                        horizontalAlignment = Alignment.CenterHorizontally,
-                        verticalArrangement = Arrangement.spacedBy(6.dp),
-                    ) {
-                        IconBubble(c.icon, c.color, size = 44.dp)
-                        Text(c.name, style = MaterialTheme.typography.labelMedium, maxLines = 1, softWrap = false, overflow = TextOverflow.Ellipsis, textAlign = TextAlign.Center)
-                    }
+            EvenGrid(choices) { c ->
+                val on = c.id == selected
+                Column(
+                    Modifier.fillMaxWidth().clip(MaterialTheme.shapes.medium)
+                        .background(if (on) MaterialTheme.colorScheme.primary.copy(alpha = 0.14f) else Color.Transparent)
+                        .clickable { onPick(c.id) }
+                        .padding(vertical = Spacing.sm, horizontal = 2.dp),
+                    horizontalAlignment = Alignment.CenterHorizontally,
+                    verticalArrangement = Arrangement.spacedBy(6.dp),
+                ) {
+                    IconBubble(c.icon, c.color, size = 44.dp)
+                    Text(c.name, style = MaterialTheme.typography.labelMedium, maxLines = 1, overflow = TextOverflow.Ellipsis, textAlign = TextAlign.Center)
                 }
             }
             Spacer(Modifier.height(Spacing.md))
         }
     }
 }
+
+/**
+ * Items in [columns] equal columns that always fill the width, whatever the phone's screen or display size,
+ * so a grid never ends up with three columns and a gap on the right (Darsh, 10 Dec 2026).
+ */
+@Composable
+fun <T> EvenGrid(items: List<T>, columns: Int = 4, cell: @Composable (T) -> Unit) {
+    Column(verticalArrangement = Arrangement.spacedBy(Spacing.sm)) {
+        items.chunked(columns).forEach { row ->
+            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(Spacing.xs)) {
+                row.forEach { item -> Box(Modifier.weight(1f)) { cell(item) } }
+                repeat(columns - row.size) { Spacer(Modifier.weight(1f)) }
+            }
+        }
+    }
+}
+
