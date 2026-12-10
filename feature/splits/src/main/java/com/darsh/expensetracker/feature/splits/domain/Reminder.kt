@@ -25,13 +25,20 @@ object Reminder {
         }
     }
 
-    /** "Dinner at Toit (Food)", "Loan · For his bike repair", "Shared bill". */
+    /** "Food › Restaurants", or just "Food" when the entry has no subcategory. */
+    private fun category(l: HistoryLine): String? = l.categoryName?.let { c -> l.subcategoryName?.let { "$c › $it" } ?: c }
+
+    /** "Dinner at Toit (Food › Restaurants)", "Transport › Cab", "Loan · For his bike repair", "Shared bill". */
     private fun describe(l: HistoryLine): String = when (l.kind) {
         LedgerKind.LOAN -> l.what?.takeIf { it != l.categoryName }?.let { "Loan · $it" } ?: "Loan"
         else -> {
-            val what = l.what ?: "Shared bill"
-            val cat = l.categoryName?.takeIf { it != what }?.let { " ($it)" }.orEmpty()
-            (if (l.entryType == "REFUND") "Refund · " else "") + what + cat
+            val cat = category(l)
+            val what = l.what?.takeIf { it != l.categoryName }
+            val text = when {
+                what != null && cat != null -> "$what ($cat)"
+                else -> what ?: cat ?: "Shared bill"
+            }
+            (if (l.entryType == "REFUND") "Refund · " else "") + text
         }
     }
 
@@ -51,9 +58,10 @@ object Reminder {
         return buildString {
             append("Hi $name, here's what's pending between us")
             if (eventName != null) append(" for $eventName")
-            append(":\n")
+            // Blank lines between the parts, so it reads well in WhatsApp (11 Dec 2026).
+            append(":\n\n")
             lines.forEach { append(it).append('\n') }
-            append("Total you owe: ${Money.formatList(total)}\n")
+            append("\nTotal you owe: ${Money.formatList(total)}\n\n")
             append("Sent from my expense tracker.")
         }
     }

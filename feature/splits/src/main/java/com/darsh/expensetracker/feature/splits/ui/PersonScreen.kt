@@ -88,7 +88,7 @@ fun PersonScreen(
         ) {
             item(key = "top") {
                 AppCard(Modifier.fillMaxWidth()) {
-                    Row(verticalAlignment = Alignment.CenterVertically) {
+                    Row(Modifier.padding(Spacing.md), verticalAlignment = Alignment.CenterVertically) {
                         Initial(p.name, size = 48)
                         Column(Modifier.padding(start = Spacing.md)) {
                             Text(

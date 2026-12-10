@@ -16,6 +16,7 @@ data class HistoryLine(
     val entryType: String?,
     val categoryName: String? = null,
     val eventId: String? = null,
+    val subcategoryName: String? = null,
 )
 
 /** A history line ready to show: with the balance after it. */
