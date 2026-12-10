@@ -156,6 +156,10 @@ object TenYears {
                 w.insert("savings_goals", "id" to "g_$i", "name" to name, "target_paise" to target, "target_date" to today.plusYears(1).toString(),
                     "monthly_plan_paise" to target / 24, "icon" to "Savings", "color" to COLORS[i], "status" to "ACTIVE")
             }
+            // Skip the first-start questions: the welcome, and the starter Cash account (spec 9.8).
+            listOf("welcome_done" to "true", "starter_cash_done" to "true", "default_account_id" to "acc_hdfc").forEach { (key, value) ->
+                w.insert("settings", "id" to "set_$key", "key" to key, "value" to value, "scope" to "DEVICE")
+            }
             db.setTransactionSuccessful()
             return Made(entries, splits, debts, PEOPLE.size, navs)
         } finally {

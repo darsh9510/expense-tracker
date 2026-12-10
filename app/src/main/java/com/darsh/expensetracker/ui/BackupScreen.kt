@@ -55,6 +55,8 @@ fun BackupScreen(viewModel: BackupViewModel, onBack: () -> Unit) {
     var askNewPassword by remember { mutableStateOf(false) }
     var restoreFrom by remember { mutableStateOf<Uri?>(null) }
     var confirmUndo by remember { mutableStateOf(false) }
+    // Test data never reaches a backup (spec 9.5).
+    val testData = com.darsh.expensetracker.core.database.testdata.TestData.isOn(androidx.compose.ui.platform.LocalContext.current)
 
     val saveTo = rememberLauncherForActivityResult(ActivityResultContracts.CreateDocument("application/octet-stream")) { uri ->
         val pw = newPassword
@@ -75,6 +77,13 @@ fun BackupScreen(viewModel: BackupViewModel, onBack: () -> Unit) {
             Modifier.padding(padding).fillMaxSize().verticalScroll(rememberScrollState()).padding(Spacing.md),
             verticalArrangement = Arrangement.spacedBy(Spacing.md),
         ) {
+            if (testData) {
+                Text(
+                    "Backup and restore are off while test data is in use. Turn off Use test data in Settings to use them.",
+                    style = MaterialTheme.typography.bodyMedium,
+                    color = MaterialTheme.colorScheme.error,
+                )
+            }
             AppCard {
                 Column(Modifier.padding(Spacing.md), verticalArrangement = Arrangement.spacedBy(Spacing.sm)) {
                     Text("Back up now", style = MaterialTheme.typography.titleMedium)
@@ -83,7 +92,7 @@ fun BackupScreen(viewModel: BackupViewModel, onBack: () -> Unit) {
                             "or anywhere else. Back up before installing an update that changes the database.",
                         style = MaterialTheme.typography.bodyMedium,
                     )
-                    PrimaryButton("Back up now", onClick = { askNewPassword = true }, modifier = Modifier.fillMaxWidth())
+                    PrimaryButton("Back up now", onClick = { askNewPassword = true }, modifier = Modifier.fillMaxWidth(), enabled = !testData)
                 }
             }
             AppCard {
@@ -93,8 +102,8 @@ fun BackupScreen(viewModel: BackupViewModel, onBack: () -> Unit) {
                         "Replaces everything in the app with a backup. A copy of your current data is kept first, so you can undo it.",
                         style = MaterialTheme.typography.bodyMedium,
                     )
-                    OutlinedButton(onClick = { pickBackup.launch(arrayOf("*/*")) }, modifier = Modifier.fillMaxWidth()) { Text("Restore from a backup") }
-                    if (canUndo) {
+                    OutlinedButton(onClick = { pickBackup.launch(arrayOf("*/*")) }, modifier = Modifier.fillMaxWidth(), enabled = !testData) { Text("Restore from a backup") }
+                    if (canUndo && !testData) {
                         TextButton(onClick = { confirmUndo = true }, modifier = Modifier.fillMaxWidth()) { Text("Undo the last restore") }
                     }
                 }

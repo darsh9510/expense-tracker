@@ -36,12 +36,18 @@ object DatabaseModule {
     @Singleton
     fun provideDatabase(@ApplicationContext context: Context): AppDatabase {
         System.loadLibrary("sqlcipher")
+        // Test builds can open the ten-year test database instead (spec 9.5). The daily app never does.
+        val name = if (com.darsh.expensetracker.core.database.testdata.TestData.isOn(context)) {
+            com.darsh.expensetracker.core.database.testdata.TestData.DB_NAME
+        } else {
+            AppDatabase.NAME
+        }
         // A direct key opens at once; the old stretched password took seconds at every start (issue 76).
         StartupTimes.mark("Database: unlocking")
         val upgrade = DatabaseKeyUpgrade(SqlCipherFiles(context))
-        val key = upgrade.keyFor(AppDatabase.NAME, DatabaseKeyProvider(context).getPassphrase())
+        val key = upgrade.keyFor(name, DatabaseKeyProvider(context).getPassphrase())
         StartupTimes.mark("Database: key ready (${upgrade.outcome})")
-        return Room.databaseBuilder(context, AppDatabase::class.java, AppDatabase.NAME)
+        return Room.databaseBuilder(context, AppDatabase::class.java, name)
             .openHelperFactory(SupportOpenHelperFactory(key))
             .addMigrations(*Migrations.ALL)
             .addCallback(object : RoomDatabase.Callback() {
