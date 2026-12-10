@@ -205,6 +205,11 @@ jobs:
     # Push to main deploys `ai` (the daily app); a pull request deploys `ai-test` (test APKs).
     runs-on: ubuntu-latest
     timeout-minutes: 15
+    # Two pull requests pushed at once both deploy `ai-test`, and Supabase refuses the second (409).
+    # One deploy at a time per function name; the later one waits for the earlier.
+    concurrency:
+      group: ai-deploy-${{ github.event_name == 'pull_request' && 'test' || github.ref }}
+      cancel-in-progress: false
     steps:
       - uses: actions/checkout@v5
 
