@@ -9,6 +9,17 @@ Every important decision, newest first. Each entry says what was decided, why, a
 
 ---
 
+## D-43: Pick several people for a split at once
+**Date:** 11 December 2026 · **Status:** Active
+
+**Decision:** On a split, **Add person** opens a list with a tick box beside each person. You tick everyone who shared the bill, then press **Add 3 people** (the button counts them). Typing a name that isn't in the list offers **Add "name" as a new person**, which makes them and ticks them. Picking who paid the bill, and the person on Settle up, still take one person, because only one person can be picked there.
+
+**Why:** Darsh asked for it on 11 December 2026: adding people one at a time was slow for group bills.
+
+**Affects:** `PeoplePickerDialog` and `SplitForm.withPeople` in feature:splits.
+
+---
+
 ## D-42: New categories and subcategories from inside an entry
 **Date:** 11 December 2026 · **Status:** Active
 

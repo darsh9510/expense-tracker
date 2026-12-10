@@ -26,6 +26,12 @@ class SplitTest {
         )
     }
 
+    @Test fun severalPeoplePickedAtOnceAreAllAddedOnceInOrder() {
+        val form = SplitForm(people = listOf("rahul")).withPeople(listOf("priya", "rahul", "amit"))
+        assertEquals(listOf("rahul", "priya", "amit"), form.people)
+        assertEquals(listOf(25_00L, 25_00L, 25_00L, 25_00L), Splits.amounts(100_00, form.toPlan()))
+    }
+
     @Test fun hundredThreeWaysGivesTheSparePaisaToTheFirst() {
         assertEquals(listOf(33_34L, 33_33L, 33_33L), Splits.amounts(100_00, form(SplitMethod.EQUAL).toPlan()))
     }
