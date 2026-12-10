@@ -1,5 +1,6 @@
 package com.darsh.expensetracker.feature.transactions.ui
 
+import com.darsh.expensetracker.core.common.ClockStyle
 import androidx.activity.compose.BackHandler
 import com.darsh.expensetracker.feature.transactions.domain.EntryLayout
 import com.darsh.expensetracker.core.database.accounts.DefaultAccount
@@ -391,7 +392,7 @@ fun EntryScreen(
                 SectionHeading("Time")
                 OutlinedButton(onClick = { pickingTime = true }) {
                     AppIconView(AppIcon.Time, null, size = 18.dp)
-                    Text("  " + (form.time?.let { LocalTime.parse(it).format(DateTimeFormatter.ofPattern("h:mm a")) } ?: "No time"))
+                    Text("  " + (form.time?.let { ClockStyle.time(LocalTime.parse(it)) } ?: "No time"))
                 }
 
                 if (refundOf == null) {

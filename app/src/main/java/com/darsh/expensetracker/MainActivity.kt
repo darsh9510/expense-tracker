@@ -4,6 +4,8 @@ import android.content.Intent
 import android.os.Build
 import android.os.Bundle
 import android.graphics.Color
+import android.text.format.DateFormat
+import com.darsh.expensetracker.core.common.ClockStyle
 import androidx.activity.SystemBarStyle
 import androidx.activity.compose.setContent
 import androidx.compose.foundation.isSystemInDarkTheme
@@ -29,6 +31,7 @@ class MainActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         enableEdgeToEdge()
+        ClockStyle.is24Hour = DateFormat.is24HourFormat(this)
         // Hide the app's preview in the recent apps list, so balances never show there.
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) setRecentsScreenshotEnabled(false)
 
@@ -46,6 +49,12 @@ class MainActivity : ComponentActivity() {
                 AppShell(viewModel = viewModel)
             }
         }
+    }
+
+    override fun onResume() {
+        super.onResume()
+        // Times follow the phone's 12 or 24-hour setting, checked again each time the app comes back.
+        ClockStyle.is24Hour = DateFormat.is24HourFormat(this)
     }
 
     override fun onNewIntent(intent: Intent) {

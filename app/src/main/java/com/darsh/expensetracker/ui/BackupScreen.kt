@@ -1,5 +1,6 @@
 package com.darsh.expensetracker.ui
 
+import com.darsh.expensetracker.core.common.ClockStyle
 import android.net.Uri
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
@@ -203,4 +204,4 @@ private fun PasswordField(value: String, onChange: (String) -> Unit, label: Stri
     )
 }
 
-private val MADE: DateTimeFormatter = DateTimeFormatter.ofPattern("d MMM yyyy, h:mm a")
+private val MADE: DateTimeFormatter get() = ClockStyle.formatter("d MMM yyyy, ")

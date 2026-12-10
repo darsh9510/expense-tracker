@@ -1,5 +1,6 @@
 package com.darsh.expensetracker.feature.transactions.ui
 
+import com.darsh.expensetracker.core.common.ClockStyle
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
@@ -100,4 +101,4 @@ fun HistoryScreen(viewModel: HistoryViewModel, entryId: String, onBack: () -> Un
     }
 }
 
-private val WHEN: DateTimeFormatter = DateTimeFormatter.ofPattern("d MMM yyyy, h:mm a")
+private val WHEN: DateTimeFormatter get() = ClockStyle.formatter("d MMM yyyy, ")

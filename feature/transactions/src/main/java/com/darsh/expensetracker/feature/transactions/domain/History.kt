@@ -1,5 +1,6 @@
 package com.darsh.expensetracker.feature.transactions.domain
 
+import com.darsh.expensetracker.core.common.ClockStyle
 import com.darsh.expensetracker.core.common.Money
 import com.darsh.expensetracker.feature.splits.domain.SplitForm
 import com.darsh.expensetracker.feature.splits.domain.SplitPlan
@@ -97,6 +98,6 @@ object History {
 
     private fun typeLabel(type: String) = EntryType.from(type).label
     private fun day(date: String) = LocalDate.parse(date).format(DateTimeFormatter.ofPattern("d MMM yyyy"))
-    private fun time(t: String?) = t?.let { LocalTime.parse(it).format(DateTimeFormatter.ofPattern("h:mm a")) } ?: "none"
+    private fun time(t: String?) = t?.let { ClockStyle.time(LocalTime.parse(it)) } ?: "none"
     private fun tagList(tags: List<String>) = if (tags.isEmpty()) "none" else tags.joinToString(", ")
 }

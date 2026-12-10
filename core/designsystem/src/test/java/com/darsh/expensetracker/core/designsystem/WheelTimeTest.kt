@@ -31,6 +31,9 @@ class WheelTimeTest {
         assertEquals(60, WheelTime.minutes.size)
         assertEquals("05", WheelTime.minutes[5])
         assertFalse(WheelTime.hours.contains("0"))
+        assertEquals(24, WheelTime.hours24.size)
+        assertEquals("00", WheelTime.hours24.first())
+        assertEquals("23", WheelTime.hours24.last())
     }
 
     @Test fun themeChoiceDefaultsToDark() {

@@ -1,6 +1,8 @@
 package com.darsh.expensetracker.core.designsystem
 
+import android.text.format.DateFormat
 import androidx.compose.foundation.background
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.foundation.gestures.snapping.SnapPosition
 import androidx.compose.foundation.gestures.snapping.rememberSnapFlingBehavior
 import androidx.compose.foundation.layout.Arrangement
@@ -52,23 +54,31 @@ object WheelTime {
     fun wrap(index: Int, count: Int): Int = ((index % count) + count) % count
 
     val hours: List<String> = (1..12).map { it.toString() }
+    val hours24: List<String> = (0..23).map { it.toString().padStart(2, '0') }
     val minutes: List<String> = (0..59).map { it.toString().padStart(2, '0') }
     val halves: List<String> = listOf("AM", "PM")
 }
 
 /**
- * Picks a time with three scroll wheels (hour, minute, AM/PM), like the phone's own clock app.
- * It replaces Material's round clock face, which Darsh found hard to use.
+ * Picks a time with scroll wheels, like the phone's own clock app: hour and minute, plus AM/PM only when
+ * the phone uses 12-hour time (Darsh, 10 Dec 2026). It replaces Material's round clock face.
  * [onChange] gets the time as 0..23 and 0..59 whenever a wheel stops on a new value.
  */
 @Composable
-fun WheelTimePicker(hour: Int, minute: Int, onChange: (hour: Int, minute: Int) -> Unit, modifier: Modifier = Modifier) {
+fun WheelTimePicker(
+    hour: Int,
+    minute: Int,
+    onChange: (hour: Int, minute: Int) -> Unit,
+    modifier: Modifier = Modifier,
+    is24Hour: Boolean = DateFormat.is24HourFormat(LocalContext.current),
+) {
     val (startHour12, startPm) = remember { WheelTime.to12(hour) }
+    var hour24 by remember { mutableIntStateOf(hour) }
     var hour12 by remember { mutableIntStateOf(startHour12) }
     var min by remember { mutableIntStateOf(minute) }
     var pm by remember { mutableStateOf(startPm) }
     val send by rememberUpdatedState(onChange)
-    LaunchedEffect(hour12, min, pm) { send(WheelTime.to24(hour12, pm), min) }
+    LaunchedEffect(hour24, hour12, min, pm) { send(if (is24Hour) hour24 else WheelTime.to24(hour12, pm), min) }
 
     val row = WheelRowHeight()
     Box(modifier.fillMaxWidth().height(row * VISIBLE), contentAlignment = Alignment.Center) {
@@ -78,11 +88,17 @@ fun WheelTimePicker(hour: Int, minute: Int, onChange: (hour: Int, minute: Int) -
                 .background(MaterialTheme.colorScheme.secondaryContainer),
         )
         Row(horizontalArrangement = Arrangement.Center, verticalAlignment = Alignment.CenterVertically) {
-            Wheel(WheelTime.hours, startHour12 - 1, loop = true, row, "Hour") { hour12 = it + 1 }
+            if (is24Hour) {
+                Wheel(WheelTime.hours24, hour, loop = true, row, "Hour") { hour24 = it }
+            } else {
+                Wheel(WheelTime.hours, startHour12 - 1, loop = true, row, "Hour") { hour12 = it + 1 }
+            }
             Text(":", style = MaterialTheme.typography.headlineMedium, modifier = Modifier.padding(horizontal = Spacing.xs))
             Wheel(WheelTime.minutes, minute, loop = true, row, "Minute") { min = it }
-            Box(Modifier.width(Spacing.md))
-            Wheel(WheelTime.halves, if (startPm) 1 else 0, loop = false, row, "AM or PM") { pm = it == 1 }
+            if (!is24Hour) {
+                Box(Modifier.width(Spacing.md))
+                Wheel(WheelTime.halves, if (startPm) 1 else 0, loop = false, row, "AM or PM") { pm = it == 1 }
+            }
         }
         // Soft fade at the top and bottom, so the wheels look round.
         val bg = MaterialTheme.colorScheme.surfaceContainerHigh

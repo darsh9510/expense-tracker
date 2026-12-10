@@ -1,5 +1,6 @@
 package com.darsh.expensetracker.feature.investments.domain
 
+import com.darsh.expensetracker.core.common.ClockStyle
 import java.time.Instant
 import java.time.LocalDate
 import java.time.ZoneId
@@ -11,7 +12,7 @@ data class NavStatus(val lastTriedAt: Long? = null, val lastOkAt: Long? = null, 
 
 /** The line under your investments that says how fresh the NAVs are (spec 6.7). */
 object NavText {
-    private val TIME = DateTimeFormatter.ofPattern("h:mm a", Locale.ENGLISH)
+    private val TIME: DateTimeFormatter get() = ClockStyle.formatter()
     private val DAY = DateTimeFormatter.ofPattern("d MMM", Locale.ENGLISH)
 
     fun status(s: NavStatus, newestNav: LocalDate?, now: Long, zone: ZoneId = ZoneId.systemDefault()): String {
