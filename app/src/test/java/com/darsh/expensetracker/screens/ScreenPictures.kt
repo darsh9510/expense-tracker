@@ -116,17 +116,6 @@ abstract class ScreenPictures(private val look: String, private val fontScale: F
         settle()
         picture("05-add-entry")
     }
-    @Test fun timeWheels() {
-        withSample()
-        // Add entry opens with "More options" already open, as it does after you opened it once.
-        runBlocking { settings.set(SettingsStore.Key.EntryMoreOpen, "true") }
-        settle()
-        compose.onNode(hasContentDescription("Add entry")).performClick()
-        settle()
-        // Clicked through the click action rather than a touch, because the button sits below the visible part of the screen.
-        compose.onAllNodes(hasText("No time", substring = true) and hasClickAction()).onFirst().performSemanticsAction(SemanticsActions.OnClick)
-        picture("13-time-wheels")
-    }
     @Test fun peopleEmpty() { tab("People"); picture("06-people-empty") }
     @Test fun people() { withSample(); tab("People"); picture("07-people") }
     @Test fun planEmpty() { tab("Plan"); picture("08-plan-empty") }

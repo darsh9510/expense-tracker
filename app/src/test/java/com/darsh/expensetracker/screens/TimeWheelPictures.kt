@@ -1,0 +1,43 @@
+package com.darsh.expensetracker.screens
+
+import android.app.Application
+import androidx.compose.foundation.layout.padding
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Surface
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.test.junit4.createComposeRule
+import androidx.compose.ui.test.onRoot
+import androidx.compose.ui.unit.dp
+import com.darsh.expensetracker.core.designsystem.ExpenseTrackerTheme
+import com.darsh.expensetracker.core.designsystem.WheelTimePicker
+import com.github.takahirom.roborazzi.captureRoboImage
+import org.junit.Rule
+import org.junit.Test
+import org.junit.runner.RunWith
+import org.robolectric.RobolectricTestRunner
+import org.robolectric.annotation.Config
+import org.robolectric.annotation.GraphicsMode
+
+/** Spec 9.6b: pictures of the time wheels, in 24-hour and 12-hour time, dark and light. */
+@RunWith(RobolectricTestRunner::class)
+@GraphicsMode(GraphicsMode.Mode.NATIVE)
+@Config(application = Application::class, sdk = [35], qualifiers = "w411dp-h891dp-xxhdpi")
+class TimeWheelPictures {
+    @get:Rule val compose = createComposeRule()
+
+    private fun draw(name: String, dark: Boolean, is24Hour: Boolean) {
+        compose.setContent {
+            ExpenseTrackerTheme(darkTheme = dark) {
+                Surface(color = MaterialTheme.colorScheme.surfaceContainerHigh) {
+                    WheelTimePicker(18, 5, onChange = { _, _ -> }, modifier = Modifier.padding(24.dp), is24Hour = is24Hour)
+                }
+            }
+        }
+        compose.waitForIdle()
+        compose.onRoot().captureRoboImage("build/outputs/roborazzi/$name.png")
+    }
+
+    @Test fun wheels24Dark() = draw("13-time-wheels-24h-dark", dark = true, is24Hour = true)
+    @Test fun wheels12Dark() = draw("14-time-wheels-12h-dark", dark = true, is24Hour = false)
+    @Test fun wheels24Light() = draw("15-time-wheels-24h-light", dark = false, is24Hour = true)
+}
