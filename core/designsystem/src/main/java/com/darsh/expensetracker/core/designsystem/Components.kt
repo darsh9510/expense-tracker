@@ -15,6 +15,12 @@ import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.text.TextRange
+import androidx.compose.ui.text.input.TextFieldValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.KeyboardType
@@ -57,14 +63,63 @@ fun AppTextField(
     singleLine: Boolean = true,
     keyboardType: KeyboardType = KeyboardType.Text,
 ) {
+    val (field, setField) = rememberSteadyText(value, onValueChange)
     OutlinedTextField(
-        value = value,
-        onValueChange = onValueChange,
+        value = field,
+        onValueChange = setField,
         label = { Text(label) },
         singleLine = singleLine,
         keyboardOptions = KeyboardOptions(keyboardType = keyboardType),
         modifier = modifier.fillMaxWidth(),
     )
+}
+
+/**
+ * Keeps what is typed in the text box itself, and passes each change on to [onValueChange] (issue 87).
+ *
+ * Screens keep their form in a ViewModel, and the new text comes back a frame later. If the box showed that
+ * late copy, it would briefly show the old text, and the keyboard would restart on every key: Samsung's keyboard
+ * then jumps, and the screen jumps with it. So the box shows its own text at once. A value from outside (a
+ * template filling the form, or the screen cleaning up what was typed, say a 3-digit payday) still replaces it.
+ */
+@Composable
+fun rememberSteadyText(value: String, onValueChange: (String) -> Unit): Pair<TextFieldValue, (TextFieldValue) -> Unit> {
+    val steady = remember { SteadyText(value) }
+    steady.sync(value)
+    return steady.field to { new: TextFieldValue -> steady.type(new, onValueChange) }
+}
+
+/** The logic behind [rememberSteadyText], kept apart so it can be tested without a screen. */
+class SteadyText(initial: String) {
+    var field by mutableStateOf(TextFieldValue(initial, TextRange(initial.length)))
+        private set
+    private val sent = ArrayDeque<String>()
+
+    /** Called with the screen's current value each time the box is drawn. */
+    fun sync(value: String) {
+        if (value == field.text) {
+            sent.clear()
+            return
+        }
+        val ours = sent.indexOf(value)
+        if (ours >= 0) {
+            // A late copy of something typed a moment ago: the box already has newer text.
+            repeat(ours + 1) { sent.removeFirst() }
+        } else {
+            sent.clear()
+            field = TextFieldValue(value, TextRange(value.length))
+        }
+    }
+
+    /** Called when a key is typed. */
+    fun type(new: TextFieldValue, onValueChange: (String) -> Unit) {
+        val changed = new.text != field.text
+        field = new
+        if (changed) {
+            sent.addLast(new.text)
+            onValueChange(new.text)
+        }
+    }
 }
 
 /**
@@ -78,9 +133,10 @@ fun AmountField(
     label: String,
     modifier: Modifier = Modifier,
 ) {
+    val (field, setField) = rememberSteadyText(value, onValueChange)
     OutlinedTextField(
-        value = value,
-        onValueChange = { new -> if (new.isEmpty() || new == "." || Money.parse(new) != null) onValueChange(new) },
+        value = field,
+        onValueChange = { new -> if (new.text.isEmpty() || new.text == "." || Money.parse(new.text) != null) setField(new) },
         label = { Text(label) },
         prefix = { Text("₹") },
         singleLine = true,

@@ -39,6 +39,7 @@ import com.darsh.expensetracker.core.designsystem.AppIcon
 import com.darsh.expensetracker.core.designsystem.AppIconView
 import com.darsh.expensetracker.core.designsystem.SectionHeading
 import com.darsh.expensetracker.core.designsystem.Spacing
+import com.darsh.expensetracker.core.designsystem.rememberSteadyText
 import com.darsh.expensetracker.feature.splits.domain.EventItem
 import com.darsh.expensetracker.feature.splits.domain.PersonItem
 import com.darsh.expensetracker.feature.splits.domain.SplitForm
@@ -153,9 +154,11 @@ fun SplitEditor(
                 modifier = Modifier.weight(1f),
             )
             if (split.method != SplitMethod.EQUAL) {
+                // Each row keeps its own typed text, so the keyboard stays steady (issue 87).
+                val (field, setField) = rememberSteadyText(split.inputs[key].orEmpty()) { v -> onChange(split.withInput(key, v)) }
                 OutlinedTextField(
-                    value = split.inputs[key].orEmpty(),
-                    onValueChange = { v -> onChange(split.withInput(key, v)) },
+                    value = field,
+                    onValueChange = setField,
                     singleLine = true,
                     prefix = rupeePrefix.takeIf { split.method == SplitMethod.EXACT },
                     suffix = when (split.method) {
