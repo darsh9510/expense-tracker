@@ -1,6 +1,14 @@
 package com.darsh.expensetracker.screens
 
 import android.app.Application
+import android.content.ComponentName
+import androidx.activity.ComponentActivity
+import androidx.test.core.app.ApplicationProvider
+import org.junit.rules.RuleChain
+import org.junit.rules.TestRule
+import org.junit.runner.Description
+import org.junit.runners.model.Statement
+import org.robolectric.Shadows.shadowOf
 import androidx.compose.foundation.layout.padding
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
@@ -23,7 +31,20 @@ import org.robolectric.annotation.GraphicsMode
 @GraphicsMode(GraphicsMode.Mode.NATIVE)
 @Config(application = Application::class, sdk = [35], qualifiers = "w411dp-h891dp-xxhdpi")
 class TimeWheelPictures {
-    @get:Rule val compose = createComposeRule()
+    private val compose = createComposeRule()
+
+    /** The app's own manifest has no plain screen to draw into, so one is added for the test. */
+    private val plainScreen = TestRule { base, _: Description ->
+        object : Statement() {
+            override fun evaluate() {
+                val app = ApplicationProvider.getApplicationContext<Application>()
+                shadowOf(app.packageManager).addActivityIfNotPresent(ComponentName(app, ComponentActivity::class.java))
+                base.evaluate()
+            }
+        }
+    }
+
+    @get:Rule val rules: RuleChain = RuleChain.outerRule(plainScreen).around(compose)
 
     private fun draw(name: String, dark: Boolean, is24Hour: Boolean) {
         compose.setContent {
