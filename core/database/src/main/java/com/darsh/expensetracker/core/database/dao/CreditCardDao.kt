@@ -31,28 +31,33 @@ interface CreditCardDao {
     @Upsert
     suspend fun upsert(card: CreditCardEntity)
 
-    /** Every live entry on a card account, from its opening date. */
     @Query(
-        """
-        SELECT a.id AS accountId, t.date, t.type, t.direction, t.amount_paise AS amountPaise,
-               COALESCE(t.to_account_id = a.id, 0) AS incoming
-        FROM credit_cards c
-        JOIN accounts a ON a.id = c.account_id
-        JOIN transactions t ON (t.account_id = a.id OR t.to_account_id = a.id)
-        WHERE c.is_deleted = 0 AND a.is_deleted = 0 AND t.is_deleted = 0 AND t.date >= a.opening_date
-        """,
+CARD_ENTRIES,
     )
     fun observeEntries(): Flow<List<CardEntryRow>>
 
     @Query(
-        """
-        SELECT a.id AS accountId, t.date, t.type, t.direction, t.amount_paise AS amountPaise,
-               COALESCE(t.to_account_id = a.id, 0) AS incoming
-        FROM credit_cards c
-        JOIN accounts a ON a.id = c.account_id
-        JOIN transactions t ON (t.account_id = a.id OR t.to_account_id = a.id)
-        WHERE c.is_deleted = 0 AND a.is_deleted = 0 AND t.is_deleted = 0 AND t.date >= a.opening_date
-        """,
+CARD_ENTRIES,
     )
     suspend fun entries(): List<CardEntryRow>
 }
+
+/**
+ * Every live entry on a card account, from its opening date. Money out and money in are read separately, so each
+ * half can use its own index (spec 9.5: an "OR" join read every entry for every card). An entry from a card to
+ * itself counts once, as money in, as before.
+ */
+private const val CARD_ENTRIES = """
+    SELECT a.id AS accountId, t.date, t.type, t.direction, t.amount_paise AS amountPaise, 0 AS incoming
+    FROM credit_cards c
+    JOIN accounts a ON a.id = c.account_id
+    JOIN transactions t ON t.account_id = a.id
+    WHERE c.is_deleted = 0 AND a.is_deleted = 0 AND t.is_deleted = 0 AND t.date >= a.opening_date
+      AND (t.to_account_id IS NULL OR t.to_account_id != a.id)
+    UNION ALL
+    SELECT a.id AS accountId, t.date, t.type, t.direction, t.amount_paise AS amountPaise, 1 AS incoming
+    FROM credit_cards c
+    JOIN accounts a ON a.id = c.account_id
+    JOIN transactions t ON t.to_account_id = a.id
+    WHERE c.is_deleted = 0 AND a.is_deleted = 0 AND t.is_deleted = 0 AND t.date >= a.opening_date
+"""
