@@ -12,7 +12,7 @@ import com.darsh.expensetracker.feature.planning.data.BudgetRepository
 import com.darsh.expensetracker.feature.reports.data.NetWorthRepository
 import com.darsh.expensetracker.feature.reports.data.ReportRepository
 import com.darsh.expensetracker.feature.reports.domain.Breakdown
-import com.darsh.expensetracker.feature.reports.domain.Calendar
+import com.darsh.expensetracker.feature.reports.domain.SpendingCalendar
 import com.darsh.expensetracker.feature.splits.data.LedgerRepository
 import com.darsh.expensetracker.feature.splits.data.PeopleRepository
 import com.darsh.expensetracker.feature.transactions.data.EntryRepository
@@ -108,7 +108,7 @@ class SpeedTest {
         time("Reports for one month", 150, report(month.atDay(1), today, month.minusMonths(1).atDay(1)))
         time("Reports for one year", 300, report(LocalDate.of(2026, 1, 1), today, LocalDate.of(2025, 1, 1)))
         time("Reports for all 10 years", 800, report(today.minusYears(10), today, today.minusYears(10)))
-        time("Calendar month", 100) { Calendar.month(reports.observe(month.atDay(1), month.atEndOfMonth()).first(), month, today) }
+        time("Calendar month", 100) { SpendingCalendar.month(reports.observe(month.atDay(1), month.atEndOfMonth()).first(), month, today) }
         time("Net worth, 10 years month by month", 300) { netWorth.observeHistory(today).first() }
         time("Safe to spend, budgets and widget numbers", 100) {
             widget.load(today)
