@@ -27,10 +27,11 @@ class WidgetData @Inject constructor(
 ) {
     suspend fun load(today: LocalDate = LocalDate.now()): WidgetNumbers {
         val month = YearMonth.from(today)
-        val accounts = entries.observeAccounts().first()
+        val (balances, spend) = budgets.balancesAndSpendAccounts()
+        val accounts = balances.filter { !it.isArchived } // as Home shows them
         val safe = runCatching {
             Planner.safeToSpend(
-                today, budgets.observeSpendAccounts().first(), upcoming.observe { today }.first(),
+                today, spend, upcoming.list(today),
                 goals.observeGoals(month).first().sumOf { Goals.planLeftThisMonth(it) },
             ).totalPaise
         }.getOrNull()
