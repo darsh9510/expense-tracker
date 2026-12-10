@@ -1,5 +1,6 @@
 package com.darsh.expensetracker.feature.sync.data
 
+import com.darsh.expensetracker.core.common.StartupTimes
 import com.darsh.expensetracker.core.common.CloudConfig
 import com.darsh.expensetracker.core.database.SettingsStore
 import com.darsh.expensetracker.core.database.SettingsStore.Key
@@ -41,6 +42,7 @@ class SyncEngine @Inject constructor(
     val progress: StateFlow<SyncProgress?> = _progress.asStateFlow()
 
     suspend fun run(now: () -> Long = System::currentTimeMillis): SyncResult = lock.withLock {
+        StartupTimes.mark("Sync: started")
         val result = try {
             withContext(Dispatchers.IO) { runLocked(now) }
         } catch (e: OfflineException) {
@@ -56,6 +58,7 @@ class SyncEngine @Inject constructor(
             if (result is SyncResult.Done) settings.set(Key.SyncLastOkAt, now().toString())
             settings.set(Key.SyncLastError, SyncRules.errorText(result))
         }
+        StartupTimes.mark("Sync: finished")
         result
     }
 

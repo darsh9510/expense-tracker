@@ -1,5 +1,8 @@
 package com.darsh.expensetracker.core.database
 
+import androidx.room.RoomDatabase
+import androidx.sqlite.db.SupportSQLiteDatabase
+import com.darsh.expensetracker.core.common.StartupTimes
 import android.content.Context
 import androidx.room.Room
 import com.darsh.expensetracker.core.database.dao.AccountDao
@@ -33,10 +36,17 @@ object DatabaseModule {
     @Singleton
     fun provideDatabase(@ApplicationContext context: Context): AppDatabase {
         System.loadLibrary("sqlcipher")
-        val passphrase = DatabaseKeyProvider(context).getPassphrase()
+        // A direct key opens at once; the old stretched password took seconds at every start (issue 76).
+        StartupTimes.mark("Database: unlocking")
+        val upgrade = DatabaseKeyUpgrade(SqlCipherFiles(context))
+        val key = upgrade.keyFor(AppDatabase.NAME, DatabaseKeyProvider(context).getPassphrase())
+        StartupTimes.mark("Database: key ready (${upgrade.outcome})")
         return Room.databaseBuilder(context, AppDatabase::class.java, AppDatabase.NAME)
-            .openHelperFactory(SupportOpenHelperFactory(passphrase))
+            .openHelperFactory(SupportOpenHelperFactory(key))
             .addMigrations(*Migrations.ALL)
+            .addCallback(object : RoomDatabase.Callback() {
+                override fun onOpen(db: SupportSQLiteDatabase) = StartupTimes.mark("Database: open")
+            })
             // Never add fallbackToDestructiveMigration(): it would wipe all data (CLAUDE.md).
             .build()
     }

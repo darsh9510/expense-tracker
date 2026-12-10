@@ -146,6 +146,7 @@ import com.darsh.expensetracker.core.designsystem.Spacing
 @OptIn(ExperimentalMaterial3Api::class, kotlinx.coroutines.FlowPreview::class)
 @Composable
 fun AppShell(viewModel: AppViewModel) {
+    androidx.compose.runtime.SideEffect { com.darsh.expensetracker.core.common.StartupTimes.mark("First screen drawn") }
     var currentName by rememberSaveable { mutableStateOf(Screen.Home.name) }
     var previousName by rememberSaveable { mutableStateOf<String?>(null) }
     val current = Screen.valueOf(currentName)

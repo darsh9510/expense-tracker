@@ -51,10 +51,13 @@ object ReminderScheduler {
     const val DAILY = "reminders_daily"
     private const val NOW = "reminders_now"
 
-    /** Called when the app starts: runs the job once now and makes sure the 9 AM run is booked. */
+    /** Called when the app starts: runs the job once, after Home has loaded (issue 76), and makes sure the 9 AM run is booked. */
     fun start(context: Context) {
         val wm = WorkManager.getInstance(context)
-        wm.enqueueUniqueWork(NOW, ExistingWorkPolicy.REPLACE, OneTimeWorkRequestBuilder<ReminderWorker>().build())
+        val once = OneTimeWorkRequestBuilder<ReminderWorker>()
+            .setInitialDelay(com.darsh.expensetracker.core.common.StartupWork.DELAY_SECONDS, TimeUnit.SECONDS)
+            .build()
+        wm.enqueueUniqueWork(NOW, ExistingWorkPolicy.REPLACE, once)
         bookNext(context, replace = false)
     }
 

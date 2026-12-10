@@ -205,6 +205,21 @@ fun SettingsScreen(
             modifier = Modifier.padding(horizontal = Spacing.xs),
         )
 
+        // Test builds from pull requests ("-build.N") and the test app show how long start-up took (issue 76).
+        if (DevFeatures.AVAILABLE || "-build." in BuildConfig.VERSION_NAME) {
+            SectionHeading("Start-up timings")
+            AppCard {
+                Column(Modifier.padding(Spacing.md), verticalArrangement = Arrangement.spacedBy(Spacing.xs)) {
+                    Text(
+                        "Seconds since the app started, for each step. Close the app fully, open it again, then look here.",
+                        style = MaterialTheme.typography.bodyMedium,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    )
+                    com.darsh.expensetracker.core.common.StartupTimes.lines().forEach { Text(it, style = MaterialTheme.typography.bodyMedium) }
+                }
+            }
+        }
+
         if (DevFeatures.AVAILABLE) {
             SectionHeading("Developer")
             SettingsGroup {
