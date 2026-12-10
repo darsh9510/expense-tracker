@@ -46,6 +46,8 @@ class SettingsStore @Inject constructor(private val dao: SettingsDao) {
         ThemeLook("theme_look", "dark", DEVICE),
         /** The main colour (D-31): mint, ocean, violet, gold or graphite. */
         ThemeAccent("theme_accent", "ocean", DEVICE),
+        /** The widget shows "₹ •••••" instead of amounts (spec 9.2). */
+        WidgetHideAmounts("widget_hide_amounts", "false", DEVICE),
     }
 
     fun observeString(key: Key): Flow<String> = dao.observe(key.key).map { it?.value ?: key.default }

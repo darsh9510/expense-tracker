@@ -119,6 +119,8 @@ dependencies {
     implementation(libs.androidx.lifecycle.runtime.compose)
     implementation(libs.androidx.lifecycle.viewmodel.compose)
     implementation(libs.androidx.work.runtime.ktx)
+    // The home screen widget (spec 9.2).
+    implementation(libs.androidx.glance.appwidget)
     implementation(libs.androidx.hilt.viewmodel.compose)
     implementation(platform(libs.compose.bom))
     implementation(libs.compose.ui)

@@ -9,6 +9,20 @@ Every important decision, newest first. Each entry says what was decided, why, a
 
 ---
 
+## D-40: The widget is built with Jetpack Glance, redrawn by the app
+**Date:** 10 December 2026 · **Status:** Active
+
+**Decision:**
+- The home screen widget (spec 9.2) uses Jetpack Glance 1.2.0, Google's library for widgets. It comes in two sizes that show up separately in the phone's widget list.
+- The widget is redrawn by the app, not on a timer. While the app's process runs, a watcher redraws it 1.5 seconds after entries, refunds, accounts or the Hide amounts setting change. A daily job redraws it one minute after midnight, and the phone redraws it after a restart.
+- The watcher starts 8 seconds after the app opens (D-38), so it never slows down Home.
+
+**Why:** spec 9.2 says the widget should update within a few seconds of any change. The phone's own widget timer runs at most every 30 minutes.
+
+**Affects:** `app/widget` (MoneyWidget, WidgetData, WidgetNumbers, WidgetRefresher, WidgetMidnight), AndroidManifest, `ExpenseTrackerApp`, Settings > Widget, setting `widget_hide_amounts`.
+
+---
+
 ## D-39: Quick add is its own see-through screen
 **Date:** 10 December 2026 · **Status:** Active
 

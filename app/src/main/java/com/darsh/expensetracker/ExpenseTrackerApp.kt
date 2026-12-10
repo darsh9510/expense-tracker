@@ -5,10 +5,13 @@ import android.app.Application
 import com.darsh.expensetracker.feature.transactions.work.RecurringScheduler
 import com.darsh.expensetracker.reminders.ReminderScheduler
 import dagger.hilt.android.HiltAndroidApp
+import kotlinx.coroutines.launch
 
 /** The app process. Hilt starts here and hands every part of the app what it needs. */
 @HiltAndroidApp
 class ExpenseTrackerApp : Application() {
+    private val widgetScope = kotlinx.coroutines.CoroutineScope(kotlinx.coroutines.SupervisorJob() + kotlinx.coroutines.Dispatchers.Default)
+
     override fun onCreate() {
         super.onCreate()
         // Start-up timings count from the moment Android started the app (issue 76).
@@ -18,5 +21,15 @@ class ExpenseTrackerApp : Application() {
         RecurringScheduler.start(this)
         // Books the 9 AM reminders job, and runs it once now (spec 4.1).
         ReminderScheduler.start(this)
+        // Keeps the home screen widget up to date while the app's process runs (spec 9.2), after Home has loaded.
+        widgetScope.launch {
+            kotlinx.coroutines.delay(com.darsh.expensetracker.core.common.StartupWork.DELAY_SECONDS * 1_000)
+            val context = this@ExpenseTrackerApp
+            if (com.darsh.expensetracker.widget.Widgets.any(context)) com.darsh.expensetracker.widget.WidgetMidnight.book(context)
+            val data = dagger.hilt.android.EntryPointAccessors.fromApplication(context, com.darsh.expensetracker.widget.WidgetEntryPoint::class.java).widgetData()
+            com.darsh.expensetracker.widget.WidgetRefresher(data.changes()) {
+                if (com.darsh.expensetracker.widget.Widgets.any(context)) com.darsh.expensetracker.widget.Widgets.updateAll(context)
+            }.run()
+        }
     }
 }

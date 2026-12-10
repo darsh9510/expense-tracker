@@ -191,6 +191,18 @@ fun SettingsScreen(
             )
         }
 
+        val hideWidget by viewModel.widgetHideAmounts.collectAsStateWithLifecycle()
+        SectionHeading("Widget")
+        SettingsGroup {
+            SwitchRow(
+                title = "Hide amounts",
+                description = "The home screen widget shows \u20b9 \u2022\u2022\u2022\u2022\u2022 instead of your numbers.",
+                checked = hideWidget,
+                enabled = true,
+                onCheckedChange = viewModel::setWidgetHideAmounts,
+            )
+        }
+
         SectionHeading("Your data")
         SettingsGroup {
             SettingsLink("Backup and restore", AppIcon.Backup, onOpenBackup)

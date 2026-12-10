@@ -76,6 +76,12 @@ class AppViewModel @Inject constructor(
 
     fun setAiMonthlyReview(on: Boolean) = viewModelScope.launch { settings.set(Key.AiMonthlyReview, on.toString()) }
 
+    /** Settings > Widget > Hide amounts (spec 9.2). */
+    val widgetHideAmounts: StateFlow<Boolean> =
+        settings.observeBoolean(Key.WidgetHideAmounts).stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), false)
+
+    fun setWidgetHideAmounts(on: Boolean) = viewModelScope.launch { settings.set(Key.WidgetHideAmounts, on.toString()) }
+
     /** Settings > Look (spec 9.6b): dark (the default), light, or the same as the phone. */
     val themeLook: StateFlow<String> =
         settings.observeString(Key.ThemeLook).stateIn(viewModelScope, SharingStarted.Eagerly, Key.ThemeLook.default)
