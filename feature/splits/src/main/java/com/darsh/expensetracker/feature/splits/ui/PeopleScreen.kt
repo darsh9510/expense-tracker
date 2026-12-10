@@ -1,5 +1,7 @@
 package com.darsh.expensetracker.feature.splits.ui
 
+import com.darsh.expensetracker.core.designsystem.IconBubble
+import androidx.compose.material3.InputChip
 import com.darsh.expensetracker.core.designsystem.LocalTopBarSpace
 import com.darsh.expensetracker.core.designsystem.LocalBottomBarSpace
 import com.darsh.expensetracker.core.designsystem.BottomBarSpace
@@ -49,11 +51,12 @@ import com.darsh.expensetracker.feature.splits.domain.PersonItem
 fun PeopleContent(viewModel: PeopleViewModel, onOpen: (String) -> Unit, onOpenEvents: () -> Unit = {}) {
     val everyone by viewModel.people.collectAsStateWithLifecycle()
     var showArchived by rememberSaveable { mutableStateOf(false) }
+    var filter by rememberSaveable { mutableStateOf<People.Filter?>(null) }
     val active = People.ordered(everyone)
     val archived = everyone.filter { it.isArchived }.sortedBy { it.name.lowercase() }
 
     if (everyone.isEmpty()) {
-        Column(Modifier.fillMaxSize().padding(top = LocalTopBarSpace.current, bottom = LocalBottomBarSpace.current)) {
+        Column(Modifier.fillMaxSize().padding(top = LocalTopBarSpace.current, bottom = LocalBottomBarSpace.current).padding(horizontal = Spacing.md)) {
             EventsLink(onOpenEvents)
             Column(Modifier.weight(1f)) { EmptyPeople() }
         }
@@ -66,20 +69,31 @@ fun PeopleContent(viewModel: PeopleViewModel, onOpen: (String) -> Unit, onOpenEv
         verticalArrangement = Arrangement.spacedBy(Spacing.xs),
     ) {
         item(key = "events") { EventsLink(onOpenEvents) }
-        peopleItems(active, archived, showArchived, onToggleArchived = { showArchived = !showArchived }, onOpen = onOpen)
+        peopleItems(
+            active, archived, showArchived, filter,
+            onFilter = { tapped -> filter = People.Filter.toggle(filter, tapped) },
+            onToggleArchived = { showArchived = !showArchived },
+            onOpen = onOpen,
+        )
     }
 }
 
-/** People › Events (spec 3.5). */
+/** People › Events (spec 3.5): a full-width card, named simply "Events" (Darsh, 10 Dec 2026). */
 @Composable
 private fun EventsLink(onClick: () -> Unit) {
-    Row(
-        Modifier.fillMaxWidth().clip(MaterialTheme.shapes.medium).clickable(onClick = onClick).padding(Spacing.sm),
-        verticalAlignment = Alignment.CenterVertically,
-    ) {
-        AppIconView(AppIcon.Calendar, null, tint = MaterialTheme.colorScheme.primary)
-        Text("Events, such as trips", style = MaterialTheme.typography.bodyLarge, modifier = Modifier.weight(1f).padding(start = Spacing.md))
-        AppIconView(AppIcon.ChevronRight, null, tint = MaterialTheme.colorScheme.onSurfaceVariant)
+    AppCard(Modifier.fillMaxWidth().padding(bottom = Spacing.sm)) {
+        Row(
+            Modifier.fillMaxWidth().clickable(onClick = onClick).padding(horizontal = Spacing.md, vertical = Spacing.md),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(Spacing.md),
+        ) {
+            IconBubble(AppIcon.Calendar, MaterialTheme.colorScheme.primary)
+            Column(Modifier.weight(1f)) {
+                Text("Events", style = MaterialTheme.typography.titleMedium)
+                Text("Trips and outings you split", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+            }
+            AppIconView(AppIcon.ChevronRight, null, tint = MaterialTheme.colorScheme.onSurfaceVariant)
+        }
     }
 }
 
@@ -104,6 +118,8 @@ private fun androidx.compose.foundation.lazy.LazyListScope.peopleItems(
     active: List<PersonItem>,
     archived: List<PersonItem>,
     showArchived: Boolean,
+    filter: People.Filter?,
+    onFilter: (People.Filter) -> Unit,
     onToggleArchived: () -> Unit,
     onOpen: (String) -> Unit,
 ) {
@@ -111,14 +127,35 @@ private fun androidx.compose.foundation.lazy.LazyListScope.peopleItems(
         val (owedToYou, youOwe) = People.totals(active)
         // Inner padding keeps the totals off the card's edge (Darsh, 10 Dec 2026).
         AppCard(Modifier.fillMaxWidth().padding(bottom = Spacing.sm)) {
-            Row(Modifier.fillMaxWidth().padding(horizontal = Spacing.lg, vertical = Spacing.md)) {
-                Total("Owed to you", owedToYou, AppTheme.money.income, Modifier.weight(1f))
-                Total("You owe", youOwe, AppTheme.money.expense, Modifier.weight(1f))
+            Row(Modifier.fillMaxWidth().padding(horizontal = Spacing.md, vertical = Spacing.sm), horizontalArrangement = Arrangement.spacedBy(Spacing.sm)) {
+                Total("Owed to you", owedToYou, AppTheme.money.income, filter == People.Filter.OWED_TO_YOU, Modifier.weight(1f)) { onFilter(People.Filter.OWED_TO_YOU) }
+                Total("You owe", youOwe, AppTheme.money.expense, filter == People.Filter.YOU_OWE, Modifier.weight(1f)) { onFilter(People.Filter.YOU_OWE) }
             }
         }
     }
-    items(active, key = { it.id }) { p -> PersonRow(p, onClick = { onOpen(p.id) }) }
-    if (archived.isNotEmpty()) {
+    if (filter != null) {
+        item(key = "filter") {
+            InputChip(
+                selected = true,
+                onClick = { onFilter(filter) },
+                label = { Text(filter.label) },
+                trailingIcon = { AppIconView(AppIcon.Close, "Show everyone", size = 16.dp) },
+            )
+        }
+    }
+    val shown = People.filtered(active, filter)
+    items(shown, key = { it.id }) { p -> PersonRow(p, onClick = { onOpen(p.id) }) }
+    if (filter != null && shown.isEmpty()) {
+        item(key = "none") {
+            Text(
+                if (filter == People.Filter.OWED_TO_YOU) "Nobody owes you anything right now." else "You don't owe anyone right now.",
+                style = MaterialTheme.typography.bodyMedium,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                modifier = Modifier.padding(Spacing.sm),
+            )
+        }
+    }
+    if (filter == null && archived.isNotEmpty()) {
         item(key = "archived") {
             TextButton(onClick = onToggleArchived) {
                 Text(if (showArchived) "Hide archived (${archived.size})" else "Show archived (${archived.size})")
@@ -130,9 +167,14 @@ private fun androidx.compose.foundation.lazy.LazyListScope.peopleItems(
 }
 
 @Composable
-private fun Total(label: String, paise: Long, color: Color, modifier: Modifier) {
-    Column(modifier) {
-        Text(label, style = MaterialTheme.typography.labelLarge, color = MaterialTheme.colorScheme.onSurfaceVariant)
+private fun Total(label: String, paise: Long, color: Color, chosen: Boolean, modifier: Modifier, onClick: () -> Unit) {
+    Column(
+        modifier.clip(MaterialTheme.shapes.medium)
+            .background(if (chosen) color.copy(alpha = 0.12f) else Color.Transparent)
+            .clickable(onClickLabel = "Show only these people", onClick = onClick)
+            .padding(Spacing.sm),
+    ) {
+        Text(label, style = MaterialTheme.typography.labelLarge, color = if (chosen) color else MaterialTheme.colorScheme.onSurfaceVariant)
         Text(
             Money.formatList(paise),
             style = MaterialTheme.typography.headlineSmall,

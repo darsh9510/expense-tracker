@@ -309,7 +309,6 @@ fun EntryScreen(
                 AppCard { Column(Modifier.padding(Spacing.md)) { RefundOfPicker(recentExpenses, categories, form.refundOfId, onPick = { viewModel.pickRefundOf(it) }) } }
             }
 
-            message?.let { Text(it, color = MaterialTheme.colorScheme.error, style = MaterialTheme.typography.bodyMedium) }
 
             // 4. Everything else, one tap away (spec 9.8). Opens by itself when an entry being edited uses any of it.
             val canSplit = form.type == EntryType.EXPENSE && (showSplit || form.split != null)
@@ -508,6 +507,16 @@ fun EntryScreen(
         NewAccountDialog(
             onAdd = { name, type, opening, done -> viewModel.addAccount(name, type, opening, asTo, done) },
             onClose = { newAccountFor = null },
+        )
+    }
+
+    // Why Save didn't work, as a pop-up rather than a small red line that's easy to miss (Darsh, 10 Dec 2026).
+    message?.let { m ->
+        AlertDialog(
+            onDismissRequest = viewModel::clearMessage,
+            title = { Text("Can't save yet") },
+            text = { Text(m) },
+            confirmButton = { TextButton(onClick = viewModel::clearMessage) { Text("OK") } },
         )
     }
 

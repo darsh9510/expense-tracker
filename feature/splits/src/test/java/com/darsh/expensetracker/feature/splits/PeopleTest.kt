@@ -60,4 +60,18 @@ class PeopleTest {
         assertEquals("You owe ₹300", People.balanceText(person("Priya", -300_00)))
         assertEquals("Settled", People.balanceText(person("Amit")))
     }
+
+    // Darsh, 10 Dec 2026: tapping "Owed to you" or "You owe" shows only those people; tapping again shows everyone.
+    @Test fun owedToYouShowsOnlyThosePeople() {
+        val list = listOf(person("Asha", 400), person("Ben", -300), person("Chen"))
+        assertEquals(listOf("Asha"), People.filtered(list, People.Filter.OWED_TO_YOU).map { it.name })
+        assertEquals(listOf("Ben"), People.filtered(list, People.Filter.YOU_OWE).map { it.name })
+        assertEquals(list, People.filtered(list, null))
+    }
+
+    @Test fun tappingTheSameTotalAgainShowsEveryone() {
+        assertEquals(People.Filter.OWED_TO_YOU, People.Filter.toggle(null, People.Filter.OWED_TO_YOU))
+        assertNull(People.Filter.toggle(People.Filter.OWED_TO_YOU, People.Filter.OWED_TO_YOU))
+        assertEquals(People.Filter.YOU_OWE, People.Filter.toggle(People.Filter.OWED_TO_YOU, People.Filter.YOU_OWE))
+    }
 }

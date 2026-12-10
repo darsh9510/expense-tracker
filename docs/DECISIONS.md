@@ -9,6 +9,22 @@ Every important decision, newest first. Each entry says what was decided, why, a
 
 ---
 
+## D-37: Round 6 fixes: People filters, Events card, budget screen like Add entry
+**Date:** 10 December 2026 · **Status:** Active
+
+**Decision:**
+- People: the Events link is a full-width card called "Events". Tapping "Owed to you" or "You owe" shows only those people, and tapping again shows everyone.
+- Search's hint is just "Search entries" on one line.
+- When Save can't work (for example a split with nobody picked), the reason shows in a pop-up instead of a small red line. The red "Pick at least one person" line under the split is gone.
+- Adding or changing a budget is a full screen like Add entry. It has the big amount, a Category row with four quick chips and a sheet of all categories, and Save in the top bar. Content sits at the top, so it no longer jumps with the keyboard.
+- PickRow, ChoiceGridSheet and GridChoice move to core/designsystem so both screens share them.
+
+**Why:** Darsh's feedback on the pr-93 build.
+
+**Affects:** PeopleScreen, People.Filter, SearchScreen, EntryScreen, SplitEditor, the budget screen in PlanScreen, Budgets.quickChoices, and the new Pickers.kt.
+
+---
+
 ## D-36: App icon is a glowing trend line, with a glow ring as the other choice
 **Date:** 10 December 2026 · **Status:** Active
 

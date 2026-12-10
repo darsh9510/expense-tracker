@@ -48,6 +48,7 @@ import com.darsh.expensetracker.core.designsystem.AppIcon
 import com.darsh.expensetracker.core.designsystem.AppIconView
 import com.darsh.expensetracker.core.designsystem.AppTheme
 import com.darsh.expensetracker.core.designsystem.IconBubble
+import com.darsh.expensetracker.core.designsystem.EvenGrid
 import com.darsh.expensetracker.core.designsystem.Spacing
 import com.darsh.expensetracker.feature.transactions.domain.CategoryGroup
 import com.darsh.expensetracker.feature.transactions.domain.EntryLayout
@@ -207,24 +208,19 @@ internal fun CategorySheet(groups: List<CategoryGroup>, selected: String?, onClo
         )
         val shown = groups.filter { g -> EntryLayout.matches(g.category.name, query) || g.subcategories.any { EntryLayout.matches(it.name, query) } }
         if (shown.isEmpty()) Text("No category called \"${query.trim()}\".", color = MaterialTheme.colorScheme.onSurfaceVariant)
-        FlowRow(horizontalArrangement = Arrangement.spacedBy(Spacing.xs), verticalArrangement = Arrangement.spacedBy(Spacing.sm)) {
-            shown.forEach { g ->
-                val c = g.category
-                val on = c.id == selected
-                Column(
-                    Modifier.width(80.dp).clip(MaterialTheme.shapes.medium)
-                        .background(if (on) MaterialTheme.colorScheme.primary.copy(alpha = 0.14f) else Color.Transparent)
-                        .clickable { onPick(c.id) }
-                        .padding(vertical = Spacing.sm),
-                    horizontalAlignment = Alignment.CenterHorizontally,
-                    verticalArrangement = Arrangement.spacedBy(6.dp),
-                ) {
-                    IconBubble(categoryIcon(c.icon), hexColor(c.color), size = 44.dp)
-                    Text(
-                        c.name, style = MaterialTheme.typography.labelMedium, maxLines = 1, softWrap = false,
-                        overflow = TextOverflow.Ellipsis, textAlign = TextAlign.Center,
-                    )
-                }
+        EvenGrid(shown) { g ->
+            val c = g.category
+            val on = c.id == selected
+            Column(
+                Modifier.fillMaxWidth().clip(MaterialTheme.shapes.medium)
+                    .background(if (on) MaterialTheme.colorScheme.primary.copy(alpha = 0.14f) else Color.Transparent)
+                    .clickable { onPick(c.id) }
+                    .padding(vertical = Spacing.sm, horizontal = 2.dp),
+                horizontalAlignment = Alignment.CenterHorizontally,
+                verticalArrangement = Arrangement.spacedBy(6.dp),
+            ) {
+                IconBubble(categoryIcon(c.icon), hexColor(c.color), size = 44.dp)
+                Text(c.name, style = MaterialTheme.typography.labelMedium, maxLines = 1, overflow = TextOverflow.Ellipsis, textAlign = TextAlign.Center)
             }
         }
         Text("Most used come first.", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)

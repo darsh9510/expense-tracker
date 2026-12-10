@@ -1,5 +1,6 @@
 package com.darsh.expensetracker.feature.transactions.ui
 
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.FlowRow
@@ -75,7 +76,7 @@ fun SearchScreen(viewModel: SearchViewModel, onBack: () -> Unit, onOpen: (String
                     TextField(
                         value = form.text,
                         onValueChange = { t -> viewModel.update { it.copy(text = t) } },
-                        placeholder = { Text("Search notes, categories, amounts") },
+                        placeholder = { Text("Search entries", maxLines = 1, overflow = TextOverflow.Ellipsis) },
                         singleLine = true,
                         colors = TextFieldDefaults.colors(
                             focusedContainerColor = Color.Transparent,

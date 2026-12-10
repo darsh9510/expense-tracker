@@ -187,8 +187,8 @@ fun SplitEditor(
     }
     EventPicker(events, split.eventId) { onChange(split.copy(eventId = it)) }
 
-    // "₹200 left to assign" until it adds up, or what's still missing.
-    val problem = totalPaise?.let { Splits.error(it, plan) } ?: Splits.error(0, plan).takeIf { plan.people.isEmpty() }
+    // "₹200 left to assign" until it adds up. With nobody picked yet there's no red line: Save explains it in a pop-up (Darsh, 10 Dec 2026).
+    val problem = totalPaise?.takeIf { plan.people.isNotEmpty() }?.let { Splits.error(it, plan) }
     problem?.let { Text(it, style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.error) }
 
     if (picking) {
