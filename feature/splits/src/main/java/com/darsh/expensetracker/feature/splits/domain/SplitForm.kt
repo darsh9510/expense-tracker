@@ -37,6 +37,9 @@ data class SplitForm(
 
     fun withPerson(id: String): SplitForm = if (id in people) this else copy(people = people + id)
 
+    /** Several people picked at once (D-43), in the order they were ticked, skipping anyone already in. */
+    fun withPeople(ids: List<String>): SplitForm = ids.fold(this) { form, id -> form.withPerson(id) }
+
     fun withoutPerson(id: String): SplitForm = copy(people = people - id, inputs = inputs - id)
 
     /** You can leave yourself out only when you paid for the others (spec 3.3). */
