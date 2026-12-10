@@ -1,5 +1,7 @@
 package com.darsh.expensetracker.feature.reports.ui
 
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -136,7 +138,11 @@ internal fun Bars(
         if (onTap != null && count > 0) {
             // One invisible tap target per bar, side by side across the chart.
             Row(Modifier.fillMaxSize()) {
-                repeat(count) { i -> Box(Modifier.weight(1f).fillMaxSize().clickable { onTap(i) }) }
+                repeat(count) { i ->
+                    // Named for TalkBack (spec 9.6): "Open Nov", read from the bar's label.
+                    Box(Modifier.weight(1f).fillMaxSize().clickable(onClickLabel = "Open") { onTap(i) }
+                        .semantics { contentDescription = "Open " + labels.getOrElse(i) { "bar ${i + 1}" } })
+                }
             }
         }
     }
