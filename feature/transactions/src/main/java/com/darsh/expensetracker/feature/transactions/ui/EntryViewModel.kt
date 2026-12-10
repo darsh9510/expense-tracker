@@ -156,6 +156,7 @@ class EntryViewModel @Inject constructor(
                         accountId = prefill.accountId?.takeIf { a -> active.any { it.id == a } } ?: blank.accountId,
                         categoryId = prefill.categoryId, subcategoryId = prefill.subcategoryId,
                         note = prefill.note, date = prefill.date,
+                        split = prefill.eventId?.let { SplitForm(eventId = it) },
                     )
                     else -> blank
                 }

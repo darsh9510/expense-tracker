@@ -9,4 +9,6 @@ data class EntryPrefill(
     val subcategoryId: String?,
     val note: String,
     val date: String,
+    /** Add a bill from an event (D-34): starts as a split bill in that event. */
+    val eventId: String? = null,
 )

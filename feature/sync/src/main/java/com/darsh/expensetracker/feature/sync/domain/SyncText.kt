@@ -1,5 +1,6 @@
 package com.darsh.expensetracker.feature.sync.domain
 
+import com.darsh.expensetracker.core.common.ClockStyle
 import com.darsh.expensetracker.core.common.Money
 import java.time.Instant
 import java.time.ZoneId
@@ -8,7 +9,7 @@ import java.util.Locale
 
 /** Wording for sync status and progress (specs 7.5 to 7.7). Pure, so it is tested without a phone. */
 object SyncText {
-    private val TIME = DateTimeFormatter.ofPattern("h:mm a", Locale.ENGLISH)
+    private val TIME: DateTimeFormatter get() = ClockStyle.formatter()
     private val DAY = DateTimeFormatter.ofPattern("d MMM", Locale.ENGLISH)
 
     /** 3500 → "3,500", 150000 → "1,50,000" (Indian grouping, like money in the app). */

@@ -1,5 +1,6 @@
 package com.darsh.expensetracker.feature.transactions.ui
 
+import com.darsh.expensetracker.core.common.ClockStyle
 import androidx.activity.compose.BackHandler
 import com.darsh.expensetracker.feature.transactions.domain.EntryLayout
 import com.darsh.expensetracker.core.database.accounts.DefaultAccount
@@ -48,9 +49,7 @@ import androidx.compose.material3.SuggestionChip
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
-import androidx.compose.material3.TimePicker
 import androidx.compose.material3.rememberDatePickerState
-import androidx.compose.material3.rememberTimePickerState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -82,6 +81,7 @@ import com.darsh.expensetracker.core.designsystem.AppTextField
 import com.darsh.expensetracker.core.designsystem.PrimaryButton
 import com.darsh.expensetracker.core.designsystem.SectionHeading
 import com.darsh.expensetracker.core.designsystem.Spacing
+import com.darsh.expensetracker.core.designsystem.WheelTimePicker
 import com.darsh.expensetracker.feature.transactions.data.SavedEntry
 import com.darsh.expensetracker.feature.transactions.domain.CategoryItem
 import com.darsh.expensetracker.feature.transactions.domain.CategoryRules
@@ -250,7 +250,7 @@ fun EntryScreen(
                                 AppIconView(categoryIcon(c.icon), null, tint = if (selected) Color.White else hexColor(c.color))
                             }
                             Text(
-                                c.name, style = MaterialTheme.typography.labelSmall, maxLines = 2, textAlign = TextAlign.Center,
+                                c.name, style = MaterialTheme.typography.labelSmall, maxLines = 1, softWrap = false, textAlign = TextAlign.Center,
                                 overflow = TextOverflow.Ellipsis, modifier = Modifier.padding(top = 2.dp),
                             )
                         }
@@ -392,7 +392,7 @@ fun EntryScreen(
                 SectionHeading("Time")
                 OutlinedButton(onClick = { pickingTime = true }) {
                     AppIconView(AppIcon.Time, null, size = 18.dp)
-                    Text("  " + (form.time?.let { LocalTime.parse(it).format(DateTimeFormatter.ofPattern("h:mm a")) } ?: "No time"))
+                    Text("  " + (form.time?.let { ClockStyle.time(LocalTime.parse(it)) } ?: "No time"))
                 }
 
                 if (refundOf == null) {
@@ -510,14 +510,14 @@ fun EntryScreen(
 
     if (pickingTime) {
         val now = form.time?.let(LocalTime::parse) ?: LocalTime.now()
-        val state = rememberTimePickerState(initialHour = now.hour, initialMinute = now.minute)
+        var picked by remember { mutableStateOf(now.hour to now.minute) }
         AlertDialog(
             onDismissRequest = { pickingTime = false },
             title = { Text("Time") },
-            text = { TimePicker(state = state) },
+            text = { WheelTimePicker(now.hour, now.minute, onChange = { h, m -> picked = h to m }) },
             confirmButton = {
                 TextButton(onClick = {
-                    viewModel.update { it.copy(time = LocalTime.of(state.hour, state.minute).format(EntryViewModel.TIME)) }
+                    viewModel.update { it.copy(time = LocalTime.of(picked.first, picked.second).format(EntryViewModel.TIME)) }
                     pickingTime = false
                 }) { Text("OK") }
             },

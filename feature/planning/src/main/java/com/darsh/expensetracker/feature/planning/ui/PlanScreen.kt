@@ -1,5 +1,7 @@
 package com.darsh.expensetracker.feature.planning.ui
 
+import com.darsh.expensetracker.core.designsystem.LocalTopBarSpace
+import com.darsh.expensetracker.core.designsystem.BottomBarSpace
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
@@ -61,7 +63,7 @@ fun PlanScreen(viewModel: PlanViewModel, onOpenBudget: (String?) -> Unit, onAddG
 
     LazyColumn(
         Modifier.fillMaxSize(),
-        contentPadding = PaddingValues(Spacing.md),
+        contentPadding = PaddingValues(start = Spacing.md, end = Spacing.md, bottom = Spacing.md, top = LocalTopBarSpace.current),
         verticalArrangement = Arrangement.spacedBy(Spacing.sm),
     ) {
         item {
@@ -130,7 +132,7 @@ fun PlanScreen(viewModel: PlanViewModel, onOpenBudget: (String?) -> Unit, onAddG
             item { Spacer(Modifier.size(Spacing.sm)) }
             item { UpcomingSection(list, accountNames, viewModel.today(), onOpenRoute) }
         }
-        item { Spacer(Modifier.size(80.dp)) }
+        item { BottomBarSpace() }
     }
 
     form?.let { BudgetDialog(it, month, viewModel) }

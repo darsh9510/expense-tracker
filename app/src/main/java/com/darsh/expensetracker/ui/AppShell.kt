@@ -1,5 +1,16 @@
 package com.darsh.expensetracker.ui
 
+import com.darsh.expensetracker.core.designsystem.LocalTopBarSpace
+import androidx.compose.material3.TopAppBarDefaults
+import com.darsh.expensetracker.core.designsystem.LocalBottomBarSpace
+import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.background
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.Brush
+import androidx.compose.material3.HorizontalDivider
+import androidx.compose.material3.NavigationBarItemDefaults
 import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Row
@@ -404,6 +415,21 @@ fun AppShell(viewModel: AppViewModel) {
                     onSettle = { personId -> route = "$ROUTE_SETTLE_EVENT:$personId:$id" },
                     onOpenBill = { billId -> route = "$ROUTE_OPEN:$billId" },
                     onRemind = { personId -> route = "$ROUTE_REMIND:$personId:$id" },
+                    onAddBill = { route = "$ROUTE_EVENT_BILL:$id" },
+                )
+            }
+            // A new bill from inside an event (D-34): a split expense already in that event.
+            r.startsWith("$ROUTE_EVENT_BILL:") -> {
+                val id = r.substringAfter(":")
+                val prefill = remember(id) {
+                    EntryPrefill(
+                        type = EntryType.EXPENSE, amountPaise = 0, accountId = null, categoryId = null, subcategoryId = null,
+                        note = "", date = java.time.LocalDate.now().toString(), eventId = id,
+                    )
+                }
+                EntryScreen(
+                    entryViewModel, entryId = null, prefill = prefill,
+                    onSaved = { route = "$ROUTE_EVENT:$id" }, onClose = { route = "$ROUTE_EVENT:$id" },
                 )
             }
             // "Settle this event" (spec 3.5): settle up with the event's amount, then back to the event.
@@ -559,43 +585,79 @@ fun AppShell(viewModel: AppViewModel) {
 
     Scaffold(
         topBar = {
-            CenterAlignedTopAppBar(
-                title = { Text(titleOf(current)) },
-                actions = {
-                    if (current == Screen.Home) {
-                        IconButton(onClick = { previousName = currentName; currentName = Screen.Settings.name }) {
-                            AppIconView(AppIcon.Settings, contentDescription = "Settings")
+            // See-through like the tab bar (D-33): the screen fades out as it scrolls up under the title.
+            val top = MaterialTheme.colorScheme.background
+            Column(
+                Modifier.fillMaxWidth().background(
+                    Brush.verticalGradient(0f to top, 0.6f to top.copy(alpha = 0.9f), 1f to top.copy(alpha = 0f)),
+                ),
+            ) {
+                CenterAlignedTopAppBar(
+                    title = { Text(titleOf(current)) },
+                    actions = {
+                        if (current == Screen.Home) {
+                            IconButton(onClick = { previousName = currentName; currentName = Screen.Settings.name }) {
+                                AppIconView(AppIcon.Settings, contentDescription = "Settings")
+                            }
                         }
-                    }
-                },
-            )
+                    },
+                    colors = TopAppBarDefaults.centerAlignedTopAppBarColors(
+                        containerColor = Color.Transparent,
+                        scrolledContainerColor = Color.Transparent,
+                    ),
+                )
+                Spacer(Modifier.height(Spacing.md))
+            }
         },
         snackbarHost = { SnackbarHost(snackbar) },
         floatingActionButton = {
             // The "+" for a new entry, on Home and Transactions (spec 2.4).
             if (current == Screen.Home || current == Screen.Transactions) {
-                FloatingActionButton(onClick = { route = ROUTE_ENTRY_NEW }) { AppIconView(AppIcon.Add, "Add entry") }
+                FloatingActionButton(onClick = { route = ROUTE_ENTRY_NEW }, containerColor = MaterialTheme.colorScheme.primary, contentColor = MaterialTheme.colorScheme.onPrimary) { AppIconView(AppIcon.Add, "Add entry") }
             }
             if (current == Screen.People) {
-                FloatingActionButton(onClick = { route = ROUTE_PERSON_NEW }) { AppIconView(AppIcon.PersonAdd, "Add person") }
+                FloatingActionButton(onClick = { route = ROUTE_PERSON_NEW }, containerColor = MaterialTheme.colorScheme.primary, contentColor = MaterialTheme.colorScheme.onPrimary) { AppIconView(AppIcon.PersonAdd, "Add person") }
             }
         },
         bottomBar = {
             if (current != Screen.Settings) {
-                NavigationBar {
-                    Screen.tabs.forEach { tab ->
-                        NavigationBarItem(
-                            selected = tab == current,
-                            onClick = { currentName = tab.name },
-                            icon = { AppIconView(iconOf(tab), contentDescription = null) },
-                            label = { NavLabel(titleOf(tab)) },
-                        )
+                // A see-through tab bar like Spotify's (D-31): the screen fades out behind it, with no line on top.
+                // The chosen tab shows a filled icon and bold name, with no coloured highlight.
+                val bg = MaterialTheme.colorScheme.background
+                Column(
+                    Modifier.fillMaxWidth().background(
+                        Brush.verticalGradient(0f to bg.copy(alpha = 0f), 0.3f to bg.copy(alpha = 0.85f), 0.5f to bg.copy(alpha = 0.97f), 1f to bg),
+                    ),
+                ) {
+                    Spacer(Modifier.height(20.dp))
+                    NavigationBar(containerColor = Color.Transparent, tonalElevation = 0.dp) {
+                        Screen.tabs.forEach { tab ->
+                            val chosen = tab == current
+                            NavigationBarItem(
+                                selected = chosen,
+                                onClick = { currentName = tab.name },
+                                icon = { AppIconView(iconOf(tab, chosen), contentDescription = null) },
+                                label = { NavLabel(titleOf(tab), bold = chosen) },
+                                colors = NavigationBarItemDefaults.colors(
+                                    selectedIconColor = MaterialTheme.colorScheme.onSurface,
+                                    selectedTextColor = MaterialTheme.colorScheme.onSurface,
+                                    indicatorColor = Color.Transparent,
+                                    unselectedIconColor = MaterialTheme.colorScheme.onSurfaceVariant,
+                                    unselectedTextColor = MaterialTheme.colorScheme.onSurfaceVariant,
+                                ),
+                            )
+                        }
                     }
                 }
             }
         },
     ) { padding ->
-        Box(Modifier.padding(padding).fillMaxSize()) {
+        // The screens run under the see-through top and tab bars; each starts after LocalTopBarSpace and ends with BottomBarSpace.
+        CompositionLocalProvider(
+            LocalBottomBarSpace provides padding.calculateBottomPadding(),
+            LocalTopBarSpace provides padding.calculateTopPadding(),
+        ) {
+        Box(Modifier.fillMaxSize()) {
             when (current) {
                 Screen.Settings -> SettingsScreen(viewModel, onOpenAccounts = { route = ROUTE_ACCOUNTS }, onOpenCategories = { route = ROUTE_CATEGORIES }, onOpenTags = { route = ROUTE_TAGS }, onOpenTrash = { route = ROUTE_TRASH }, onOpenTemplates = { route = ROUTE_TEMPLATES }, onOpenRecurring = { route = ROUTE_RECURRING }, onOpenBackup = { route = ROUTE_BACKUP }, onOpenCloud = { route = ROUTE_CLOUD }, onOpenSubscriptions = { route = ROUTE_SUBSCRIPTIONS }, onOpenIncome = { route = ROUTE_INCOME }, onOpenInvestments = { route = ROUTE_INVESTMENTS })
                 Screen.Home -> Column(Modifier.verticalScroll(rememberScrollState())) {
@@ -604,8 +666,8 @@ fun AppShell(viewModel: AppViewModel) {
                         onOpenAccounts = { route = ROUTE_ACCOUNTS },
                         onOpenEntry = { id -> route = "$ROUTE_OPEN:$id" },
                         onSeeAll = { currentName = Screen.Transactions.name },
+                        hero = { SafeToSpendCard(planViewModel) },
                         belowTotals = {
-                            SafeToSpendCard(planViewModel)
                             UpcomingPreview(planViewModel, onOpen = { r -> route = r }, onSeeAll = { currentName = Screen.Plan.name })
                         },
                     )
@@ -630,6 +692,7 @@ fun AppShell(viewModel: AppViewModel) {
                     onOpenRoute = { r -> route = r },
                 )
             }
+        }
         }
     }
 }
@@ -664,6 +727,7 @@ private const val ROUTE_OPEN = "open"
 private const val ROUTE_LOAN_NEW = "loan_new"
 private const val ROUTE_EVENTS = "events"
 private const val ROUTE_EVENT_NEW = "event_new"
+private const val ROUTE_EVENT_BILL = "event_bill"
 private const val ROUTE_EVENT_EDIT = "event_edit"
 private const val ROUTE_EVENT = "event"
 private const val ROUTE_SETTLE_EVENT = "settle_event"
@@ -714,18 +778,18 @@ private fun parentOf(route: String): String? = when {
 
 private fun titleOf(screen: Screen) = when (screen) {
     Screen.Home -> "Home"
-    Screen.Transactions -> "Transactions"
+    Screen.Transactions -> "Entries"
     Screen.People -> "People"
     Screen.Plan -> "Plan"
     Screen.Reports -> "Reports"
     Screen.Settings -> "Settings"
 }
 
-private fun iconOf(screen: Screen): AppIcon = when (screen) {
-    Screen.Home -> AppIcon.Home
-    Screen.Transactions -> AppIcon.Transactions
-    Screen.People -> AppIcon.People
-    Screen.Plan -> AppIcon.Plan
-    Screen.Reports -> AppIcon.Reports
+private fun iconOf(screen: Screen, chosen: Boolean = false): AppIcon = when (screen) {
+    Screen.Home -> if (chosen) AppIcon.NavHomeOn else AppIcon.NavHome
+    Screen.Transactions -> if (chosen) AppIcon.NavEntriesOn else AppIcon.NavEntries
+    Screen.People -> if (chosen) AppIcon.NavPeopleOn else AppIcon.NavPeople
+    Screen.Plan -> if (chosen) AppIcon.NavPlanOn else AppIcon.NavPlan
+    Screen.Reports -> if (chosen) AppIcon.NavReportsOn else AppIcon.NavReports
     Screen.Settings -> AppIcon.Settings
 }

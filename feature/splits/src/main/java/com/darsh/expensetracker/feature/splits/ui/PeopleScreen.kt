@@ -1,5 +1,8 @@
 package com.darsh.expensetracker.feature.splits.ui
 
+import com.darsh.expensetracker.core.designsystem.LocalTopBarSpace
+import com.darsh.expensetracker.core.designsystem.LocalBottomBarSpace
+import com.darsh.expensetracker.core.designsystem.BottomBarSpace
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
@@ -50,7 +53,7 @@ fun PeopleContent(viewModel: PeopleViewModel, onOpen: (String) -> Unit, onOpenEv
     val archived = everyone.filter { it.isArchived }.sortedBy { it.name.lowercase() }
 
     if (everyone.isEmpty()) {
-        Column(Modifier.fillMaxSize()) {
+        Column(Modifier.fillMaxSize().padding(top = LocalTopBarSpace.current, bottom = LocalBottomBarSpace.current)) {
             EventsLink(onOpenEvents)
             Column(Modifier.weight(1f)) { EmptyPeople() }
         }
@@ -59,7 +62,7 @@ fun PeopleContent(viewModel: PeopleViewModel, onOpen: (String) -> Unit, onOpenEv
 
     LazyColumn(
         modifier = Modifier.fillMaxSize(),
-        contentPadding = PaddingValues(Spacing.md),
+        contentPadding = PaddingValues(start = Spacing.md, end = Spacing.md, bottom = Spacing.md, top = LocalTopBarSpace.current),
         verticalArrangement = Arrangement.spacedBy(Spacing.xs),
     ) {
         item(key = "events") { EventsLink(onOpenEvents) }
@@ -87,7 +90,7 @@ private fun EmptyPeople() {
         horizontalAlignment = Alignment.CenterHorizontally,
         verticalArrangement = Arrangement.Center,
     ) {
-        AppIconView(AppIcon.People, null, size = 64.dp, tint = MaterialTheme.colorScheme.primary)
+        AppIconView(AppIcon.NavPeople, null, size = 64.dp, tint = MaterialTheme.colorScheme.primary)
         Text(
             "Add the friends and family you split bills with or lend money to. Tap + to add the first one.",
             style = MaterialTheme.typography.bodyLarge,
@@ -106,8 +109,9 @@ private fun androidx.compose.foundation.lazy.LazyListScope.peopleItems(
 ) {
     item(key = "totals") {
         val (owedToYou, youOwe) = People.totals(active)
+        // Inner padding keeps the totals off the card's edge (Darsh, 10 Dec 2026).
         AppCard(Modifier.fillMaxWidth().padding(bottom = Spacing.sm)) {
-            Row(Modifier.fillMaxWidth()) {
+            Row(Modifier.fillMaxWidth().padding(horizontal = Spacing.lg, vertical = Spacing.md)) {
                 Total("Owed to you", owedToYou, AppTheme.money.income, Modifier.weight(1f))
                 Total("You owe", youOwe, AppTheme.money.expense, Modifier.weight(1f))
             }
@@ -122,7 +126,7 @@ private fun androidx.compose.foundation.lazy.LazyListScope.peopleItems(
         }
         if (showArchived) items(archived, key = { it.id }) { p -> PersonRow(p, onClick = { onOpen(p.id) }, dimmed = true) }
     }
-    item { Spacer(Modifier.size(80.dp)) }
+    item { BottomBarSpace() }
 }
 
 @Composable

@@ -9,6 +9,72 @@ Every important decision, newest first. Each entry says what was decided, why, a
 
 ---
 
+## D-34: Add bill inside an event, period wheels on Reports
+**Date:** 10 December 2026 · **Status:** Active
+
+**Decision:** An event's screen has an "Add bill" button that opens Add entry as a split bill already in that event; saving goes back to the event. Reports has no previous and next arrows: tap the period to pick another with wheels (month and year for a month, year for a year, the last two years of weeks for a week). Custom still opens the date range.
+
+**Why:** Darsh found no way to add a bill from an event, and wanted Reports to pick periods like Entries does (D-33).
+
+**Affects:** EntryPrefill (eventId), EventScreen, the app shell, Reports' period bar, Period.recentWeeks, MonthChoice moved to core/common.
+
+---
+
+## D-33: See-through top bar, new icons everywhere, month wheels on Entries
+**Date:** 10 December 2026 · **Status:** Active
+
+**Decision:** The top bar is see-through like the tab bar. Every icon in the app is now Material Symbols Rounded at weight 300, the same family as the tab bar, so no old icons are left. The time wheels grow and fade smoothly as rows pass the middle, instead of jumping between two sizes. Entries has no previous and next arrows: tap the month and year to pick another with the same smooth wheels. Future months can't be picked.
+
+**Why:** Darsh's feedback on the pr-91 test build. Paging month by month was slow, and future months are empty.
+
+**Affects:** core/designsystem (icons, WheelPicker, WheelFrame, LocalTopBarSpace), the app shell, Entries, each tab screen, spec 9.6b. Updates D-11's icon style (still Material Symbols, still never emoji).
+
+---
+
+## D-32: Ocean by default, commas while typing amounts
+**Date:** 10 December 2026 · **Status:** Active
+
+**Decision:** Darsh liked Ocean and Graphite. Both stay in Settings > Look > Colour, and Ocean is the default. Amounts get Indian thousands commas while they are typed (1,08,942.50), the same as everywhere they are shown. The commas are only drawn on screen, so a typed comma is ignored and never ends up in the amount. Which keys the keyboard shows is up to the phone's keyboard app: Android has no setting for "numbers and a point only" that still allows paise.
+
+**Why:** Darsh's feedback on the pr-91 test build.
+
+**Affects:** core/common Money.groupTyped, core/designsystem AmountField and IndianCommas, the split editor, the Accent default. Updates D-31's default colour.
+
+---
+
+## D-31: See-through tab bar and a choice of colours
+**Date:** 10 December 2026 · **Status:** Active
+
+**Decision:** The tab bar becomes see-through like Spotify's: the screen fades out behind it, with no line on top, and the chosen tab shows a filled icon and a bold name instead of a green pill. The main colour is no longer fixed to mint: Settings > Look > Colour offers Mint, Ocean, Violet, Gold and Graphite (a near-white accent). It colours buttons, chosen chips, the + button and the hero card. Money keeps its own colours in every choice: red for spending, green for income.
+
+**Why:** Darsh liked Spotify's bar, didn't like the green highlight and asked for more colour options.
+
+**Affects:** core/designsystem (Accent, Theme, LocalBottomBarSpace), the app shell, Settings, the tab screens, spec 9.6b. Replaces the tab bar part of D-30.
+
+---
+
+## D-30: Inter font, "Entries" tab and look A's tab bar
+**Date:** 10 December 2026 · **Status:** Active
+
+**Decision:** After seeing look C, Darsh asked for a font like Samsung's or Apple's own: minimal, but not the old default. The app now uses Inter (free, SIL Open Font License, about 860 KB), in its text cut for normal sizes and its display cut for headings and amounts. Manrope and Space Grotesk from D-29 are dropped. The Transactions tab is renamed Entries. The bottom tab bar follows look A, which he liked: a plain bar with a thin line on top, light line icons (Material Symbols Rounded, weight 300) and a soft pill behind the chosen tab. Everything else in D-29 stays.
+
+**Why:** Darsh's feedback on the pr-91 test build.
+
+**Affects:** core/designsystem (Type, AppIcons, NavLabel), the app shell's tab bar, spec 9.6b. Replaces the fonts part of D-29.
+
+---
+
+## D-29: The app's new look is "dark and premium"
+**Date:** 10 December 2026 · **Status:** Active
+
+**Decision:** Darsh picked look C from three drawn options. The app is dark by default: a near-black background, soft grey cards with 22dp corners, mint as the main colour and amber as a second accent, with a deep green "hero" card for Safe to spend at the top of Home. Two fonts come with the app: Space Grotesk for headings and amounts, Manrope for the rest (both free under the SIL Open Font License, about 300 KB together). A light version with the same colours stays in Settings > Look, which also offers "Same as the phone". The round clock for picking a time is replaced by scroll wheels (hour and minute, plus AM/PM only when the phone uses 12-hour time; every time in the app follows the phone's 12 or 24-hour setting).
+
+**Why:** Darsh found the old look plain, "like a starter app", and the clock face hard to use.
+
+**Affects:** core/designsystem (Color, Type, Theme, Look, WheelTimePicker), every screen's cards, Settings, spec 9.6b. Replaces spec 1.6's "follow the phone's light or dark setting" as the default.
+
+---
+
 ## D-28: What v0.9 Polish builds
 **Date:** 10 December 2026 · **Status:** Active
 

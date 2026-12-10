@@ -36,6 +36,30 @@ object Money {
      * Reads typed text as paise. Accepts "1,23,456.5", "₹ 500" and ".5".
      * Returns null for anything else: negatives, more than two decimals, text, or above [MAX_PAISE].
      */
+    /**
+     * Adds Indian thousands commas to an amount while it is typed (D-32): "108942.5" shows as "1,08,942.5".
+     * Only the rupee part is grouped; what was typed after the point is left as it is.
+     * Returns the shown text and, for each typed character, where it sits in the shown text.
+     */
+    fun groupTyped(raw: String): Pair<String, IntArray> {
+        val point = raw.indexOf('.').let { if (it < 0) raw.length else it }
+        val whole = raw.substring(0, point)
+        val out = StringBuilder()
+        val at = IntArray(raw.length + 1)
+        for (i in whole.indices) {
+            val left = whole.length - i
+            if (i > 0 && (left == 3 || (left > 3 && (left - 3) % 2 == 0))) out.append(',')
+            at[i] = out.length
+            out.append(whole[i])
+        }
+        for (i in point until raw.length) {
+            at[i] = out.length
+            out.append(raw[i])
+        }
+        at[raw.length] = out.length
+        return out.toString() to at
+    }
+
     fun parse(input: String): Long? {
         val cleaned = input.replace(SYMBOL, "").replace(",", "").replace(" ", "").trim()
         if (cleaned.isEmpty() || !cleaned.all { it.isDigit() || it == '.' }) return null

@@ -3,7 +3,17 @@ package com.darsh.expensetracker
 import android.content.Intent
 import android.os.Build
 import android.os.Bundle
+import android.graphics.Color
+import android.text.format.DateFormat
+import com.darsh.expensetracker.core.common.ClockStyle
+import androidx.activity.SystemBarStyle
 import androidx.activity.compose.setContent
+import androidx.compose.foundation.isSystemInDarkTheme
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import com.darsh.expensetracker.core.designsystem.Accent
+import com.darsh.expensetracker.core.designsystem.ThemeChoice
 import androidx.activity.enableEdgeToEdge
 import androidx.activity.viewModels
 import androidx.activity.ComponentActivity
@@ -22,16 +32,31 @@ class MainActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         enableEdgeToEdge()
+        ClockStyle.is24Hour = DateFormat.is24HourFormat(this)
         // Hide the app's preview in the recent apps list, so balances never show there.
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) setRecentsScreenshotEnabled(false)
 
         handleNotification(intent)
 
         setContent {
-            ExpenseTrackerTheme {
+            val look by viewModel.themeLook.collectAsStateWithLifecycle()
+            val dark = ThemeChoice.isDark(look, isSystemInDarkTheme())
+            // The clock and battery icons at the top follow the app's look, not the phone's.
+            LaunchedEffect(dark) {
+                val bars = if (dark) SystemBarStyle.dark(Color.TRANSPARENT) else SystemBarStyle.light(Color.TRANSPARENT, Color.TRANSPARENT)
+                enableEdgeToEdge(statusBarStyle = bars, navigationBarStyle = bars)
+            }
+            val accent by viewModel.themeAccent.collectAsStateWithLifecycle()
+            ExpenseTrackerTheme(darkTheme = dark, accent = Accent.of(accent)) {
                 AppShell(viewModel = viewModel)
             }
         }
+    }
+
+    override fun onResume() {
+        super.onResume()
+        // Times follow the phone's 12 or 24-hour setting, checked again each time the app comes back.
+        ClockStyle.is24Hour = DateFormat.is24HourFormat(this)
     }
 
     override fun onNewIntent(intent: Intent) {

@@ -1,5 +1,6 @@
 package com.darsh.expensetracker.feature.transactions.ui
 
+import com.darsh.expensetracker.core.common.ClockStyle
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.PaddingValues
@@ -115,4 +116,4 @@ fun TrashScreen(viewModel: HistoryViewModel, onBack: () -> Unit) {
     }
 }
 
-private val DELETED: DateTimeFormatter = DateTimeFormatter.ofPattern("d MMM, h:mm a")
+private val DELETED: DateTimeFormatter get() = ClockStyle.formatter("d MMM, ")

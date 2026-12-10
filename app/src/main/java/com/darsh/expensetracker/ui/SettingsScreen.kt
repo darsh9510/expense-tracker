@@ -1,5 +1,15 @@
 package com.darsh.expensetracker.ui
 
+import com.darsh.expensetracker.core.designsystem.LocalTopBarSpace
+import com.darsh.expensetracker.core.designsystem.Accent
+import androidx.compose.ui.graphics.luminance
+import androidx.compose.ui.graphics.Color
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.layout.navigationBarsPadding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.border
+import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import com.darsh.expensetracker.core.database.dao.AccountWithBalance
 import androidx.compose.runtime.setValue
@@ -16,7 +26,15 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
-import androidx.compose.material3.HorizontalDivider
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.height
+import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.material3.SegmentedButton
+import androidx.compose.material3.SegmentedButtonDefaults
+import androidx.compose.material3.SingleChoiceSegmentedButtonRow
+import androidx.compose.ui.unit.dp
+import com.darsh.expensetracker.core.designsystem.IconBubble
+import com.darsh.expensetracker.core.designsystem.ThemeChoice
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
@@ -36,6 +54,7 @@ import com.darsh.expensetracker.core.designsystem.SectionHeading
 import com.darsh.expensetracker.core.designsystem.Spacing
 
 /** Settings: your money's lists, backup and Trash, the version and (test build only) the developer switch. */
+@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun SettingsScreen(
     viewModel: AppViewModel,
@@ -54,52 +73,103 @@ fun SettingsScreen(
     val showUnfinished by viewModel.showUnfinished.collectAsStateWithLifecycle()
 
     Column(
-        modifier = Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(Spacing.md),
-        verticalArrangement = Arrangement.spacedBy(Spacing.sm),
+        modifier = Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(horizontal = Spacing.md).padding(top = LocalTopBarSpace.current),
+        verticalArrangement = Arrangement.spacedBy(Spacing.xs),
     ) {
+        SectionHeading("Look")
+        val look by viewModel.themeLook.collectAsStateWithLifecycle()
+        AppCard {
+            Column(Modifier.padding(Spacing.md)) {
+                Text("Colours", style = MaterialTheme.typography.bodyLarge)
+                Text("Dark is the app's main look.", style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                SingleChoiceSegmentedButtonRow(Modifier.fillMaxWidth().padding(top = Spacing.sm)) {
+                    ThemeChoice.all.forEachIndexed { i, c ->
+                        SegmentedButton(
+                            selected = look == c,
+                            onClick = { viewModel.setThemeLook(c) },
+                            shape = SegmentedButtonDefaults.itemShape(i, ThemeChoice.all.size),
+                            label = { Text(if (c == ThemeChoice.PHONE) "Phone" else ThemeChoice.label(c), maxLines = 1) },
+                        )
+                    }
+                }
+                Text("Colour", style = MaterialTheme.typography.bodyLarge, modifier = Modifier.padding(top = Spacing.md))
+                val accent by viewModel.themeAccent.collectAsStateWithLifecycle()
+                val dark = MaterialTheme.colorScheme.background.luminance() < 0.5f
+                Row(Modifier.fillMaxWidth().padding(top = Spacing.sm), horizontalArrangement = Arrangement.SpaceBetween) {
+                    Accent.entries.forEach { a ->
+                        val chosen = Accent.of(accent) == a
+                        Column(
+                            Modifier.clip(MaterialTheme.shapes.medium).clickable { viewModel.setThemeAccent(a.key) }.padding(Spacing.xs),
+                            horizontalAlignment = Alignment.CenterHorizontally,
+                        ) {
+                            Box(
+                                Modifier.size(44.dp).clip(CircleShape)
+                                    .border(2.dp, if (chosen) MaterialTheme.colorScheme.onSurface else Color.Transparent, CircleShape)
+                                    .padding(5.dp).clip(CircleShape).background(if (dark) a.dark else a.light),
+                            )
+                            Text(
+                                a.label,
+                                style = MaterialTheme.typography.labelMedium,
+                                color = if (chosen) MaterialTheme.colorScheme.onSurface else MaterialTheme.colorScheme.onSurfaceVariant,
+                                modifier = Modifier.padding(top = Spacing.xs),
+                            )
+                        }
+                    }
+                }
+            }
+        }
+
         SectionHeading("Your money")
-        SettingsLink("Accounts", AppIcon.Bank, onOpenAccounts)
-        val (defaultId, usable) = viewModel.defaultAccount.collectAsStateWithLifecycle().value
-        DefaultAccountRow(defaultId, usable, viewModel::setDefaultAccount)
-        SettingsLink("Categories", AppIcon.Category, onOpenCategories)
-        SettingsLink("Tags", AppIcon.Tag, onOpenTags)
-        SettingsLink("Templates", AppIcon.Template, onOpenTemplates)
-        SettingsLink("Recurring entries", AppIcon.Repeat, onOpenRecurring)
-        SettingsLink("Subscriptions", AppIcon.Subscription, onOpenSubscriptions)
-        SettingsLink("Income", AppIcon.Income, onOpenIncome)
-        SettingsLink("Investments", AppIcon.Investment, onOpenInvestments)
+        SettingsGroup {
+            SettingsLink("Accounts", AppIcon.Bank, onOpenAccounts)
+            val (defaultId, usable) = viewModel.defaultAccount.collectAsStateWithLifecycle().value
+            DefaultAccountRow(defaultId, usable, viewModel::setDefaultAccount)
+            SettingsLink("Categories", AppIcon.Category, onOpenCategories)
+            SettingsLink("Tags", AppIcon.Tag, onOpenTags)
+            SettingsLink("Templates", AppIcon.Template, onOpenTemplates)
+            SettingsLink("Recurring entries", AppIcon.Repeat, onOpenRecurring)
+            SettingsLink("Subscriptions", AppIcon.Subscription, onOpenSubscriptions)
+            SettingsLink("Income", AppIcon.Income, onOpenIncome)
+            SettingsLink("Investments", AppIcon.Investment, onOpenInvestments)
+        }
 
         val aiMonthly by viewModel.aiMonthlyReview.collectAsStateWithLifecycle()
-        HorizontalDivider()
         SectionHeading("AI")
-        SwitchRow(
-            title = "Monthly review on the 1st",
-            description = "Writes a review of last month by itself and tells you when it's ready.",
-            checked = aiMonthly,
-            enabled = true,
-            onCheckedChange = viewModel::setAiMonthlyReview,
+        SettingsGroup {
+            SwitchRow(
+                title = "Monthly review on the 1st",
+                description = "Writes a review of last month by itself and tells you when it's ready.",
+                checked = aiMonthly,
+                enabled = true,
+                onCheckedChange = viewModel::setAiMonthlyReview,
+            )
+        }
+
+        SectionHeading("Your data")
+        SettingsGroup {
+            SettingsLink("Backup and restore", AppIcon.Backup, onOpenBackup)
+            SettingsLink("Cloud sync", AppIcon.Cloud, onOpenCloud)
+            SettingsLink("Trash", AppIcon.Delete, onOpenTrash)
+        }
+
+        SectionHeading("About")
+        Text(
+            "Version ${BuildConfig.VERSION_NAME} (build ${BuildConfig.VERSION_CODE})",
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
+            modifier = Modifier.padding(horizontal = Spacing.xs),
         )
 
-        HorizontalDivider()
-        SectionHeading("Your data")
-        SettingsLink("Backup and restore", AppIcon.Backup, onOpenBackup)
-        SettingsLink("Cloud sync", AppIcon.Cloud, onOpenCloud)
-        SettingsLink("Trash", AppIcon.Delete, onOpenTrash)
-
-        HorizontalDivider()
-        SectionHeading("About")
-        Text("Version ${BuildConfig.VERSION_NAME} (build ${BuildConfig.VERSION_CODE})")
-
         if (DevFeatures.AVAILABLE) {
-            HorizontalDivider()
             SectionHeading("Developer")
-            SwitchRow(
-                title = "Show unfinished features",
-                description = "Test build only. Shows screens that are still being built.",
-                checked = showUnfinished,
-                enabled = true,
-                onCheckedChange = viewModel::setShowUnfinished,
-            )
+            SettingsGroup {
+                SwitchRow(
+                    title = "Show unfinished features",
+                    description = "Test build only. Shows screens that are still being built.",
+                    checked = showUnfinished,
+                    enabled = true,
+                    onCheckedChange = viewModel::setShowUnfinished,
+                )
+            }
             if (showUnfinished) {
                 AppCard {
                     Text(
@@ -110,17 +180,24 @@ fun SettingsScreen(
                 }
             }
         }
+        Spacer(Modifier.navigationBarsPadding().height(Spacing.xl))
     }
+}
+
+/** A rounded card holding a few settings rows (look C). */
+@Composable
+private fun SettingsGroup(content: @Composable () -> Unit) {
+    AppCard { Column(Modifier.padding(vertical = Spacing.xs, horizontal = Spacing.sm)) { content() } }
 }
 
 /** A row that opens one of the app's lists. */
 @Composable
 private fun SettingsLink(title: String, icon: AppIcon, onClick: () -> Unit) {
     Row(
-        Modifier.fillMaxWidth().clip(MaterialTheme.shapes.medium).clickable(onClick = onClick).padding(vertical = Spacing.md, horizontal = Spacing.xs),
+        Modifier.fillMaxWidth().clip(MaterialTheme.shapes.medium).clickable(onClick = onClick).padding(vertical = 12.dp, horizontal = Spacing.sm),
         verticalAlignment = Alignment.CenterVertically,
     ) {
-        AppIconView(icon, null, tint = MaterialTheme.colorScheme.primary)
+        IconBubble(icon, MaterialTheme.colorScheme.primary, size = 36.dp)
         Text(title, style = MaterialTheme.typography.bodyLarge, modifier = Modifier.weight(1f).padding(start = Spacing.md))
         AppIconView(AppIcon.ChevronRight, null, tint = MaterialTheme.colorScheme.onSurfaceVariant)
     }
@@ -134,7 +211,7 @@ private fun SwitchRow(
     enabled: Boolean,
     onCheckedChange: (Boolean) -> Unit,
 ) {
-    Row(modifier = Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+    Row(modifier = Modifier.fillMaxWidth().padding(Spacing.sm), verticalAlignment = Alignment.CenterVertically) {
         Column(modifier = Modifier.weight(1f).padding(end = Spacing.md)) {
             Text(title, style = MaterialTheme.typography.bodyLarge)
             Text(description, style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
@@ -149,10 +226,10 @@ private fun DefaultAccountRow(selected: String?, accounts: List<AccountWithBalan
     var picking by remember { mutableStateOf(false) }
     Row(
         Modifier.fillMaxWidth().clip(MaterialTheme.shapes.medium).clickable(enabled = accounts.isNotEmpty()) { picking = true }
-            .padding(vertical = Spacing.md, horizontal = Spacing.xs),
+            .padding(vertical = 12.dp, horizontal = Spacing.sm),
         verticalAlignment = Alignment.CenterVertically,
     ) {
-        AppIconView(AppIcon.Wallet, null, tint = MaterialTheme.colorScheme.primary)
+        IconBubble(AppIcon.Wallet, MaterialTheme.colorScheme.primary, size = 36.dp)
         Column(Modifier.weight(1f).padding(start = Spacing.md)) {
             Text("Default account", style = MaterialTheme.typography.bodyLarge)
             Text(

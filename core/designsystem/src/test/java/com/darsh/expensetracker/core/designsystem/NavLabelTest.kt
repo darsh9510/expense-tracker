@@ -22,7 +22,7 @@ class NavLabelTest {
     @get:Rule val compose = createComposeRule()
 
     @Test fun everyTabNameFitsOnOneLineOnANarrowPhone() {
-        val tabs = listOf("Home", "Transactions", "People", "Plan", "Reports")
+        val tabs = listOf("Home", "Transactions", "Entries", "People", "Plan", "Reports")
         val layouts = mutableMapOf<String, TextLayoutResult>()
         compose.setContent {
             ExpenseTrackerTheme {

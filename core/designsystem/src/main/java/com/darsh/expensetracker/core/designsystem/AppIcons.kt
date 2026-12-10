@@ -13,12 +13,23 @@ import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 
 /**
- * The app's icons, from Google's Material Symbols (Outlined) pack, stored as vector drawables
+ * The app's icons, from Google's Material Symbols pack (Rounded, weight 300, D-33), stored as vector drawables
  * in res/drawable. Never use emoji as icons (CLAUDE.md, decision D-11).
  * To add one: download its 24px SVG from fonts.google.com/icons and convert it the same way.
  */
 enum class AppIcon(@DrawableRes val res: Int) {
     Home(R.drawable.ic_home),
+    /** The bottom tab bar's lighter icons (Material Symbols Rounded, weight 300, D-30). */
+    NavHome(R.drawable.ic_nav_home),
+    NavEntries(R.drawable.ic_nav_entries),
+    NavPeople(R.drawable.ic_nav_people),
+    NavPlan(R.drawable.ic_nav_plan),
+    NavReports(R.drawable.ic_nav_reports),
+    NavHomeOn(R.drawable.ic_nav_home_on),
+    NavEntriesOn(R.drawable.ic_nav_entries_on),
+    NavPeopleOn(R.drawable.ic_nav_people_on),
+    NavPlanOn(R.drawable.ic_nav_plan_on),
+    NavReportsOn(R.drawable.ic_nav_reports_on),
     Transactions(R.drawable.ic_transactions),
     People(R.drawable.ic_people),
     Plan(R.drawable.ic_plan),

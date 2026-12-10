@@ -70,6 +70,18 @@ class AppViewModel @Inject constructor(
 
     fun setAiMonthlyReview(on: Boolean) = viewModelScope.launch { settings.set(Key.AiMonthlyReview, on.toString()) }
 
+    /** Settings > Look (spec 9.6b): dark (the default), light, or the same as the phone. */
+    val themeLook: StateFlow<String> =
+        settings.observeString(Key.ThemeLook).stateIn(viewModelScope, SharingStarted.Eagerly, Key.ThemeLook.default)
+
+    fun setThemeLook(choice: String) = viewModelScope.launch { settings.set(Key.ThemeLook, choice) }
+
+    /** Settings > Look > Colour (D-31). */
+    val themeAccent: StateFlow<String> =
+        settings.observeString(Key.ThemeAccent).stateIn(viewModelScope, SharingStarted.Eagerly, Key.ThemeAccent.default)
+
+    fun setThemeAccent(key: String) = viewModelScope.launch { settings.set(Key.ThemeAccent, key) }
+
     /** Settings > Default account (spec 9.8): the accounts you can pick, and which one new entries start with. */
     val defaultAccount: StateFlow<Pair<String?, List<AccountWithBalance>>> =
         combine(accountDao.observeWithBalances(), starter.observeDefault()) { all, chosen ->

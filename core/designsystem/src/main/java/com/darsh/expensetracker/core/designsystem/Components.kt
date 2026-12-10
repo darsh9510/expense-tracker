@@ -1,6 +1,10 @@
 package com.darsh.expensetracker.core.designsystem
 
+import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.layout.ColumnScope
+import androidx.compose.foundation.layout.heightIn
+import androidx.compose.material3.CardDefaults
+import androidx.compose.ui.unit.dp
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.ime
@@ -21,6 +25,10 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.text.TextRange
+import androidx.compose.ui.text.AnnotatedString
+import androidx.compose.ui.text.input.OffsetMapping
+import androidx.compose.ui.text.input.TransformedText
+import androidx.compose.ui.text.input.VisualTransformation
 import androidx.compose.ui.text.input.TextFieldValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.font.FontWeight
@@ -32,17 +40,23 @@ import com.darsh.expensetracker.core.common.Money
 
 @Composable
 fun PrimaryButton(text: String, onClick: () -> Unit, modifier: Modifier = Modifier, enabled: Boolean = true) {
-    Button(onClick = onClick, modifier = modifier, enabled = enabled) { Text(text) }
+    Button(onClick = onClick, modifier = modifier.heightIn(min = 52.dp), enabled = enabled) { Text(text, style = MaterialTheme.typography.titleSmall) }
 }
 
 @Composable
 fun SecondaryButton(text: String, onClick: () -> Unit, modifier: Modifier = Modifier, enabled: Boolean = true) {
-    OutlinedButton(onClick = onClick, modifier = modifier, enabled = enabled) { Text(text) }
+    OutlinedButton(onClick = onClick, modifier = modifier.heightIn(min = 52.dp), enabled = enabled) { Text(text, style = MaterialTheme.typography.titleSmall) }
 }
 
 @Composable
 fun AppCard(modifier: Modifier = Modifier, content: @Composable ColumnScope.() -> Unit) {
-    Card(modifier = modifier.fillMaxWidth(), content = content)
+    Card(
+        modifier = modifier.fillMaxWidth(),
+        shape = MaterialTheme.shapes.large,
+        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceContainer),
+        border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.6f)),
+        content = content,
+    )
 }
 
 @Composable
@@ -50,8 +64,8 @@ fun SectionHeading(text: String, modifier: Modifier = Modifier) {
     Text(
         text = text,
         style = MaterialTheme.typography.titleMedium,
-        color = MaterialTheme.colorScheme.primary,
-        modifier = modifier.padding(vertical = Spacing.sm),
+        color = MaterialTheme.colorScheme.onSurface,
+        modifier = modifier.padding(top = Spacing.md, bottom = Spacing.sm),
     )
 }
 
@@ -136,11 +150,15 @@ fun AmountField(
     /** The main amount of a screen, such as Add entry's (spec 9.8): shown in large type. */
     large: Boolean = false,
 ) {
-    val (field, setField) = rememberSteadyText(value, onValueChange)
+    // The typed text never holds commas: they are only drawn on screen (D-32), so a comma key does nothing.
+    val (field, setField) = rememberSteadyText(value.replace(",", ""), onValueChange)
     val style = if (large) MaterialTheme.typography.headlineMedium else LocalTextStyle.current
     OutlinedTextField(
         value = field,
-        onValueChange = { new -> if (new.text.isEmpty() || new.text == "." || Money.parse(new.text) != null) setField(new) },
+        onValueChange = { new ->
+            if (',' !in new.text && (new.text.isEmpty() || new.text == "." || Money.parse(new.text) != null)) setField(new)
+        },
+        visualTransformation = IndianCommas,
         label = { Text(label) },
         prefix = { Text("₹", style = style) },
         textStyle = style,
@@ -172,4 +190,20 @@ fun AmountText(paise: Long, isIncome: Boolean, modifier: Modifier = Modifier, de
 @Composable
 fun KeyboardSpace() {
     Spacer(Modifier.windowInsetsBottomHeight(WindowInsets.ime))
+}
+
+/**
+ * Draws Indian thousands commas in an amount while it is typed (D-32): "108942.5" shows as "1,08,942.5".
+ * The commas are only drawn, so the cursor and the saved amount are never affected.
+ */
+val IndianCommas = VisualTransformation { text ->
+    val (shown, at) = Money.groupTyped(text.text)
+    TransformedText(
+        AnnotatedString(shown),
+        object : OffsetMapping {
+            override fun originalToTransformed(offset: Int): Int = at[offset.coerceIn(0, text.length)]
+            // How many typed characters are drawn before this spot on screen.
+            override fun transformedToOriginal(offset: Int): Int = (0 until text.length).count { at[it] < offset }
+        },
+    )
 }

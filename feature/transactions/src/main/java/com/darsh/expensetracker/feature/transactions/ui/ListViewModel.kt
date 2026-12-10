@@ -56,4 +56,5 @@ class ListViewModel @Inject constructor(
 
     fun previousMonth() { _month.value = _month.value.minusMonths(1) }
     fun nextMonth() { _month.value = _month.value.plusMonths(1) }
+    fun setMonth(month: YearMonth) { _month.value = month }
 }

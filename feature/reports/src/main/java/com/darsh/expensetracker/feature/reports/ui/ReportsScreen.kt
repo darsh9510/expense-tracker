@@ -1,5 +1,15 @@
 package com.darsh.expensetracker.feature.reports.ui
 
+import java.time.YearMonth
+import com.darsh.expensetracker.core.designsystem.WheelPicker
+import com.darsh.expensetracker.core.designsystem.WheelFrame
+import com.darsh.expensetracker.core.common.MonthChoice
+import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.draw.clip
+import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.material3.AlertDialog
+import com.darsh.expensetracker.core.designsystem.LocalTopBarSpace
+import com.darsh.expensetracker.core.designsystem.LocalBottomBarSpace
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
@@ -70,19 +80,21 @@ fun ReportsScreen(viewModel: ReportsViewModel, onOpenEntry: (String) -> Unit, to
     // The calendar (spec 5.6) takes over the tab until it's closed.
     if (calendarMonth != null) {
         androidx.activity.compose.BackHandler(onBack = viewModel::closeCalendar)
-        calendar?.let { (m, list) -> CalendarView(m, list, categories, viewModel::closeCalendar, viewModel::calendarStep, onOpenEntry) }
+        androidx.compose.foundation.layout.Box(Modifier.padding(top = LocalTopBarSpace.current, bottom = LocalBottomBarSpace.current)) {
+            calendar?.let { (m, list) -> CalendarView(m, list, categories, viewModel::closeCalendar, viewModel::calendarStep, onOpenEntry) }
+        }
         return
     }
 
-    Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState())) {
+    // Ends clear of the see-through tab bar (D-31).
+    Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(top = LocalTopBarSpace.current, bottom = LocalBottomBarSpace.current + Spacing.md)) {
         // The AI review and chat (v0.8) sit above the period bar.
         top?.invoke()
         PeriodBar(
             period = period,
             today = LocalDate.now(),
             onKind = { kind -> viewModel.pickKind(kind); if (kind == PeriodKind.CUSTOM) pickingRange = true },
-            onPrevious = viewModel::previous,
-            onNext = viewModel::next,
+            onPick = viewModel::open,
             onPickRange = { pickingRange = true },
             filtered = !filter.isEmpty,
             onFilter = { filtering = true },
@@ -135,8 +147,7 @@ private fun PeriodBar(
     period: Period,
     today: LocalDate,
     onKind: (PeriodKind) -> Unit,
-    onPrevious: () -> Unit,
-    onNext: () -> Unit,
+    onPick: (Period) -> Unit,
     onPickRange: () -> Unit,
     filtered: Boolean,
     onFilter: () -> Unit,
@@ -153,24 +164,65 @@ private fun PeriodBar(
                 ) { Text(kind.label) }
             }
         }
+        // No previous and next arrows (D-34): tap the period to pick another with wheels.
+        var picking by remember { mutableStateOf(false) }
         Row(Modifier.fillMaxWidth().padding(top = Spacing.xs), verticalAlignment = Alignment.CenterVertically) {
-            IconButton(onClick = onPrevious) { AppIconView(AppIcon.Back, "Previous") }
-            Text(
-                period.label(),
-                style = MaterialTheme.typography.titleMedium,
-                textAlign = TextAlign.Center,
-                modifier = Modifier.weight(1f).then(if (period.kind == PeriodKind.CUSTOM) Modifier.clickable(onClick = onPickRange) else Modifier),
-            )
-            IconButton(onClick = onNext, enabled = period.hasNext(today)) {
-                // The back arrow turned around, so both arrows match.
-                AppIconView(AppIcon.Back, "Next", modifier = Modifier.graphicsLayer(rotationZ = 180f))
+            Row(
+                Modifier.weight(1f).clip(MaterialTheme.shapes.medium)
+                    .clickable { if (period.kind == PeriodKind.CUSTOM) onPickRange() else picking = true }
+                    .padding(horizontal = Spacing.sm, vertical = Spacing.sm),
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                Text(period.label(), style = MaterialTheme.typography.titleMedium, maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.weight(1f, fill = false))
+                AppIconView(AppIcon.ExpandMore, "Pick another", modifier = Modifier.padding(start = Spacing.xs))
             }
             IconButton(onClick = onCalendar) { AppIconView(AppIcon.Calendar, "Calendar") }
             IconButton(onClick = onFilter) {
                 AppIconView(AppIcon.Filter, if (filtered) "Filters on" else "Filter", tint = if (filtered) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurfaceVariant)
             }
         }
+        if (picking) PeriodWheels(period, today, onPick = { onPick(it); picking = false }, onClose = { picking = false })
     }
+}
+
+
+/** Wheels for the period (D-34): month and year for a month, year for a year, and a list of weeks for a week. */
+@Composable
+private fun PeriodWheels(period: Period, today: LocalDate, onPick: (Period) -> Unit, onClose: () -> Unit) {
+    val now = YearMonth.from(today)
+    val years = MonthChoice.years(now)
+    val weeks = remember(today) { Period.recentWeeks(today) }
+    var monthIndex by remember { mutableIntStateOf(period.start.monthValue - 1) }
+    var year by remember { mutableIntStateOf(period.start.year.coerceIn(years.first(), years.last())) }
+    var week by remember { mutableIntStateOf(weeks.indexOfFirst { it.start == period.start }.let { if (it < 0) weeks.lastIndex else it }) }
+    AlertDialog(
+        onDismissRequest = onClose,
+        title = { Text(if (period.kind == PeriodKind.WEEK) "Show week" else if (period.kind == PeriodKind.YEAR) "Show year" else "Show month") },
+        text = {
+            WheelFrame {
+                when (period.kind) {
+                    PeriodKind.WEEK -> WheelPicker(weeks.map { it.label() }, week, loop = false, name = "Week", widthFactor = 5.2f) { week = it }
+                    PeriodKind.YEAR -> WheelPicker(years.map { it.toString() }, years.indexOf(year), loop = false, name = "Year", widthFactor = 2.2f) { year = years[it] }
+                    else -> {
+                        WheelPicker(MonthChoice.monthNames, monthIndex, loop = true, name = "Month", widthFactor = 3.6f) { monthIndex = it }
+                        WheelPicker(years.map { it.toString() }, years.indexOf(year), loop = false, name = "Year", widthFactor = 2.2f) { year = years[it] }
+                    }
+                }
+            }
+        },
+        confirmButton = {
+            TextButton(onClick = {
+                onPick(
+                    when (period.kind) {
+                        PeriodKind.WEEK -> weeks[week]
+                        PeriodKind.YEAR -> Period.of(PeriodKind.YEAR, LocalDate.of(year, 1, 1))
+                        else -> Period.of(PeriodKind.MONTH, MonthChoice.pick(year, monthIndex, now).atDay(1))
+                    },
+                )
+            }) { Text("Show") }
+        },
+        dismissButton = { TextButton(onClick = { onPick(Period.of(period.kind, today)) }) { Text("Now") } },
+    )
 }
 
 /** Spent and income, each with the change from the period before (spec 5.1). */

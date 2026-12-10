@@ -220,10 +220,18 @@ jobs:
       - name: Test the AI cloud function
         run: deno test supabase/functions/ai
 
+      # Look up the newest CLI with this run's own token: "version: latest" asks GitHub without one,
+      # and that failed with "rate limit exceeded" on busy days.
+      - name: Find the Supabase CLI version
+        id: supabase_cli
+        if: (github.event_name == 'push' && github.ref == 'refs/heads/main') || (github.event_name == 'pull_request' && github.event.pull_request.head.repo.full_name == github.repository)
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: echo "version=$(gh api repos/supabase/cli/releases/latest --jq .tag_name | sed 's/^v//')" >> "$GITHUB_OUTPUT"
       - uses: supabase/setup-cli@v1
         if: (github.event_name == 'push' && github.ref == 'refs/heads/main') || (github.event_name == 'pull_request' && github.event.pull_request.head.repo.full_name == github.repository)
         with:
-          version: latest
+          version: ${{ steps.supabase_cli.outputs.version }}
 
       - name: Deploy the AI cloud function
         if: (github.event_name == 'push' && github.ref == 'refs/heads/main') || (github.event_name == 'pull_request' && github.event.pull_request.head.repo.full_name == github.repository)
