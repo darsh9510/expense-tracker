@@ -49,23 +49,75 @@ object NetWorthMath {
     fun at(
         date: LocalDate?, accounts: List<NwAccount>, moves: List<NwMove>, lines: List<NwLine>,
         holdings: List<NwHolding> = emptyList(), navs: List<NwNav> = emptyList(),
-    ): NetWorth {
+    ): NetWorth = Prepared(accounts, moves, lines, holdings, navs).at(date)
+
+    /**
+     * Everything net worth needs, sorted once, so each month is a quick look-up instead of a pass over every entry
+     * (spec 9.5: ten years of entries). Each account keeps its running balance by day.
+     */
+    private class Prepared(
+        val accounts: List<NwAccount>, moves: List<NwMove>, val lines: List<NwLine>,
+        val holdings: List<NwHolding>, navs: List<NwNav>,
+    ) {
         val navsByFund = navs.groupBy { it.fundId }.mapValues { (_, l) -> l.sortedBy { it.date } }
-        var cash = 0L
-        var invest = 0L
-        var dues = 0L
-        accounts.filter { it.included && (date == null || !it.openingDate.isAfter(date)) }.forEach { a ->
-            val balance = a.openingPaise + moves
-                .filter { (it.accountId == a.id || it.toAccountId == a.id) && !it.date.isBefore(a.openingDate) && (date == null || !it.date.isAfter(date)) }
-                .sumOf { effect(it, a.id) }
-            when {
-                a.type == "INVESTMENT" -> invest += fundsValue(a.id, date, holdings, navsByFund) ?: balance
-                a.type == "CREDIT_CARD" && balance < 0 -> dues += -balance
-                else -> cash += balance // a card in credit is money you have
+        private val days = HashMap<String, LongArray>()
+        private val running = HashMap<String, LongArray>()
+
+        init {
+            val ids = accounts.map { it.id }.toSet()
+            val byAccount = HashMap<String, MutableList<Pair<Long, Long>>>()
+            val opening = accounts.associate { it.id to it.openingDate }
+            moves.forEach { m ->
+                listOfNotNull(m.accountId, m.toAccountId).distinct().filter { it in ids }.forEach { id ->
+                    if (!m.date.isBefore(opening.getValue(id))) {
+                        val e = effect(m, id)
+                        if (e != 0L) byAccount.getOrPut(id) { mutableListOf() }.add(m.date.toEpochDay() to e)
+                    }
+                }
+            }
+            byAccount.forEach { (id, list) ->
+                list.sortBy { it.first }
+                val d = LongArray(list.size)
+                val r = LongArray(list.size)
+                var sum = 0L
+                list.forEachIndexed { i, (day, e) -> sum += e; d[i] = day; r[i] = sum }
+                days[id] = d
+                running[id] = r
             }
         }
-        val people = lines.filter { date == null || !it.date.isAfter(date) }.groupBy { it.personId }.mapValues { (_, l) -> l.sumOf { it.amountPaise } }
-        return NetWorth(cash, invest, dues, people.values.filter { it > 0 }.sum(), -people.values.filter { it < 0 }.sum())
+
+        /** What entries added to [accountId] up to the end of [date] (all of them for null). */
+        fun moved(accountId: String, date: LocalDate?): Long {
+            val r = running[accountId] ?: return 0L
+            if (date == null) return r.last()
+            val d = days.getValue(accountId)
+            val target = date.toEpochDay()
+            // The last index on or before the day.
+            var lo = 0
+            var hi = d.size - 1
+            var found = -1
+            while (lo <= hi) {
+                val mid = (lo + hi) ushr 1
+                if (d[mid] <= target) { found = mid; lo = mid + 1 } else hi = mid - 1
+            }
+            return if (found < 0) 0L else r[found]
+        }
+
+        fun at(date: LocalDate?): NetWorth {
+            var cash = 0L
+            var invest = 0L
+            var dues = 0L
+            accounts.filter { it.included && (date == null || !it.openingDate.isAfter(date)) }.forEach { a ->
+                val balance = a.openingPaise + moved(a.id, date)
+                when {
+                    a.type == "INVESTMENT" -> invest += fundsValue(a.id, date, holdings, navsByFund) ?: balance
+                    a.type == "CREDIT_CARD" && balance < 0 -> dues += -balance
+                    else -> cash += balance // a card in credit is money you have
+                }
+            }
+            val people = lines.filter { date == null || !it.date.isAfter(date) }.groupBy { it.personId }.mapValues { (_, l) -> l.sumOf { it.amountPaise } }
+            return NetWorth(cash, invest, dues, people.values.filter { it > 0 }.sum(), -people.values.filter { it < 0 }.sum())
+        }
     }
 
     /**
@@ -96,9 +148,10 @@ object NetWorthMath {
         holdings: List<NwHolding> = emptyList(), navs: List<NwNav> = emptyList(),
     ): List<Pair<YearMonth, NetWorth>> {
         val now = YearMonth.from(today)
+        val prepared = Prepared(accounts, moves, lines, holdings, navs)
         return (months - 1 downTo 0).map { back ->
             val m = now.minusMonths(back.toLong())
-            m to at(if (m == now) null else m.atEndOfMonth(), accounts, moves, lines, holdings, navs)
+            m to prepared.at(if (m == now) null else m.atEndOfMonth())
         }
     }
 }

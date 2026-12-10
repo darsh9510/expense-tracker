@@ -5,10 +5,12 @@ import androidx.test.core.app.ApplicationProvider
 import androidx.work.testing.WorkManagerTestInitHelper
 import com.darsh.expensetracker.core.common.AiScope
 import com.darsh.expensetracker.core.common.AiSummaryKind
+import com.darsh.expensetracker.core.common.UpcomingSource
 import com.darsh.expensetracker.core.database.AppDatabase
 import com.darsh.expensetracker.core.database.testdata.TenYears
 import com.darsh.expensetracker.feature.ai.data.AiSummaryRepository
 import com.darsh.expensetracker.feature.planning.data.BudgetRepository
+import com.darsh.expensetracker.feature.planning.data.GoalRepository
 import com.darsh.expensetracker.feature.reports.data.NetWorthRepository
 import com.darsh.expensetracker.feature.reports.data.ReportRepository
 import com.darsh.expensetracker.feature.reports.domain.Breakdown
@@ -57,6 +59,8 @@ class SpeedTest {
     @Inject lateinit var budgets: BudgetRepository
     @Inject lateinit var widget: WidgetData
     @Inject lateinit var ai: AiSummaryRepository
+    @Inject lateinit var goals: GoalRepository
+    @Inject lateinit var sources: Set<@JvmSuppressWildcards UpcomingSource>
 
     private val today = LocalDate.of(2026, 12, 11)
     private val results = mutableListOf<String>()
@@ -112,6 +116,15 @@ class SpeedTest {
         time("Net worth, 10 years month by month", 300) { netWorth.observeHistory(today).first() }
         time("  (accounts with balances)", 1_000) { entries.observeAccounts().first() }
         time("  (budgets this month)", 1_000) { budgets.observeMonth(month).first() }
+        time("  (spend accounts)", 1_000) { budgets.observeSpendAccounts().first() }
+        time("  (goals)", 1_000) { goals.observeGoals(month).first() }
+        sources.forEach { source ->
+            time("  (upcoming: ${source.javaClass.simpleName})", 1_000) { source.upcoming(today, today.plusDays(30)) }
+        }
+        time("  (this month and refunds)", 1_000) {
+            entries.observeMonth(month).first()
+            entries.observeRefundsOfMonth(month).first()
+        }
         time("  (widget numbers)", 1_000) { widget.load(today) }
         time("Safe to spend, budgets and widget numbers", 100) {
             widget.load(today)
