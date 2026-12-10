@@ -36,7 +36,7 @@ class AiViewModel @Inject constructor(
     val writing: StateFlow<String?> = _writing
 
     /** The last try's problem, to show with Try again. */
-    data class Problem(val message: String, val retry: (() -> Unit)?)
+    data class Problem(val message: String, val retry: (() -> Unit)?, val needsSignIn: Boolean = false)
     private val _problem = MutableStateFlow<Problem?>(null)
     val problem: StateFlow<Problem?> = _problem
 
@@ -54,7 +54,7 @@ class AiViewModel @Inject constructor(
             _writing.value = null
             when (result) {
                 WriteResult.Empty -> _problem.value = Problem("Nothing to review in this period.", null)
-                is WriteResult.Failed -> _problem.value = Problem(result.failure.message) { write(choice, from, to) }
+                is WriteResult.Failed -> _problem.value = Problem(result.failure.message, { write(choice, from, to) }, result.failure == com.darsh.expensetracker.feature.ai.domain.AiFailure.NOT_SIGNED_IN)
                 is WriteResult.Saved -> _opened.value = result.id
             }
         }

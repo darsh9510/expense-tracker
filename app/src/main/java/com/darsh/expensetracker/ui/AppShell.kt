@@ -473,6 +473,7 @@ fun AppShell(viewModel: AppViewModel) {
                     onOpenChat = { aiChatViewModel.open(null); route = ROUTE_AI_CHAT },
                     chats = chats,
                     onOpenConversation = { id -> aiChatViewModel.open(id); route = ROUTE_AI_CHAT },
+                    onSignIn = { route = ROUTE_CLOUD },
                 )
             }
             r == ROUTE_AI_CHAT -> AiChatScreen(

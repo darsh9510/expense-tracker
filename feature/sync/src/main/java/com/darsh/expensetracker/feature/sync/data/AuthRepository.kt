@@ -76,6 +76,21 @@ class AuthRepository @Inject constructor(
         }
     }
 
+    /**
+     * Renews the access now, even if it looks current: for when the cloud refused it (spec 8.6).
+     * Null when signed out or the sign-in is no longer accepted. Throws [OfflineException] when offline.
+     */
+    suspend fun renewAccessToken(now: Long = System.currentTimeMillis()): String? = lock.withLock {
+        val refresh = settings.getString(Key.CloudRefreshToken)
+        if (!config.isSetUp || refresh.isBlank()) return@withLock null
+        try {
+            auth.refresh(refresh, now).also { save(it) }.accessToken
+        } catch (e: CloudRefusedException) {
+            if (e.code in 400..499) clearSession()
+            null
+        }
+    }
+
     /** Stops syncing. Your data stays on the phone, and it still belongs to this account. */
     suspend fun signOut() = lock.withLock {
         settings.getString(Key.CloudAccessToken).takeIf { it.isNotBlank() }?.let { auth.logout(it) }

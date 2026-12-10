@@ -60,6 +60,7 @@ fun AiScreen(
     onOpenChat: (() -> Unit)? = null,
     chats: List<AiConversationRow> = emptyList(),
     onOpenConversation: (String) -> Unit = {},
+    onSignIn: () -> Unit = {},
 ) {
     val reviews by viewModel.reviews.collectAsStateWithLifecycle()
     val writing by viewModel.writing.collectAsStateWithLifecycle()
@@ -115,7 +116,10 @@ fun AiScreen(
                     }
                     problem?.let { p ->
                         Text(p.message, style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.error)
-                        p.retry?.let { retry -> SecondaryButton("Try again", onClick = retry) }
+                        Row(horizontalArrangement = Arrangement.spacedBy(Spacing.sm)) {
+                            p.retry?.let { retry -> SecondaryButton("Try again", onClick = retry) }
+                            if (p.needsSignIn) SecondaryButton("Sign in", onClick = onSignIn)
+                        }
                     }
                 }
             }

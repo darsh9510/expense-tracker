@@ -83,4 +83,30 @@ class AiClientTest {
         val c = AiClient(config, FakeCloud { error("not called") }, AccessTokens { throw OfflineException(IOException("x")) })
         assertEquals(AiResult.Failed(AiFailure.OFFLINE), c.chat("S", "q", emptyList()))
     }
+
+    @Test fun anExpiredSignInIsRenewedQuietlyOnce() = runTest {
+        var calls = 0
+        val cloud = FakeCloud { calls++; if (calls == 1) HttpResponse(401, "{\"error\":\"not_signed_in\"}") else HttpResponse(200, "{\"text\":\"ok\",\"model\":\"m\"}") }
+        val tokens = object : AccessTokens {
+            override suspend fun get() = "old"
+            override suspend fun renew() = "new"
+        }
+        assertEquals(AiResult.Answer("ok", "m"), AiClient(config, cloud, tokens).report("S", false))
+        assertEquals(listOf("Bearer old", "Bearer new"), cloud.calls.map { it.second["Authorization"] })
+    }
+
+    @Test fun whenRenewingFailsItAsksToSignIn() = runTest {
+        val cloud = FakeCloud { HttpResponse(401, "{\"error\":\"not_signed_in\"}") }
+        val tokens = object : AccessTokens {
+            override suspend fun get() = "old"
+            override suspend fun renew(): String? = null
+        }
+        assertEquals(AiResult.Failed(AiFailure.NOT_SIGNED_IN), AiClient(config, cloud, tokens).report("S", false))
+        assertEquals(1, cloud.calls.size)
+    }
+
+    @Test fun everyMessageIsFriendly() {
+        AiFailure.entries.forEach { assertTrue(it.message.endsWith(".")) }
+        assertEquals("You're offline. Try again when you're connected.", AiFailure.OFFLINE.message)
+    }
 }
