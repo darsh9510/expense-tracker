@@ -9,6 +9,17 @@ Every important decision, newest first. Each entry says what was decided, why, a
 
 ---
 
+## D-42: New categories and subcategories from inside an entry
+**Date:** 11 December 2026 · **Status:** Active
+
+**Decision:** Add entry and quick add can make a new category without leaving the entry. The category sheet ends with **New category**, which starts with any name typed in its search. You pick a name, icon and colour. On Add entry, the chosen category's subcategory chips end with **+ Subcategory**, which asks only for a name and takes the parent's icon and colour. This works for expense and income categories. The new one is picked straight away. The name rules are the same as on the Categories screen.
+
+**Why:** Darsh asked for it on 11 December 2026, before testing quick add.
+
+**Affects:** `CategoryRepository.create`, `CategorySheet`, `NewCategoryDialog`, EntryScreen, QuickAddScreen, and both view models.
+
+---
+
 ## D-39: Quick add is its own see-through screen
 **Date:** 10 December 2026 · **Status:** Active
 

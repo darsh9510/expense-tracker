@@ -152,6 +152,8 @@ fun EntryScreen(
     var sheet by remember { mutableStateOf<Sheet?>(null) }
     /** "+ New account" is open: false for the entry's account, true for a transfer's To, null when closed. */
     var newAccountFor by remember { mutableStateOf<Boolean?>(null) }
+    /** "New category" (D-42): the parent's id and name for a subcategory, or null for a category, and the name typed so far. */
+    var newCategory by remember { mutableStateOf<Triple<String?, String?, String>?>(null) }
     val amountFocus = remember { FocusRequester() }
 
     val ready = loadedId == entryId
@@ -252,7 +254,7 @@ fun EntryScreen(
                         }
                     }
                     val subs = chosen?.subcategories.orEmpty()
-                    if (subs.isNotEmpty()) {
+                    if (chosen != null) {
                         FlowRow(
                             Modifier.padding(start = RowIndent, end = Spacing.md, bottom = Spacing.sm),
                             horizontalArrangement = Arrangement.spacedBy(Spacing.sm),
@@ -265,6 +267,13 @@ fun EntryScreen(
                                     leadingIcon = { AppIconView(AppIcon.Subcategory, null, size = 16.dp) },
                                 )
                             }
+                            // A new subcategory of the chosen category (D-42).
+                            FilterChip(
+                                selected = false,
+                                onClick = { newCategory = Triple(chosen.category.id, chosen.category.name, "") },
+                                label = { Text("Subcategory") },
+                                leadingIcon = { AppIconView(AppIcon.Add, null, size = 16.dp) },
+                            )
                         }
                     }
                 }
@@ -441,7 +450,9 @@ fun EntryScreen(
         Sheet.CATEGORY -> form.type.categoryKind?.let { kind ->
             val uses = categoryUse[form.type].orEmpty()
             val groups = EntryLayout.byUse(CategoryRules.tree(categories, kind, forPicker = true), uses) { it.category.id }
-            CategorySheet(groups, form.categoryId, onClose = { sheet = null }) { id -> viewModel.update { it.withCategory(id) }; sheet = null }
+            CategorySheet(groups, form.categoryId, onClose = { sheet = null }, onNew = { typed -> sheet = null; newCategory = Triple(null, null, typed) }) { id ->
+                viewModel.update { it.withCategory(id) }; sheet = null
+            }
         }
         Sheet.ACCOUNT, Sheet.TO_ACCOUNT -> {
             val asTo = sheet == Sheet.TO_ACCOUNT
@@ -500,6 +511,15 @@ fun EntryScreen(
                 }) { Text("Save") }
             },
             dismissButton = { TextButton(onClick = { templateName = null }) { Text("Cancel") } },
+        )
+    }
+
+    newCategory?.let { (parentId, parentName, typed) ->
+        NewCategoryDialog(
+            parentName = parentName,
+            startName = typed,
+            onAdd = { name, icon, color, done -> viewModel.addCategory(name, icon, color, parentId, done) },
+            onClose = { newCategory = null },
         )
     }
 

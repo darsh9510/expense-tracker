@@ -90,6 +90,8 @@ fun QuickAddScreen(
     var pickingDate by remember { mutableStateOf(false) }
     var pickingTime by remember { mutableStateOf(false) }
     var newAccount by remember { mutableStateOf(false) }
+    /** "New category" is open, with the name typed in the search so far. */
+    var newCategory by remember { mutableStateOf<String?>(null) }
     val amountFocus = remember { FocusRequester() }
 
     val leave = { if (form?.let(QuickAdd::asksToDiscard) == true) askDiscard = true else onClose() }
@@ -148,10 +150,9 @@ fun QuickAddScreen(
                         Text(c.name, style = MaterialTheme.typography.labelMedium, maxLines = 1, overflow = TextOverflow.Ellipsis, textAlign = TextAlign.Center)
                     }
                 }
-                if (groups.size > shown.size) {
-                    TextButton(onClick = { sheet = Sheet.CATEGORY }, modifier = Modifier.align(Alignment.CenterHorizontally)) {
-                        Text("All categories")
-                    }
+                // All categories, where a new one can be added too (D-42).
+                TextButton(onClick = { sheet = Sheet.CATEGORY }, modifier = Modifier.align(Alignment.CenterHorizontally)) {
+                    Text(if (groups.size > shown.size) "All categories" else "All categories or a new one")
                 }
 
                 AppCard {
@@ -192,7 +193,9 @@ fun QuickAddScreen(
     when (sheet) {
         Sheet.CATEGORY -> {
             val groups = QuickAdd.topCategories(categories, uses[f.type].orEmpty(), f.type)
-            CategorySheet(groups, f.categoryId, onClose = { sheet = null }) { id -> viewModel.update { it.withCategory(id) }; sheet = null }
+            CategorySheet(groups, f.categoryId, onClose = { sheet = null }, onNew = { typed -> sheet = null; newCategory = typed }) { id ->
+                viewModel.update { it.withCategory(id) }; sheet = null
+            }
         }
         Sheet.ACCOUNT, Sheet.TO_ACCOUNT -> AccountSheet(
             if (f.type == EntryType.INCOME) "Into" else "Paid from", accounts, f.accountId,
@@ -249,6 +252,15 @@ fun QuickAddScreen(
         NewAccountDialog(
             onAdd = { name, t, opening, done -> viewModel.addAccount(name, t, opening, done) },
             onClose = { newAccount = false },
+        )
+    }
+
+    newCategory?.let { typed ->
+        NewCategoryDialog(
+            parentName = null,
+            startName = typed,
+            onAdd = { name, icon, color, done -> viewModel.addCategory(name, icon, color, done) },
+            onClose = { newCategory = null },
         )
     }
 

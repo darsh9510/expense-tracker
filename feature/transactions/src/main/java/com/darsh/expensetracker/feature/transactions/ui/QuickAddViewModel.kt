@@ -26,7 +26,7 @@ import javax.inject.Inject
 @HiltViewModel
 class QuickAddViewModel @Inject constructor(
     private val entries: EntryRepository,
-    categoryRepo: CategoryRepository,
+    private val categoryRepo: CategoryRepository,
     private val defaultAccount: DefaultAccount,
 ) : ViewModel() {
 
@@ -76,6 +76,14 @@ class QuickAddViewModel @Inject constructor(
             is DefaultAccount.Added.Invalid -> onDone(r.message)
             is DefaultAccount.Added.Ok -> { update { it.copy(accountId = r.id) }; onDone(null) }
         }
+    }
+
+    /** A new category from inside quick add (D-42). On success it is picked. */
+    fun addCategory(name: String, icon: String, color: String, onDone: (String?) -> Unit) = viewModelScope.launch {
+        val kind = _form.value?.type?.categoryKind ?: return@launch
+        categoryRepo.create(name, kind, null, icon, color)
+            .onSuccess { id -> update { it.withCategory(id) }; onDone(null) }
+            .onFailure { onDone(it.message) }
     }
 
     /** Saves, then hands back the line to show, such as "Added ₹250 to Food". */
