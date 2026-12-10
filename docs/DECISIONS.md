@@ -9,6 +9,21 @@ Every important decision, newest first. Each entry says what was decided, why, a
 
 ---
 
+## D-45: Events can be deleted, with or without their entries
+**Date:** 11 December 2026 · **Status:** Active
+
+**Decision:** Edit event has **Delete event**. It asks "Delete Goa trip?" and, when the event has entries (bills, loans, settle ups), offers a tick box **Also delete its N entries**, off at the start.
+- Not ticked: the event goes and its entries stay, still counting in balances, just no longer marked with the event.
+- Ticked: the entries go to Trash too, the same as deleting each one, so they can be brought back from Trash (without the event).
+
+The event itself is marked deleted like every other row, so the deletion syncs.
+
+**Why:** Darsh asked on 11 December 2026 for a way to delete an event, and for the question to offer deleting its entries too. Archive (spec 3.5) stays for events you want to keep but hide.
+
+**Affects:** `EventDao`, `EventRepository.delete`, the `EntryTrash` link from feature:splits to feature:transactions, `EventEditScreen`.
+
+---
+
 ## D-44: No pop-up bars anywhere in the app
 **Date:** 11 December 2026 · **Status:** Active
 
