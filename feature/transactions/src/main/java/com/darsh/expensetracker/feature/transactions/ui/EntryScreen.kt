@@ -250,7 +250,7 @@ fun EntryScreen(
                                 AppIconView(categoryIcon(c.icon), null, tint = if (selected) Color.White else hexColor(c.color))
                             }
                             Text(
-                                c.name, style = MaterialTheme.typography.labelSmall, maxLines = 2, textAlign = TextAlign.Center,
+                                c.name, style = MaterialTheme.typography.labelSmall, maxLines = 1, softWrap = false, textAlign = TextAlign.Center,
                                 overflow = TextOverflow.Ellipsis, modifier = Modifier.padding(top = 2.dp),
                             )
                         }
