@@ -4,4 +4,8 @@
     <string name="shortcut_add_expense">Add expense</string>
     <string name="shortcut_add_income">Add income</string>
     <string name="shortcut_search">Search</string>
+    <!-- Home screen widget (spec 9.2). -->
+    <string name="widget_small_description">Spent today, and + to add an expense</string>
+    <string name="widget_large_description">Spent today and this month, safe to spend, each account\'s balance, and + to add an expense</string>
+    <string name="widget_medium_description">Spent today and this month, safe to spend, and + to add an expense</string>
 </resources>

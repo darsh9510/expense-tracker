@@ -58,6 +58,35 @@
             <meta-data android:name="android.app.shortcuts" android:resource="@xml/shortcuts" />
         </activity-alias>
 
+        <!-- The home screen widget in three sizes (spec 9.2, D-46). -->
+        <receiver
+            android:name=".widget.SmallMoneyWidgetReceiver"
+            android:label="Spent today"
+            android:exported="true">
+            <intent-filter>
+                <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
+            </intent-filter>
+            <meta-data android:name="android.appwidget.provider" android:resource="@xml/widget_small_info" />
+        </receiver>
+        <receiver
+            android:name=".widget.MediumMoneyWidgetReceiver"
+            android:label="Spending and safe to spend"
+            android:exported="true">
+            <intent-filter>
+                <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
+            </intent-filter>
+            <meta-data android:name="android.appwidget.provider" android:resource="@xml/widget_medium_info" />
+        </receiver>
+        <receiver
+            android:name=".widget.LargeMoneyWidgetReceiver"
+            android:label="Spending and accounts"
+            android:exported="true">
+            <intent-filter>
+                <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
+            </intent-filter>
+            <meta-data android:name="android.appwidget.provider" android:resource="@xml/widget_large_info" />
+        </receiver>
+
         <!-- Shares exported CSV and PDF files from the app's private cache (spec 5.9). -->
         <provider
             android:name="androidx.core.content.FileProvider"
