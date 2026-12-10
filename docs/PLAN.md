@@ -507,17 +507,18 @@ Before testing: follow `docs/AI-SETUP.md` once (Groq key, Gemini key, Supabase a
 |---|---|---|---|
 | 9.1 | Quick add | A small add card that opens over the home screen from an app icon shortcut (long press), the widget and the daily reminder. Amount, your most used categories, last account, Save. | Log an expense in a couple of seconds. |
 | 9.2 | Home screen widget | Small and medium widgets: today's and this month's spending and safe to spend, with a + button for quick add. Option to hide amounts. | Check your money without opening the app. |
-| 9.3 | Daily reminder | Notification at a time you choose (9:30 PM by default) to log the day's expenses. Skipped if you already added an entry yourself today. | Build the habit without nagging. |
+| 9.3 | Daily reminders | Three notifications a day at times you choose (1:30, 6:30 and 9:30 PM by default) to log what you spent. Each is skipped if you added an entry yourself since the one before. | Build the habit without nagging. |
 | 9.4 | Automatic clean up | Delete Trash entries after a set time (default 90 days), and the history of entries deleted forever 90 days later. Remove old temporary files. (There are no automatic local backups to trim: backups go where you choose, and the cloud keeps a copy.) | Storage stays small. |
 | 9.5 | Performance | Speed tests with ten years of test data on every pull request, indexes where needed, and a test-builds-only "Use test data" switch that never touches your data. | The app stays instant. |
 | 9.6 | Finishing touches | Screen pictures of every screen in each pull request, your list of what to fix, empty states, loading states, error messages, animations and accessibility. | It feels like a finished app. |
 | 9.7 | App icon | Its own adaptive icon (you pick from three), a themed icon, and a TEST band on test builds. | The app looks like yours on the home screen. |
+| 9.8 | Simpler Add entry and default account | Add entry shows type, amount, category, account, date, note and Save, with split, tags, time and the rest under More options. A Cash account is the default from the start, and + New account works from inside an entry. | Adding an entry is obvious and quick. |
 
 ### Flow
 
 1. Screen pictures (9.6a), so every later pull request shows its screens.
-2. Quick add, then the widget.
-3. Daily reminder.
+2. Simpler Add entry and default account, then quick add, then the widget.
+3. Daily reminders.
 4. Clean up jobs.
 5. Performance testing with large data.
 6. App icon.
@@ -527,7 +528,7 @@ Before testing: follow `docs/AI-SETUP.md` once (Groq key, Gemini key, Supabase a
 
 - [ ] Standard checks pass (see [How we work](#how-we-work)).
 - [ ] Widget and quick add work from the home screen.
-- [ ] Daily reminder arrives and is skipped when you already logged.
+- [ ] Daily reminders arrive and are skipped when you already logged.
 - [ ] Screens stay fast with ten years of test data.
 
 ### Test checklist for Darsh
