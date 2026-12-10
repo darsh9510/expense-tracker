@@ -149,6 +149,8 @@ abstract class ScreenPictures(private val look: String, private val fontScale: F
     /** Taps one of Add entry's rows by its tag; if it isn't there, the failure shows what the screen holds. */
     private fun tapRow(label: String) {
         val rows = compose.onAllNodes(hasTestTag("row-$label"))
+        // The form appears once the database has answered, which can take a moment longer than one settle().
+        repeat(10) { if (rows.fetchSemanticsNodes().isEmpty()) settle() }
         if (rows.fetchSemanticsNodes().isEmpty()) throw AssertionError("No row $label. On screen: " + screenWords())
         rows.onFirst().performSemanticsAction(SemanticsActions.OnClick)
         settle()
