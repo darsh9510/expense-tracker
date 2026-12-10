@@ -6,13 +6,17 @@ import androidx.compose.ui.test.hasClickAction
 import androidx.compose.ui.test.hasContentDescription
 import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.junit4.createAndroidComposeRule
+import androidx.compose.ui.test.onFirst
 import androidx.compose.ui.test.onLast
 import androidx.compose.ui.test.onRoot
 import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.performScrollTo
 import androidx.test.core.app.ApplicationProvider
 import androidx.work.testing.WorkManagerTestInitHelper
 import com.darsh.expensetracker.MainActivity
 import com.darsh.expensetracker.core.database.AppDatabase
+import com.darsh.expensetracker.core.database.SettingsStore
+import com.darsh.expensetracker.core.designsystem.ThemeChoice
 import com.darsh.expensetracker.feature.transactions.data.CategoryRepository
 import com.github.takahirom.roborazzi.captureRoboImage
 import dagger.hilt.android.testing.HiltAndroidRule
@@ -44,7 +48,7 @@ import javax.inject.Inject
  */
 @RunWith(RobolectricTestRunner::class)
 @GraphicsMode(GraphicsMode.Mode.NATIVE)
-abstract class ScreenPictures(private val look: String, private val fontScale: Float = 1f) {
+abstract class ScreenPictures(private val look: String, private val fontScale: Float = 1f, private val theme: String = ThemeChoice.DARK) {
     private val hilt = HiltAndroidRule(this)
     private val compose = createAndroidComposeRule<MainActivity>()
 
@@ -63,12 +67,14 @@ abstract class ScreenPictures(private val look: String, private val fontScale: F
 
     @Inject lateinit var db: AppDatabase
     @Inject lateinit var categories: CategoryRepository
+    @Inject lateinit var settings: SettingsStore
 
     @Before fun inject() {
         hilt.inject()
         // Screens with a moving part (a loading spinner, a chart drawing in) never become "idle" by themselves,
         // so the tests move the clock on by hand instead of waiting for stillness.
         compose.mainClock.autoAdvance = false
+        runBlocking { settings.set(SettingsStore.Key.ThemeLook, theme) }
         settle()
     }
 
@@ -109,6 +115,15 @@ abstract class ScreenPictures(private val look: String, private val fontScale: F
         settle()
         picture("05-add-entry")
     }
+    @Test fun timeWheels() {
+        withSample()
+        compose.onNode(hasContentDescription("Add entry")).performClick()
+        settle()
+        compose.onNode(hasText("More options") and hasClickAction()).performClick()
+        settle()
+        compose.onAllNodes(hasText("No time", substring = true) and hasClickAction()).onFirst().performScrollTo().performClick()
+        picture("13-time-wheels")
+    }
     @Test fun peopleEmpty() { tab("People"); picture("06-people-empty") }
     @Test fun people() { withSample(); tab("People"); picture("07-people") }
     @Test fun planEmpty() { tab("Plan"); picture("08-plan-empty") }
@@ -125,7 +140,7 @@ abstract class ScreenPictures(private val look: String, private val fontScale: F
 // A phone the size of the Samsung S25 (about 411 x 891 dp).
 @HiltAndroidTest
 @Config(application = HiltTestApplication::class, sdk = [35], qualifiers = "w411dp-h891dp-notnight-xxhdpi")
-class ScreenPicturesLight : ScreenPictures("light")
+class ScreenPicturesLight : ScreenPictures("light", theme = ThemeChoice.LIGHT)
 
 @HiltAndroidTest
 @Config(application = HiltTestApplication::class, sdk = [35], qualifiers = "w411dp-h891dp-night-xxhdpi")

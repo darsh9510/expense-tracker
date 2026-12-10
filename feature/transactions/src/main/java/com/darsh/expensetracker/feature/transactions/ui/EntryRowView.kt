@@ -24,6 +24,7 @@ import androidx.compose.ui.unit.dp
 import com.darsh.expensetracker.core.common.Money
 import com.darsh.expensetracker.core.designsystem.AppIcon
 import com.darsh.expensetracker.core.designsystem.AppTheme
+import com.darsh.expensetracker.core.designsystem.IconBubble
 import com.darsh.expensetracker.core.designsystem.AppIconView
 import com.darsh.expensetracker.core.designsystem.Spacing
 import com.darsh.expensetracker.feature.transactions.domain.EntryForm
@@ -43,17 +44,14 @@ fun EntryRowView(e: EntryRow, onClick: () -> Unit, modifier: Modifier = Modifier
         verticalAlignment = Alignment.CenterVertically,
     ) {
         val plain = e.isTransfer || e.isDebt
-        val bg = if (plain) MaterialTheme.colorScheme.surfaceVariant else hexColor(e.categoryColor ?: "#455A64")
-        Box(Modifier.size(40.dp).clip(CircleShape).background(bg), contentAlignment = Alignment.Center) {
-            AppIconView(
-                when {
-                    e.isTransfer -> AppIcon.Transactions
-                    e.isDebt -> AppIcon.People
-                    else -> categoryIcon(e.categoryIcon ?: "Category")
-                },
-                null, size = 22.dp, tint = if (plain) grey else Color.White,
-            )
-        }
+        IconBubble(
+            when {
+                e.isTransfer -> AppIcon.Transactions
+                e.isDebt -> AppIcon.People
+                else -> categoryIcon(e.categoryIcon ?: "Category")
+            },
+            if (plain) grey else hexColor(e.categoryColor ?: "#78909C"),
+        )
         Spacer(Modifier.width(Spacing.md))
         Column(Modifier.weight(1f)) {
             val title = when {

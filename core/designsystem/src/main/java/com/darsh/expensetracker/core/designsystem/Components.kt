@@ -1,6 +1,10 @@
 package com.darsh.expensetracker.core.designsystem
 
+import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.layout.ColumnScope
+import androidx.compose.foundation.layout.heightIn
+import androidx.compose.material3.CardDefaults
+import androidx.compose.ui.unit.dp
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.ime
@@ -32,17 +36,23 @@ import com.darsh.expensetracker.core.common.Money
 
 @Composable
 fun PrimaryButton(text: String, onClick: () -> Unit, modifier: Modifier = Modifier, enabled: Boolean = true) {
-    Button(onClick = onClick, modifier = modifier, enabled = enabled) { Text(text) }
+    Button(onClick = onClick, modifier = modifier.heightIn(min = 52.dp), enabled = enabled) { Text(text, style = MaterialTheme.typography.titleSmall) }
 }
 
 @Composable
 fun SecondaryButton(text: String, onClick: () -> Unit, modifier: Modifier = Modifier, enabled: Boolean = true) {
-    OutlinedButton(onClick = onClick, modifier = modifier, enabled = enabled) { Text(text) }
+    OutlinedButton(onClick = onClick, modifier = modifier.heightIn(min = 52.dp), enabled = enabled) { Text(text, style = MaterialTheme.typography.titleSmall) }
 }
 
 @Composable
 fun AppCard(modifier: Modifier = Modifier, content: @Composable ColumnScope.() -> Unit) {
-    Card(modifier = modifier.fillMaxWidth(), content = content)
+    Card(
+        modifier = modifier.fillMaxWidth(),
+        shape = MaterialTheme.shapes.large,
+        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceContainer),
+        border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.6f)),
+        content = content,
+    )
 }
 
 @Composable
@@ -50,8 +60,8 @@ fun SectionHeading(text: String, modifier: Modifier = Modifier) {
     Text(
         text = text,
         style = MaterialTheme.typography.titleMedium,
-        color = MaterialTheme.colorScheme.primary,
-        modifier = modifier.padding(vertical = Spacing.sm),
+        color = MaterialTheme.colorScheme.onSurface,
+        modifier = modifier.padding(top = Spacing.md, bottom = Spacing.sm),
     )
 }
 

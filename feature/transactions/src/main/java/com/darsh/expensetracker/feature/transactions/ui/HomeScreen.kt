@@ -9,6 +9,13 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.material3.HorizontalDivider
+import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.text.style.TextOverflow
+import com.darsh.expensetracker.core.designsystem.IconBubble
+import com.darsh.expensetracker.core.designsystem.ProgressLine
+import com.darsh.expensetracker.core.designsystem.StatTile
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
@@ -36,8 +43,8 @@ import java.time.YearMonth
 import java.time.format.DateTimeFormatter
 
 /**
- * Home (spec 2.13): this month's spending and income, the top 3 categories,
- * account balances and the last 5 entries. Meant to sit inside a scrolling column.
+ * Home (spec 2.13), in look C (spec 9.6b): the hero card (Safe to spend), this month's spending and income,
+ * where the money went, account balances and the last 5 entries. Meant to sit inside a scrolling column.
  */
 @Composable
 fun HomeContent(
@@ -47,7 +54,9 @@ fun HomeContent(
     onSeeAll: () -> Unit,
     /** Your salary as a line under the income total (spec 4.7). Off until v0.4 is released. */
     showIncomeLines: Boolean = true,
-    /** Cards from other features shown under the month's totals, such as Safe to spend (spec 6.3). */
+    /** The big card at the top, such as Safe to spend (spec 6.3). */
+    hero: @Composable () -> Unit = {},
+    /** Cards from other features shown under the month's totals, such as bills coming up (spec 6.4). */
     belowTotals: @Composable () -> Unit = {},
 ) {
     val thisMonth by viewModel.thisMonth.collectAsStateWithLifecycle()
@@ -56,39 +65,43 @@ fun HomeContent(
     val accounts by viewModel.accounts.collectAsStateWithLifecycle()
     val cardLines by viewModel.cardLines.collectAsStateWithLifecycle()
     val summary = EntryList.summary(thisMonth, thisMonthRefunds)
+    val grey = MaterialTheme.colorScheme.onSurfaceVariant
 
     Column(Modifier.padding(horizontal = Spacing.md), verticalArrangement = Arrangement.spacedBy(Spacing.sm)) {
-        AppCard(Modifier.fillMaxWidth()) {
-            Column(Modifier.padding(Spacing.md)) {
-                Text(YearMonth.now().format(DateTimeFormatter.ofPattern("MMMM")), style = MaterialTheme.typography.labelLarge,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant)
-                Row(Modifier.fillMaxWidth().padding(top = Spacing.xs)) {
-                    Total("Spent", Money.formatList(summary.spentPaise), AppTheme.money.expense, Modifier.weight(1f))
-                    Total("Income", Money.formatList(summary.incomePaise), AppTheme.money.income, Modifier.weight(1f))
-                }
-                if (showIncomeLines) {
-                    val incomeRows = thisMonth.filter { it.type == "INCOME" }
-                    val salary = incomeRows.filter { it.categoryId == Income.SALARY_CATEGORY }.sumOf { it.amountPaise }
-                    if (salary > 0) {
-                        Row(Modifier.fillMaxWidth()) {
-                            Spacer(Modifier.weight(1f))
-                            Column(Modifier.weight(1f)) {
-                                Text("Salary " + Money.formatList(salary), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
-                            }
-                        }
-                    }
-                }
-                if (summary.topCategories.isNotEmpty()) {
-                    Text("Top spending", style = MaterialTheme.typography.labelLarge, color = MaterialTheme.colorScheme.onSurfaceVariant,
-                        modifier = Modifier.padding(top = Spacing.md, bottom = Spacing.xs))
+        Spacer(Modifier.height(Spacing.xs))
+        hero()
+
+        Row(horizontalArrangement = Arrangement.spacedBy(Spacing.sm)) {
+            val month = YearMonth.now().format(DateTimeFormatter.ofPattern("MMMM"))
+            StatTile("Spent in $month", Money.formatList(summary.spentPaise), AppTheme.money.expense, Modifier.weight(1f))
+            StatTile("Earned in $month", Money.formatList(summary.incomePaise), AppTheme.money.income, Modifier.weight(1f))
+        }
+        if (showIncomeLines) {
+            val salary = thisMonth.filter { it.type == "INCOME" && it.categoryId == Income.SALARY_CATEGORY }.sumOf { it.amountPaise }
+            if (salary > 0) {
+                Text("Salary " + Money.formatList(salary), style = MaterialTheme.typography.bodySmall, color = grey,
+                    modifier = Modifier.fillMaxWidth().padding(start = Spacing.md), textAlign = TextAlign.End)
+            }
+        }
+
+        if (summary.topCategories.isNotEmpty()) {
+            SectionHeading("Where it went")
+            AppCard {
+                Column(Modifier.padding(Spacing.md), verticalArrangement = Arrangement.spacedBy(14.dp)) {
+                    val most = summary.topCategories.maxOf { it.paise }.coerceAtLeast(1)
                     summary.topCategories.forEach { c ->
-                        Row(Modifier.fillMaxWidth().padding(vertical = 2.dp), verticalAlignment = Alignment.CenterVertically) {
-                            Box(Modifier.size(28.dp).clip(CircleShape).background(hexColor(c.color ?: "#455A64")), contentAlignment = Alignment.Center) {
-                                AppIconView(categoryIcon(c.icon ?: "Category"), null, size = 16.dp, tint = Color.White)
+                        val color = hexColor(c.color ?: "#78909C")
+                        Row(verticalAlignment = Alignment.CenterVertically) {
+                            IconBubble(categoryIcon(c.icon ?: "Category"), color, size = 36.dp)
+                            Spacer(Modifier.width(12.dp))
+                            Column(Modifier.weight(1f)) {
+                                Row(verticalAlignment = Alignment.CenterVertically) {
+                                    Text(c.name, style = MaterialTheme.typography.bodyLarge, modifier = Modifier.weight(1f),
+                                        maxLines = 1, overflow = TextOverflow.Ellipsis)
+                                    Text(Money.formatList(c.paise), style = MaterialTheme.typography.titleSmall)
+                                }
+                                ProgressLine(c.paise.toFloat() / most, color, Modifier.padding(top = 6.dp))
                             }
-                            Spacer(Modifier.width(Spacing.sm))
-                            Text(c.name, modifier = Modifier.weight(1f))
-                            Text(Money.formatList(c.paise), style = MaterialTheme.typography.bodyMedium)
                         }
                     }
                 }
@@ -101,25 +114,25 @@ fun HomeContent(
         if (accounts.isEmpty()) {
             TextButton(onClick = onOpenAccounts) { Text("Add your accounts to see balances here") }
         } else {
-            AppCard(Modifier.fillMaxWidth().clickable(onClick = onOpenAccounts)) {
-                Column(Modifier.padding(Spacing.md), verticalArrangement = Arrangement.spacedBy(Spacing.xs)) {
+            AppCard(Modifier.clickable(onClick = onOpenAccounts)) {
+                Column(Modifier.padding(Spacing.md), verticalArrangement = Arrangement.spacedBy(Spacing.sm)) {
                     accounts.forEach { a ->
                         Row(verticalAlignment = Alignment.CenterVertically) {
                             Column(Modifier.weight(1f)) {
-                                Text(a.name)
-                                cardLines[a.id]?.let {
-                                    Text(it, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
-                                }
+                                Text(a.name, style = MaterialTheme.typography.bodyLarge)
+                                cardLines[a.id]?.let { Text(it, style = MaterialTheme.typography.bodySmall, color = grey) }
                             }
                             Text(
                                 Money.formatList(a.balancePaise),
+                                style = MaterialTheme.typography.titleSmall,
                                 color = if (a.balancePaise < 0) AppTheme.money.expense else MaterialTheme.colorScheme.onSurface,
                             )
                         }
                     }
-                    Row(Modifier.padding(top = Spacing.xs), verticalAlignment = Alignment.CenterVertically) {
-                        Text("Total", style = MaterialTheme.typography.titleSmall, modifier = Modifier.weight(1f))
-                        Text(Money.formatList(accounts.sumOf { it.balancePaise }), style = MaterialTheme.typography.titleSmall)
+                    HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
+                    Row(verticalAlignment = Alignment.CenterVertically) {
+                        Text("Total", style = MaterialTheme.typography.titleSmall, color = grey, modifier = Modifier.weight(1f))
+                        Text(Money.formatList(accounts.sumOf { it.balancePaise }), style = MaterialTheme.typography.titleMedium)
                     }
                 }
             }
@@ -127,13 +140,23 @@ fun HomeContent(
 
         Row(verticalAlignment = Alignment.CenterVertically) {
             SectionHeading("Latest", modifier = Modifier.weight(1f))
-            if (recent.isNotEmpty()) TextButton(onClick = onSeeAll) { Text("See all") }
+            if (recent.isNotEmpty()) TextButton(onClick = onSeeAll, modifier = Modifier.padding(top = Spacing.sm)) { Text("See all") }
         }
         if (recent.isEmpty()) {
-            Text("No entries yet. Tap + to add one.", color = MaterialTheme.colorScheme.onSurfaceVariant)
+            AppCard {
+                Column(Modifier.fillMaxWidth().padding(Spacing.lg), horizontalAlignment = Alignment.CenterHorizontally) {
+                    IconBubble(AppIcon.Add, MaterialTheme.colorScheme.primary, size = 48.dp)
+                    Text("No entries yet", style = MaterialTheme.typography.titleMedium, modifier = Modifier.padding(top = Spacing.sm))
+                    Text("Tap + to add your first one.", color = grey, style = MaterialTheme.typography.bodyMedium)
+                }
+            }
         } else {
-            recent.forEach { e -> EntryRowView(e, onClick = { onOpenEntry(e.id) }) }
+            AppCard {
+                Column(Modifier.padding(vertical = Spacing.xs, horizontal = Spacing.xs)) {
+                    recent.forEach { e -> EntryRowView(e, onClick = { onOpenEntry(e.id) }) }
+                }
+            }
         }
-        Spacer(Modifier.size(80.dp))
+        Spacer(Modifier.size(96.dp))
     }
 }

@@ -1,7 +1,9 @@
 package com.darsh.expensetracker.core.designsystem
 
 import androidx.compose.foundation.isSystemInDarkTheme
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Shapes
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.staticCompositionLocalOf
@@ -17,28 +19,68 @@ object Spacing {
     val xl: Dp = 32.dp
 }
 
-val LocalMoneyColors = staticCompositionLocalOf { LightMoneyColors }
+/** Rounder corners for look C: cards use `large` (22dp). */
+val AppShapes = Shapes(
+    extraSmall = RoundedCornerShape(8.dp),
+    small = RoundedCornerShape(12.dp),
+    medium = RoundedCornerShape(16.dp),
+    large = RoundedCornerShape(22.dp),
+    extraLarge = RoundedCornerShape(28.dp),
+)
+
+val LocalMoneyColors = staticCompositionLocalOf { DarkMoneyColors }
+val LocalLookColors = staticCompositionLocalOf { DarkLookColors }
 
 /**
- * The app's theme. Follows the phone's light or dark setting, and switches straight away
- * when the phone changes (spec 1.6). Text sizes follow the phone's font size setting.
+ * Which look the app uses (spec 9.6b). Dark is the app's main look, so it is the default;
+ * Settings can switch to light, or follow the phone.
+ */
+object ThemeChoice {
+    const val DARK = "dark"
+    const val LIGHT = "light"
+    const val PHONE = "phone"
+    val all = listOf(DARK, LIGHT, PHONE)
+
+    fun label(choice: String) = when (choice) {
+        LIGHT -> "Light"
+        PHONE -> "Same as the phone"
+        else -> "Dark"
+    }
+
+    fun isDark(choice: String, phoneIsDark: Boolean) = when (choice) {
+        LIGHT -> false
+        PHONE -> phoneIsDark
+        else -> true
+    }
+}
+
+/**
+ * The app's theme. Text sizes follow the phone's font size setting.
+ * When the look follows the phone, it switches straight away when the phone changes (spec 1.6).
  */
 @Composable
 fun ExpenseTrackerTheme(
-    darkTheme: Boolean = isSystemInDarkTheme(),
+    choice: String = ThemeChoice.DARK,
+    darkTheme: Boolean = ThemeChoice.isDark(choice, isSystemInDarkTheme()),
     content: @Composable () -> Unit,
 ) {
-    CompositionLocalProvider(LocalMoneyColors provides if (darkTheme) DarkMoneyColors else LightMoneyColors) {
+    CompositionLocalProvider(
+        LocalMoneyColors provides if (darkTheme) DarkMoneyColors else LightMoneyColors,
+        LocalLookColors provides if (darkTheme) DarkLookColors else LightLookColors,
+    ) {
         MaterialTheme(
             colorScheme = if (darkTheme) DarkColors else LightColors,
             typography = AppTypography,
+            shapes = AppShapes,
             content = content,
         )
     }
 }
 
-/** Shortcut: `AppTheme.money.expense`. */
+/** Shortcuts: `AppTheme.money.expense`, `AppTheme.look.heroTop`. */
 object AppTheme {
     val money: MoneyColors
         @Composable get() = LocalMoneyColors.current
+    val look: LookColors
+        @Composable get() = LocalLookColors.current
 }

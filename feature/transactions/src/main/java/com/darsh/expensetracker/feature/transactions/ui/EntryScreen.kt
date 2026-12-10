@@ -48,9 +48,7 @@ import androidx.compose.material3.SuggestionChip
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
-import androidx.compose.material3.TimePicker
 import androidx.compose.material3.rememberDatePickerState
-import androidx.compose.material3.rememberTimePickerState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -82,6 +80,7 @@ import com.darsh.expensetracker.core.designsystem.AppTextField
 import com.darsh.expensetracker.core.designsystem.PrimaryButton
 import com.darsh.expensetracker.core.designsystem.SectionHeading
 import com.darsh.expensetracker.core.designsystem.Spacing
+import com.darsh.expensetracker.core.designsystem.WheelTimePicker
 import com.darsh.expensetracker.feature.transactions.data.SavedEntry
 import com.darsh.expensetracker.feature.transactions.domain.CategoryItem
 import com.darsh.expensetracker.feature.transactions.domain.CategoryRules
@@ -510,14 +509,14 @@ fun EntryScreen(
 
     if (pickingTime) {
         val now = form.time?.let(LocalTime::parse) ?: LocalTime.now()
-        val state = rememberTimePickerState(initialHour = now.hour, initialMinute = now.minute)
+        var picked by remember { mutableStateOf(now.hour to now.minute) }
         AlertDialog(
             onDismissRequest = { pickingTime = false },
             title = { Text("Time") },
-            text = { TimePicker(state = state) },
+            text = { WheelTimePicker(now.hour, now.minute, onChange = { h, m -> picked = h to m }) },
             confirmButton = {
                 TextButton(onClick = {
-                    viewModel.update { it.copy(time = LocalTime.of(state.hour, state.minute).format(EntryViewModel.TIME)) }
+                    viewModel.update { it.copy(time = LocalTime.of(picked.first, picked.second).format(EntryViewModel.TIME)) }
                     pickingTime = false
                 }) { Text("OK") }
             },

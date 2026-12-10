@@ -3,7 +3,14 @@ package com.darsh.expensetracker
 import android.content.Intent
 import android.os.Build
 import android.os.Bundle
+import android.graphics.Color
+import androidx.activity.SystemBarStyle
 import androidx.activity.compose.setContent
+import androidx.compose.foundation.isSystemInDarkTheme
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import com.darsh.expensetracker.core.designsystem.ThemeChoice
 import androidx.activity.enableEdgeToEdge
 import androidx.activity.viewModels
 import androidx.activity.ComponentActivity
@@ -28,7 +35,14 @@ class MainActivity : ComponentActivity() {
         handleNotification(intent)
 
         setContent {
-            ExpenseTrackerTheme {
+            val look by viewModel.themeLook.collectAsStateWithLifecycle()
+            val dark = ThemeChoice.isDark(look, isSystemInDarkTheme())
+            // The clock and battery icons at the top follow the app's look, not the phone's.
+            LaunchedEffect(dark) {
+                val bars = if (dark) SystemBarStyle.dark(Color.TRANSPARENT) else SystemBarStyle.light(Color.TRANSPARENT, Color.TRANSPARENT)
+                enableEdgeToEdge(statusBarStyle = bars, navigationBarStyle = bars)
+            }
+            ExpenseTrackerTheme(darkTheme = dark) {
                 AppShell(viewModel = viewModel)
             }
         }

@@ -42,6 +42,8 @@ class SettingsStore @Inject constructor(private val dao: SettingsDao) {
         StarterCashDone("starter_cash_done", "false", DEVICE),
         /** Add entry's "More options" was open last time (spec 9.8). */
         EntryMoreOpen("entry_more_open", "false", DEVICE),
+        /** The app's look (spec 9.6b): "dark" (the default), "light", or "phone" to follow the phone. */
+        ThemeLook("theme_look", "dark", DEVICE),
     }
 
     fun observeString(key: Key): Flow<String> = dao.observe(key.key).map { it?.value ?: key.default }

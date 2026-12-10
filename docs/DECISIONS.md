@@ -9,6 +9,17 @@ Every important decision, newest first. Each entry says what was decided, why, a
 
 ---
 
+## D-29: The app's new look is "dark and premium"
+**Date:** 10 December 2026 · **Status:** Active
+
+**Decision:** Darsh picked look C from three drawn options. The app is dark by default: a near-black background, soft grey cards with 22dp corners, mint as the main colour and amber as a second accent, with a deep green "hero" card for Safe to spend at the top of Home. Two fonts come with the app: Space Grotesk for headings and amounts, Manrope for the rest (both free under the SIL Open Font License, about 300 KB together). A light version with the same colours stays in Settings > Look, which also offers "Same as the phone". The round clock for picking a time is replaced by scroll wheels (hour, minute, AM/PM).
+
+**Why:** Darsh found the old look plain, "like a starter app", and the clock face hard to use.
+
+**Affects:** core/designsystem (Color, Type, Theme, Look, WheelTimePicker), every screen's cards, Settings, spec 9.6b. Replaces spec 1.6's "follow the phone's light or dark setting" as the default.
+
+---
+
 ## D-28: What v0.9 Polish builds
 **Date:** 10 December 2026 · **Status:** Active
 

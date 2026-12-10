@@ -23,7 +23,8 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.darsh.expensetracker.core.common.Money
-import com.darsh.expensetracker.core.designsystem.AppCard
+import com.darsh.expensetracker.core.designsystem.HeroCard
+import com.darsh.expensetracker.core.designsystem.StatTile
 import com.darsh.expensetracker.core.designsystem.AppTheme
 import com.darsh.expensetracker.core.designsystem.Spacing
 import com.darsh.expensetracker.feature.planning.domain.Planner
@@ -38,16 +39,24 @@ fun SafeToSpendCard(viewModel: PlanViewModel) {
     val value by viewModel.safeToSpend.collectAsStateWithLifecycle()
     val s = value ?: return
     var open by remember { mutableStateOf(false) }
-    AppCard(Modifier.fillMaxWidth().clickable { open = true }) {
-        Column(Modifier.padding(Spacing.md)) {
-            Text("Safe to spend this month", style = MaterialTheme.typography.labelLarge, color = MaterialTheme.colorScheme.onSurfaceVariant)
-            Text(
-                Planner.headline(s),
-                style = MaterialTheme.typography.headlineSmall,
-                color = if (s.totalPaise < 0) AppTheme.money.expense else MaterialTheme.colorScheme.onSurface,
-            )
-            Planner.perDayText(s)?.let { Text(it, style = MaterialTheme.typography.bodyMedium) }
+    val look = AppTheme.look
+    HeroCard(onClick = { open = true }) {
+        Text("Safe to spend this month", style = MaterialTheme.typography.labelLarge, color = look.onHeroSoft)
+        Text(
+            Planner.headline(s),
+            style = MaterialTheme.typography.displaySmall,
+            color = if (s.totalPaise < 0) look.heroSpend else look.onHero,
+            modifier = Modifier.padding(top = Spacing.xs),
+        )
+        Planner.perDayText(s)?.let {
+            Text(it, style = MaterialTheme.typography.bodyMedium, color = look.onHeroSoft, modifier = Modifier.padding(top = Spacing.xs))
         }
+        Row(Modifier.padding(top = Spacing.md), horizontalArrangement = Arrangement.spacedBy(Spacing.sm)) {
+            StatTile("Cash, bank and UPI", Money.formatList(s.moneyPaise), look.onHero, Modifier.weight(1f), onDark = true)
+            StatTile("Cards and bills", Money.formatList(s.cardOwedPaise + s.billsPaise), look.onHero, Modifier.weight(1f), onDark = true)
+        }
+        Text("Tap to see how it's worked out", style = MaterialTheme.typography.labelMedium, color = look.heroAccent,
+            modifier = Modifier.padding(top = Spacing.md))
     }
     if (open) SafeToSpendBreakdown(s, onClose = { open = false })
 }

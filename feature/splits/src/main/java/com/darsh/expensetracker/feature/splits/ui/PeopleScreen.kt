@@ -106,8 +106,9 @@ private fun androidx.compose.foundation.lazy.LazyListScope.peopleItems(
 ) {
     item(key = "totals") {
         val (owedToYou, youOwe) = People.totals(active)
+        // Inner padding keeps the totals off the card's edge (Darsh, 10 Dec 2026).
         AppCard(Modifier.fillMaxWidth().padding(bottom = Spacing.sm)) {
-            Row(Modifier.fillMaxWidth()) {
+            Row(Modifier.fillMaxWidth().padding(horizontal = Spacing.lg, vertical = Spacing.md)) {
                 Total("Owed to you", owedToYou, AppTheme.money.income, Modifier.weight(1f))
                 Total("You owe", youOwe, AppTheme.money.expense, Modifier.weight(1f))
             }

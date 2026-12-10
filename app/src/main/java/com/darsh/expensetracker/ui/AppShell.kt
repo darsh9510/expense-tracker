@@ -574,10 +574,10 @@ fun AppShell(viewModel: AppViewModel) {
         floatingActionButton = {
             // The "+" for a new entry, on Home and Transactions (spec 2.4).
             if (current == Screen.Home || current == Screen.Transactions) {
-                FloatingActionButton(onClick = { route = ROUTE_ENTRY_NEW }) { AppIconView(AppIcon.Add, "Add entry") }
+                FloatingActionButton(onClick = { route = ROUTE_ENTRY_NEW }, containerColor = MaterialTheme.colorScheme.primary, contentColor = MaterialTheme.colorScheme.onPrimary) { AppIconView(AppIcon.Add, "Add entry") }
             }
             if (current == Screen.People) {
-                FloatingActionButton(onClick = { route = ROUTE_PERSON_NEW }) { AppIconView(AppIcon.PersonAdd, "Add person") }
+                FloatingActionButton(onClick = { route = ROUTE_PERSON_NEW }, containerColor = MaterialTheme.colorScheme.primary, contentColor = MaterialTheme.colorScheme.onPrimary) { AppIconView(AppIcon.PersonAdd, "Add person") }
             }
         },
         bottomBar = {
@@ -604,8 +604,8 @@ fun AppShell(viewModel: AppViewModel) {
                         onOpenAccounts = { route = ROUTE_ACCOUNTS },
                         onOpenEntry = { id -> route = "$ROUTE_OPEN:$id" },
                         onSeeAll = { currentName = Screen.Transactions.name },
+                        hero = { SafeToSpendCard(planViewModel) },
                         belowTotals = {
-                            SafeToSpendCard(planViewModel)
                             UpcomingPreview(planViewModel, onOpen = { r -> route = r }, onSeeAll = { currentName = Screen.Plan.name })
                         },
                     )
