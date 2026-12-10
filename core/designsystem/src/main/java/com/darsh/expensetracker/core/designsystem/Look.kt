@@ -58,7 +58,7 @@ fun StatTile(label: String, value: String, valueColor: Color, modifier: Modifier
             maxLines = 1,
             overflow = TextOverflow.Ellipsis,
         )
-        Text(value, style = MaterialTheme.typography.titleLarge, color = valueColor, maxLines = 1, overflow = TextOverflow.Ellipsis)
+        Text(value, style = MaterialTheme.typography.titleMedium, color = valueColor, maxLines = 1, overflow = TextOverflow.Ellipsis)
     }
 }
 

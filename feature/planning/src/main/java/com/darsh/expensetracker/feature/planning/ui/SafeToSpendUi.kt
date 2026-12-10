@@ -41,9 +41,10 @@ fun SafeToSpendCard(viewModel: PlanViewModel) {
     var open by remember { mutableStateOf(false) }
     val look = AppTheme.look
     HeroCard(onClick = { open = true }) {
-        Text("Safe to spend this month", style = MaterialTheme.typography.labelLarge, color = look.onHeroSoft)
+        val over = s.totalPaise < 0
+        Text(if (over) "Over this month by" else "Safe to spend this month", style = MaterialTheme.typography.labelLarge, color = look.onHeroSoft)
         Text(
-            Planner.headline(s),
+            Money.formatList(if (over) -s.totalPaise else s.totalPaise),
             style = MaterialTheme.typography.displaySmall,
             color = if (s.totalPaise < 0) look.heroSpend else look.onHero,
             modifier = Modifier.padding(top = Spacing.xs),
