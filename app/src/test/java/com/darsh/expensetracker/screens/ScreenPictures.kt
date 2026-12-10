@@ -133,10 +133,22 @@ abstract class ScreenPictures(private val look: String, private val fontScale: F
         picture("05d-add-entry-when-sheet")
     }
 
+    /** Every text and tag on screen, in one line, so a failure message shows what was there. */
+    private fun screenWords(): String {
+        val out = mutableListOf<String>()
+        fun walk(n: androidx.compose.ui.semantics.SemanticsNode) {
+            n.config.getOrNull(androidx.compose.ui.semantics.SemanticsProperties.Text)?.let { t -> out += t.joinToString("/") }
+            n.config.getOrNull(androidx.compose.ui.semantics.SemanticsProperties.TestTag)?.let { out += "#$it" }
+            n.children.forEach(::walk)
+        }
+        walk(compose.onRoot(useUnmergedTree = true).fetchSemanticsNode())
+        return out.joinToString(" | ")
+    }
+
     /** Taps one of Add entry's rows by its tag; if it isn't there, the failure shows what the screen holds. */
     private fun tapRow(label: String) {
         val rows = compose.onAllNodes(hasTestTag("row-$label"))
-        if (rows.fetchSemanticsNodes().isEmpty()) throw AssertionError("No row $label. Screen:\n" + compose.onRoot().printToString())
+        if (rows.fetchSemanticsNodes().isEmpty()) throw AssertionError("No row $label. On screen: " + screenWords())
         rows.onFirst().performSemanticsAction(SemanticsActions.OnClick)
         settle()
     }
