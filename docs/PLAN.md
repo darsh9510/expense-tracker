@@ -629,5 +629,5 @@ Every requirement in `README.md`, and the release that delivers it.
 
 ## Later and out of scope
 
-- **Later (after v1.0):** automatic reading of bank SMS messages. Planned for v1.1, spec 11.3 (Darsh, 11 Dec 2026).
-- **Out of scope:** receipt photos, debt simplification, automatic category suggestions, XIRR, LLM market analysis.
+- **Later (after v1.0):** nothing at the moment.
+- **Out of scope:** automatic reading of bank SMS messages (D-54: Play Protect blocks the app when it asks for SMS permission), receipt photos, debt simplification, automatic category suggestions, XIRR, LLM market analysis.

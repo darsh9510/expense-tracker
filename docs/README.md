@@ -114,7 +114,7 @@ This file is the reference for the app's functional requirements. Requirements a
 
 ## Later
 
-- Automatic reading of bank SMS messages.
+- Nothing at the moment. (Automatic reading of bank SMS messages was dropped on 11 December 2026: Play Protect blocks installing the app when it asks for SMS permission. See D-54.)
 
 ## Out of scope
 
