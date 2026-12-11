@@ -65,7 +65,27 @@ data class MonthSummary(val spentPaise: Long, val incomePaise: Long, val topCate
 /** The third total on the Entries tab (10.4 item 1): a label and an amount in paise. */
 data class ThirdTotal(val label: String, val paise: Long)
 
+/** The totals on Entries that can be tapped to filter the list (spec 10.4 item 5). */
+enum class TotalFilter(val label: String) {
+    SPENT("spent"), INCOME("income");
+
+    companion object {
+        /** What tapping [tapped] does when [current] is on: the same one again turns the filter off. */
+        fun tap(current: TotalFilter?, tapped: TotalFilter): TotalFilter? = if (current == tapped) null else tapped
+    }
+}
+
 object EntryList {
+
+    /**
+     * The entries behind a total (spec 10.4 item 5), in the same order. Spent: expenses and the refunds that lower
+     * them. Income: income and standalone cashback, the same rule as [summary]. Null shows everything.
+     */
+    fun filtered(entries: List<EntryRow>, filter: TotalFilter?): List<EntryRow> = when (filter) {
+        null -> entries
+        TotalFilter.SPENT -> entries.filter { it.type == "EXPENSE" || (it.isRefund && it.refundOfId != null) }
+        TotalFilter.INCOME -> entries.filter { it.type == "INCOME" || (it.isRefund && it.refundOfId == null) }
+    }
 
     /**
      * The third total on the Entries tab (spec 10.4 item 1). This month: safe to spend, the same figure as Home

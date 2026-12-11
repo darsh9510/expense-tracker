@@ -48,6 +48,12 @@ import java.time.LocalDate
 import androidx.compose.ui.platform.testTag
 import java.time.YearMonth
 import java.time.format.DateTimeFormatter
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.foundation.background
+import androidx.compose.foundation.selection.selectable
+import androidx.compose.foundation.layout.heightIn
+import androidx.compose.ui.semantics.Role
+import com.darsh.expensetracker.feature.transactions.domain.TotalFilter
 
 /** The Transactions tab: one month of entries, grouped by day (spec 2.13). */
 @Composable
@@ -63,6 +69,8 @@ fun TransactionsScreen(
     val entries by viewModel.monthEntries.collectAsStateWithLifecycle()
     val refunds by viewModel.monthRefunds.collectAsStateWithLifecycle()
     val today = LocalDate.now()
+    // Tapping Spent or Income shows only those entries (spec 10.4 item 5).
+    var filter by rememberSaveable { mutableStateOf<TotalFilter?>(null) }
 
     Column(Modifier.fillMaxSize().padding(top = LocalTopBarSpace.current)) {
         MonthPicker(month, onPick = viewModel::setMonth, onSearch = onSearch)
@@ -76,8 +84,14 @@ fun TransactionsScreen(
         LazyColumn(contentPadding = PaddingValues(start = Spacing.md, end = Spacing.md, bottom = LocalBottomBarSpace.current + 96.dp)) {
             item(key = "totals") {
                 Row(Modifier.fillMaxWidth().padding(vertical = Spacing.sm)) {
-                    Total("Spent", Money.formatList(summary.spentPaise), AppTheme.money.expense, Modifier.weight(1f))
-                    Total("Income", Money.formatList(summary.incomePaise), AppTheme.money.income, Modifier.weight(1f))
+                    Total(
+                        "Spent", Money.formatList(summary.spentPaise), AppTheme.money.expense, Modifier.weight(1f).testTag("total-spent"),
+                        selected = filter == TotalFilter.SPENT, onClick = { filter = TotalFilter.tap(filter, TotalFilter.SPENT) },
+                    )
+                    Total(
+                        "Income", Money.formatList(summary.incomePaise), AppTheme.money.income, Modifier.weight(1f).testTag("total-income"),
+                        selected = filter == TotalFilter.INCOME, onClick = { filter = TotalFilter.tap(filter, TotalFilter.INCOME) },
+                    )
                     EntryList.thirdTotal(month, YearMonth.now(), summary, safeToSpendPaise)?.let { t ->
                         val color = when {
                             t.label == "Over by" || t.paise < 0 -> AppTheme.money.expense
@@ -87,7 +101,28 @@ fun TransactionsScreen(
                     }
                 }
             }
-            EntryList.byDay(list).forEach { day ->
+            val shown = EntryList.filtered(list, filter)
+            filter?.let { f ->
+                item(key = "filter") {
+                    Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+                        Text(
+                            "Showing ${f.label} only",
+                            style = MaterialTheme.typography.bodyMedium,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                            modifier = Modifier.weight(1f),
+                        )
+                        TextButton(onClick = { filter = null }, modifier = Modifier.testTag("filter-show-all")) { Text("Show all") }
+                    }
+                    if (shown.isEmpty()) {
+                        Text(
+                            "No ${f.label} in ${month.format(MONTH)}.",
+                            style = MaterialTheme.typography.bodyLarge,
+                            modifier = Modifier.padding(vertical = Spacing.lg),
+                        )
+                    }
+                }
+            }
+            EntryList.byDay(shown).forEach { day ->
                 item(key = "d-${day.date}") {
                     Row(Modifier.fillMaxWidth().padding(top = Spacing.md, bottom = Spacing.xs), verticalAlignment = Alignment.CenterVertically) {
                         Text(EntryList.dayLabel(day.date, today), style = MaterialTheme.typography.titleSmall, modifier = Modifier.weight(1f))
@@ -153,8 +188,22 @@ internal fun MonthPicker(month: YearMonth, onPick: (YearMonth) -> Unit, onSearch
 }
 
 @Composable
-internal fun Total(label: String, value: String, color: androidx.compose.ui.graphics.Color, modifier: Modifier = Modifier) {
-    Column(modifier) {
+internal fun Total(
+    label: String,
+    value: String,
+    color: androidx.compose.ui.graphics.Color,
+    modifier: Modifier = Modifier,
+    selected: Boolean = false,
+    onClick: (() -> Unit)? = null,
+) {
+    val tappable = if (onClick == null) modifier else modifier
+        .padding(end = Spacing.xs)
+        .clip(MaterialTheme.shapes.medium)
+        .background(if (selected) MaterialTheme.colorScheme.primary.copy(alpha = 0.16f) else androidx.compose.ui.graphics.Color.Transparent)
+        .selectable(selected = selected, role = Role.Tab, onClick = onClick)
+        .heightIn(min = 48.dp)
+        .padding(horizontal = Spacing.xs, vertical = 2.dp)
+    Column(tappable) {
         Text(label, style = MaterialTheme.typography.labelLarge, color = MaterialTheme.colorScheme.onSurfaceVariant)
         Text(value, style = MaterialTheme.typography.titleMedium, color = color, maxLines = 1)
     }
