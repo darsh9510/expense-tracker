@@ -128,7 +128,7 @@ fun SettingsScreen(
                         }
                     }
                 }
-                // D-36: the home screen icon.
+                // D-36, D-58: the home screen icon.
                 Text("App icon", style = MaterialTheme.typography.bodyLarge, modifier = Modifier.padding(top = Spacing.md))
                 val context = LocalContext.current
                 var icon by remember { mutableStateOf(LauncherIcon.current(context)) }
@@ -145,7 +145,7 @@ fun SettingsScreen(
                                 Modifier.size(64.dp).clip(RoundedCornerShape(20.dp))
                                     .border(2.dp, if (chosen) MaterialTheme.colorScheme.onSurface else Color.Transparent, RoundedCornerShape(20.dp))
                                     .padding(4.dp).clip(RoundedCornerShape(16.dp))
-                                    .background(Brush.linearGradient(listOf(Color(0xFF161A22), Color(0xFF07080A)))),
+                                    .background(Brush.linearGradient(li.background.map { Color(it) })),
                                 contentAlignment = Alignment.Center,
                             ) {
                                 Image(

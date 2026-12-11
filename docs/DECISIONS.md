@@ -9,6 +9,17 @@ Every important decision, newest first. Each entry says what was decided, why, a
 
 ---
 
+## D-58: Savings rings is the new default app icon
+**Date:** 11 December 2026 · **Status:** Active
+
+**Decision:** A third app icon, "Savings rings", is added and made the default: three soft pastel rings (lavender, mint, peach) filling up like progress bars, on a pale lavender background. The trend line and the glow ring stay as choices in Settings > Look > App icon. Someone who already picked an icon keeps it; only phones that never picked one switch. Like the others it is an activity alias with PNG art per density, a one-colour vector for themed icons and a TEST label in test builds. Each icon now carries its own background colours for the Settings preview. This updates D-36's default; the rest of D-36 stands.
+
+**Why:** Darsh asked for more icon ideas beyond glowing ones (round 2 of 12 designs, drawn after looking at current finance app icons) and picked J, Savings rings, as the default.
+
+**Affects:** the app's manifest (new alias, default switched), res launcher files in main and debug, LauncherIcon and the Settings Look card.
+
+---
+
 ## D-57: Public home page and privacy policy for Google sign-in
 **Date:** 11 December 2026 · **Status:** Active
 
