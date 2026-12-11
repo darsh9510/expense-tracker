@@ -74,6 +74,8 @@ import com.darsh.expensetracker.feature.transactions.ui.CategoryEditScreen
 import com.darsh.expensetracker.feature.transactions.ui.EntryScreen
 import com.darsh.expensetracker.feature.transactions.ui.EntryViewModel
 import com.darsh.expensetracker.feature.transactions.ui.HistoryScreen
+import com.darsh.expensetracker.feature.transactions.ui.EntrySummaryScreen
+import com.darsh.expensetracker.feature.transactions.ui.EntrySummaryViewModel
 import com.darsh.expensetracker.feature.transactions.ui.HistoryViewModel
 import com.darsh.expensetracker.feature.transactions.ui.HomeContent
 import com.darsh.expensetracker.feature.transactions.ui.TrashScreen
@@ -179,6 +181,7 @@ fun AppShell(viewModel: AppViewModel) {
     val entryViewModel: EntryViewModel = hiltViewModel()
     val listViewModel: ListViewModel = hiltViewModel()
     val historyViewModel: HistoryViewModel = hiltViewModel()
+    val summaryViewModel: EntrySummaryViewModel = hiltViewModel()
     val searchViewModel: SearchViewModel = hiltViewModel()
     val templatesViewModel: TemplatesViewModel = hiltViewModel()
     val recurringViewModel: RecurringViewModel = hiltViewModel()
@@ -268,7 +271,8 @@ fun AppShell(viewModel: AppViewModel) {
         val r: String = shownRoute
         BackHandler {
             when {
-                backToSearch && r.startsWith("$ROUTE_ENTRY_EDIT:") -> closeEntry()
+                backToSearch && r.startsWith("$ROUTE_ENTRY_VIEW:") -> closeEntry()
+                r.startsWith("$ROUTE_ENTRY_VIEW:") -> closeEntry()
                 r == ROUTE_RECURRING_EDIT -> route = recurringBack
                 else -> route = parentOf(r)
             }
@@ -472,7 +476,8 @@ fun AppShell(viewModel: AppViewModel) {
             r.startsWith("$ROUTE_OPEN:") -> {
                 val entryId = r.substringAfter(":")
                 LaunchedEffect(entryId) {
-                    route = if (settleViewModel.opensHere(entryId)) "$ROUTE_SETTLE_EDIT:$entryId" else "$ROUTE_ENTRY_EDIT:$entryId"
+                    // Other entries open to their summary page first (spec 10.4 item 2).
+                    route = if (settleViewModel.opensHere(entryId)) "$ROUTE_SETTLE_EDIT:$entryId" else "$ROUTE_ENTRY_VIEW:$entryId"
                 }
             }
             r.startsWith("$ROUTE_BUDGET:") -> BudgetDetailScreen(
@@ -541,15 +546,28 @@ fun AppShell(viewModel: AppViewModel) {
                 onEdit = { id -> recurringViewModel.startEdit(id); recurringBack = ROUTE_RECURRING; route = ROUTE_RECURRING_EDIT },
             )
             r == ROUTE_RECURRING_EDIT -> RecurringEditScreen(recurringViewModel, onDone = { route = recurringBack })
+            r.startsWith("$ROUTE_ENTRY_VIEW:") -> EntrySummaryScreen(
+                summaryViewModel, entryId = r.substringAfter(":"),
+                onBack = closeEntry,
+                onEdit = { id -> route = "$ROUTE_ENTRY_EDIT:$id" },
+                onOpenEntry = { id -> route = "$ROUTE_OPEN:$id" },
+                onOpenHistory = { id -> route = "$ROUTE_ENTRY_HISTORY:$id" },
+            )
+            // Edit returns to the summary, which shows the saved changes. Moving to Trash closes both.
             r.startsWith("$ROUTE_ENTRY_EDIT:") -> EntryScreen(
-                entryViewModel, entryId = r.substringAfter(":"), onSaved = afterSave, onClose = closeEntry,
+                entryViewModel, entryId = r.substringAfter(":"),
+                onSaved = { saved ->
+                    if (saved.action == com.darsh.expensetracker.feature.transactions.domain.HistoryAction.DELETE) afterSave(saved)
+                    else route = "$ROUTE_ENTRY_VIEW:${r.substringAfter(":")}"
+                },
+                onClose = { route = "$ROUTE_ENTRY_VIEW:${r.substringAfter(":")}" },
                 onAddRefund = { expenseId -> route = "$ROUTE_ENTRY_REFUND:$expenseId" },
                 onOpenHistory = { id -> route = "$ROUTE_ENTRY_HISTORY:$id" },
                 onMakeRecurring = makeRecurring,
             )
             r.startsWith("$ROUTE_ENTRY_HISTORY:") -> HistoryScreen(
                 historyViewModel, entryId = r.substringAfter(":"),
-                onBack = { route = "$ROUTE_ENTRY_EDIT:${r.substringAfter(":")}" },
+                onBack = { route = "$ROUTE_ENTRY_VIEW:${r.substringAfter(":")}" },
                 onRestored = afterSave,
             )
             r == ROUTE_TRASH -> TrashScreen(historyViewModel, onBack = { route = null })
@@ -746,6 +764,7 @@ private const val ROUTE_TAGS = "tags"
 private const val ROUTE_ENTRY_NEW = "entry_new"
 private const val ROUTE_ENTRY_PREFILL = "entry_prefill"
 private const val ROUTE_ENTRY_EDIT = "entry_edit"
+private const val ROUTE_ENTRY_VIEW = "entry_view"
 private const val ROUTE_ENTRY_REFUND = "entry_refund"
 private const val ROUTE_ENTRY_HISTORY = "entry_history"
 private const val ROUTE_TRASH = "trash"
@@ -808,7 +827,8 @@ private fun parentOf(route: String): String? = when {
     route == ROUTE_SUBSCRIPTION_NEW || route.startsWith("$ROUTE_SUBSCRIPTION:") -> ROUTE_SUBSCRIPTIONS
     route.startsWith("$ROUTE_SUB_PAY:") -> "$ROUTE_SUBSCRIPTION:${route.substringAfter(":")}"
     route.startsWith("$ROUTE_PAY_CARD:") -> "$ROUTE_CARD:${route.substringAfter(":").substringBefore(":")}"
-    route.startsWith("$ROUTE_ENTRY_HISTORY:") -> "$ROUTE_ENTRY_EDIT:${route.substringAfter(":")}"
+    route.startsWith("$ROUTE_ENTRY_HISTORY:") -> "$ROUTE_ENTRY_VIEW:${route.substringAfter(":")}"
+    route.startsWith("$ROUTE_ENTRY_EDIT:") -> "$ROUTE_ENTRY_VIEW:${route.substringAfter(":")}"
     route.startsWith("$ROUTE_CATEGORY_NEW:") || route.startsWith("$ROUTE_CATEGORY_EDIT:") -> ROUTE_CATEGORIES
     route.startsWith("$ROUTE_PERSON_EDIT:") -> "$ROUTE_PERSON:${route.substringAfter(":")}"
     route.startsWith("$ROUTE_AI_REVIEW:") || route == ROUTE_AI_SEES || route == ROUTE_AI_CHAT -> ROUTE_AI

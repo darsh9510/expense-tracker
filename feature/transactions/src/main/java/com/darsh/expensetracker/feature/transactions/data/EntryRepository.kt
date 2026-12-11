@@ -16,6 +16,8 @@ import com.darsh.expensetracker.feature.splits.domain.SplitForm
 import com.darsh.expensetracker.feature.splits.domain.SplitPlan
 import com.darsh.expensetracker.feature.splits.domain.Splits
 import com.darsh.expensetracker.feature.transactions.domain.EntryForm
+import com.darsh.expensetracker.feature.transactions.domain.LinkedEntry
+import com.darsh.expensetracker.feature.transactions.domain.SummaryRows
 import com.darsh.expensetracker.feature.transactions.domain.EntryList
 import com.darsh.expensetracker.feature.transactions.domain.EntryRow
 import com.darsh.expensetracker.feature.transactions.domain.Search
@@ -126,6 +128,24 @@ class EntryRepository @Inject constructor(
 
     /** The account used on the last saved entry, preselected next time. */
     suspend fun lastAccountId(): String? = settings.getString(SettingsStore.Key.LastEntryAccountId).ifEmpty { null }
+
+    /** The saved rows for an entry's summary page (spec 10.4 item 2), or null if it's gone or in Trash. */
+    suspend fun summaryRows(id: String): SummaryRows? {
+        val t = dao.get(id) ?: return null
+        if (t.isDeleted) return null
+        val tagNames = tags.observe().first().associate { it.id to it.name }
+        val link = { e: TransactionEntity -> LinkedEntry(e.id, e.date, e.amountPaise) }
+        return SummaryRows(
+            id = t.id, type = t.type, amountPaise = t.amountPaise, mySharePaise = t.mySharePaise, date = t.date, time = t.time,
+            categoryId = t.categoryId, subcategoryId = t.subcategoryId, accountId = t.accountId, toAccountId = t.toAccountId,
+            note = t.note, tags = tags.tagIdsOf(id).mapNotNull(tagNames::get),
+            shares = splits.shares(id), paidByPersonId = t.paidByPersonId,
+            refunds = if (t.type == "EXPENSE") dao.refundsOf(id).sortedBy { it.date }.map(link) else emptyList(),
+            refundOf = t.refundOfId?.let { dao.get(it) }?.takeIf { !it.isDeleted }?.let(link),
+            recurringRuleId = t.recurringRuleId, sipId = t.sipId, subscriptionId = t.subscriptionId, incomeSourceId = t.incomeSourceId,
+            historyRows = history.observe(id).first().size,
+        )
+    }
 
     /** A saved entry as a form, for editing. Null if it's gone or isn't an expense or income. */
     suspend fun load(id: String): EntryForm? {

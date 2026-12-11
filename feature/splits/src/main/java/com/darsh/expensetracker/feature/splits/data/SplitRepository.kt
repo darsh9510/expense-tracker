@@ -17,6 +17,12 @@ import javax.inject.Singleton
 class SplitRepository @Inject constructor(private val dao: SplitDao, private val ledger: LedgerRepository) {
 
     /** The split of an entry, exactly as typed, or null. [paidBy] comes from the entry itself. */
+    /** Each part of an entry's split as saved: (person id, or null for you; share in paise). Empty when not split. */
+    suspend fun shares(transactionId: String): List<Pair<String?, Long>> {
+        val split = dao.forEntry(transactionId) ?: return emptyList()
+        return dao.sharesOf(split.id).map { it.personId to it.sharePaise }
+    }
+
     suspend fun load(transactionId: String, paidBy: String?): SplitPlan? {
         val split = dao.forEntry(transactionId) ?: return null
         val parts = dao.sharesOf(split.id).map { SplitPart(it.personId, it.inputValue) }
