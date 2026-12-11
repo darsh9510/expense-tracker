@@ -59,7 +59,23 @@ data class CategoryTotal(val categoryId: String, val name: String, val icon: Str
 data class MonthSummary(val spentPaise: Long, val incomePaise: Long, val topCategories: List<CategoryTotal>)
 
 /** The list rules: grouping and totals. Transfers never count as spending or income. */
+/** The third total on the Entries tab (10.4 item 1): a label and an amount in paise. */
+data class ThirdTotal(val label: String, val paise: Long)
+
 object EntryList {
+
+    /**
+     * The third total on the Entries tab (spec 10.4 item 1). This month: safe to spend, the same figure as Home
+     * ("Over by" when it's below zero), or nothing while it's still loading. A past or future month:
+     * what was left over, income minus spent.
+     */
+    fun thirdTotal(month: YearMonth, thisMonth: YearMonth, summary: MonthSummary, safeToSpendPaise: Long?): ThirdTotal? =
+        if (month == thisMonth) {
+            safeToSpendPaise?.let { if (it < 0) ThirdTotal("Over by", -it) else ThirdTotal("Safe to spend", it) }
+        } else {
+            ThirdTotal("Left over", summary.incomePaise - summary.spentPaise)
+        }
+
 
     /** What an entry adds to "spent": your own share of expenses. Transfers, income and refunds add nothing. */
     fun spentBy(e: EntryRow): Long = if (e.type == "EXPENSE") e.mySharePaise else 0
