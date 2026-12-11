@@ -96,6 +96,12 @@ class BudgetRepository @Inject constructor(private val db: AppDatabase) {
 
     suspend fun delete(categoryId: String?, now: Long = System.currentTimeMillis()) = dao.deleteBudget(categoryId, now)
 
+    /** Moves a budget to another category (Darsh, 11 Dec 2026): the new one gets the limit, the old one is removed. */
+    suspend fun move(from: String?, to: String?, amountPaise: Long, month: YearMonth, now: Long = System.currentTimeMillis()) = db.withTransaction {
+        dao.deleteBudget(from, now)
+        save(to, amountPaise, month, now)
+    }
+
     /** Sends each budget's 80% and 100% alerts at most once a month (spec 6.1). Safe to run as often as you like. */
     suspend fun checkAlerts(today: LocalDate, now: Long = System.currentTimeMillis()): List<Notice> {
         val month = YearMonth.from(today)

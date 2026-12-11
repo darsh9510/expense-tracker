@@ -9,6 +9,17 @@ Every important decision, newest first. Each entry says what was decided, why, a
 
 ---
 
+## D-50: A budget's category can be changed
+**Date:** 11 December 2026 · **Status:** Active
+
+**Decision:** When you open a budget, the Category row opens the same list as for a new budget. Picking another category moves the budget: the new category gets the limit from this month, and the old budget is removed (as "Remove this budget" does). Categories that already have a budget are not offered.
+
+**Why:** Darsh tapped the Category row on a budget and nothing happened. Moving it is what he expected, and keeps one budget per category.
+
+**Affects:** `BudgetRepository.move`, `PlanViewModel`, the budget screen.
+
+---
+
 ## D-49: Finishing touches are shared pieces, and taps are checked on every screen picture
 **Date:** 11 December 2026 · **Status:** Active
 

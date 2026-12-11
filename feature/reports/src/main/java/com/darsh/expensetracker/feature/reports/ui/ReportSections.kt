@@ -1,5 +1,6 @@
 package com.darsh.expensetracker.feature.reports.ui
 
+import com.darsh.expensetracker.feature.reports.domain.ReportFormat
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.rememberScrollState
@@ -235,18 +236,13 @@ internal fun IncomeVsExpenseSection(now: Savings, bars: List<SavingsBar>, income
             colors = listOf(AppTheme.money.income, AppTheme.money.expense),
             labels = bars.map { barLabel(it.period) },
             lastIsCurrent = bars.lastOrNull()?.isCurrent == true,
+            amountsOnBars = false,
         )
-        Row(Modifier.fillMaxWidth()) {
-            bars.forEach { b ->
-                Text(
-                    b.savings?.rateText ?: " ",
-                    style = MaterialTheme.typography.labelSmall,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                    textAlign = androidx.compose.ui.text.style.TextAlign.Center,
-                    modifier = Modifier.weight(1f),
-                )
-            }
-        }
+        // Two bars a month are too narrow for their amounts (Darsh, 11 Dec 2026), so each month's money in, money
+        // out and savings rate are written in rows under its month instead.
+        BarRow(bars.map { it.savings?.incomePaise?.let(ReportFormat::compact) }, AppTheme.money.income)
+        BarRow(bars.map { it.savings?.spentPaise?.let(ReportFormat::compact) }, AppTheme.money.expense)
+        BarRow(bars.map { it.savings?.rateText }, MaterialTheme.colorScheme.onSurfaceVariant)
         if (incomeLines.isNotEmpty()) {
             Text("Income by category", style = MaterialTheme.typography.labelLarge, color = MaterialTheme.colorScheme.onSurfaceVariant)
             incomeLines.forEach { l ->
@@ -255,6 +251,24 @@ internal fun IncomeVsExpenseSection(now: Savings, bars: List<SavingsBar>, income
                     Text(Money.formatList(l.paise), style = MaterialTheme.typography.bodyMedium)
                 }
             }
+        }
+    }
+}
+
+/** One line of small figures, one under each bar. */
+@Composable
+private fun BarRow(texts: List<String?>, color: androidx.compose.ui.graphics.Color) {
+    Row(Modifier.fillMaxWidth()) {
+        texts.forEach { t ->
+            Text(
+                t ?: " ",
+                style = MaterialTheme.typography.labelSmall,
+                color = color,
+                maxLines = 1,
+                softWrap = false,
+                textAlign = androidx.compose.ui.text.style.TextAlign.Center,
+                modifier = Modifier.weight(1f),
+            )
         }
     }
 }

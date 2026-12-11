@@ -95,6 +95,8 @@ internal fun Bars(
     lastIsCurrent: Boolean,
     average: Long? = null,
     onTap: ((Int) -> Unit)? = null,
+    /** Amounts on top of each bar. Off when bars are too narrow to hold them; the screen shows them below instead. */
+    amountsOnBars: Boolean = true,
 ) {
     val count = labels.size
     val columns = colors.map { color ->
@@ -124,7 +126,7 @@ internal fun Bars(
         else listOf(HorizontalLine(y = { average / 100.0 }, line = averageLine, labelComponent = averageText, label = { "Average " + Money.formatList(average) }))
     }
     val chart = rememberCartesianChart(
-        rememberColumnCartesianLayer(columnProvider = provider, dataLabel = dataLabel, dataLabelValueFormatter = moneyLabel),
+        rememberColumnCartesianLayer(columnProvider = provider, dataLabel = if (amountsOnBars) dataLabel else null, dataLabelValueFormatter = moneyLabel),
         bottomAxis = HorizontalAxis.rememberBottom(valueFormatter = xLabel, guideline = null),
         decorations = decorations,
     )
