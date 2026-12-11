@@ -567,6 +567,7 @@ New ideas that come up while building go here, never into the feature being buil
 | 4 Dec 2026 | Per person, copy-ready WhatsApp statement listing each entry's date, description, category and share, plus the total owed. Uses existing data, no database change. | v0.3, as part of 3.9 (D-12) |
 | 5 Dec 2026 | Tax for the financial year (April to March), beyond the 80C helper. Darsh will decide the details after the current releases are built. | To be decided |
 | 11 Dec 2026 | Alert points chosen per budget (for example 50%, 75%, 90%, 100%, or none) instead of the fixed 80% and 100%. | To be decided |
+| 11 Dec 2026 | Warn when an entry is saved with a date before its account's opening date, since such entries don't count in the balance or safe to spend. | v1.0 (Darsh) |
 
 ---
 
