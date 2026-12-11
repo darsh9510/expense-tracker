@@ -9,14 +9,16 @@ The requirements are in `docs/README.md`. Darsh also keeps copies of these docs 
 ## Commands
 - No Android SDK is needed locally: GitHub Actions builds everything (`.github/workflows/build.yml`).
 - Tests: `./gradlew test`. Build: `./gradlew assembleDebug assembleRelease`.
-- `debug` is the test build (shows the developer switch). `release` is the daily app. Both are signed with the same key.
+- `debug` is the test build (shows the Developer section: unfinished screens, ten-year test data, start-up timings). `release` is the daily app. Both are signed with the same key.
+- Each pull request publishes a pre-release `pr-N` with both APKs; a push to `main` publishes `build-N`. Darsh creates each `vX.Y` release on GitHub (sessions can't push tags).
+- Plain Kotlin `core:common` tests can run outside Android Studio in a small Gradle project; everything else is checked on CI.
 
 ## How we work
 1. One feature = one spec in `specs/` (from `specs/_TEMPLATE.md`), approved by Darsh before code.
 2. Tests first, written from the spec's checks.
-3. One branch and one pull request per feature. Never merge a pull request unless every check is green (D-10: GitHub can't enforce this on a free private repo).
+3. One branch and one pull request per feature. Never merge a pull request unless every check is green (D-10). Pull requests with a visible change wait for Darsh's OK on the test APK.
 4. Unfinished screens are hidden behind the developer switch.
-5. Bugs: a GitHub Issue, then a failing test that reproduces it, then the fix, shipped as a patch version (v0.x.y).
+5. Bugs: a GitHub Issue, then a failing test that reproduces it, then the fix, shipped as a patch version (vX.Y.Z).
 6. New ideas go to the Backlog in `docs/PLAN.md`, never into the feature being built.
 7. Every decision gets a new dated entry in `docs/DECISIONS.md`. Old entries are never edited.
 
@@ -29,5 +31,7 @@ The requirements are in `docs/README.md`. Darsh also keeps copies of these docs 
 - The AI never receives notes or raw entries, only summaries.
 - Icons come from Material Symbols via `AppIcon` in `core/designsystem`. Never emoji (D-11, enforced by a test).
 - The daily APK must stay under 15 MB (D-13, checked by CI). Add a library only when it earns its size.
-- Never commit signing keys, passwords or API keys.
+- Never commit signing keys, passwords or API keys. The repository is public.
+- No pop-up or snackbar bars anywhere in the app; messages are lines on the screen.
+- No SMS permission (D-54).
 - Explain things to Darsh in plain English: he has no app development experience.

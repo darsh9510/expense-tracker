@@ -2,7 +2,7 @@
 
 An Android app for personal finance, built for a Samsung S25. Single user for now.
 
-This file is the reference for the app's functional requirements. Requirements are final as of 3 December 2026.
+This file is the reference for the app's functional requirements. Requirements were final as of 3 December 2026; later changes agreed with Darsh are listed in `DECISIONS.md` and included below (up to v1.1, December 2026).
 
 ## Contents
 
@@ -80,7 +80,7 @@ This file is the reference for the app's functional requirements. Requirements a
 
 ## 8. Planning
 
-- **Category budgets** with alerts at 80% and 100%.
+- **Category budgets** with alerts. Each budget picks its own alert points: 50, 75, 80, 90 or 100%, or any whole percent typed in (1 to 500%), or none. New budgets warn at 80% and 100%.
 - **Savings goals.**
 - **Safe to spend:** the amount left to spend for the rest of the month.
 - **Upcoming bills:** a timeline of the next 30 days.
@@ -103,8 +103,9 @@ This file is the reference for the app's functional requirements. Requirements a
 
 ## 11. App basics
 
-- Offline first, with cloud sync.
+- Offline first, with cloud sync after Google sign-in.
 - Home screen widget and quick add.
+- **Home your way:** show or hide each Home card, hold and drag cards into your own order, and pick what each card shows, in a live editor on Home.
 - Backup and restore.
 - Dark mode.
 - Indian rupee (₹) as the default currency.

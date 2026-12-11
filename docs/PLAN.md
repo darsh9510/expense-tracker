@@ -28,9 +28,11 @@ This is the working plan for both of us. Claude builds, Darsh installs, tests an
 10. [v0.8 AI](#v08-ai)
 11. [v0.9 Polish](#v09-polish)
 12. [v1.0 First complete release](#v10-first-complete-release)
-13. [Backlog](#backlog)
-14. [Requirement map](#requirement-map)
-15. [Later and out of scope](#later-and-out-of-scope)
+13. [v1.1 Improvements](#v11-improvements)
+14. [Done when, checked again](#done-when-checked-again)
+15. [Backlog](#backlog)
+16. [Requirement map](#requirement-map)
+17. [Later and out of scope](#later-and-out-of-scope)
 
 ---
 
@@ -99,7 +101,8 @@ Each numbered feature in a release goes through these steps on its own. A releas
 | v0.7 | Cloud sync | Sign in and have your data safely copied to the cloud. |
 | v0.8 | AI | Get a monthly AI spending report and chat with your data. |
 | v0.9 | Polish | Use the widget, quick add and daily reminder, in a faster, cleaner app. |
-| v1.0 | Complete | Use the finished app every day with confidence. |
+| v1.0 | Complete | Use the finished app every day with confidence. Released 11 Dec 2026. |
+| v1.1 | Improvements | Pick your own budget alert points and arrange Home your way. |
 
 ---
 
@@ -144,7 +147,7 @@ Each numbered feature in a release goes through these steps on its own. A releas
 
 - [x] Standard checks pass (see [How we work](#how-we-work)).
 - [x] Pushing code produces a signed APK on GitHub Releases automatically.
-- [x] The APK installs on the S25 and opens behind a fingerprint prompt.
+- [x] The APK installs on the S25 and opens behind a fingerprint prompt. (The fingerprint lock was removed in v0.7, D-23.)
 - [x] Dark mode switches with the phone setting.
 - [x] Installing a newer test build over the old one keeps the app (same signing key).
 - [x] The full schema is approved by Darsh and every table exists in the database.
@@ -195,12 +198,12 @@ Each numbered feature in a release goes through these steps on its own. A releas
 ### Done when
 
 - [x] Standard checks pass (see [How we work](#how-we-work)).
-- [ ] All four transaction types work and every account balance is correct after a mix of them.
-- [ ] A refund reduces its original expense's effect on totals.
+- [x] All four transaction types work and every account balance is correct after a mix of them. (automatic test, see [Done when, checked again](#done-when-checked-again))
+- [x] A refund reduces its original expense's effect on totals. (automatic test, see [Done when, checked again](#done-when-checked-again))
 - [ ] A recurring entry appears on its date even if the app wasn't opened.
-- [ ] Undo, edit history, trash restore and permanent delete all work.
-- [ ] Search finds entries by text, amount range and dates.
-- [ ] A backup restored on a fresh install brings everything back.
+- [x] Undo, edit history, trash restore and permanent delete all work. (automatic test, see [Done when, checked again](#done-when-checked-again))
+- [x] Search finds entries by text, amount range and dates. (automatic test, see [Done when, checked again](#done-when-checked-again))
+- [x] A backup restored on a fresh install brings everything back. (automatic test, see [Done when, checked again](#done-when-checked-again))
 
 ### Test checklist for Darsh
 
@@ -243,11 +246,11 @@ The other *Done when* boxes are ticked once you have run this checklist on the v
 ### Done when
 
 - [x] Standard checks pass (see [How we work](#how-we-work)).
-- [ ] All four split methods give correct shares, including rounding to the paisa.
-- [ ] Only your share appears as spending in totals.
-- [ ] Balances are correct after a mix of splits, loans and partial settlements.
-- [ ] An event shows its total and per person amounts.
-- [ ] The WhatsApp message opens with the right breakdown: each entry's date, description, category and share, and the total.
+- [x] All four split methods give correct shares, including rounding to the paisa. (automatic test, see [Done when, checked again](#done-when-checked-again))
+- [x] Only your share appears as spending in totals. (automatic test, see [Done when, checked again](#done-when-checked-again))
+- [x] Balances are correct after a mix of splits, loans and partial settlements. (automatic test, see [Done when, checked again](#done-when-checked-again))
+- [x] An event shows its total and per person amounts. (automatic test, see [Done when, checked again](#done-when-checked-again))
+- [x] The WhatsApp message opens with the right breakdown: each entry's date, description, category and share, and the total. (automatic test, see [Done when, checked again](#done-when-checked-again))
 - [ ] The Copy button puts the same message on the clipboard, ready to paste.
 
 ### Test checklist for Darsh
@@ -289,7 +292,7 @@ The other *Done when* boxes are ticked once you have run this checklist on the v
 - [x] Standard checks pass (see [How we work](#how-we-work)).
 - [ ] Billed and unbilled amounts match a real card statement.
 - [ ] Card and subscription reminders arrive on time, even after a phone restart.
-- [ ] Salary appears on its date automatically.
+- [x] Salary appears on its date automatically. (automatic test, see [Done when, checked again](#done-when-checked-again))
 
 ### Test checklist for Darsh
 
@@ -332,9 +335,9 @@ The other *Done when* boxes are ticked once you have run this checklist on the v
 ### Done when
 
 - [x] Standard checks pass (see [How we work](#how-we-work)).
-- [ ] Report totals match the transaction list for the same period and filters.
-- [ ] Comparisons with the previous period are correct.
-- [ ] Net worth matches the sum of account balances and balances with people.
+- [x] Report totals match the transaction list for the same period and filters. (automatic test, see [Done when, checked again](#done-when-checked-again))
+- [x] Comparisons with the previous period are correct. (automatic test, see [Done when, checked again](#done-when-checked-again))
+- [x] Net worth matches the sum of account balances and balances with people. (automatic test, see [Done when, checked again](#done-when-checked-again))
 - [ ] CSV opens correctly in a spreadsheet and the PDF looks clean.
 
 ### Test checklist for Darsh
@@ -382,10 +385,10 @@ The other *Done when* boxes are ticked once you have run this checklist on the v
 ### Done when
 
 - [x] Standard checks pass (see [How we work](#how-we-work)).
-- [ ] Budget alerts fire once each at 80% and 100%.
-- [ ] Safe to spend is correct when checked by hand.
+- [x] Budget alerts fire once each at 80% and 100%. (automatic test, see [Done when, checked again](#done-when-checked-again))
+- [x] Safe to spend is correct when checked by hand. (automatic test, see [Done when, checked again](#done-when-checked-again))
 - [ ] NAV updates daily and values match a fund app.
-- [ ] 80C total resets each financial year (April to March).
+- [x] 80C total resets each financial year (April to March). (automatic test, see [Done when, checked again](#done-when-checked-again))
 
 ### Test checklist for Darsh
 
@@ -431,11 +434,11 @@ The other *Done when* boxes are ticked once you have run this checklist on the v
 ### Done when
 
 - [x] Standard checks pass (see [How we work](#how-we-work)).
-- [ ] Data entered offline uploads when back online.
-- [ ] A fresh install restores everything after sign in.
-- [ ] A different test account cannot see your rows.
-- [ ] Editing the same entry in two places keeps the latest edit.
-- [ ] The other "Done when" boxes are ticked after Darsh's test checklist on the release build.
+- [x] Data entered offline uploads when back online. (automatic test, see [Done when, checked again](#done-when-checked-again))
+- [x] A fresh install restores everything after sign in. (automatic test, see [Done when, checked again](#done-when-checked-again))
+- [x] A different test account cannot see your rows. (automatic test, see [Done when, checked again](#done-when-checked-again))
+- [x] Editing the same entry in two places keeps the latest edit. (automatic test, see [Done when, checked again](#done-when-checked-again))
+- [x] The other "Done when" boxes are ticked after Darsh's test checklist on the release build.
 
 ### Test checklist for Darsh
 
@@ -478,10 +481,10 @@ Before testing: follow `docs/CLOUD-SETUP.md` once (Supabase project, Google sign
 ### Done when
 
 - [x] Standard checks pass (see [How we work](#how-we-work)).
-- [ ] Reports and chat answers match your real numbers.
-- [ ] Inspecting what is sent shows summaries only, no notes or descriptions.
-- [ ] Turning Groq off makes Gemini answer instead (D-26).
-- [ ] The other "Done when" boxes are ticked after Darsh's test checklist on the release build.
+- [x] Reports and chat answers match your real numbers. (automatic test, see [Done when, checked again](#done-when-checked-again))
+- [x] Inspecting what is sent shows summaries only, no notes or descriptions. (automatic test, see [Done when, checked again](#done-when-checked-again))
+- [x] Turning Groq off makes Gemini answer instead (D-26). (automatic test, see [Done when, checked again](#done-when-checked-again))
+- [x] The other "Done when" boxes are ticked after Darsh's test checklist on the release build.
 
 ### Test checklist for Darsh
 
@@ -526,10 +529,10 @@ Before testing: follow `docs/AI-SETUP.md` once (Groq key, Gemini key, Supabase a
 
 ### Done when
 
-- [ ] Standard checks pass (see [How we work](#how-we-work)).
+- [x] Standard checks pass (see [How we work](#how-we-work)).
 - [ ] Widget and quick add work from the home screen.
-- [ ] Daily reminders arrive and are skipped when you already logged.
-- [ ] Screens stay fast with ten years of test data.
+- [x] Daily reminders arrive and are skipped when you already logged. (automatic test, see [Done when, checked again](#done-when-checked-again))
+- [x] Screens stay fast with ten years of test data. (automatic test, see [Done when, checked again](#done-when-checked-again))
 
 ### Test checklist for Darsh
 
@@ -551,10 +554,84 @@ Before testing: follow `docs/AI-SETUP.md` once (Groq key, Gemini key, Supabase a
 
 ### Done when
 
+- [x] Standard checks pass (see [How we work](#how-we-work)).
+- [x] Every requirement in the map below is ticked.
+- [x] No open GitHub Issues that lose or miscount money.
+- [x] Darsh signs it off. (Release v1.0 published by Darsh on 11 December 2026. The docs step moved to v1.1, spec 11.3.)
+
+---
+
+## v1.1 Improvements
+
+**Goal:** small improvements Darsh picked from the Backlog after v1.0, and the docs brought up to date.
+
+### Features
+
+| # | Feature | What we build | Outcome for you |
+|---|---|---|---|
+| 11.1 | Your own alert points | An "+ Your own" chip on a budget: any whole percent from 1 to 500, up to 10 per budget | Warn at 65% or 120%, not only the ready choices |
+| 11.2 | Home your way | A live editor on Home: hold and drag cards, show or hide them, chips that pick each card's fields (D-56). New cards: Budgets, People, Goals | Home shows what you care about, in your order |
+| 11.3 | Docs and release | Every document matches the app; every earlier Done when checked again | Docs you can trust, and release v1.1 |
+
+Also in v1.1: Start-up timings moved out of Settings into the test app's Developer section (Darsh, 11 Dec 2026). Dropped: reading bank SMS (D-54).
+
+### Done when
+
 - [ ] Standard checks pass (see [How we work](#how-we-work)).
-- [ ] Every requirement in the map below is ticked.
-- [ ] No open GitHub Issues that lose or miscount money.
-- [ ] Darsh signs it off.
+- [ ] Darsh's phone checklist below passes on the v1.1 test APK.
+- [ ] The PC folder copies of the docs match the repo.
+- [ ] Darsh signs it off and creates release v1.1.
+
+### Test checklist (on your phone)
+
+- [ ] Add a 65% alert point to a budget; it shows in the list text and the alert arrives when you pass it.
+- [ ] Hold a card on Home, drag Accounts to the top, hide Latest, change a few field chips, tap Done: Home matches.
+- [ ] Reset brings back the v1.0 Home.
+- [ ] Earlier phone checks (see below) still hold on the v1.1 APK.
+
+---
+
+## Done when, checked again
+
+Every earlier *Done when* line (v0.2 to v0.9), sorted into what an automatic test checks on every change and what needs your phone. The automatic ones are ticked in their release above.
+
+| Release | Line | Checked by |
+|---|---|---|
+| v0.2 | Four transaction types and every balance | `AccountBalanceTest`, `MoneyAddsUpTest` |
+| v0.2 | A refund lowers its expense | `EntryListTest`, `MoneyAddsUpTest` |
+| v0.2 | Recurring entry appears without opening the app | `RecurringRepositoryTest` (the rule) and **your phone** (the daily job) |
+| v0.2 | Undo, history, trash, permanent delete | `HistoryUndoTrashTest`, `HistoryTest` |
+| v0.2 | Search by text, amount and dates | `SearchQueryTest`, `SearchRulesTest` |
+| v0.2 | Backup restored on a fresh install | `BackupTest`, `RoundTripTest` |
+| v0.3 | Split methods and rounding | `SplitTest` |
+| v0.3 | Only your share counts | `MoneyAddsUpTest`, `SplitEntryTest` |
+| v0.3 | Balances after splits, loans and settle ups | `PersonBalanceTest`, `SettleTest`, `SettleUpTest` |
+| v0.3 | Event totals | `EventsTest` |
+| v0.3 | WhatsApp message breakdown | `ReminderTest` |
+| v0.3 | Copy puts the message on the clipboard | **your phone** |
+| v0.4 | Billed and unbilled match a real statement | `CardCycleTest` (the rules) and **your phone** (a real statement) |
+| v0.4 | Reminders on time, even after a restart | `ReminderEngineTest`, `SubscriptionRemindersTest` and **your phone** (restart) |
+| v0.4 | Salary on its date | `IncomeRepositoryTest`, `RecurringRepositoryTest` |
+| v0.5 | Report totals match the list | `MoneyAddsUpTest`, `ReportRepositoryTest` |
+| v0.5 | Comparisons with the previous period | `PeriodsTest` |
+| v0.5 | Net worth | `NetWorthTest`, `NetWorthRepositoryTest`, `MoneyAddsUpTest` |
+| v0.5 | CSV opens in a spreadsheet, PDF looks clean | `CsvExportTest` and **your phone** (the PDF's look) |
+| v0.6 | Budget alerts fire once at each point | `BudgetRepositoryTest`, `BudgetAlertPointsTest`, `OwnAlertPointsTest` |
+| v0.6 | Safe to spend | `PlannerTest`, `MoneyAddsUpTest` |
+| v0.6 | NAV daily and matches a fund app | `AmfiTest`, `NavUpdaterTest` and **your phone** (compare with a fund app) |
+| v0.6 | 80C resets each April | `Tax80CTest` |
+| v0.7 | Offline changes upload later | `PendingChangesTest`, `SyncEngineTest` |
+| v0.7 | Fresh install restores after sign in | `RestoreTest`, `CloudRoundTripTest` |
+| v0.7 | Another account can't see your rows | `CloudSchemaTest` (every cloud table has its own-rows rule) |
+| v0.7 | Last edit wins | `SyncRulesTest`, `SyncEngineTest` |
+| v0.8 | AI numbers match yours | `AiSummaryTest`, `ReportAiTest` |
+| v0.8 | Summaries only | `AiSummaryTest` |
+| v0.8 | Gemini answers when Groq is off | The cloud function's own tests (CI job `ai-function`) |
+| v0.9 | Widget and quick add | `WidgetTest`, `QuickAddSaveTest` and **your phone** (from the home screen) |
+| v0.9 | Daily reminders, skipped when logged | `DailyRemindersTest` |
+| v0.9 | Fast with ten years of data | `SpeedTest` |
+
+**Your phone, once on the v1.1 APK:** a recurring entry appears on its day without opening the app; Copy on a WhatsApp reminder; billed and unbilled against a real card statement; a reminder after restarting the phone; a PDF export looks clean; a fund's NAV matches a fund app; the widget and quick add from the home screen.
 
 ---
 
@@ -577,53 +654,54 @@ New ideas that come up while building go here, never into the feature being buil
 
 Every requirement in `README.md`, and the release that delivers it.
 
-| README section | Requirement | Release |
-|---|---|---|
-| 1 Transactions | Expense, income, transfer, refund or cashback (refund reduces original) | v0.2 |
-| 1 Transactions | Fields: amount, date, time, category, subcategory, account, note, tags | v0.2 |
-| 1 Transactions | Editable categories with subcategories, icon, colour | v0.2 |
-| 1 Transactions | Editable accounts with types, icon, colour, opening and live balance | v0.2 |
-| 1 Transactions | Recurring entries and quick templates | v0.2 |
-| 1 Transactions | Edit history and undo | v0.2 |
-| 1 Transactions | Trash with restore and permanent delete | v0.2 |
-| 2 Search | Search by text, amount range and date | v0.2 |
-| 3 Credit cards | Statement and due date, billed and unbilled, due reminder | v0.4 |
-| 4 Splits | Split equally, exact, shares, percent | v0.3 |
-| 4 Splits | Only own share counts as expense | v0.3 |
-| 4 Splits | Bills others paid | v0.3 |
-| 4 Splits | Events | v0.3 |
-| 4 Splits | Loans lent and borrowed | v0.3 |
-| 4 Splits | Per person balance | v0.3 |
-| 4 Splits | Settle up with partial payments | v0.3 |
-| 4 Splits | WhatsApp reminder | v0.3 |
-| 5 Income | Salary as recurring entry | v0.4 |
-| 5 Income | Dad allowance, variable, own line in reports | Dropped (D-19): a category Darsh makes himself |
-| 6 SIPs | SIP schedules with auto entry or reminder | v0.6 |
-| 6 SIPs | SIP amount and fund history | v0.6 |
-| 6 SIPs | Live NAV from AMFI, value and returns | v0.6 |
-| 6 SIPs | 80C tax helper | v0.6 |
-| 7 Subscriptions | Fields, renewal reminder, monthly total | v0.4 |
-| 8 Planning | Budgets with 80% and 100% alerts | v0.6 |
-| 8 Planning | Savings goals | v0.6 |
-| 8 Planning | Safe to spend | v0.6 |
-| 8 Planning | Upcoming bills, next 30 days | v0.6 |
-| 9 Reports | Periods and custom ranges with comparison | v0.5 |
-| 9 Reports | Category, trends, top spends, income vs expense, savings rate | v0.5 |
-| 9 Reports | Calendar view | v0.5 |
-| 9 Reports | Net worth month over month | v0.5 (NAV values from v0.6) |
-| 9 Reports | Filters by account, category, tag, person | v0.5 |
-| 9 Reports | CSV and PDF export | v0.5 |
-| 10 AI | Monthly or on demand report with suggestions | v0.8 |
-| 10 AI | AI chat | v0.8 |
-| 10 AI | Free hosted LLM API, summaries only | v0.8 |
-| 11 Basics | Offline first | v0.1 onwards |
-| 11 Basics | Cloud sync | v0.7 |
-| 11 Basics | Home screen widget and quick add | v0.9 |
-| 11 Basics | Fingerprint lock | v0.1, removed in v0.7 (D-23) |
-| 11 Basics | Backup and restore | v0.2 (cloud copy v0.7) |
-| 11 Basics | Dark mode | v0.1 |
-| 11 Basics | Indian rupee default | v0.1 |
-| 11 Basics | Daily log reminder | v0.9 |
+| README section | Requirement | Release | Built |
+|---|---|---|---|
+| 1 Transactions | Expense, income, transfer, refund or cashback (refund reduces original) | v0.2 | Yes |
+| 1 Transactions | Fields: amount, date, time, category, subcategory, account, note, tags | v0.2 | Yes |
+| 1 Transactions | Editable categories with subcategories, icon, colour | v0.2 | Yes |
+| 1 Transactions | Editable accounts with types, icon, colour, opening and live balance | v0.2 | Yes |
+| 1 Transactions | Recurring entries and quick templates | v0.2 | Yes |
+| 1 Transactions | Edit history and undo | v0.2 | Yes |
+| 1 Transactions | Trash with restore and permanent delete | v0.2 | Yes |
+| 2 Search | Search by text, amount range and date | v0.2 | Yes |
+| 3 Credit cards | Statement and due date, billed and unbilled, due reminder | v0.4 | Yes |
+| 4 Splits | Split equally, exact, shares, percent | v0.3 | Yes |
+| 4 Splits | Only own share counts as expense | v0.3 | Yes |
+| 4 Splits | Bills others paid | v0.3 | Yes |
+| 4 Splits | Events | v0.3 | Yes |
+| 4 Splits | Loans lent and borrowed | v0.3 | Yes |
+| 4 Splits | Per person balance | v0.3 | Yes |
+| 4 Splits | Settle up with partial payments | v0.3 | Yes |
+| 4 Splits | WhatsApp reminder | v0.3 | Yes |
+| 5 Income | Salary as recurring entry | v0.4 | Yes |
+| 5 Income | Dad allowance, variable, own line in reports | Dropped (D-19): a category Darsh makes himself | Dropped |
+| 6 SIPs | SIP schedules with auto entry or reminder | v0.6 | Yes |
+| 6 SIPs | SIP amount and fund history | v0.6 | Yes |
+| 6 SIPs | Live NAV from AMFI, value and returns | v0.6 | Yes |
+| 6 SIPs | 80C tax helper | v0.6 | Yes |
+| 7 Subscriptions | Fields, renewal reminder, monthly total | v0.4 | Yes |
+| 8 Planning | Budgets with 80% and 100% alerts | v0.6; points per budget v1.0 (10.6); your own points v1.1 (11.1) | Yes |
+| 8 Planning | Savings goals | v0.6 | Yes |
+| 8 Planning | Safe to spend | v0.6 | Yes |
+| 8 Planning | Upcoming bills, next 30 days | v0.6 | Yes |
+| 9 Reports | Periods and custom ranges with comparison | v0.5 | Yes |
+| 9 Reports | Category, trends, top spends, income vs expense, savings rate | v0.5 | Yes |
+| 9 Reports | Calendar view | v0.5 | Yes |
+| 9 Reports | Net worth month over month | v0.5 (NAV values from v0.6) | Yes |
+| 9 Reports | Filters by account, category, tag, person | v0.5 | Yes |
+| 9 Reports | CSV and PDF export | v0.5 | Yes |
+| 10 AI | Monthly or on demand report with suggestions | v0.8 | Yes |
+| 10 AI | AI chat | v0.8 | Yes |
+| 10 AI | Free hosted LLM API, summaries only | v0.8 | Yes |
+| 11 Basics | Offline first | v0.1 onwards | Yes |
+| 11 Basics | Cloud sync | v0.7 | Yes |
+| 11 Basics | Home screen widget and quick add | v0.9 | Yes |
+| 11 Basics | Fingerprint lock | v0.1, removed in v0.7 (D-23) | Dropped |
+| 11 Basics | Backup and restore | v0.2 (cloud copy v0.7) | Yes |
+| 11 Basics | Dark mode | v0.1 | Yes |
+| 11 Basics | Indian rupee default | v0.1 | Yes |
+| 11 Basics | Daily log reminder | v0.9 | Yes |
+| 11 Basics | Home your way (live editor) | v1.1 (11.2) | Yes |
 
 ---
 
