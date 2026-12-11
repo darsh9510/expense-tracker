@@ -31,7 +31,7 @@ import javax.inject.Inject
 @OptIn(ExperimentalCoroutinesApi::class)
 @HiltViewModel
 class ListViewModel @Inject constructor(
-    entries: EntryRepository,
+    private val entries: EntryRepository,
     cards: com.darsh.expensetracker.core.database.CreditCardStore,
     private val settings: SettingsStore,
 ) : ViewModel() {
