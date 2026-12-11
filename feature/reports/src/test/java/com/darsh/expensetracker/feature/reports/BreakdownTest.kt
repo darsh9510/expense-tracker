@@ -62,8 +62,32 @@ class BreakdownTest {
         val lines = Breakdown.lines(now, emptyList(), many)
         assertEquals(3, lines.size)
         val slices = Breakdown.chartSlices(lines)
-        assertEquals(listOf("Food", "Others"), slices.map { it.name })
+        assertEquals(listOf("Food", "Other"), slices.map { it.name })
         assertEquals(40_00L, slices.last().paise)
+    }
+
+    @Test fun slicesUnderFivePercentAreGroupedAsOther() {
+        val many = cats + listOf("a", "b", "c").associateWith { CategoryInfo(it, it.uppercase(), "Category", "#000000", null) }
+        // 4% and 4.5% go to Other; 6% keeps its own slice.
+        val now = listOf(e("EXPENSE", 855_00), e("EXPENSE", 60_00, cat = "a"), e("EXPENSE", 40_00, cat = "b"), e("EXPENSE", 45_00, cat = "c"))
+        val slices = Breakdown.chartSlices(Breakdown.lines(now, emptyList(), many))
+        assertEquals(listOf("Food", "A", "Other"), slices.map { it.name })
+        assertEquals(85_00L, slices.last().paise)
+    }
+
+    @Test fun labelPercentsAddUpToAHundredWithRoundingOnTheBiggest() {
+        val p = Breakdown.labelPercents(listOf(333L, 333L, 334L))
+        assertEquals(100, p.sum())
+        assertEquals(listOf(33, 33, 34), p)
+        val q = Breakdown.labelPercents(listOf(6_000L, 1_950L, 2_050L))
+        assertEquals(100, q.sum())
+        assertEquals(listOf(61, 19, 20), q)
+        assertEquals(listOf(0, 0), Breakdown.labelPercents(listOf(0L, 0L)))
+    }
+
+    @Test fun sliceLabelsAreShort() {
+        assertEquals("Food 32%", Breakdown.sliceLabel("Food", 32))
+        assertEquals("Entertainm… 7%", Breakdown.sliceLabel("Entertainment", 7))
     }
 
     @Test fun trendBarsAndAverage() {

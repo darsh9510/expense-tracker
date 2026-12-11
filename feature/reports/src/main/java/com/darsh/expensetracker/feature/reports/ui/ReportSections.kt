@@ -1,5 +1,11 @@
 package com.darsh.expensetracker.feature.reports.ui
 
+import com.darsh.expensetracker.feature.reports.domain.Breakdown
+import com.darsh.expensetracker.core.designsystem.Dot
+import androidx.compose.ui.graphics.Color
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.ui.draw.clip
+import androidx.compose.foundation.background
 import com.darsh.expensetracker.feature.reports.domain.ReportFormat
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.horizontalScroll
@@ -101,11 +107,17 @@ internal fun CategorySection(
             Text(if (showIncome) "No income in this period" else "No spending in this period", color = MaterialTheme.colorScheme.onSurfaceVariant)
             return@SectionCard
         }
-        val total = lines.sumOf { it.paise }
-        Donut(slices.map { it.paise }, slices.map { hexColor(it.color) }, centre = Money.formatList(total), caption = if (showIncome) "Income" else "Spent")
+        // Labels on the chart itself, and a tapped slice shows in the middle (spec 10.4 item 3).
+        var picked by remember(slices) { mutableStateOf<Int?>(null) }
+        LabelledDonut(slices, caption = if (showIncome) "Income" else "Spent", selected = picked, onSelect = { picked = it })
+        val pickedLine = picked?.let { slices.getOrNull(it) }
+        val sliceIds = slices.mapNotNull { it.id }.toSet()
         lines.forEach { line ->
+            val inOther = line.id !in sliceIds && slices.any { it.id == null && it.name == Breakdown.OTHER }
+            val dot = if (inOther) hexColor(Breakdown.OTHERS_COLOR) else hexColor(line.color)
+            val highlighted = pickedLine != null && (pickedLine.id == line.id && pickedLine.name == line.name || (pickedLine.name == Breakdown.OTHER && pickedLine.id == null && inOther))
             val hasSubs = parent == null && categories.values.any { it.parentId == line.id && !it.isDeleted }
-            BreakdownRow(line, onClick = {
+            BreakdownRow(line, dot, highlighted, onClick = {
                 when {
                     hasSubs -> onOpenCategory(line.id)
                     else -> listed = if (listed == line) null else line
@@ -123,8 +135,15 @@ internal fun CategorySection(
 }
 
 @Composable
-private fun BreakdownRow(line: BreakdownLine, onClick: () -> Unit) {
-    Row(Modifier.fillMaxWidth().clickable(onClick = onClick).padding(vertical = Spacing.xs), verticalAlignment = Alignment.CenterVertically) {
+private fun BreakdownRow(line: BreakdownLine, dot: Color, highlighted: Boolean, onClick: () -> Unit) {
+    Row(
+        Modifier.fillMaxWidth().clip(RoundedCornerShape(10.dp))
+            .background(if (highlighted) dot.copy(alpha = 0.16f) else Color.Transparent)
+            .clickable(onClick = onClick).padding(vertical = Spacing.xs, horizontal = Spacing.xs),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        // The dot matches the row's slice in the chart (grey when it's inside Other).
+        Dot(dot, Modifier.padding(end = Spacing.xs))
         AppIconView(categoryIcon(line.icon), null, tint = hexColor(line.color), modifier = Modifier.size(24.dp))
         Column(Modifier.weight(1f).padding(start = Spacing.sm)) {
             Text(line.name, style = MaterialTheme.typography.bodyLarge, maxLines = 1, overflow = TextOverflow.Ellipsis)

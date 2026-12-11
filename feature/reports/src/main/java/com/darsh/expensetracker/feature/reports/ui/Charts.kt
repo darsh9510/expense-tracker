@@ -47,11 +47,6 @@ import com.patrykandpatrick.vico.compose.common.component.rememberLineComponent
 import com.patrykandpatrick.vico.compose.common.component.rememberTextComponent
 import com.patrykandpatrick.vico.compose.common.data.ExtraStore
 import com.patrykandpatrick.vico.compose.m3.common.rememberM3VicoTheme
-import com.patrykandpatrick.vico.compose.pie.PieChart
-import com.patrykandpatrick.vico.compose.pie.PieChartHost
-import com.patrykandpatrick.vico.compose.pie.PieSize
-import com.patrykandpatrick.vico.compose.pie.data.PieChartModel
-import com.patrykandpatrick.vico.compose.pie.rememberPieChart
 
 /** A category's colour from its "#RRGGBB" text. */
 internal fun hexColor(hex: String): Color =
@@ -63,25 +58,6 @@ internal fun categoryIcon(name: String): AppIcon = AppIcon.entries.firstOrNull {
 /** Charts use the app's colours, in light and dark mode. */
 @Composable
 internal fun ChartTheme(content: @Composable () -> Unit) = ProvideVicoTheme(rememberM3VicoTheme(), content)
-
-/** A donut of [values] (paise) in [colors], with [centre] text in the middle (spec 5.2). */
-@Composable
-internal fun Donut(values: List<Long>, colors: List<Color>, centre: String, caption: String, size: Dp = 200.dp) {
-    val chart = rememberPieChart(
-        sliceProvider = PieChart.SliceProvider.series(colors.map { PieChart.Slice(fill = Fill(it)) }),
-        spacing = 2.dp,
-        outerSize = PieSize.Outer.fixed(size),
-        innerSize = PieSize.Inner.fixed(size * 0.62f),
-    )
-    val model = remember(values) { PieChartModel.build(*values.map { it.toFloat() }.toTypedArray()) }
-    Box(Modifier.fillMaxWidth().height(size), contentAlignment = Alignment.Center) {
-        ChartTheme { PieChartHost(chart, model, Modifier.size(size)) }
-        Column(horizontalAlignment = Alignment.CenterHorizontally) {
-            Text(caption, style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
-            Text(centre, style = MaterialTheme.typography.titleLarge)
-        }
-    }
-}
 
 /**
  * Bars of [seriesValues] (each a list of paise, one value per bar), with [labels] under them. A bar of 0 is not drawn.
