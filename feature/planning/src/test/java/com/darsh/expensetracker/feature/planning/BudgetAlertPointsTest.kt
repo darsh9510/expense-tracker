@@ -75,7 +75,7 @@ class BudgetAlertPointsTest {
     }
 
     @Test fun pointsAreSavedAsText() {
-        assertEquals(listOf(50, 90, 100), Budgets.decodePoints("100,50,90,90,33"))
+        assertEquals(listOf(33, 50, 90, 100), Budgets.decodePoints("100,50,90,90,33,0,501,x"))
         assertEquals(emptyList<Int>(), Budgets.decodePoints(""))
         assertEquals("50,90", Budgets.encodePoints(listOf(90, 50)))
         assertEquals("Alerts at 50%, 90%, 100%", Budgets.pointsText(listOf(100, 50, 90)))

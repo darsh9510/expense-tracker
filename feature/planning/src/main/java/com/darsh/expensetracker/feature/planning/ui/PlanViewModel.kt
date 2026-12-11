@@ -44,6 +44,8 @@ data class BudgetForm(
     val startedAs: String? = categoryId,
     /** When it warns you (spec 10.6). Empty means no alerts. */
     val alertPoints: List<Int> = Budgets.DEFAULT_POINTS,
+    /** Points typed in for this budget (spec 11.1). One turned off stays as a chip until you save. */
+    val typedPoints: List<Int> = alertPoints - Budgets.CHOICES.toSet(),
 )
 
 /** The goal being added or changed (spec 6.2). */
@@ -212,8 +214,18 @@ class PlanViewModel @Inject constructor(
     /** Turns one alert point on or off (spec 10.6). */
     fun togglePoint(point: Int) {
         _form.value = _form.value?.let { f ->
-            f.copy(alertPoints = if (point in f.alertPoints) f.alertPoints - point else (f.alertPoints + point).sorted())
+            f.copy(alertPoints = if (point in f.alertPoints) f.alertPoints - point else Budgets.withPoint(f.alertPoints, point))
         }
+    }
+
+    /** Adds a point you typed (spec 11.1), turned on. Returns false if [text] isn't a whole number from 1 to 500. */
+    fun addOwnPoint(text: String): Boolean {
+        val point = Budgets.parseOwnPoint(text) ?: return false
+        _form.value = _form.value?.let { f ->
+            val on = Budgets.withPoint(f.alertPoints, point)
+            f.copy(alertPoints = on, typedPoints = if (point in on && point !in Budgets.CHOICES) (f.typedPoints + point).distinct().sorted() else f.typedPoints)
+        }
+        return true
     }
 
     /** "No alerts" on clears every point; off brings back 80% and 100%. */

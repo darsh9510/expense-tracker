@@ -212,6 +212,7 @@ private fun BudgetDialog(form: BudgetForm, month: BudgetMonth, viewModel: PlanVi
     val current = month.categories.firstOrNull { it.id == form.categoryId }
     val currentName = if (form.categoryId == null) BudgetRepository.ALL_NAME else current?.name.orEmpty()
     var picking by remember { mutableStateOf(false) }
+    var addingPoint by remember { mutableStateOf(false) }
     // A new budget starts with nothing picked when "All spending" is already taken.
     val picked = form.categoryId != null || choices.any { it.id == null }
 
@@ -268,7 +269,7 @@ private fun BudgetDialog(form: BudgetForm, month: BudgetMonth, viewModel: PlanVi
                                 )
                             }
                             FlowRow(horizontalArrangement = Arrangement.spacedBy(Spacing.sm)) {
-                                Budgets.CHOICES.forEach { p ->
+                                Budgets.chips(form.alertPoints, form.typedPoints).forEach { p ->
                                     FilterChip(
                                         selected = p in form.alertPoints,
                                         onClick = { viewModel.togglePoint(p) },
@@ -276,6 +277,15 @@ private fun BudgetDialog(form: BudgetForm, month: BudgetMonth, viewModel: PlanVi
                                         modifier = Modifier.testTag("alert-point-$p"),
                                     )
                                 }
+                                // Any percent you like (spec 11.1).
+                                FilterChip(
+                                    selected = false,
+                                    enabled = Budgets.canAddPoint(form.alertPoints),
+                                    onClick = { addingPoint = true },
+                                    label = { Text("Your own") },
+                                    leadingIcon = { AppIconView(AppIcon.Add, contentDescription = null, modifier = Modifier.size(18.dp)) },
+                                    modifier = Modifier.testTag("alert-point-own"),
+                                )
                             }
                             Text(Budgets.pointsText(form.alertPoints), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
                         }
@@ -289,6 +299,9 @@ private fun BudgetDialog(form: BudgetForm, month: BudgetMonth, viewModel: PlanVi
         }
         if (picking) {
             ChoiceGridSheet("Category", choices, form.categoryId, onClose = { picking = false }) { id -> viewModel.pickCategory(id); picking = false }
+        }
+        if (addingPoint) {
+            OwnPointSheet(onClose = { addingPoint = false }, onAdd = { text -> if (viewModel.addOwnPoint(text)) addingPoint = false })
         }
     }
 }
