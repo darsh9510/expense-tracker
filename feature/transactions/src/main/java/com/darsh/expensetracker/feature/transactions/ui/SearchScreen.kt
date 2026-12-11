@@ -1,5 +1,7 @@
 package com.darsh.expensetracker.feature.transactions.ui
 
+import com.darsh.expensetracker.core.designsystem.LoadingRows
+import com.darsh.expensetracker.core.designsystem.EmptyState
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
@@ -140,8 +142,8 @@ fun SearchScreen(viewModel: SearchViewModel, onBack: () -> Unit, onOpen: (String
                 form.isEmpty -> item(key = "hint") {
                     Hint("Type a word from a note, a category, account or tag, or an amount like 500. Use the filter button for amount ranges, dates and type.")
                 }
-                found == null -> Unit
-                found.count == 0 -> item(key = "none") { Hint("Nothing found. Entries in Trash aren't searched.") }
+                found == null -> item(key = "loading") { LoadingRows(rows = 4) }
+                found.count == 0 -> item(key = "none") { EmptyState(AppIcon.Search, "Nothing found. Try fewer words or clear a filter. Entries in Trash aren't searched.") }
                 else -> {
                     item(key = "totals") {
                         Column(Modifier.padding(vertical = Spacing.sm)) {

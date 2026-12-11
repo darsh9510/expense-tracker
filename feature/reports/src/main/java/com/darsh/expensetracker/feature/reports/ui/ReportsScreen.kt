@@ -1,5 +1,6 @@
 package com.darsh.expensetracker.feature.reports.ui
 
+import com.darsh.expensetracker.core.designsystem.LoadingRows
 import java.time.YearMonth
 import com.darsh.expensetracker.core.designsystem.WheelPicker
 import com.darsh.expensetracker.core.designsystem.WheelFrame
@@ -131,7 +132,7 @@ fun ReportsScreen(viewModel: ReportsViewModel, onOpenEntry: (String) -> Unit, to
                     onCsv = { viewModel.exportCsv(context.applicationContext) },
                     onPdf = { viewModel.exportPdf(context.applicationContext) },
                 )
-            }
+            } ?: LoadingRows(rows = 4)
         }
         Spacer16()
     }

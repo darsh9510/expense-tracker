@@ -1,5 +1,6 @@
 package com.darsh.expensetracker.feature.splits.ui
 
+import com.darsh.expensetracker.core.designsystem.EmptyState
 import androidx.compose.material3.ExtendedFloatingActionButton
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
@@ -92,10 +93,8 @@ fun EventsScreen(viewModel: EventsViewModel, onBack: () -> Unit, onAdd: () -> Un
         LazyColumn(Modifier.padding(padding).fillMaxSize(), contentPadding = PaddingValues(Spacing.md)) {
             if (events.isEmpty()) {
                 item {
-                    Text(
-                        "Group split bills under an event, such as a Goa trip, to see what it cost and who owes whom for it. Tap + to add one.",
-                        style = MaterialTheme.typography.bodyLarge,
-                    )
+                    EmptyState(AppIcon.Calendar, "No events yet. Group split bills under an event, such as a Goa trip, to see what it cost and who owes whom.",
+                        actionLabel = "Add event", onAction = onAdd)
                 }
             }
             items(shown, key = { it.id }) { e -> EventRow(e, active = Events.isActive(e, today), onClick = { onOpen(e.id) }) }
@@ -120,7 +119,7 @@ private fun EventRow(e: EventItem, active: Boolean, onClick: () -> Unit) {
     ) {
         AppIconView(AppIcon.Calendar, null, tint = if (active) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurfaceVariant)
         Column(Modifier.weight(1f).padding(start = Spacing.md)) {
-            Text(e.name, style = MaterialTheme.typography.bodyLarge, fontWeight = FontWeight.Medium)
+            Text(e.name, style = MaterialTheme.typography.bodyLarge, fontWeight = FontWeight.Medium, maxLines = 1, overflow = TextOverflow.Ellipsis)
             val detail = listOfNotNull(datesText(e), if (e.isArchived) "Archived" else if (!active) "Finished" else null).joinToString(" · ")
             if (detail.isNotEmpty()) Text(detail, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
         }

@@ -1,5 +1,8 @@
 package com.darsh.expensetracker.feature.transactions.ui
 
+import androidx.compose.foundation.layout.Column
+import com.darsh.expensetracker.core.designsystem.LoadingRows
+import com.darsh.expensetracker.core.designsystem.EmptyState
 import com.darsh.expensetracker.core.common.ClockStyle
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -51,17 +54,17 @@ fun TrashScreen(viewModel: HistoryViewModel, onBack: () -> Unit) {
             )
         },
     ) { padding ->
-        val items = trash ?: return@Scaffold
+        val items = trash ?: run { LoadingRows(Modifier.padding(padding)); return@Scaffold }
         if (items.isEmpty()) {
-            Box(Modifier.padding(padding).fillMaxSize().padding(Spacing.lg), contentAlignment = Alignment.Center) {
-                Text("Trash is empty. Deleted entries wait here until you restore them or delete them for good.",
-                    style = MaterialTheme.typography.bodyLarge)
+            Box(Modifier.padding(padding).fillMaxSize(), contentAlignment = Alignment.Center) {
+                EmptyState(AppIcon.Delete, "Trash is empty. Deleted entries wait here until you restore them or they are deleted for good.")
             }
             return@Scaffold
         }
         LazyColumn(Modifier.padding(padding).fillMaxSize(), contentPadding = PaddingValues(Spacing.md),
             verticalArrangement = Arrangement.spacedBy(Spacing.xs)) {
             items(items, key = { it.row.id }) { item ->
+              Column(Modifier.animateItem()) {
                 EntryRowView(item.row, onClick = { picked = item })
                 item.deletedAt?.let {
                     // When the clean up removes it (spec 9.4), so nothing disappears by surprise.
@@ -73,6 +76,7 @@ fun TrashScreen(viewModel: HistoryViewModel, onBack: () -> Unit) {
                         modifier = Modifier.padding(start = 64.dp),
                     )
                 }
+              }
             }
         }
     }

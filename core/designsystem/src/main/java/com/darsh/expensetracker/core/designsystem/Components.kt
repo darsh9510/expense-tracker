@@ -186,7 +186,8 @@ fun AmountText(paise: Long, isIncome: Boolean, modifier: Modifier = Modifier, de
         maxLines = 1,
         overflow = TextOverflow.Visible,
         softWrap = false,
-        modifier = modifier,
+        // Read as words by TalkBack, with whether it is money in or out (spec 9.6: never colour alone).
+        modifier = modifier.semantics { contentDescription = (if (isIncome) "in, " else "") + Money.spoken(paise) },
     )
 }
 

@@ -98,4 +98,16 @@ class BudgetRepositoryTest {
         assertTrue(db.planningDao().budgets().isEmpty())
         assertTrue(repo.observeMonth(dec).first().statuses.isEmpty())
     }
+
+    // Darsh, 11 Dec 2026: a budget's category can be changed after it is made.
+    @Test fun aBudgetMovesToAnotherCategory() = runTest {
+        db.categoryDao().upsert(
+            CategoryEntity("cat_health", createdAt = 1, updatedAt = 1, name = "Health", kind = "EXPENSE", parentId = null, icon = "Health", color = "#4CAF50", isArchived = false, sortOrder = 1),
+        )
+        repo.save("cat_health", 40_000_00, dec)
+        repo.move(from = "cat_health", to = "cat_food", amountPaise = 40_000_00, month = dec)
+        val budgets = repo.observeMonth(dec).first().statuses
+        assertEquals(listOf("cat_food"), budgets.map { it.categoryId })
+        assertEquals(40_000_00L, budgets.single().limitPaise)
+    }
 }

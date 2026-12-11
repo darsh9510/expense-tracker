@@ -1,5 +1,6 @@
 package com.darsh.expensetracker.feature.planning.ui
 
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
@@ -66,7 +67,7 @@ internal fun GoalCard(goal: Goal, viewModel: PlanViewModel, onOpen: () -> Unit) 
         Column(Modifier.padding(Spacing.md), verticalArrangement = Arrangement.spacedBy(Spacing.xs)) {
             Row(verticalAlignment = Alignment.CenterVertically) {
                 AppIconView(iconByName(goal.icon), null, tint = tint)
-                Text(goal.name, Modifier.weight(1f).padding(start = Spacing.sm), style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Medium)
+                Text(goal.name, Modifier.weight(1f).padding(start = Spacing.sm), style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Medium, maxLines = 1, overflow = TextOverflow.Ellipsis)
                 Text(goal.percent.toString() + "%", style = MaterialTheme.typography.labelLarge)
             }
             Text(

@@ -1,5 +1,7 @@
 package com.darsh.expensetracker.feature.reports.ui
 
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -93,6 +95,8 @@ internal fun Bars(
     lastIsCurrent: Boolean,
     average: Long? = null,
     onTap: ((Int) -> Unit)? = null,
+    /** Amounts on top of each bar. Off when bars are too narrow to hold them; the screen shows them below instead. */
+    amountsOnBars: Boolean = true,
 ) {
     val count = labels.size
     val columns = colors.map { color ->
@@ -122,7 +126,7 @@ internal fun Bars(
         else listOf(HorizontalLine(y = { average / 100.0 }, line = averageLine, labelComponent = averageText, label = { "Average " + Money.formatList(average) }))
     }
     val chart = rememberCartesianChart(
-        rememberColumnCartesianLayer(columnProvider = provider, dataLabel = dataLabel, dataLabelValueFormatter = moneyLabel),
+        rememberColumnCartesianLayer(columnProvider = provider, dataLabel = if (amountsOnBars) dataLabel else null, dataLabelValueFormatter = moneyLabel),
         bottomAxis = HorizontalAxis.rememberBottom(valueFormatter = xLabel, guideline = null),
         decorations = decorations,
     )
@@ -136,7 +140,11 @@ internal fun Bars(
         if (onTap != null && count > 0) {
             // One invisible tap target per bar, side by side across the chart.
             Row(Modifier.fillMaxSize()) {
-                repeat(count) { i -> Box(Modifier.weight(1f).fillMaxSize().clickable { onTap(i) }) }
+                repeat(count) { i ->
+                    // Named for TalkBack (spec 9.6): "Open Nov", read from the bar's label.
+                    Box(Modifier.weight(1f).fillMaxSize().clickable(onClickLabel = "Open") { onTap(i) }
+                        .semantics { contentDescription = "Open " + labels.getOrElse(i) { "bar ${i + 1}" } })
+                }
             }
         }
     }

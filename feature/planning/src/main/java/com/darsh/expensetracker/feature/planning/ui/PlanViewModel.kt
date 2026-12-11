@@ -35,7 +35,14 @@ import java.time.YearMonth
 import javax.inject.Inject
 
 /** The budget being added or changed. [categoryId] null with [isNew] false is the overall budget. */
-data class BudgetForm(val isNew: Boolean, val categoryId: String?, val amountText: String, val error: String? = null)
+data class BudgetForm(
+    val isNew: Boolean,
+    val categoryId: String?,
+    val amountText: String,
+    val error: String? = null,
+    /** The category the budget had when opened, so a change of category moves it. */
+    val startedAs: String? = categoryId,
+)
 
 /** The goal being added or changed (spec 6.2). */
 data class GoalForm(
@@ -209,7 +216,8 @@ class PlanViewModel @Inject constructor(
         val paise = Budgets.parseLimit(f.amountText)
         if (paise == null) { _form.value = f.copy(error = "Enter a monthly limit above ₹0"); return }
         viewModelScope.launch {
-            budgets.save(f.categoryId, paise, month)
+            if (!f.isNew && f.categoryId != f.startedAs) budgets.move(f.startedAs, f.categoryId, paise, month)
+            else budgets.save(f.categoryId, paise, month)
             _form.value = null
         }
     }
@@ -217,7 +225,7 @@ class PlanViewModel @Inject constructor(
     fun delete() {
         val f = _form.value ?: return
         viewModelScope.launch {
-            budgets.delete(f.categoryId)
+            budgets.delete(f.startedAs)
             _form.value = null
         }
     }

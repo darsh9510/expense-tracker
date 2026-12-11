@@ -1,5 +1,7 @@
 package com.darsh.expensetracker.feature.subscriptions.ui
 
+import androidx.compose.ui.text.style.TextOverflow
+import com.darsh.expensetracker.core.designsystem.EmptyState
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -85,8 +87,9 @@ fun SubscriptionsScreen(viewModel: SubscriptionsViewModel, onBack: () -> Unit, o
         floatingActionButton = { FloatingActionButton(onClick = onAdd) { AppIconView(AppIcon.Add, "Add subscription") } },
     ) { padding ->
         if (all.isEmpty()) {
-            Box(Modifier.padding(padding).fillMaxSize().padding(Spacing.lg), contentAlignment = Alignment.Center) {
-                Text("No subscriptions yet. Tap + to add one, such as Netflix or Spotify.", style = MaterialTheme.typography.bodyLarge)
+            Box(Modifier.padding(padding).fillMaxSize(), contentAlignment = Alignment.Center) {
+                EmptyState(AppIcon.Subscription, "No subscriptions yet. Add the ones you pay for, such as Netflix or Spotify, and get a reminder before each payment.",
+                    actionLabel = "Add subscription", onAction = onAdd)
             }
             return@Scaffold
         }
@@ -128,7 +131,7 @@ private fun SubscriptionRow(s: SubscriptionEntity, account: String, needsAccount
         verticalAlignment = Alignment.CenterVertically,
     ) {
         Column(Modifier.weight(1f)) {
-            Text(s.name, style = MaterialTheme.typography.bodyLarge, fontWeight = FontWeight.Medium)
+            Text(s.name, style = MaterialTheme.typography.bodyLarge, fontWeight = FontWeight.Medium, maxLines = 1, overflow = TextOverflow.Ellipsis)
             Text(Subscriptions.priceText(s.amountPaise, cycle), style = MaterialTheme.typography.bodySmall)
             Text(
                 when {

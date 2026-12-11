@@ -41,4 +41,14 @@ class MoneyTest {
         val amounts = List(10_000) { 10L } // ten thousand ₹0.10 entries
         assertEquals("₹1,000.00", Money.formatDetail(amounts.sum()))
     }
+
+    // Spec 9.6: TalkBack reads amounts as words, not "rupee sign two five zero point five zero".
+    @Test fun amountsAreReadAsRupeesAndPaise() {
+        assertEquals("250 rupees 50 paise", Money.spoken(250_50))
+        assertEquals("250 rupees", Money.spoken(250_00))
+        assertEquals("1 rupee", Money.spoken(1_00))
+        assertEquals("1 paisa", Money.spoken(1))
+        assertEquals("0 rupees", Money.spoken(0))
+        assertEquals("minus 1,08,942 rupees 50 paise", Money.spoken(-1_08_942_50))
+    }
 }

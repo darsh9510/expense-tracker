@@ -1,5 +1,15 @@
 package com.darsh.expensetracker.ui
 
+import androidx.compose.ui.unit.IntOffset
+import androidx.compose.animation.togetherWith
+import androidx.compose.animation.slideOutHorizontally
+import androidx.compose.animation.slideInHorizontally
+import androidx.compose.animation.fadeOut
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.core.tween
+import androidx.compose.animation.Crossfade
+import androidx.compose.animation.ContentTransform
+import androidx.compose.animation.AnimatedContent
 import com.darsh.expensetracker.core.designsystem.LocalTopBarSpace
 import androidx.compose.material3.TopAppBarDefaults
 import com.darsh.expensetracker.core.designsystem.LocalBottomBarSpace
@@ -247,7 +257,15 @@ fun AppShell(viewModel: AppViewModel) {
         closeEntry()
     }
 
-    route?.let { r ->
+    // Screens slide in from the right as you go deeper and back out to the right (spec 9.6), in 250 ms.
+    // Compose follows the phone's "Remove animations" setting, so they simply switch when it is on.
+    AnimatedContent(
+        targetState = route,
+        transitionSpec = { ScreenMotion.between(initialState, targetState, ::parentOf) },
+        label = "screens",
+    ) { shownRoute ->
+    if (shownRoute != null) {
+        val r: String = shownRoute
         BackHandler {
             when {
                 backToSearch && r.startsWith("$ROUTE_ENTRY_EDIT:") -> closeEntry()
@@ -557,8 +575,7 @@ fun AppShell(viewModel: AppViewModel) {
                 onDone = { route = ROUTE_CATEGORIES },
             )
         }
-        return
-    }
+    } else {
 
     // Back goes Home from any tab. On Home it isn't handled here, so the phone leaves the app.
     BackHandler(enabled = current != Screen.Home) {
@@ -650,8 +667,9 @@ fun AppShell(viewModel: AppViewModel) {
             LocalTopBarSpace provides padding.calculateTopPadding(),
         ) {
         Box(Modifier.fillMaxSize()) {
-          tabState.SaveableStateProvider(current.name) {
-            when (current) {
+          Crossfade(current, animationSpec = tween(ScreenMotion.TAB_MS), label = "tabs") { tab ->
+          tabState.SaveableStateProvider(tab.name) {
+            when (tab) {
                 Screen.Settings -> SettingsScreen(viewModel, onOpenAccounts = { route = ROUTE_ACCOUNTS }, onOpenCategories = { route = ROUTE_CATEGORIES }, onOpenTags = { route = ROUTE_TAGS }, onOpenTrash = { route = ROUTE_TRASH }, onOpenTemplates = { route = ROUTE_TEMPLATES }, onOpenRecurring = { route = ROUTE_RECURRING }, onOpenBackup = { route = ROUTE_BACKUP }, onOpenCloud = { route = ROUTE_CLOUD }, onOpenSubscriptions = { route = ROUTE_SUBSCRIPTIONS }, onOpenIncome = { route = ROUTE_INCOME }, onOpenInvestments = { route = ROUTE_INVESTMENTS }, notificationsAllowed = notificationsAllowed, onAllowNotifications = askForNotifications)
                 Screen.Home -> Column(Modifier.verticalScroll(rememberScrollState())) {
                     HomeContent(
@@ -671,7 +689,7 @@ fun AppShell(viewModel: AppViewModel) {
                     onOpen = { id -> route = "$ROUTE_OPEN:$id" },
                     onSearch = { route = ROUTE_SEARCH },
                 )
-                Screen.People -> PeopleContent(peopleViewModel, onOpen = { id -> route = "$ROUTE_PERSON:$id" }, onOpenEvents = { route = ROUTE_EVENTS })
+                Screen.People -> PeopleContent(peopleViewModel, onOpen = { id -> route = "$ROUTE_PERSON:$id" }, onOpenEvents = { route = ROUTE_EVENTS }, onAdd = { route = ROUTE_PERSON_NEW })
                 Screen.Reports -> ReportsScreen(
                     reportsViewModel,
                     onOpenEntry = { id -> route = "$ROUTE_OPEN:$id" },
@@ -686,7 +704,27 @@ fun AppShell(viewModel: AppViewModel) {
                 )
             }
           }
+          }
         }
+        }
+    }
+    }
+    }
+}
+
+/** How one screen gives way to the next (spec 9.6). */
+private object ScreenMotion {
+    const val MS = 250
+    const val TAB_MS = 180
+
+    fun between(from: String?, to: String?, parentOf: (String) -> String?): ContentTransform {
+        val deeper = from == null || (to != null && parentOf(to) == from)
+        val back = to == null || (from != null && parentOf(from) == to)
+        val spec = tween<IntOffset>(MS)
+        return when {
+            deeper && !back -> (slideInHorizontally(spec) { it / 3 } + fadeIn(tween(MS))) togetherWith fadeOut(tween(MS / 2))
+            back -> fadeIn(tween(MS)) togetherWith (slideOutHorizontally(spec) { it / 3 } + fadeOut(tween(MS)))
+            else -> fadeIn(tween(MS)) togetherWith fadeOut(tween(MS / 2))
         }
     }
 }

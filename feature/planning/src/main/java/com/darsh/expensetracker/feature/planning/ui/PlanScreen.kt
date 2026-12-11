@@ -1,5 +1,7 @@
 package com.darsh.expensetracker.feature.planning.ui
 
+import androidx.compose.ui.text.style.TextOverflow
+import com.darsh.expensetracker.core.designsystem.LoadingRows
 import com.darsh.expensetracker.core.designsystem.GridChoice
 import com.darsh.expensetracker.core.designsystem.ChoiceGridSheet
 import com.darsh.expensetracker.core.designsystem.PickRowIndent
@@ -75,7 +77,10 @@ fun PlanScreen(viewModel: PlanViewModel, onOpenBudget: (String?) -> Unit, onAddG
     val accountNames by viewModel.accountNames.collectAsStateWithLifecycle()
     val tax by viewModel.tax.collectAsStateWithLifecycle()
     var showFinished by remember { mutableStateOf(false) }
-    val month = view ?: return
+    val month = view ?: run {
+        LoadingRows(Modifier.padding(top = LocalTopBarSpace.current))
+        return
+    }
 
     LazyColumn(
         Modifier.fillMaxSize(),
@@ -166,7 +171,7 @@ private fun BudgetCard(s: BudgetStatus, category: ReportCategoryRow?, viewModel:
                     category?.let { iconByName(it.icon) } ?: AppIcon.Plan, null,
                     tint = category?.let { hexColor(it.color) } ?: MaterialTheme.colorScheme.primary,
                 )
-                Text(name, Modifier.weight(1f).padding(start = Spacing.sm), style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Medium)
+                Text(name, Modifier.weight(1f).padding(start = Spacing.sm), style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Medium, maxLines = 1, overflow = TextOverflow.Ellipsis)
                 TextButton(onClick = { viewModel.startEdit(s.categoryId, s.limitPaise) }) { Text("Edit") }
             }
             Text(
@@ -194,8 +199,10 @@ private fun BudgetDialog(form: BudgetForm, month: BudgetMonth, viewModel: PlanVi
     val hasOverall = month.statuses.any { it.categoryId == null }
     val allTint = MaterialTheme.colorScheme.primary
     val choices: List<GridChoice> = buildList {
-        if (!hasOverall || (!form.isNew && form.categoryId == null)) add(GridChoice(null, BudgetRepository.ALL_NAME, AppIcon.Wallet, allTint))
-        viewModel.freeCategories(month).forEach { add(GridChoice(it.id, it.name, iconByName(it.icon), hexColor(it.color))) }
+        if (!hasOverall || (!form.isNew && form.startedAs == null)) add(GridChoice(null, BudgetRepository.ALL_NAME, AppIcon.Wallet, allTint))
+        // When changing a budget, its own category stays a choice (Darsh, 11 Dec 2026: the category can be changed).
+        val own = if (form.isNew) null else month.categories.firstOrNull { it.id == form.startedAs && form.startedAs != null }
+        (listOfNotNull(own) + viewModel.freeCategories(month)).forEach { add(GridChoice(it.id, it.name, iconByName(it.icon), hexColor(it.color))) }
     }
     val current = month.categories.firstOrNull { it.id == form.categoryId }
     val currentName = if (form.categoryId == null) BudgetRepository.ALL_NAME else current?.name.orEmpty()
@@ -207,7 +214,7 @@ private fun BudgetDialog(form: BudgetForm, month: BudgetMonth, viewModel: PlanVi
         Surface(Modifier.fillMaxSize(), color = MaterialTheme.colorScheme.background) {
             Column(Modifier.fillMaxSize().statusBarsPadding()) {
                 CenterAlignedTopAppBar(
-                    title = { Text(if (form.isNew) "New budget" else "$currentName budget") },
+                    title = { Text(if (form.isNew) "New budget" else "Change budget") },
                     navigationIcon = { IconButton(onClick = viewModel::dismiss) { AppIconView(AppIcon.Close, "Close") } },
                     actions = { TextButton(onClick = viewModel::save) { Text("Save", style = MaterialTheme.typography.titleSmall) } },
                     colors = TopAppBarDefaults.centerAlignedTopAppBarColors(containerColor = MaterialTheme.colorScheme.background),
@@ -224,11 +231,11 @@ private fun BudgetDialog(form: BudgetForm, month: BudgetMonth, viewModel: PlanVi
                             icon = chosen?.icon ?: current?.let { iconByName(it.icon) } ?: AppIcon.Category,
                             tint = chosen?.color ?: current?.let { hexColor(it.color) } ?: allTint,
                             label = "Category",
-                            value = if (form.isNew) chosen?.name else currentName,
+                            value = chosen?.name ?: if (form.isNew) null else currentName,
                             placeholder = "Pick a category",
-                            onClick = { if (form.isNew) picking = true },
+                            onClick = { picking = true },
                         )
-                        if (form.isNew) {
+                        run {
                             FlowRow(
                                 Modifier.padding(start = PickRowIndent, end = Spacing.md, bottom = Spacing.sm),
                                 horizontalArrangement = Arrangement.spacedBy(Spacing.sm),

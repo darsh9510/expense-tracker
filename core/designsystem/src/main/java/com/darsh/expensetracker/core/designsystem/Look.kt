@@ -1,5 +1,20 @@
 package com.darsh.expensetracker.core.designsystem
 
+import androidx.compose.animation.core.RepeatMode
+import androidx.compose.animation.core.animateFloat
+import androidx.compose.animation.core.infiniteRepeatable
+import androidx.compose.animation.core.rememberInfiniteTransition
+import androidx.compose.animation.core.tween
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.width
+import androidx.compose.material3.Button
+import androidx.compose.runtime.getValue
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Box
@@ -86,4 +101,56 @@ fun IconBubble(icon: AppIcon, color: Color, modifier: Modifier = Modifier, size:
 @Composable
 fun Dot(color: Color, modifier: Modifier = Modifier, size: Dp = 8.dp) {
     Box(modifier.size(size).clip(CircleShape).background(color))
+}
+
+/**
+ * What an empty list shows (spec 9.6): an icon, one line saying what goes there, and the button to add the first
+ * one. Centred in the space it is given.
+ */
+@Composable
+fun EmptyState(icon: AppIcon, text: String, modifier: Modifier = Modifier, actionLabel: String? = null, onAction: (() -> Unit)? = null) {
+    Column(
+        modifier.fillMaxWidth().padding(horizontal = 32.dp, vertical = 40.dp),
+        horizontalAlignment = Alignment.CenterHorizontally,
+    ) {
+        IconBubble(icon, MaterialTheme.colorScheme.primary, size = 64.dp)
+        Spacer(Modifier.height(16.dp))
+        Text(
+            text, style = MaterialTheme.typography.bodyLarge, textAlign = TextAlign.Center,
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
+        )
+        if (actionLabel != null && onAction != null) {
+            Spacer(Modifier.height(20.dp))
+            Button(onClick = onAction, modifier = Modifier.heightIn(min = 48.dp)) { Text(actionLabel) }
+        }
+    }
+}
+
+/** Grey placeholder rows shown while a list loads (spec 9.6), so a screen is never blank. They pulse gently. */
+@Composable
+fun LoadingRows(modifier: Modifier = Modifier, rows: Int = 6) {
+    val pulse = rememberInfiniteTransition(label = "loading")
+    val alpha by pulse.animateFloat(
+        initialValue = 0.35f, targetValue = 0.7f,
+        animationSpec = infiniteRepeatable(tween(700), RepeatMode.Reverse), label = "alpha",
+    )
+    val grey = MaterialTheme.colorScheme.surfaceContainerHighest
+    Column(
+        modifier.fillMaxWidth().padding(16.dp).semantics { contentDescription = "Loading" },
+        verticalArrangement = Arrangement.spacedBy(12.dp),
+    ) {
+        repeat(rows) {
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                Box(Modifier.size(40.dp).clip(RoundedCornerShape(13.dp)).background(grey.copy(alpha = alpha)))
+                Spacer(Modifier.width(12.dp))
+                Column(Modifier.weight(1f)) {
+                    Box(Modifier.fillMaxWidth(0.6f).height(14.dp).clip(RoundedCornerShape(7.dp)).background(grey.copy(alpha = alpha)))
+                    Spacer(Modifier.height(6.dp))
+                    Box(Modifier.fillMaxWidth(0.35f).height(10.dp).clip(RoundedCornerShape(5.dp)).background(grey.copy(alpha = alpha)))
+                }
+                Spacer(Modifier.width(12.dp))
+                Box(Modifier.width(56.dp).height(14.dp).clip(RoundedCornerShape(7.dp)).background(grey.copy(alpha = alpha)))
+            }
+        }
+    }
 }
