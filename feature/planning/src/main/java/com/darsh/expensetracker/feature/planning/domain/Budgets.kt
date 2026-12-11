@@ -59,15 +59,32 @@ object Budgets {
     const val WARN_PERCENT = 80
     const val FULL_PERCENT = 100
 
-    /** The alert points you can pick (spec 10.6), and what every budget starts with. */
+    /** The ready alert points (spec 10.6), and what every budget starts with. */
     val CHOICES = listOf(50, 75, 80, 90, 100)
     val DEFAULT_POINTS = listOf(80, 100)
 
-    /** "80,100" as saved, to [80, 100]. Unknown or repeated numbers are dropped; empty text is no alerts. */
-    fun decodePoints(text: String): List<Int> =
-        text.split(',').mapNotNull { it.trim().toIntOrNull() }.filter { it in CHOICES }.distinct().sorted()
+    /** Points you type in yourself (spec 11.1): whole percents in this range, at most [MAX_POINTS] per budget. */
+    val OWN_RANGE = 1..500
+    const val MAX_POINTS = 10
 
-    fun encodePoints(points: Collection<Int>): String = points.filter { it in CHOICES }.distinct().sorted().joinToString(",")
+    /** "80,100" as saved, to [80, 100]. Numbers outside [OWN_RANGE] and repeats are dropped; empty text is no alerts. */
+    fun decodePoints(text: String): List<Int> =
+        text.split(',').mapNotNull { it.trim().toIntOrNull() }.filter { it in OWN_RANGE }.distinct().sorted()
+
+    fun encodePoints(points: Collection<Int>): String = points.filter { it in OWN_RANGE }.distinct().sorted().joinToString(",")
+
+    /** A typed point: a whole number from 1 to 500, or null. */
+    fun parseOwnPoint(text: String): Int? =
+        text.trim().takeIf { it.length in 1..3 && it.all(Char::isDigit) }?.toInt()?.takeIf { it in OWN_RANGE }
+
+    fun canAddPoint(points: Collection<Int>): Boolean = points.size < MAX_POINTS
+
+    /** [points] with [point] turned on. One already there adds no second; a full list stays as it is. */
+    fun withPoint(points: List<Int>, point: Int): List<Int> =
+        if (point in points || !canAddPoint(points)) points else (points + point).sorted()
+
+    /** The chips on a budget's screen: the ready ones, plus the points typed for it, in number order. */
+    fun chips(on: Collection<Int>, typed: Collection<Int>): List<Int> = (CHOICES + on + typed).distinct().sorted()
 
     /** "Alerts at 50%, 90%, 100%" or "No alerts", under each budget. */
     fun pointsText(points: List<Int>): String =
