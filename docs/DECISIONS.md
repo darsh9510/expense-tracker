@@ -9,6 +9,17 @@ Every important decision, newest first. Each entry says what was decided, why, a
 
 ---
 
+## D-54: Bank SMS are shared to the app, not read automatically
+**Date:** 11 December 2026 · **Status:** Active
+
+**Decision:** Spec 11.3 reads a bank message only when you share it to the app from Samsung Messages (or paste it into the add-entry form). The app asks for no SMS permission. Automatic reading was tested first: a test APK that only added the `RECEIVE_SMS` and `READ_SMS` permissions (PR 114, closed) was blocked from installing on Darsh's phone by Play Protect, which in India blocks sideloaded apps that ask for SMS permissions.
+
+**Why:** Darsh chose to test before deciding. With the block, every install and update would need Play Protect turned off, so sharing is the safe way that still saves typing.
+
+**Affects:** spec 11.3, `README.md` ("Later" SMS reading becomes share-to-app), `AndroidManifest.xml` (no SMS permission).
+
+---
+
 ## D-53: Tapping Spent or Income on Entries filters the list
 **Date:** 11 December 2026 · **Status:** Active
 
