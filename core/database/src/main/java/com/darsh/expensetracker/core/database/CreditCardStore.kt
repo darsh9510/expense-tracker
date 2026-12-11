@@ -36,7 +36,7 @@ class CreditCardStore @Inject constructor(private val cards: CreditCardDao, priv
     /** The same, read once (for the background reminder job). */
     suspend fun current(today: LocalDate): Map<String, CardView> {
         val since = sinceFor(today)
-        return build(accounts.observeWithBalancesOnce(), cards.all(), cards.entries(since.toString()), since, today)
+        return build(accounts.cardsWithBalancesOnce(), cards.all(), cards.entries(since.toString()), since, today)
     }
 
     /** Saves a card's cycle. Both days null removes it. */

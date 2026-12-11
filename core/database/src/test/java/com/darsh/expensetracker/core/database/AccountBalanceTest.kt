@@ -31,10 +31,10 @@ class AccountBalanceTest {
     @After
     fun close() = db.close()
 
-    private suspend fun account(id: String, opening: Long, openingDate: String = "2026-01-01") =
+    private suspend fun account(id: String, opening: Long, openingDate: String = "2026-01-01", type: String = "BANK") =
         db.accountDao().upsert(
             AccountEntity(
-                id = id, createdAt = 1, updatedAt = 1, name = id, type = "BANK", icon = "Bank", color = "#2E7D32",
+                id = id, createdAt = 1, updatedAt = 1, name = id, type = type, icon = "Bank", color = "#2E7D32",
                 openingBalancePaise = opening, openingDate = openingDate, includeInNetWorth = true,
                 isArchived = false, sortOrder = 0,
             ),
@@ -99,5 +99,16 @@ class AccountBalanceTest {
         entry("DEBT", 100_00, "upi", direction = "OUT")
         entry("DEBT", 40_00, "upi", direction = "IN")
         assertEquals(439_00L, balance("upi"))
+    }
+
+    @Test fun cardBalancesAreTheSameAsInTheFullList() = runTest {
+        account("hdfc", 1_000_00)
+        account("card", 0, type = "CREDIT_CARD")
+        entry("EXPENSE", 300_00, "card")
+        entry("TRANSFER", 100_00, "hdfc", to = "card")
+        val cards = db.accountDao().cardsWithBalancesOnce()
+        assertEquals(listOf("card"), cards.map { it.id })
+        assertEquals(db.accountDao().observeWithBalancesOnce().single { it.id == "card" }, cards.single())
+        assertEquals(-200_00L, cards.single().balancePaise)
     }
 }
