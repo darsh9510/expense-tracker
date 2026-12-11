@@ -5,7 +5,14 @@ import java.time.LocalDate
 import java.time.YearMonth
 
 /** One saved budget row: a category's monthly limit from [effectiveFrom] (a month like "2026-12"). Null category = all spending. */
-data class BudgetLimit(val id: String, val categoryId: String?, val amountPaise: Long, val effectiveFrom: String)
+data class BudgetLimit(
+    val id: String,
+    val categoryId: String?,
+    val amountPaise: Long,
+    val effectiveFrom: String,
+    /** The percents this budget warns at (spec 10.6). Empty means no alerts. */
+    val alertPoints: List<Int> = Budgets.DEFAULT_POINTS,
+)
 
 /** An entry as budgets see it. [categoryId] is the top-level category (a linked refund carries its expense's). */
 data class SpendEntry(val type: String, val mySharePaise: Long, val refundOfId: String?, val categoryId: String?)
@@ -19,6 +26,8 @@ data class BudgetStatus(
     val categoryId: String?,
     val limitPaise: Long,
     val spentPaise: Long,
+    /** The percents this budget warns at (spec 10.6). Empty means no alerts. */
+    val alertPoints: List<Int> = Budgets.DEFAULT_POINTS,
 ) {
     val leftPaise: Long get() = limitPaise - spentPaise
 
@@ -49,6 +58,24 @@ object Budgets {
 
     const val WARN_PERCENT = 80
     const val FULL_PERCENT = 100
+
+    /** The alert points you can pick (spec 10.6), and what every budget starts with. */
+    val CHOICES = listOf(50, 75, 80, 90, 100)
+    val DEFAULT_POINTS = listOf(80, 100)
+
+    /** "80,100" as saved, to [80, 100]. Unknown or repeated numbers are dropped; empty text is no alerts. */
+    fun decodePoints(text: String): List<Int> =
+        text.split(',').mapNotNull { it.trim().toIntOrNull() }.filter { it in CHOICES }.distinct().sorted()
+
+    fun encodePoints(points: Collection<Int>): String = points.filter { it in CHOICES }.distinct().sorted().joinToString(",")
+
+    /** "Alerts at 50%, 90%, 100%" or "No alerts", under each budget. */
+    fun pointsText(points: List<Int>): String =
+        if (points.isEmpty()) "No alerts" else "Alerts at " + points.sorted().joinToString(", ") { "$it%" }
+
+    /** The points [s] has already reached this month. */
+    fun reached(s: BudgetStatus, points: Collection<Int> = s.alertPoints): List<Int> =
+        points.filter { p -> s.limitPaise > 0 && s.spentPaise * 100 >= s.limitPaise * p }.sorted()
     const val TYPE_EXPENSE = "EXPENSE"
     const val TYPE_REFUND = "REFUND"
 
@@ -77,7 +104,7 @@ object Budgets {
         val spent = spentByCategory(entries)
         val all = spent.values.sum()
         return limitsFor(month, rows).map { b ->
-            BudgetStatus(b.id, b.categoryId, b.amountPaise, if (b.categoryId == null) all else spent[b.categoryId] ?: 0L)
+            BudgetStatus(b.id, b.categoryId, b.amountPaise, if (b.categoryId == null) all else spent[b.categoryId] ?: 0L, b.alertPoints)
         }
     }
 
@@ -93,23 +120,21 @@ object Budgets {
     }
 
     /**
-     * The alerts to send now. Each level fires at most once a month for a category, even if its limit changed
-     * ([sent] holds the categories and levels already sent this month). Jumping straight past 100% sends only
-     * the 100% alert, and saves the 80% one too so it never comes later.
+     * The alerts to send now. Each budget warns at its own points (spec 10.6; 80% and 100% unless changed), each at
+     * most once a month for a category, even if its limit changed ([sent] holds the categories and points already sent
+     * this month). Jumping past several points at once sends only the highest, and saves the lower ones too so they
+     * never come later.
      */
     fun alertsToSend(statuses: List<BudgetStatus>, sent: Set<Pair<String?, Int>>, names: Map<String?, String>): List<Pair<BudgetAlert, List<Int>>> =
         statuses.mapNotNull { s ->
             val name = names[s.categoryId] ?: return@mapNotNull null
-            val levels = buildList {
-                if (s.spentPaise * 100 >= s.limitPaise * WARN_PERCENT) add(WARN_PERCENT)
-                if (s.spentPaise >= s.limitPaise) add(FULL_PERCENT)
-            }.filter { (s.categoryId to it) !in sent }
+            val levels = reached(s).filter { (s.categoryId to it) !in sent }
             if (levels.isEmpty()) return@mapNotNull null
             val top = levels.max()
             val text = if (top == FULL_PERCENT) {
                 "$name: budget used up, " + Money.formatList(s.spentPaise) + " of " + Money.formatList(s.limitPaise)
             } else {
-                "$name: 80% of " + Money.formatList(s.limitPaise) + " used (" + Money.formatList(s.spentPaise) + ")"
+                "$name: $top% of " + Money.formatList(s.limitPaise) + " used (" + Money.formatList(s.spentPaise) + ")"
             }
             BudgetAlert(s.budgetId, s.categoryId, top, text) to levels
         }

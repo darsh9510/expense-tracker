@@ -83,26 +83,70 @@ class BudgetRepository @Inject constructor(private val db: AppDatabase) {
 
     /**
      * Sets a budget's limit from [month] on. A limit already set for this month is changed in place; otherwise a new
-     * row starts this month, so past months keep their old limit.
+     * row starts this month, so past months keep their old limit. [alertPoints] null keeps the budget's points
+     * (80% and 100% for a new budget); a list replaces them on every row of the budget (spec 10.6).
      */
-    suspend fun save(categoryId: String?, amountPaise: Long, month: YearMonth, now: Long = System.currentTimeMillis()) = db.withTransaction {
-        val key = Budgets.monthKey(month)
-        val same = dao.budgets().firstOrNull { it.categoryId == categoryId && it.effectiveFrom == key }
-        dao.upsertBudget(
-            same?.copy(amountPaise = amountPaise, updatedAt = now, syncStatus = "PENDING")
-                ?: BudgetEntity(UUID.randomUUID().toString(), createdAt = now, updatedAt = now, categoryId = categoryId, amountPaise = amountPaise, effectiveFrom = key),
-        )
+    suspend fun save(
+        categoryId: String?,
+        amountPaise: Long,
+        month: YearMonth,
+        now: Long = System.currentTimeMillis(),
+        alertPoints: List<Int>? = null,
+    ) {
+        val exists = dao.budgets().any { it.categoryId == categoryId }
+        val before = if (exists) alertPoints(categoryId) else alertPoints.orEmpty()
+        db.withTransaction { saveRows(categoryId, amountPaise, month, now, alertPoints) }
+        val added = alertPoints.orEmpty() - before.toSet()
+        if (added.isNotEmpty()) markPassedPoints(categoryId, month, now, added)
     }
+
+    private suspend fun saveRows(categoryId: String?, amountPaise: Long, month: YearMonth, now: Long, alertPoints: List<Int>?) {
+        val key = Budgets.monthKey(month)
+        val rows = dao.budgets().filter { it.categoryId == categoryId }
+        val points = alertPoints?.let(Budgets::encodePoints) ?: rows.maxByOrNull { it.effectiveFrom }?.alertPoints ?: Budgets.encodePoints(Budgets.DEFAULT_POINTS)
+        val same = rows.firstOrNull { it.effectiveFrom == key }
+        dao.upsertBudget(
+            same?.copy(amountPaise = amountPaise, alertPoints = points, updatedAt = now, syncStatus = "PENDING")
+                ?: BudgetEntity(UUID.randomUUID().toString(), createdAt = now, updatedAt = now, categoryId = categoryId, amountPaise = amountPaise, effectiveFrom = key, alertPoints = points),
+        )
+        // Every row of the budget carries the same points, so an older month's row never disagrees.
+        rows.filter { it.effectiveFrom != key && it.alertPoints != points }
+            .forEach { dao.upsertBudget(it.copy(alertPoints = points, updatedAt = now, syncStatus = "PENDING")) }
+    }
+
+    /**
+     * Newly turned on [points] already passed this month count as sent, without a notification, so turning on 50% at
+     * 70% doesn't send an old alert (spec 10.6). Points still ahead fire as normal.
+     */
+    private suspend fun markPassedPoints(categoryId: String?, month: YearMonth, now: Long, points: Collection<Int>) {
+        val status = observeMonth(month).first().statuses.firstOrNull { it.categoryId == categoryId } ?: return
+        Budgets.reached(status, points).forEach { level ->
+            dao.insertAlert(
+                BudgetAlertEntity(UUID.randomUUID().toString(), createdAt = now, updatedAt = now, budgetId = status.budgetId, month = Budgets.monthKey(month), level = level, sentAt = now),
+            )
+        }
+    }
+
+    /** The points a budget warns at (spec 10.6). */
+    suspend fun alertPoints(categoryId: String?): List<Int> =
+        dao.budgets().filter { it.categoryId == categoryId }.maxByOrNull { it.effectiveFrom }?.let { Budgets.decodePoints(it.alertPoints) }
+            ?: Budgets.DEFAULT_POINTS
 
     suspend fun delete(categoryId: String?, now: Long = System.currentTimeMillis()) = dao.deleteBudget(categoryId, now)
 
-    /** Moves a budget to another category (Darsh, 11 Dec 2026): the new one gets the limit, the old one is removed. */
-    suspend fun move(from: String?, to: String?, amountPaise: Long, month: YearMonth, now: Long = System.currentTimeMillis()) = db.withTransaction {
-        dao.deleteBudget(from, now)
-        save(to, amountPaise, month, now)
+    /**
+     * Moves a budget to another category (Darsh, 11 Dec 2026): the new one gets the limit, the old one is removed.
+     * Its alert points go with it (spec 10.6).
+     */
+    suspend fun move(from: String?, to: String?, amountPaise: Long, month: YearMonth, now: Long = System.currentTimeMillis(), alertPoints: List<Int>? = null) {
+        val points = alertPoints ?: alertPoints(from)
+        db.withTransaction {
+            dao.deleteBudget(from, now)
+            saveRows(to, amountPaise, month, now, points)
+        }
     }
 
-    /** Sends each budget's 80% and 100% alerts at most once a month (spec 6.1). Safe to run as often as you like. */
+    /** Sends each budget's alerts (its own points, spec 10.6) at most once a month (spec 6.1). Safe to run as often as you like. */
     suspend fun checkAlerts(today: LocalDate, now: Long = System.currentTimeMillis()): List<Notice> {
         val month = YearMonth.from(today)
         val view = observeMonth(month).first()
@@ -131,7 +175,7 @@ class BudgetRepository @Inject constructor(private val db: AppDatabase) {
     }
 }
 
-private fun BudgetEntity.toLimit() = BudgetLimit(id, categoryId, amountPaise, effectiveFrom)
+private fun BudgetEntity.toLimit() = BudgetLimit(id, categoryId, amountPaise, effectiveFrom, Budgets.decodePoints(alertPoints))
 
 internal fun ReportEntryRow.toSpend() = SpendEntry(type, mySharePaise, refundOfId, categoryId)
 

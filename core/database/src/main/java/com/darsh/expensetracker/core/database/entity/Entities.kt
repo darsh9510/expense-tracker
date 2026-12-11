@@ -569,6 +569,8 @@ data class BudgetEntity(
     @ColumnInfo(name = "category_id") val categoryId: String?,
     @ColumnInfo(name = "amount_paise") val amountPaise: Long,
     @ColumnInfo(name = "effective_from") val effectiveFrom: String,
+    /** When this budget warns you, as percents such as "80,100"; empty text means no alerts (spec 10.6). */
+    @ColumnInfo(name = "alert_points", defaultValue = "'80,100'") val alertPoints: String = "80,100",
 )
 
 /** Table `budget_alerts`. See docs/DATABASE.md. */

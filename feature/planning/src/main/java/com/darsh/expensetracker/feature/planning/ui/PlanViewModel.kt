@@ -42,6 +42,8 @@ data class BudgetForm(
     val error: String? = null,
     /** The category the budget had when opened, so a change of category moves it. */
     val startedAs: String? = categoryId,
+    /** When it warns you (spec 10.6). Empty means no alerts. */
+    val alertPoints: List<Int> = Budgets.DEFAULT_POINTS,
 )
 
 /** The goal being added or changed (spec 6.2). */
@@ -203,8 +205,20 @@ class PlanViewModel @Inject constructor(
 
     fun startNew(categoryId: String?) { _form.value = BudgetForm(isNew = true, categoryId = categoryId, amountText = "") }
 
-    fun startEdit(categoryId: String?, limitPaise: Long) {
-        _form.value = BudgetForm(isNew = false, categoryId = categoryId, amountText = amountText(limitPaise))
+    fun startEdit(categoryId: String?, limitPaise: Long, alertPoints: List<Int> = Budgets.DEFAULT_POINTS) {
+        _form.value = BudgetForm(isNew = false, categoryId = categoryId, amountText = amountText(limitPaise), alertPoints = alertPoints)
+    }
+
+    /** Turns one alert point on or off (spec 10.6). */
+    fun togglePoint(point: Int) {
+        _form.value = _form.value?.let { f ->
+            f.copy(alertPoints = if (point in f.alertPoints) f.alertPoints - point else (f.alertPoints + point).sorted())
+        }
+    }
+
+    /** "No alerts" on clears every point; off brings back 80% and 100%. */
+    fun setNoAlerts(off: Boolean) {
+        _form.value = _form.value?.copy(alertPoints = if (off) emptyList() else Budgets.DEFAULT_POINTS)
     }
 
     fun pickCategory(categoryId: String?) { _form.value = _form.value?.copy(categoryId = categoryId, error = null) }
@@ -216,8 +230,8 @@ class PlanViewModel @Inject constructor(
         val paise = Budgets.parseLimit(f.amountText)
         if (paise == null) { _form.value = f.copy(error = "Enter a monthly limit above ₹0"); return }
         viewModelScope.launch {
-            if (!f.isNew && f.categoryId != f.startedAs) budgets.move(f.startedAs, f.categoryId, paise, month)
-            else budgets.save(f.categoryId, paise, month)
+            if (!f.isNew && f.categoryId != f.startedAs) budgets.move(f.startedAs, f.categoryId, paise, month, alertPoints = f.alertPoints)
+            else budgets.save(f.categoryId, paise, month, alertPoints = f.alertPoints)
             _form.value = null
         }
     }
