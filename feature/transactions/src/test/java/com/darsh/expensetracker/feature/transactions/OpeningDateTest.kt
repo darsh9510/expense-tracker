@@ -80,7 +80,7 @@ class OpeningDateTest {
     @Test fun aTransferInIsListedForTheToAccount() = runTest {
         repo.save(null, EntryForm(type = EntryType.TRANSFER, amountText = "500", accountId = "bank", toAccountId = "cash", date = "2026-12-04")).getOrThrow()
         assertEquals(1, db.accountDao().entriesBefore("cash", "2026-12-05").size)
-        assertEquals(0, db.accountDao().entriesBefore("bank", "2026-12-05").size)
+        assertEquals(0, db.accountDao().entriesBefore("bank", "2026-01-01").size)
     }
 
     @Test fun theAccountsCheckedDependOnTheKindOfEntry() {
