@@ -9,6 +9,32 @@ Every important decision, newest first. Each entry says what was decided, why, a
 
 ---
 
+## D-55: What v1.1 builds
+**Date:** 11 December 2026 · **Status:** Active
+
+**Decision:** Darsh approved the v1.1 specs (`specs/v1.1`):
+- **11.1** Budget alert points you type in yourself: any whole percent from 1 to 500, up to 10 per budget, next to the five ready chips. 80% and 100% stay the default. No database change.
+- **11.2** Home your way: show or hide each card, drag them into your own order, and set options per card (period, how many rows, which accounts and so on). Three new cards, hidden at first: Budgets, People and Goals. Saved as one `settings` row (`home.layout`, synced). No database change.
+- **11.3** The docs update deferred from v1.0 (spec 10.5), then the v1.1 release.
+Financial-year tax stays in the Backlog; SMS reading was dropped (D-54).
+
+**Why:** Darsh picked these from the Backlog after v1.0.
+
+**Affects:** `specs/v1.1`, `PLAN.md`.
+
+---
+
+## D-54: Bank SMS reading is dropped
+**Date:** 11 December 2026 · **Status:** Active
+
+**Decision:** Automatic reading of bank SMS (README "Later", planned as spec 11.3) is not built. A test APK that only added the `RECEIVE_SMS` and `READ_SMS` permissions (PR 114, closed) was blocked from installing on Darsh's phone by Play Protect, which in India blocks sideloaded apps that ask for SMS permissions. Sharing messages to the app by hand was offered instead, and Darsh declined it: he wants it automatic or not at all. SMS reading moves to Out of scope.
+
+**Why:** Every install and update would need Play Protect turned off, and the manual version doesn't save enough effort.
+
+**Affects:** `README.md` (Later and Out of scope), `PLAN.md`, `specs/v1.1`.
+
+---
+
 ## D-53: Tapping Spent or Income on Entries filters the list
 **Date:** 11 December 2026 · **Status:** Active
 
