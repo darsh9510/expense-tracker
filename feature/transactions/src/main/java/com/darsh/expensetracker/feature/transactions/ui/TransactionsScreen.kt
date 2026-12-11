@@ -45,12 +45,20 @@ import com.darsh.expensetracker.core.designsystem.PrimaryButton
 import com.darsh.expensetracker.core.designsystem.Spacing
 import com.darsh.expensetracker.feature.transactions.domain.EntryList
 import java.time.LocalDate
+import androidx.compose.ui.platform.testTag
 import java.time.YearMonth
 import java.time.format.DateTimeFormatter
 
 /** The Transactions tab: one month of entries, grouped by day (spec 2.13). */
 @Composable
-fun TransactionsScreen(viewModel: ListViewModel, onAdd: () -> Unit, onOpen: (String) -> Unit, onSearch: () -> Unit) {
+fun TransactionsScreen(
+    viewModel: ListViewModel,
+    onAdd: () -> Unit,
+    onOpen: (String) -> Unit,
+    onSearch: () -> Unit,
+    /** Safe to spend this month, the same figure as Home (spec 10.4 item 1). Null while loading. */
+    safeToSpendPaise: Long? = null,
+) {
     val month by viewModel.month.collectAsStateWithLifecycle()
     val entries by viewModel.monthEntries.collectAsStateWithLifecycle()
     val refunds by viewModel.monthRefunds.collectAsStateWithLifecycle()
@@ -70,6 +78,13 @@ fun TransactionsScreen(viewModel: ListViewModel, onAdd: () -> Unit, onOpen: (Str
                 Row(Modifier.fillMaxWidth().padding(vertical = Spacing.sm)) {
                     Total("Spent", Money.formatList(summary.spentPaise), AppTheme.money.expense, Modifier.weight(1f))
                     Total("Income", Money.formatList(summary.incomePaise), AppTheme.money.income, Modifier.weight(1f))
+                    EntryList.thirdTotal(month, YearMonth.now(), summary, safeToSpendPaise)?.let { t ->
+                        val color = when {
+                            t.label == "Over by" || t.paise < 0 -> AppTheme.money.expense
+                            else -> MaterialTheme.colorScheme.primary
+                        }
+                        Total(t.label, Money.formatList(t.paise), color, Modifier.weight(1f).testTag("third-total"))
+                    }
                 }
             }
             EntryList.byDay(list).forEach { day ->
@@ -141,7 +156,7 @@ internal fun MonthPicker(month: YearMonth, onPick: (YearMonth) -> Unit, onSearch
 internal fun Total(label: String, value: String, color: androidx.compose.ui.graphics.Color, modifier: Modifier = Modifier) {
     Column(modifier) {
         Text(label, style = MaterialTheme.typography.labelLarge, color = MaterialTheme.colorScheme.onSurfaceVariant)
-        Text(value, style = MaterialTheme.typography.titleLarge, color = color, maxLines = 1)
+        Text(value, style = MaterialTheme.typography.titleMedium, color = color, maxLines = 1)
     }
 }
 

@@ -686,12 +686,16 @@ fun AppShell(viewModel: AppViewModel) {
                         },
                     )
                 }
-                Screen.Transactions -> TransactionsScreen(
-                    viewModel = listViewModel,
-                    onAdd = { route = ROUTE_ENTRY_NEW },
-                    onOpen = { id -> route = "$ROUTE_OPEN:$id" },
-                    onSearch = { route = ROUTE_SEARCH },
-                )
+                Screen.Transactions -> {
+                    val safe by planViewModel.safeToSpend.collectAsStateWithLifecycle()
+                    TransactionsScreen(
+                        viewModel = listViewModel,
+                        onAdd = { route = ROUTE_ENTRY_NEW },
+                        onOpen = { id -> route = "$ROUTE_OPEN:$id" },
+                        onSearch = { route = ROUTE_SEARCH },
+                        safeToSpendPaise = safe?.totalPaise,
+                    )
+                }
                 Screen.People -> PeopleContent(peopleViewModel, onOpen = { id -> route = "$ROUTE_PERSON:$id" }, onOpenEvents = { route = ROUTE_EVENTS }, onAdd = { route = ROUTE_PERSON_NEW })
                 Screen.Reports -> ReportsScreen(
                     reportsViewModel,
