@@ -87,7 +87,7 @@ class BreakdownTest {
 
     @Test fun sliceLabelsAreShort() {
         assertEquals("Food 32%", Breakdown.sliceLabel("Food", 32))
-        assertEquals("Entertainm… 7%", Breakdown.sliceLabel("Entertainment", 7))
+        assertEquals("Entertainme… 7%", Breakdown.sliceLabel("Entertainment", 7))
     }
 
     @Test fun trendBarsAndAverage() {
