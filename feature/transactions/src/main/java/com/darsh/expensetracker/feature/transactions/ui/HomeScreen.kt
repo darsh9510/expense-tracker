@@ -54,6 +54,8 @@ fun HomeContent(
     onOpenAccounts: () -> Unit,
     onOpenEntry: (String) -> Unit,
     onSeeAll: () -> Unit,
+    /** Opens the Where it went page with every category (spec 10.4 item 4). */
+    onOpenWhereItWent: () -> Unit = {},
     /** Your salary as a line under the income total (spec 4.7). Off until v0.4 is released. */
     showIncomeLines: Boolean = true,
     /** The big card at the top, such as Safe to spend (spec 6.3). */
@@ -87,8 +89,11 @@ fun HomeContent(
         }
 
         if (summary.topCategories.isNotEmpty()) {
-            SectionHeading("Where it went")
-            AppCard {
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                SectionHeading("Where it went", Modifier.weight(1f))
+                TextButton(onClick = onOpenWhereItWent) { Text("See all") }
+            }
+            AppCard(Modifier.clickable(onClick = onOpenWhereItWent)) {
                 Column(Modifier.padding(Spacing.md), verticalArrangement = Arrangement.spacedBy(14.dp)) {
                     val most = summary.topCategories.maxOf { it.paise }.coerceAtLeast(1)
                     summary.topCategories.forEach { c ->
