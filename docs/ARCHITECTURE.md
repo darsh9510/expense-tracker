@@ -1,6 +1,6 @@
 # Expense Tracker: Architecture
 
-**Status:** Locked on 4 December 2026
+**Status:** Locked on 4 December 2026 · Brought up to date for v1.1 (11 December 2026)
 **Device:** Samsung Galaxy S25 (Android)
 **Companion files:** `README.md` holds the functional requirements (what the app does). This file explains how it is built. `PLAN.md` is the build order, `DECISIONS.md` records every decision, and `DATABASE.md` (written in v0.1) describes every table.
 
@@ -60,8 +60,9 @@ The app is built in layers. Each layer only talks to the one below it, so any pa
 
 The code is split into separate **modules** (self-contained parts):
 
-- **Feature modules:** transactions, accounts, splits, investments, subscriptions, planning, reports, AI, sync.
-- **Core modules (shared):** database, design system (colours, fonts, common buttons), utilities.
+- **App module** (`app`): the app shell (bottom tabs and navigation), Settings, backup screens, the widget and quick add.
+- **Feature modules** (`feature:`): transactions (entries, categories, tags, Home and its live editor, search, templates, recurring, Trash), accounts, splits (people, ledger, splits, loans, events, settle up, WhatsApp), investments (SIPs, live NAV), subscriptions, planning (budgets, goals, safe to spend, upcoming bills, 80C), reports (periods, charts, calendar, net worth, export), AI (summary, monthly review, chat), sync (Google sign-in, upload, restore).
+- **Core modules (shared):** `core:database` (Room tables, DAOs, settings, backup), `core:designsystem` (colours, fonts, Material Symbols icons through `AppIcon`, common cards and buttons), `core:common` (plain Kotlin helpers with no Android code: money formatting, card cycles, reminders, the Home layout, backup encryption).
 
 A new feature becomes a new module, and a broken feature cannot take down the others.
 
@@ -92,7 +93,8 @@ These choices make the data correct today and ready for growth later.
 ## 6. Sync
 
 - **Offline first.** Every change is saved on the phone straight away and marked as *pending*.
-- **Sync job.** Pushes pending changes up and pulls newer ones down. It runs after each change when online, and every few hours otherwise.
+- **Sync job.** Pushes pending changes up and pulls newer ones down. It runs after each change when online, and every few hours otherwise. Sync starts only after you sign in with Google; signing in is optional.
+- **Phone-only data.** Some rows never leave the phone: device settings (such as the theme and the cloud sign-in), NAV history and the sync bookkeeping tables.
 - **Conflicts: last edit wins.** If the same entry was changed in two places, the most recent edit is kept.
 - **Row Level Security (RLS).** A rule inside Supabase that means each user can only read and write their own rows. Adding more users later needs no rebuild.
 
@@ -103,7 +105,8 @@ These choices make the data correct today and ready for growth later.
 - **Encrypted local database** on the phone.
 - **Login with Google** through Supabase (D-23).
 - **The AI key lives only in the cloud function**, never inside the app.
-- **The AI sees summaries only:** totals and categories, never individual raw entries.
+- **The AI sees summaries only:** totals and categories, never individual raw entries or notes. People's names are replaced by "Person 1", "Person 2" and so on.
+- **No SMS access.** Reading bank SMS was dropped (D-54): Play Protect blocks installing the app when it asks for SMS permission.
 
 ---
 
@@ -116,7 +119,7 @@ The app stays small.
 | One entry | About 300 to 500 bytes |
 | One year (about 20 entries a day, about 7,000 entries) | About 3 to 5 MB, including edit history, splits and indexes |
 | Ten years | Under about 50 MB |
-| The app itself | About 15 to 25 MB |
+| The app itself | About 10 MB (budget: under 15 MB, D-13, checked by CI) |
 | **Total after one year** | **Under about 30 MB** |
 
 What keeps it small:
@@ -134,7 +137,7 @@ The app is built in stages. Each stage is a stable point you can roll back to.
 
 | Version | Stage |
 |---|---|
-| v0.1 | Foundation (project setup, full database design with all tables, app lock, design system, build pipeline) |
+| v0.1 | Foundation (project setup, full database design with all tables, design system, build pipeline; the app lock was later removed, D-23) |
 | v0.2 | Core money (transactions, categories, accounts, search, trash) |
 | v0.3 | Splits (split methods, events, loans, balances, settle up) |
 | v0.4 | Bills and income (credit card cycles, subscriptions, salary) |
@@ -143,7 +146,10 @@ The app is built in stages. Each stage is a stable point you can roll back to.
 | v0.7 | Cloud sync and login (Google) |
 | v0.8 | AI (monthly report and chat) |
 | v0.9 | Polish (widget, quick add, reminders, dark mode, performance) |
-| v1.0 | First complete release |
+| v1.0 | First complete release (released 11 December 2026) |
+| v1.1 | Your own budget alert points, Home your way (live editor), docs brought up to date |
+
+Every version up to v1.0 has been released on GitHub Releases.
 
 For every version:
 
@@ -160,7 +166,9 @@ For every version:
 - **Automatic tests.** Every business rule in the domain layer (split maths, card cycles, budgets, safe to spend and so on) has automatic tests. They are written from each feature's spec before the code.
 - **CI gate.** CI (continuous integration) means GitHub Actions checks every change automatically. It runs all tests, including the migration tests, before building an APK. If anything fails, the change can't be merged.
 - **Bug fixes start with a test** that reproduces the bug, so the same bug can't come back.
-- **Developer switch.** Unfinished screens are hidden behind a setting that only exists on test builds, so the main code can always build a usable app.
+- **Developer switch.** Unfinished screens are hidden behind a setting that only exists on test builds, so the main code can always build a usable app. The test app's Developer section also holds the ten-year test data and the start-up timings.
+- **Money adds up and restores are whole (v1.0).** One test checks that every total in the app agrees to the paisa, and another round-trips every table through a backup file and through the cloud.
+- **Speed and size.** A speed test with ten years of made-up data keeps each screen under its time limit, and CI fails if the daily APK grows past 15 MB.
 
 ---
 

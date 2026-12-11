@@ -1,6 +1,6 @@
 # Expense Tracker: Database
 
-**Status:** Approved by Darsh on 4 December 2026 (D-08). Database version 1.
+**Status:** Approved by Darsh on 4 December 2026 (D-08). Now at **database version 4** (v1.0, December 2026): version 2 added the notes search index (D-14), version 3 `funds.account_id` (D-21), version 4 `budgets.alert_points` (D-52). v1.1 adds no database change. Cloud changes are in `supabase/migrations/` (0001 to 0003).
 **Companion files:** `README.md` (what the app does), `ARCHITECTURE.md` (how it is built), `PLAN.md` (build order), `DECISIONS.md` (decision log).
 
 This file describes every table the app will ever need, for every feature in the README. All phone tables are created in v0.1, even though most stay empty until their feature arrives. The matching cloud tables in Supabase are designed here too and created in v0.7.
@@ -446,7 +446,7 @@ Units you actually bought (or sold). Current value is units × latest NAV.
 | `category_id` | link to `categories`, optional | The category. Empty means an overall monthly budget. |
 | `amount_paise` | integer | Monthly limit. |
 | `effective_from` | month (`2026-12`) | First month this limit applies. A new limit adds a new row, so past months keep their old limit. |
-| `alert_points` | text | When it warns you, as percents such as `80,100` (the default) or `50,75,90`. Empty means no alerts. Added in database version 4 (v1.0, D-52). |
+| `alert_points` | text | When it warns you, as percents such as `80,100` (the default) or `50,75,90`. Empty means no alerts. Added in database version 4 (v1.0, D-52). From v1.1 any whole percent from 1 to 500 is allowed, up to 10 per budget (spec 11.1). |
 
 ### `budget_alerts`
 Remembers which alerts were already sent, so each fires only once a month.
@@ -523,13 +523,13 @@ Saved AI spending reports.
 ## 10. App settings, reminders and sync
 
 ### `settings`
-Simple name and value pairs, such as `daily_reminder_time = 21:00`.
+Simple name and value pairs, such as `daily_reminder_1_time = 13:30`. The full list, with defaults, is `SettingsStore.Key` in `core:database`. One example: `home_layout` (synced) holds your Home cards, their order and their fields as one line of text (spec 11.2, D-56).
 
 | Column | Type | Meaning |
 |---|---|---|
 | `key` | text | The setting's name. Unique. |
 | `value` | text | Its value. |
-| `scope` | text | `SYNCED` (the same on every phone) or `DEVICE` (this phone only, such as fingerprint lock and the developer switch). Device settings never leave the phone. |
+| `scope` | text | `SYNCED` (the same on every phone) or `DEVICE` (this phone only, such as the theme, the cloud sign-in and the developer switch). Device settings never leave the phone. |
 
 ### `reminders`
 Every scheduled notification: card dues, subscriptions, SIPs, recurring entries that need confirming, and the daily log reminder.
