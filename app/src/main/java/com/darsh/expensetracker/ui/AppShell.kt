@@ -187,6 +187,7 @@ fun AppShell(viewModel: AppViewModel) {
     val templatesViewModel: TemplatesViewModel = hiltViewModel()
     val recurringViewModel: RecurringViewModel = hiltViewModel()
     val backupViewModel: BackupViewModel = hiltViewModel()
+    val glanceViewModel: GlanceViewModel = hiltViewModel()
     val peopleViewModel: PeopleViewModel = hiltViewModel()
     val personViewModel: PersonViewModel = hiltViewModel()
     val settleViewModel: SettleViewModel = hiltViewModel()
@@ -511,6 +512,7 @@ fun AppShell(viewModel: AppViewModel) {
             r == ROUTE_GOAL_NEW -> GoalEditScreen(planViewModel, goalId = null, onDone = { route = null })
             r.startsWith("$ROUTE_GOAL:") -> GoalEditScreen(planViewModel, goalId = r.substringAfter(":"), onDone = { route = null })
             r == ROUTE_BACKUP -> BackupScreen(backupViewModel, onBack = { route = null })
+            r == ROUTE_GLANCE -> { LaunchedEffect(Unit) { glanceViewModel.refresh() }; GlanceScreen(glanceViewModel, onBack = { route = null }) }
             r == ROUTE_CLOUD -> CloudScreen(cloudViewModel, onBack = { route = null })
             r == ROUTE_AI -> {
                 val chats by aiChatViewModel.conversations.collectAsStateWithLifecycle()
@@ -693,7 +695,7 @@ fun AppShell(viewModel: AppViewModel) {
           Crossfade(current, animationSpec = tween(ScreenMotion.TAB_MS), label = "tabs") { tab ->
           tabState.SaveableStateProvider(tab.name) {
             when (tab) {
-                Screen.Settings -> SettingsScreen(viewModel, onOpenAccounts = { route = ROUTE_ACCOUNTS }, onOpenCategories = { route = ROUTE_CATEGORIES }, onOpenTags = { route = ROUTE_TAGS }, onOpenTrash = { route = ROUTE_TRASH }, onOpenTemplates = { route = ROUTE_TEMPLATES }, onOpenRecurring = { route = ROUTE_RECURRING }, onOpenBackup = { route = ROUTE_BACKUP }, onOpenCloud = { route = ROUTE_CLOUD }, onOpenSubscriptions = { route = ROUTE_SUBSCRIPTIONS }, onOpenIncome = { route = ROUTE_INCOME }, onOpenInvestments = { route = ROUTE_INVESTMENTS }, notificationsAllowed = notificationsAllowed, onAllowNotifications = askForNotifications)
+                Screen.Settings -> SettingsScreen(viewModel, onOpenAccounts = { route = ROUTE_ACCOUNTS }, onOpenCategories = { route = ROUTE_CATEGORIES }, onOpenTags = { route = ROUTE_TAGS }, onOpenTrash = { route = ROUTE_TRASH }, onOpenTemplates = { route = ROUTE_TEMPLATES }, onOpenRecurring = { route = ROUTE_RECURRING }, onOpenBackup = { route = ROUTE_BACKUP }, onOpenGlance = { route = ROUTE_GLANCE }, onOpenCloud = { route = ROUTE_CLOUD }, onOpenSubscriptions = { route = ROUTE_SUBSCRIPTIONS }, onOpenIncome = { route = ROUTE_INCOME }, onOpenInvestments = { route = ROUTE_INVESTMENTS }, notificationsAllowed = notificationsAllowed, onAllowNotifications = askForNotifications)
                 Screen.Home -> Column(Modifier.verticalScroll(rememberScrollState())) {
                     HomeContent(
                         viewModel = listViewModel,
@@ -776,6 +778,7 @@ private const val ROUTE_SEARCH = "search"
 private const val ROUTE_TEMPLATES = "templates"
 private const val ROUTE_RECURRING = "recurring"
 private const val ROUTE_BACKUP = "backup"
+private const val ROUTE_GLANCE = "glance"
 private const val ROUTE_CLOUD = "cloud"
 private const val ROUTE_RECURRING_EDIT = "recurring_edit"
 private const val ROUTE_ENTRY_RULE = "entry_rule"

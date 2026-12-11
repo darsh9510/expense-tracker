@@ -72,6 +72,7 @@ fun SettingsScreen(
     onOpenTemplates: () -> Unit = {},
     onOpenRecurring: () -> Unit = {},
     onOpenBackup: () -> Unit = {},
+    onOpenGlance: () -> Unit = {},
     onOpenCloud: () -> Unit = {},
     onOpenSubscriptions: () -> Unit = {},
     onOpenIncome: () -> Unit = {},
@@ -231,6 +232,7 @@ fun SettingsScreen(
 
         SectionHeading("Your data")
         SettingsGroup {
+            SettingsLink("Your data at a glance", AppIcon.Reports, onOpenGlance)
             SettingsLink("Backup and restore", AppIcon.Backup, onOpenBackup)
             SettingsLink("Cloud sync", AppIcon.Cloud, onOpenCloud)
             SettingsLink("Trash", AppIcon.Delete, onOpenTrash)
