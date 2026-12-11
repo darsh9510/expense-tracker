@@ -53,6 +53,9 @@ data class EntryRow(
 /** One day of the list, with what was spent that day. */
 data class DayGroup(val date: String, val spentPaise: Long, val entries: List<EntryRow>)
 
+/** One line inside a category on the Where it went page: a subcategory, or "Refunds" (negative). */
+data class CategoryPart(val name: String, val paise: Long)
+
 data class CategoryTotal(val categoryId: String, val name: String, val icon: String?, val color: String?, val paise: Long)
 
 /** The month's totals on Home and at the top of Transactions. */
@@ -106,6 +109,30 @@ object EntryList {
             .take(top)
         return MonthSummary(spent, income, tops)
     }
+
+    /** Whole percent of [total], rounded half up (the Where it went page, spec 10.4 item 4). */
+    fun percentOf(part: Long, total: Long): Int = if (total <= 0) 0 else ((part * 200 + total) / (total * 2)).toInt()
+
+    /**
+     * One category's spending this month split by subcategory, biggest first, for the Where it went page
+     * (spec 10.4 item 4). Refunds don't say which subcategory they belong to, so they come last as one
+     * negative "Refunds" line, and the lines always add up to the category's total.
+     */
+    fun categoryParts(entries: List<EntryRow>, refundsOfMonth: List<EntryRow>, categoryId: String): List<CategoryPart> {
+        val parts = entries.filter { it.type == "EXPENSE" && it.categoryId == categoryId }
+            .groupBy { it.subcategoryName }
+            .map { (name, rows) -> CategoryPart(name ?: NO_SUBCATEGORY, rows.sumOf { it.mySharePaise }) }
+            .sortedByDescending { it.paise }
+        val refunded = refundsOfMonth.filter { it.categoryId == categoryId }.sumOf { it.mySharePaise }
+        return if (refunded == 0L) parts else parts + CategoryPart(REFUNDS, -refunded)
+    }
+
+    /** A category's expenses this month, newest first, for the Where it went page. */
+    fun entriesOf(entries: List<EntryRow>, categoryId: String): List<EntryRow> =
+        entries.filter { it.type == "EXPENSE" && it.categoryId == categoryId }.sortedWith(compareByDescending<EntryRow> { it.date }.thenByDescending { it.time })
+
+    const val NO_SUBCATEGORY = "No subcategory"
+    const val REFUNDS = "Refunds"
 
     /** The first and last day of a month, as "yyyy-MM-dd", for the database query. */
     fun monthRange(month: YearMonth): Pair<String, String> = month.atDay(1).toString() to month.atEndOfMonth().toString()

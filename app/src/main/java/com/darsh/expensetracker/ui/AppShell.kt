@@ -74,6 +74,7 @@ import com.darsh.expensetracker.feature.transactions.ui.CategoryEditScreen
 import com.darsh.expensetracker.feature.transactions.ui.EntryScreen
 import com.darsh.expensetracker.feature.transactions.ui.EntryViewModel
 import com.darsh.expensetracker.feature.transactions.ui.HistoryScreen
+import com.darsh.expensetracker.feature.transactions.ui.WhereItWentScreen
 import com.darsh.expensetracker.feature.transactions.ui.EntrySummaryScreen
 import com.darsh.expensetracker.feature.transactions.ui.EntrySummaryViewModel
 import com.darsh.expensetracker.feature.transactions.ui.HistoryViewModel
@@ -571,6 +572,7 @@ fun AppShell(viewModel: AppViewModel) {
                 onRestored = afterSave,
             )
             r == ROUTE_TRASH -> TrashScreen(historyViewModel, onBack = { route = null })
+            r == ROUTE_WHERE_IT_WENT -> WhereItWentScreen(listViewModel, onBack = { route = null }, onOpenEntry = { id -> route = "$ROUTE_OPEN:$id" })
             r == ROUTE_TEMPLATES -> TemplatesScreen(templatesViewModel, onBack = { route = null })
             r == ROUTE_SEARCH -> SearchScreen(
                 searchViewModel,
@@ -698,6 +700,7 @@ fun AppShell(viewModel: AppViewModel) {
                         onOpenAccounts = { route = ROUTE_ACCOUNTS },
                         onOpenEntry = { id -> route = "$ROUTE_OPEN:$id" },
                         onSeeAll = { currentName = Screen.Transactions.name },
+                        onOpenWhereItWent = { route = ROUTE_WHERE_IT_WENT },
                         hero = { SafeToSpendCard(planViewModel) },
                         belowTotals = {
                             UpcomingPreview(planViewModel, onOpen = { r -> route = r }, onSeeAll = { currentName = Screen.Plan.name })
@@ -765,6 +768,7 @@ private const val ROUTE_ENTRY_NEW = "entry_new"
 private const val ROUTE_ENTRY_PREFILL = "entry_prefill"
 private const val ROUTE_ENTRY_EDIT = "entry_edit"
 private const val ROUTE_ENTRY_VIEW = "entry_view"
+private const val ROUTE_WHERE_IT_WENT = "where_it_went"
 private const val ROUTE_ENTRY_REFUND = "entry_refund"
 private const val ROUTE_ENTRY_HISTORY = "entry_history"
 private const val ROUTE_TRASH = "trash"
