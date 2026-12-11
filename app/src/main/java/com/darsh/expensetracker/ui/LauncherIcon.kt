@@ -6,12 +6,25 @@ import android.content.pm.PackageManager
 import com.darsh.expensetracker.R
 
 /**
- * The app's home screen icon (D-36). Each one is an <activity-alias> in the manifest; exactly one is turned on.
+ * The app's home screen icon (D-36, D-58). Each one is an <activity-alias> in the manifest; exactly one is turned on.
  * Switching asks Android to swap them; some launchers take a few seconds to show the new one.
+ *
+ * [onByDefault] must match the alias's android:enabled in the manifest. [background] is the icon's
+ * background colours (top left to bottom right), used for the preview in Settings.
  */
-enum class LauncherIcon(val label: String, val alias: String, val foreground: Int) {
-    TREND("Trend line", "com.darsh.expensetracker.IconTrend", R.mipmap.ic_launcher_trend_foreground),
-    RING("Glow ring", "com.darsh.expensetracker.IconRing", R.mipmap.ic_launcher_ring_foreground);
+enum class LauncherIcon(
+    val label: String,
+    val alias: String,
+    val foreground: Int,
+    val background: List<Long>,
+    val onByDefault: Boolean = false,
+) {
+    TREND("Trend line", "com.darsh.expensetracker.IconTrend", R.mipmap.ic_launcher_trend_foreground, DARK, onByDefault = true),
+    RING("Glow ring", "com.darsh.expensetracker.IconRing", R.mipmap.ic_launcher_ring_foreground, DARK),
+    SAVINGS(
+        "Savings rings", "com.darsh.expensetracker.IconSavings", R.mipmap.ic_launcher_savings_foreground,
+        listOf(0xFFF7F3FF, 0xFFEEE8FD),
+    );
 
     companion object {
         /** The icon turned on now. The manifest default (trend line) counts as on until something is chosen. */
@@ -20,10 +33,10 @@ enum class LauncherIcon(val label: String, val alias: String, val foreground: In
             return entries.firstOrNull { icon ->
                 when (pm.getComponentEnabledSetting(ComponentName(context.packageName, icon.alias))) {
                     PackageManager.COMPONENT_ENABLED_STATE_ENABLED -> true
-                    PackageManager.COMPONENT_ENABLED_STATE_DEFAULT -> icon == TREND
+                    PackageManager.COMPONENT_ENABLED_STATE_DEFAULT -> icon.onByDefault
                     else -> false
                 }
-            } ?: TREND
+            } ?: entries.first { it.onByDefault }
         }
 
         /** Turns [icon] on and every other one off, without closing the app. */
@@ -45,3 +58,6 @@ enum class LauncherIcon(val label: String, val alias: String, val foreground: In
         }
     }
 }
+
+/** The near-black background shared by the trend line and the glow ring. */
+private val DARK = listOf(0xFF161A22, 0xFF07080A)

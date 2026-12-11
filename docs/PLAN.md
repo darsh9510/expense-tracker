@@ -573,7 +573,7 @@ Before testing: follow `docs/AI-SETUP.md` once (Groq key, Gemini key, Supabase a
 | 11.2 | Home your way | A live editor on Home: hold and drag cards, show or hide them, chips that pick each card's fields (D-56). New cards: Budgets, People, Goals | Home shows what you care about, in your order |
 | 11.3 | Docs and release | Every document matches the app; every earlier Done when checked again | Docs you can trust, and release v1.1 |
 
-Also in v1.1: Start-up timings moved out of Settings into the test app's Developer section (Darsh, 11 Dec 2026). Dropped: reading bank SMS (D-54).
+Also in v1.1: Start-up timings moved out of Settings into the test app's Developer section (Darsh, 11 Dec 2026). A third app icon to choose from, Savings rings; the trend line stays the default (D-58). Dropped: reading bank SMS (D-54).
 
 ### Done when
 

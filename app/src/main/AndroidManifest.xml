@@ -28,7 +28,22 @@
             android:excludeFromRecents="true"
             android:windowSoftInputMode="adjustResize" />
 
-        <!-- The two app icons (D-36). Exactly one is turned on; Settings > Look > App icon switches them. -->
+        <!-- The app icons (D-36, D-58). Exactly one is turned on; Settings > Look > App icon switches them.
+             android:enabled must match LauncherIcon.onByDefault. -->
+        <activity-alias
+            android:name=".IconSavings"
+            android:targetActivity=".MainActivity"
+            android:icon="@mipmap/ic_launcher_savings"
+            android:roundIcon="@mipmap/ic_launcher_savings"
+            android:enabled="false"
+            android:exported="true">
+            <intent-filter>
+                <action android:name="android.intent.action.MAIN" />
+                <category android:name="android.intent.category.LAUNCHER" />
+            </intent-filter>
+            <!-- Long-press shortcuts: Add expense, Add income, Search (spec 9.1). -->
+            <meta-data android:name="android.app.shortcuts" android:resource="@xml/shortcuts" />
+        </activity-alias>
         <activity-alias
             android:name=".IconTrend"
             android:targetActivity=".MainActivity"
