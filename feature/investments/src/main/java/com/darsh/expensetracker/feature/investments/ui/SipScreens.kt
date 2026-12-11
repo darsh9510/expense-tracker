@@ -35,6 +35,7 @@ import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.darsh.expensetracker.core.common.Money
+import com.darsh.expensetracker.core.designsystem.OpeningDateNote
 import com.darsh.expensetracker.core.designsystem.AmountField
 import com.darsh.expensetracker.core.designsystem.AppCard
 import com.darsh.expensetracker.core.designsystem.AppIcon
@@ -128,6 +129,8 @@ fun SipEditScreen(viewModel: InvestmentsViewModel, sipId: String?, onDone: (Stri
 
             if (sipId == null) {
                 DateRow("First instalment from", f.startDate, { d -> d?.let { viewModel.editSip { s -> s.copy(startDate = it) } } })
+                val clash by viewModel.sipOpeningClash.collectAsStateWithLifecycle()
+                clash?.let { c -> OpeningDateNote(c, onUse = viewModel::sipUseOpeningDate, onCountFrom = { viewModel.sipCountFromStart() }) }
             } else {
                 SectionHeading("If the amount or split changed")
                 DateRow("From", f.changeFrom, { d -> viewModel.editSip { it.copy(changeFrom = d) } })

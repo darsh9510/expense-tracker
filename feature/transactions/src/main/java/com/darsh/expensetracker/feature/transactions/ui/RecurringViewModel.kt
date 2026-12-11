@@ -3,6 +3,8 @@ package com.darsh.expensetracker.feature.transactions.ui
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.darsh.expensetracker.core.common.Money
+import com.darsh.expensetracker.core.common.OpeningDates
+import com.darsh.expensetracker.core.database.accounts.openingClash
 import com.darsh.expensetracker.feature.transactions.data.CategoryRepository
 import com.darsh.expensetracker.feature.transactions.data.EntryRepository
 import com.darsh.expensetracker.feature.transactions.data.RecurringRepository
@@ -14,6 +16,7 @@ import com.darsh.expensetracker.feature.transactions.domain.RecurringMode
 import com.darsh.expensetracker.feature.transactions.domain.RecurringRule
 import dagger.hilt.android.lifecycle.HiltViewModel
 import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
@@ -27,7 +30,7 @@ import javax.inject.Inject
 class RecurringViewModel @Inject constructor(
     private val repo: RecurringRepository,
     categories: CategoryRepository,
-    entries: EntryRepository,
+    private val entries: EntryRepository,
 ) : ViewModel() {
 
     val rules: StateFlow<List<RecurringRule>?> = repo.observe().stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), null)
@@ -40,6 +43,25 @@ class RecurringViewModel @Inject constructor(
     private val _editing = MutableStateFlow<RecurringRule?>(null)
     /** The rule being made or changed. Null while nothing is open. */
     val editing: StateFlow<RecurringRule?> = _editing.asStateFlow()
+
+    /** Set when the schedule starts before its account's opening date (spec 10.1). */
+    val openingClash: StateFlow<OpeningDates.Clash?> =
+        combine(_editing, entries.observeAccounts()) { r, list ->
+            r?.let { rule ->
+                val to = if (rule.draft.type == EntryType.TRANSFER) rule.draft.toAccountId else null
+                list.openingClash(rule.startDate, listOfNotNull(rule.draft.accountId, to))
+            }
+        }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), null)
+
+    fun useOpeningDate() {
+        val c = openingClash.value ?: return
+        update { it.copy(startDate = c.firstCountingDay.toString(), nextDate = maxOf(it.nextDate, c.firstCountingDay.toString())) }
+    }
+
+    fun countFromEntryDate() = viewModelScope.launch {
+        val c = openingClash.value ?: return@launch
+        entries.moveOpeningDate(c.accounts.map { it.id }, c.entryDate.toString())
+    }
 
     private val _message = MutableStateFlow<String?>(null)
     val message: StateFlow<String?> = _message.asStateFlow()

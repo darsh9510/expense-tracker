@@ -79,6 +79,16 @@ data class EntryForm(
             split = if (newType == EntryType.EXPENSE) split else null,
         )
 
+    /**
+     * The accounts whose balance this entry changes, to check against their opening dates (spec 10.1):
+     * both for a transfer, none when someone else paid, otherwise the one account.
+     */
+    fun balanceAccountIds(): List<String> = when {
+        type == EntryType.TRANSFER -> listOfNotNull(accountId, toAccountId)
+        type == EntryType.EXPENSE && split?.paidBy != null -> emptyList()
+        else -> listOfNotNull(accountId)
+    }
+
     /** Picking a top-level category clears a subcategory of a different one. */
     fun withCategory(id: String): EntryForm = copy(categoryId = id, subcategoryId = if (id == categoryId) subcategoryId else null)
 

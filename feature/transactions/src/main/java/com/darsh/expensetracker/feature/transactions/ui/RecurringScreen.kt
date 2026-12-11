@@ -48,6 +48,7 @@ import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import com.darsh.expensetracker.core.designsystem.OpeningDateNote
 import com.darsh.expensetracker.core.designsystem.rememberSteadyText
 import com.darsh.expensetracker.core.designsystem.KeyboardSpace
 import com.darsh.expensetracker.core.designsystem.AppCard
@@ -213,6 +214,8 @@ fun RecurringEditScreen(viewModel: RecurringViewModel, onDone: () -> Unit) {
                     Text(rule.endDate?.let { "Until " + LocalDate.parse(it).format(DAY) } ?: "Forever", maxLines = 1)
                 }
             }
+            val clash by viewModel.openingClash.collectAsStateWithLifecycle()
+            clash?.let { c -> OpeningDateNote(c, onUse = viewModel::useOpeningDate, onCountFrom = { viewModel.countFromEntryDate() }) }
 
             SectionHeading("When it's due")
             RecurringMode.entries.forEach { m ->

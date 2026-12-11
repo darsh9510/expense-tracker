@@ -3,9 +3,11 @@ package com.darsh.expensetracker.feature.transactions.ui
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.darsh.expensetracker.core.common.Money
+import com.darsh.expensetracker.core.common.OpeningDates
 import com.darsh.expensetracker.core.database.dao.AccountWithBalance
 import com.darsh.expensetracker.core.database.SettingsStore
 import com.darsh.expensetracker.core.database.accounts.DefaultAccount
+import com.darsh.expensetracker.core.database.accounts.openingClash
 import com.darsh.expensetracker.core.database.entity.TransactionEntity
 import com.darsh.expensetracker.feature.splits.data.EventRepository
 import com.darsh.expensetracker.feature.splits.data.PeopleRepository
@@ -32,6 +34,7 @@ import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
@@ -119,6 +122,23 @@ class EntryViewModel @Inject constructor(
 
     private val _form = MutableStateFlow(EntryForm(date = today()))
     val form: StateFlow<EntryForm> = _form.asStateFlow()
+
+    /** Set when the date is before the opening date of an account this entry uses (spec 10.1). */
+    val openingClash: StateFlow<OpeningDates.Clash?> =
+        combine(_form, accounts) { f, list -> openingClash(f, list) }
+            .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), null)
+
+    /** "Use 5 Dec": moves this entry to the first day it counts on (spec 10.1). */
+    fun useOpeningDate() {
+        val c = openingClash.value ?: return
+        update { it.copy(date = c.firstCountingDay.toString()) }
+    }
+
+    /** "Count it from 1 Dec": moves the account's opening date back to this entry's date (spec 10.1). */
+    fun countFromEntryDate() = viewModelScope.launch {
+        val c = openingClash.value ?: return@launch
+        entries.moveOpeningDate(c.accounts.map { it.id }, c.entryDate.toString())
+    }
 
     /** The form as it was opened, to tell whether there are unsaved changes. */
     private var opened: EntryForm = _form.value
@@ -308,3 +328,7 @@ class EntryViewModel @Inject constructor(
 
 /** A rule about to be made from an entry. [savedOn] is the saved entry's date, so the rule doesn't make it again. */
 data class RecurringStart(val draft: EntryDraft, val name: String, val date: String, val savedOn: LocalDate?)
+
+/** The opening date clash for [form], using the accounts as listed (spec 10.1). Shared with quick add. */
+internal fun openingClash(form: EntryForm, accounts: List<AccountWithBalance>): OpeningDates.Clash? =
+    accounts.openingClash(form.date, form.balanceAccountIds())

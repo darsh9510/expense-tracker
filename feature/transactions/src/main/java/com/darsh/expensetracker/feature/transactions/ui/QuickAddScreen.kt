@@ -48,6 +48,7 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.darsh.expensetracker.core.common.ClockStyle
+import com.darsh.expensetracker.core.designsystem.OpeningDateNote
 import com.darsh.expensetracker.core.designsystem.AppCard
 import com.darsh.expensetracker.core.designsystem.AppIcon
 import com.darsh.expensetracker.core.designsystem.AppIconView
@@ -84,6 +85,7 @@ fun QuickAddScreen(
     val accounts by viewModel.accounts.collectAsStateWithLifecycle()
     val uses by viewModel.uses.collectAsStateWithLifecycle()
     val message by viewModel.message.collectAsStateWithLifecycle()
+    val clash by viewModel.openingClash.collectAsStateWithLifecycle()
 
     var askDiscard by remember { mutableStateOf(false) }
     var sheet by remember { mutableStateOf<Sheet?>(null) }
@@ -173,6 +175,9 @@ fun QuickAddScreen(
                     RowDivider()
                     NoteRow(f.note, tints.note) { v -> viewModel.update { it.copy(note = v) } }
                 }
+
+                // Dated before the account's opening date (spec 10.1).
+                clash?.let { c -> OpeningDateNote(c, onUse = viewModel::useOpeningDate, onCountFrom = { viewModel.countFromEntryDate() }) }
 
                 Row(horizontalArrangement = Arrangement.spacedBy(Spacing.sm), verticalAlignment = Alignment.CenterVertically) {
                     OutlinedButton(onClick = { onMoreDetails(QuickAdd.prefillOf(f)) }, modifier = Modifier.weight(1f).heightIn(min = 52.dp)) {

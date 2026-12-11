@@ -3,6 +3,7 @@ package com.darsh.expensetracker.feature.transactions.ui
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.darsh.expensetracker.core.common.Money
+import com.darsh.expensetracker.core.common.OpeningDates
 import com.darsh.expensetracker.core.database.accounts.DefaultAccount
 import com.darsh.expensetracker.core.database.dao.AccountWithBalance
 import com.darsh.expensetracker.feature.transactions.data.CategoryRepository
@@ -16,6 +17,7 @@ import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
@@ -42,6 +44,21 @@ class QuickAddViewModel @Inject constructor(
     private val _form = MutableStateFlow<EntryForm?>(null)
     /** Null until the default account has been looked up. */
     val form: StateFlow<EntryForm?> = _form.asStateFlow()
+
+    /** Set when the date is before the account's opening date (spec 10.1). */
+    val openingClash: StateFlow<OpeningDates.Clash?> =
+        combine(_form, accounts) { f, list -> f?.let { openingClash(it, list) } }
+            .stateIn(viewModelScope, SharingStarted.Eagerly, null)
+
+    fun useOpeningDate() {
+        val c = openingClash.value ?: return
+        update { it.copy(date = c.firstCountingDay.toString()) }
+    }
+
+    fun countFromEntryDate() = viewModelScope.launch {
+        val c = openingClash.value ?: return@launch
+        entries.moveOpeningDate(c.accounts.map { it.id }, c.entryDate.toString())
+    }
 
     private val _message = MutableStateFlow<String?>(null)
     val message: StateFlow<String?> = _message.asStateFlow()

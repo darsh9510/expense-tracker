@@ -301,7 +301,10 @@ fun AppShell(viewModel: AppViewModel) {
             }
             r == ROUTE_ACCOUNT_NEW -> AccountEditScreen(accountsViewModel, accountId = null, onDone = { route = ROUTE_ACCOUNTS })
             r.startsWith("$ROUTE_ACCOUNT_EDIT:") ->
-                AccountEditScreen(accountsViewModel, accountId = r.substringAfter(":"), onDone = { route = ROUTE_ACCOUNTS })
+                AccountEditScreen(
+                    accountsViewModel, accountId = r.substringAfter(":"), onDone = { route = ROUTE_ACCOUNTS },
+                    onOpenEntry = { id -> route = "$ROUTE_OPEN:$id" },
+                )
             r == ROUTE_ENTRY_PREFILL -> openPrefill?.let { prefill ->
                 EntryScreen(
                     entryViewModel, entryId = null, prefill = prefill,

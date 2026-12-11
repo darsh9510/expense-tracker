@@ -1,5 +1,7 @@
 package com.darsh.expensetracker.feature.investments.ui
 
+import com.darsh.expensetracker.core.common.OpeningDates
+import com.darsh.expensetracker.core.database.accounts.openingClash
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.darsh.expensetracker.core.common.Money
@@ -191,6 +193,21 @@ class InvestmentsViewModel @Inject constructor(
 
     private val _sipForm = MutableStateFlow<SipForm?>(null)
     val sipForm: StateFlow<SipForm?> = _sipForm.asStateFlow()
+
+    /** Set when a new SIP starts before its paying account's opening date (spec 10.1). */
+    val sipOpeningClash: StateFlow<OpeningDates.Clash?> =
+        combine(_sipForm, accounts) { f, list -> f?.takeIf { it.id == null }?.let { list.openingClash(it.startDate.toString(), listOf(it.accountId)) } }
+            .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), null)
+
+    fun sipUseOpeningDate() {
+        val c = sipOpeningClash.value ?: return
+        editSip { it.copy(startDate = c.firstCountingDay) }
+    }
+
+    fun sipCountFromStart() = viewModelScope.launch {
+        val c = sipOpeningClash.value ?: return@launch
+        repo.moveOpeningDate(c.accounts.map { it.id }, c.entryDate.toString())
+    }
 
     fun startNewSip() {
         _sipForm.value = SipForm(id = null, accountId = payingAccounts().firstOrNull()?.id, dayText = today().dayOfMonth.toString(), startDate = today())

@@ -54,6 +54,16 @@ private const val BALANCES = """
     ORDER BY a.sort_order, a.created_at
 """
 
+/** An entry dated before its account's opening date, so it doesn't count in the balance (spec 10.1). */
+data class EarlyEntry(
+    val id: String,
+    val date: String,
+    val type: String,
+    val amountPaise: Long,
+    val note: String?,
+    val categoryName: String?,
+)
+
 /** Reads and writes the `accounts` table (docs/DATABASE.md section 3). */
 @Dao
 interface AccountDao {
@@ -88,4 +98,23 @@ interface AccountDao {
 
     @Upsert
     suspend fun upsertAll(accounts: List<AccountEntity>)
+
+    /**
+     * Entries on [accountId] (as its account, or as the "to" account of a transfer) dated before [before],
+     * oldest first, Trash left out (spec 10.1).
+     */
+    @Query(
+        """
+        SELECT t.id, t.date, t.type, t.amount_paise AS amountPaise, t.note, c.name AS categoryName
+        FROM transactions t LEFT JOIN categories c ON c.id = t.category_id
+        WHERE t.is_deleted = 0 AND t.date < :before AND t.account_id = :accountId
+        UNION ALL
+        SELECT t.id, t.date, t.type, t.amount_paise AS amountPaise, t.note, c.name AS categoryName
+        FROM transactions t LEFT JOIN categories c ON c.id = t.category_id
+        WHERE t.is_deleted = 0 AND t.date < :before AND t.to_account_id = :accountId AND t.type = 'TRANSFER'
+          AND (t.account_id IS NULL OR t.account_id != :accountId)
+        ORDER BY date
+        """,
+    )
+    suspend fun entriesBefore(accountId: String, before: String): List<EarlyEntry>
 }
