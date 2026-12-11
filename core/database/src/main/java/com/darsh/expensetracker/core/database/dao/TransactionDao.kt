@@ -74,6 +74,10 @@ interface TransactionDao {
     @Query("SELECT id FROM transactions WHERE is_deleted = 1")
     suspend fun trashIds(): List<String>
 
+    /** Every entry in Trash with when it went there, for the clean up (spec 9.4). */
+    @Query("SELECT id, deleted_at AS deletedAt, refund_of_id AS refundOfId FROM transactions WHERE is_deleted = 1")
+    suspend fun trashClocks(): List<TrashClock>
+
     /** Refunds of an expense that went to Trash in the same step as it ([deletedAt]). */
     @Query("SELECT * FROM transactions WHERE refund_of_id = :expenseId AND is_deleted = 1 AND deleted_at = :deletedAt")
     suspend fun refundsTrashedWith(expenseId: String, deletedAt: Long): List<TransactionEntity>
@@ -277,6 +281,9 @@ data class TrashListRow(
     val debtKind: String? = null,
     val deletedAt: Long?,
 )
+
+/** An entry in Trash, for the clean up (spec 9.4). */
+data class TrashClock(val id: String, val deletedAt: Long?, val refundOfId: String?)
 
 /** One category and how many entries used it (spec 9.8). */
 data class CategoryUse(val categoryId: String, val uses: Int)

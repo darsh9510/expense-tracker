@@ -9,6 +9,17 @@ Every important decision, newest first. Each entry says what was decided, why, a
 
 ---
 
+## D-47: History of an entry deleted for good is marked, then removed 90 days later
+**Date:** 11 December 2026 · **Status:** Active
+
+**Decision:** When an entry is deleted for good (by hand or by the clean up, spec 9.4), its edit history is marked deleted with that day's date. The daily clean up removes marked history 90 days after that date, and tells the cloud to remove it too. History of entries deleted for good before this change starts its 90 days on the first clean up. A refund in Trash whose expense is also in Trash goes on the expense's date, together with it.
+
+**Why:** Spec 9.4 needs to know when an entry was deleted for good. The record kept for sync is removed after each sync, so the date has to live on the history itself. The mark syncs, so every phone counts from the same day.
+
+**Affects:** `HistoryDao`, `EntryRepository.deleteForever`, `CleanUpRepository`, `CleanUpJob`.
+
+---
+
 ## D-46: A bigger widget with each account, and a see-through background
 **Date:** 11 December 2026 · **Status:** Active
 

@@ -23,6 +23,8 @@ import com.darsh.expensetracker.feature.transactions.domain.EntryType
 import com.darsh.expensetracker.feature.transactions.domain.HistoryAction
 import com.darsh.expensetracker.feature.transactions.domain.HistoryVersion
 import kotlinx.coroutines.flow.Flow
+import com.darsh.expensetracker.feature.transactions.domain.CleanUp
+import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.map
 import java.time.LocalDate
@@ -52,7 +54,12 @@ data class SavedEntry(
 }
 
 /** An entry in Trash with when it was deleted (spec 2.11). */
-data class TrashItem(val row: EntryRow, val deletedAt: Long?)
+data class TrashItem(
+    val row: EntryRow,
+    val deletedAt: Long?,
+    /** When the clean up deletes it for good (spec 9.4), or null for "Never". */
+    val goesAt: Long? = null,
+)
 
 /** Saves and loads entries, with their edit history, Undo and Trash (specs 2.4 to 2.11). */
 @Singleton
@@ -285,7 +292,8 @@ class EntryRepository @Inject constructor(
     }
 
     /** Entries in Trash, most recently deleted first. */
-    fun observeTrash(): Flow<List<TrashItem>> = dao.observeTrash().map { rows ->
+    fun observeTrash(): Flow<List<TrashItem>> = combine(dao.observeTrash(), settings.observeString(SettingsStore.Key.TrashKeepDays)) { rows, keep ->
+        val goes = CleanUp.goesAt(rows.map { CleanUp.Trashed(it.id, it.deletedAt, it.refundOfId) }, CleanUp.parse(keep))
         rows.map {
             TrashItem(
                 EntryRow(
@@ -294,6 +302,7 @@ class EntryRepository @Inject constructor(
                     it.accountName, it.toAccountName, it.recurringRuleId, it.direction, it.personName, it.paidByName, it.debtKind,
                 ),
                 it.deletedAt,
+                goes[it.id],
             )
         }
     }
@@ -301,7 +310,7 @@ class EntryRepository @Inject constructor(
     /**
      * Removes an entry in Trash for good (spec 2.11), with its tag links. An expense takes its refunds
      * with it. Each removed row is written to `sync_tombstones` so a later sync can't bring it back.
-     * Its edit history stays for 90 days (spec 2.9).
+     * Its edit history is marked deleted and stays for 90 days (specs 2.9, 9.4).
      */
     suspend fun deleteForever(id: String, now: Long = System.currentTimeMillis()) {
         val t = dao.get(id) ?: return
@@ -313,6 +322,7 @@ class EntryRepository @Inject constructor(
             dao.deleteTagLinksForGood(row.id)
             dao.deleteForGood(row.id)
             history.insertTombstone(SyncTombstoneEntity("transactions", row.id, now))
+            history.markGone(row.id, now)
         }
     }
 

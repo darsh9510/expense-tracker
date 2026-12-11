@@ -48,6 +48,10 @@ class SettingsStore @Inject constructor(private val dao: SettingsDao) {
         ThemeAccent("theme_accent", "ocean", DEVICE),
         /** The widget shows "₹ •••••" instead of amounts (spec 9.2). */
         WidgetHideAmounts("widget_hide_amounts", "false", DEVICE),
+        /** Days an entry waits in Trash before it is deleted for good (spec 9.4): 30, 90, 180 or "never". */
+        TrashKeepDays("trash_keep_days", "90", SYNCED),
+        /** The last automatic clean up on this phone (spec 9.4): "time|entries removed". */
+        LastCleanUp("last_clean_up", "", DEVICE),
         /** The three daily log reminders (spec 9.3): their times and whether each is on. The same on every phone. */
         DailyReminder1Time("daily_reminder_1_time", "13:30", SYNCED),
         DailyReminder2Time("daily_reminder_2_time", "18:30", SYNCED),
