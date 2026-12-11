@@ -118,6 +118,7 @@ This file is the reference for the app's functional requirements. Requirements a
 
 ## Out of scope
 
+- Automatic reading of bank SMS messages (dropped 11 December 2026, D-54).
 - Receipt photos.
 - Debt simplification.
 - Automatic category suggestions.
