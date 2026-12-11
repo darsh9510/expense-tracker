@@ -57,6 +57,8 @@ class SpeedTest {
     @Inject lateinit var budgets: BudgetRepository
     @Inject lateinit var widget: WidgetData
     @Inject lateinit var ai: AiSummaryRepository
+    @Inject lateinit var upcoming: com.darsh.expensetracker.feature.planning.data.UpcomingRepository
+    @Inject lateinit var goals: com.darsh.expensetracker.feature.planning.data.GoalRepository
 
     private val today = LocalDate.of(2026, 12, 11)
     private val results = mutableListOf<String>()
@@ -74,6 +76,19 @@ class SpeedTest {
         results += line
         println(line)
         if (ms > limitMs) slow += line
+    }
+
+    /** A part of a timed piece, shown under it to find what is slow. No limit of its own. */
+    private fun part(name: String, work: suspend () -> Unit) {
+        runBlocking { work() }
+        val ms = (1..3).map {
+            val start = System.nanoTime()
+            runBlocking { work() }
+            (System.nanoTime() - start) / 1_000_000
+        }.sorted()[1]
+        val line = "  - %-42s %5d ms".format(name, ms)
+        results += line
+        println(line)
     }
 
     @Test fun everyScreenIsQuickWithTenYearsOfData() {
@@ -114,6 +129,11 @@ class SpeedTest {
             widget.load(today)
             budgets.observeMonth(month).first()
         }
+        part("account balances") { budgets.balancesAndSpendAccounts() }
+        part("bills due this month") { upcoming.list(today) }
+        part("goal plans") { goals.observeGoals(month).first() }
+        part("this month's entries and refunds") { entries.observeMonth(month).first(); entries.observeRefundsOfMonth(month).first() }
+        part("budgets") { budgets.observeMonth(month).first() }
         time("AI summary for 12 months", 500) {
             val start = month.minusMonths(12).atDay(1)
             ai.build(AiScope(AiSummaryKind.CHAT, start, today, start, today, today, "Last 12 months", ""))
