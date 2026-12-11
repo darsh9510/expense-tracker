@@ -566,8 +566,10 @@ New ideas that come up while building go here, never into the feature being buil
 |---|---|---|
 | 4 Dec 2026 | Per person, copy-ready WhatsApp statement listing each entry's date, description, category and share, plus the total owed. Uses existing data, no database change. | v0.3, as part of 3.9 (D-12) |
 | 5 Dec 2026 | Tax for the financial year (April to March), beyond the 80C helper. Darsh will decide the details after the current releases are built. | To be decided |
-| 11 Dec 2026 | Alert points chosen per budget (for example 50%, 75%, 90%, 100%, or none) instead of the fixed 80% and 100%. | To be decided |
-| 11 Dec 2026 | Warn when an entry is saved with a date before its account's opening date, since such entries don't count in the balance or safe to spend. | v1.0 (Darsh) |
+| 11 Dec 2026 | Alert points chosen per budget (for example 50%, 75%, 90%, 100%, or none) instead of the fixed 80% and 100%. | v1.0, spec 10.6 (Darsh) |
+| 11 Dec 2026 | Warn when an entry is saved with a date before its account's opening date, since such entries don't count in the balance or safe to spend. | v1.0, spec 10.1 (Darsh) |
+| 11 Dec 2026 | Budget alert points you type in yourself (any percent, such as 65% or 120%), added to the ready choices. 80% and 100% stay the default for a new budget. | To be decided (Darsh) |
+| 11 Dec 2026 | Home sections you can choose and put in your own order: show or hide each card (safe to spend, accounts, where it went, upcoming bills, and so on) and drag them up or down. | To be decided (Darsh) |
 
 ---
 

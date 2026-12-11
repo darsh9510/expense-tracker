@@ -9,6 +9,17 @@ Every important decision, newest first. Each entry says what was decided, why, a
 
 ---
 
+## D-53: Tapping Spent or Income on Entries filters the list
+**Date:** 11 December 2026 · **Status:** Active
+
+**Decision:** Darsh added spec 10.4 item 5 to v1.0. On the Entries tab, tapping **Spent** shows only the entries that make up Spent (expenses, and refunds that lower them), and tapping **Income** shows only those that make up Income (income and standalone cashback). The tile shows as selected; tapping it again, or the "Show all" button, brings the whole list back. The third tile (Safe to spend, Over by, Left over) is not a filter. Two ideas went to the Backlog instead of v1.0: alert points typed in by you (any percent, not only the five ready choices), and Home sections you can hide and reorder.
+
+**Why:** Darsh asked for the filter in this release and for the two ideas to be listed as later improvements.
+
+**Affects:** `EntryList.filtered`, `TransactionsScreen`, spec 10.4, `PLAN.md` Backlog.
+
+---
+
 ## D-52: Alert points are a text column on each budget row
 **Date:** 11 December 2026 · **Status:** Active
 
