@@ -40,6 +40,11 @@ class ListViewModel @Inject constructor(
     val homeLayout: StateFlow<HomeLayout?> = settings.observeString(SettingsStore.Key.HomeLayout).map(HomeLayout::decode)
         .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), null)
 
+    private val _editingHome = MutableStateFlow(false)
+    /** Home is in its live editor (spec 11.2): cards can be dragged, shown or hidden, and their fields picked. */
+    val editingHome: StateFlow<Boolean> = _editingHome.asStateFlow()
+    fun setEditingHome(on: Boolean) { _editingHome.value = on }
+
     fun saveHomeLayout(layout: HomeLayout) {
         viewModelScope.launch { settings.set(SettingsStore.Key.HomeLayout, layout.encode()) }
     }

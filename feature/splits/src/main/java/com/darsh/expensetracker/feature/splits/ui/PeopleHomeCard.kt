@@ -26,7 +26,13 @@ import com.darsh.expensetracker.feature.splits.domain.People
 
 /** The People card on Home (spec 11.2): who owes you, whom you owe, and the three biggest balances. */
 @Composable
-fun PeopleHomeCard(viewModel: PeopleViewModel, onOpen: () -> Unit, onOpenPerson: (String) -> Unit) {
+fun PeopleHomeCard(
+    viewModel: PeopleViewModel,
+    showTotals: Boolean = true,
+    showTop: Boolean = true,
+    onOpen: () -> Unit,
+    onOpenPerson: (String) -> Unit,
+) {
     val people by viewModel.people.collectAsStateWithLifecycle()
     val s = People.homeSummary(people)
     Row(verticalAlignment = Alignment.CenterVertically) {
@@ -35,14 +41,16 @@ fun PeopleHomeCard(viewModel: PeopleViewModel, onOpen: () -> Unit, onOpenPerson:
     }
     AppCard(Modifier.fillMaxWidth().clickable(onClick = onOpen)) {
         Column(Modifier.padding(Spacing.md), verticalArrangement = Arrangement.spacedBy(Spacing.sm)) {
-            Row(horizontalArrangement = Arrangement.spacedBy(Spacing.sm)) {
+            if (showTotals) Row(horizontalArrangement = Arrangement.spacedBy(Spacing.sm)) {
                 StatTile("Owed to you", Money.formatList(s.owedToYouPaise), AppTheme.money.income, Modifier.weight(1f))
                 StatTile("You owe", Money.formatList(s.youOwePaise), AppTheme.money.expense, Modifier.weight(1f))
             }
-            if (s.top.isEmpty()) {
+            if (!showTop) {
+                // Only the totals.
+            } else if (s.top.isEmpty()) {
                 Text("Everyone is settled up.", style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
             } else {
-                HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
+                if (showTotals) HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
                 s.top.forEach { p ->
                     Row(Modifier.fillMaxWidth().clickable { onOpenPerson(p.id) }.padding(vertical = Spacing.xs), verticalAlignment = Alignment.CenterVertically) {
                         Text(p.name, style = MaterialTheme.typography.bodyLarge, modifier = Modifier.weight(1f), maxLines = 1, overflow = TextOverflow.Ellipsis)

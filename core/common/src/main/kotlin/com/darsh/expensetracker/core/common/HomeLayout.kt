@@ -36,22 +36,39 @@ enum class HomePeriod(val label: String) {
     }
 }
 
-/** Each card's own options (spec 11.2). The defaults are Home as it was in v1.0. */
+/** Each card's own options and which of its fields it shows (spec 11.2). The defaults are Home as it was in v1.0. */
 data class HomeOptions(
+    // Safe to spend
+    val safeShowPerDay: Boolean = true,
+    val safeShowTiles: Boolean = true,
     val safeShowHint: Boolean = true,
+    // Spent and earned
     val totalsPeriod: HomePeriod = HomePeriod.MONTH,
+    val totalsShowSpent: Boolean = true,
+    val totalsShowEarned: Boolean = true,
     val showSalary: Boolean = true,
+    // Where it went
     val whereCount: Int = 3,
     val wherePeriod: HomePeriod = HomePeriod.MONTH,
+    val whereShowBars: Boolean = true,
+    val whereShowAmounts: Boolean = true,
+    // Coming up
     val upcomingDays: Int = 30,
     val upcomingCount: Int = 3,
-    /** Accounts left off Home. New accounts show until you untick them. */
+    // Accounts. The ones left off Home are remembered, so new accounts show until you untick them.
     val hiddenAccounts: Set<String> = emptySet(),
     val showCardLines: Boolean = true,
     val showAccountsTotal: Boolean = true,
+    // Latest
     val latestCount: Int = 5,
-    /** Budgets card: only budgets past their first alert point. */
+    // Budgets: only budgets past their first alert point, and the "₹x of ₹y" amounts.
     val budgetsOnlyAlerting: Boolean = false,
+    val budgetsShowAmounts: Boolean = true,
+    // People
+    val peopleShowTotals: Boolean = true,
+    val peopleShowTop: Boolean = true,
+    // Goals
+    val goalsShowAmounts: Boolean = true,
 ) {
     fun <T> accountsShown(accounts: List<T>, id: (T) -> String): List<T> = accounts.filter { id(it) !in hiddenAccounts }
 
@@ -99,24 +116,46 @@ data class HomeLayout(val cards: List<HomeCardSetting>, val options: HomeOptions
 
     fun encode(): String {
         val o = options
-        return listOf(
-            "cards=" + cards.joinToString(",") { it.card.key + ":" + (if (it.shown) 1 else 0) },
-            "safeShowHint=" + o.safeShowHint,
-            "totalsPeriod=" + o.totalsPeriod.name,
-            "showSalary=" + o.showSalary,
-            "whereCount=" + o.whereCount,
-            "wherePeriod=" + o.wherePeriod.name,
-            "upcomingDays=" + o.upcomingDays,
-            "upcomingCount=" + o.upcomingCount,
-            "hiddenAccounts=" + o.hiddenAccounts.sorted().joinToString("|"),
-            "showCardLines=" + o.showCardLines,
-            "showAccountsTotal=" + o.showAccountsTotal,
-            "latestCount=" + o.latestCount,
-            "budgetsOnlyAlerting=" + o.budgetsOnlyAlerting,
-        ).joinToString(";")
+        return (listOf("cards=" + cards.joinToString(",") { it.card.key + ":" + (if (it.shown) 1 else 0) }) +
+            BOOLS.map { (k, get) -> "$k=" + get(o) } +
+            listOf(
+                "totalsPeriod=" + o.totalsPeriod.name,
+                "whereCount=" + o.whereCount,
+                "wherePeriod=" + o.wherePeriod.name,
+                "upcomingDays=" + o.upcomingDays,
+                "upcomingCount=" + o.upcomingCount,
+                "hiddenAccounts=" + o.hiddenAccounts.sorted().joinToString("|"),
+                "latestCount=" + o.latestCount,
+            )).joinToString(";")
     }
 
     companion object {
+        /**
+         * Where a card being dragged lands (spec 11.2). [heights] are the cards' heights in Home's order, [from] is the
+         * dragged card and [dragY] how far it has moved. It passes a card once its middle passes that card's middle.
+         */
+        fun dropIndex(heights: List<Int>, from: Int, dragY: Float): Int {
+            val tops = heights.runningFold(0) { acc, h -> acc + h }
+            fun middle(i: Int) = tops[i] + heights[i] / 2f
+            val dragged = middle(from) + dragY
+            return if (dragY >= 0) {
+                (from + 1 until heights.size).lastOrNull { dragged > middle(it) } ?: from
+            } else {
+                (0 until from).firstOrNull { dragged < middle(it) } ?: from
+            }
+        }
+
+        /** Every on/off field, by its saved name. */
+        private val BOOLS: List<Pair<String, (HomeOptions) -> Boolean>> = listOf(
+            "safeShowPerDay" to { it.safeShowPerDay }, "safeShowTiles" to { it.safeShowTiles }, "safeShowHint" to { it.safeShowHint },
+            "totalsShowSpent" to { it.totalsShowSpent }, "totalsShowEarned" to { it.totalsShowEarned }, "showSalary" to { it.showSalary },
+            "whereShowBars" to { it.whereShowBars }, "whereShowAmounts" to { it.whereShowAmounts },
+            "showCardLines" to { it.showCardLines }, "showAccountsTotal" to { it.showAccountsTotal },
+            "budgetsOnlyAlerting" to { it.budgetsOnlyAlerting }, "budgetsShowAmounts" to { it.budgetsShowAmounts },
+            "peopleShowTotals" to { it.peopleShowTotals }, "peopleShowTop" to { it.peopleShowTop },
+            "goalsShowAmounts" to { it.goalsShowAmounts },
+        )
+
         val DEFAULT = HomeLayout(HomeCard.entries.map { HomeCardSetting(it, it in HomeCard.V10) })
 
         fun decode(text: String): HomeLayout {
@@ -137,11 +176,17 @@ data class HomeLayout(val cards: List<HomeCardSetting>, val options: HomeOptions
             fun period(k: String, def: HomePeriod, allowed: List<HomePeriod>) =
                 allowed.firstOrNull { it.name == map[k] } ?: def
             val options = HomeOptions(
+                safeShowPerDay = bool("safeShowPerDay", d.safeShowPerDay),
+                safeShowTiles = bool("safeShowTiles", d.safeShowTiles),
                 safeShowHint = bool("safeShowHint", d.safeShowHint),
                 totalsPeriod = period("totalsPeriod", d.totalsPeriod, HomeOptions.TOTALS_PERIODS),
+                totalsShowSpent = bool("totalsShowSpent", d.totalsShowSpent),
+                totalsShowEarned = bool("totalsShowEarned", d.totalsShowEarned),
                 showSalary = bool("showSalary", d.showSalary),
                 whereCount = int("whereCount", d.whereCount, HomeOptions.WHERE_COUNTS),
                 wherePeriod = period("wherePeriod", d.wherePeriod, HomeOptions.WHERE_PERIODS),
+                whereShowBars = bool("whereShowBars", d.whereShowBars),
+                whereShowAmounts = bool("whereShowAmounts", d.whereShowAmounts),
                 upcomingDays = int("upcomingDays", d.upcomingDays, HomeOptions.UPCOMING_DAYS),
                 upcomingCount = int("upcomingCount", d.upcomingCount, HomeOptions.UPCOMING_COUNTS),
                 hiddenAccounts = map["hiddenAccounts"].orEmpty().split('|').map { it.trim() }.filter { it.isNotEmpty() }.toSet(),
@@ -149,6 +194,10 @@ data class HomeLayout(val cards: List<HomeCardSetting>, val options: HomeOptions
                 showAccountsTotal = bool("showAccountsTotal", d.showAccountsTotal),
                 latestCount = int("latestCount", d.latestCount, HomeOptions.LATEST_COUNTS),
                 budgetsOnlyAlerting = bool("budgetsOnlyAlerting", d.budgetsOnlyAlerting),
+                budgetsShowAmounts = bool("budgetsShowAmounts", d.budgetsShowAmounts),
+                peopleShowTotals = bool("peopleShowTotals", d.peopleShowTotals),
+                peopleShowTop = bool("peopleShowTop", d.peopleShowTop),
+                goalsShowAmounts = bool("goalsShowAmounts", d.goalsShowAmounts),
             )
             return HomeLayout(cards, options)
         }

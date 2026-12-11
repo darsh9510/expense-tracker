@@ -30,6 +30,9 @@ class HomeLayoutTest {
                     safeShowHint = false, totalsPeriod = HomePeriod.WEEK, showSalary = false, whereCount = 3,
                     wherePeriod = HomePeriod.WEEK, upcomingDays = 7, upcomingCount = 5, hiddenAccounts = setOf("acc_1", "acc_2"),
                     showCardLines = false, showAccountsTotal = false, latestCount = 10, budgetsOnlyAlerting = true,
+                    safeShowPerDay = false, safeShowTiles = false, totalsShowSpent = false, totalsShowEarned = false,
+                    whereShowBars = false, whereShowAmounts = false, budgetsShowAmounts = false,
+                    peopleShowTotals = false, peopleShowTop = false, goalsShowAmounts = false,
                 )
             }
         val back = HomeLayout.decode(l.encode())
@@ -76,5 +79,23 @@ class HomeLayoutTest {
         assertEquals(listOf("a", "c"), o.accountsShown(listOf("a", "b", "c")) { it })
         assertEquals("Total shown", o.totalLabel(listOf("a", "b", "c")) { it })
         assertEquals("Total", o.totalLabel(listOf("a", "c")) { it })
+    }
+
+    @Test fun aLayoutSavedBeforeFieldsExistedKeepsEveryFieldOn() {
+        val o = HomeLayout.decode("cards=safe:1,totals:1;whereCount=5").options
+        assertTrue(o.safeShowPerDay && o.safeShowTiles && o.totalsShowSpent && o.totalsShowEarned && o.whereShowBars && o.peopleShowTop)
+        assertEquals(5, o.whereCount)
+    }
+
+    @Test fun dragTargetFollowsCardHeights() {
+        // Cards 100, 300, 50 and 200 tall. Dragging the first card down by 260 puts its middle (50 + 260 = 310) past
+        // the second card's middle (100 + 150 = 250) but not the third's (425), so it lands second.
+        val heights = listOf(100, 300, 50, 200)
+        assertEquals(1, HomeLayout.dropIndex(heights, from = 0, dragY = 260f))
+        assertEquals(0, HomeLayout.dropIndex(heights, from = 0, dragY = 100f))
+        assertEquals(3, HomeLayout.dropIndex(heights, from = 0, dragY = 2_000f))
+        assertEquals(0, HomeLayout.dropIndex(heights, from = 3, dragY = -2_000f))
+        assertEquals(2, HomeLayout.dropIndex(heights, from = 3, dragY = -150f))
+        assertEquals(3, HomeLayout.dropIndex(heights, from = 3, dragY = -100f))
     }
 }

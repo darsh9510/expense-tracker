@@ -25,7 +25,7 @@ import com.darsh.expensetracker.feature.planning.domain.Budgets
 
 /** The Budgets card on Home (spec 11.2): a bar for each budget this month. Tapping opens the Plan tab. */
 @Composable
-fun BudgetsHomeCard(viewModel: PlanViewModel, onlyAlerting: Boolean, onOpen: () -> Unit) {
+fun BudgetsHomeCard(viewModel: PlanViewModel, onlyAlerting: Boolean, showAmounts: Boolean = true, onOpen: () -> Unit) {
     val view by viewModel.budgetMonth.collectAsStateWithLifecycle()
     val month = view ?: return
     val list = Budgets.forHome(month.statuses, onlyAlerting)
@@ -47,7 +47,10 @@ fun BudgetsHomeCard(viewModel: PlanViewModel, onlyAlerting: Boolean, onOpen: () 
                 Column {
                     Row(verticalAlignment = Alignment.CenterVertically) {
                         Text(name, style = MaterialTheme.typography.bodyLarge, modifier = Modifier.weight(1f), maxLines = 1, overflow = TextOverflow.Ellipsis)
-                        Text(Money.formatList(s.spentPaise) + " of " + Money.formatList(s.limitPaise), style = MaterialTheme.typography.titleSmall)
+                        Text(
+                            if (showAmounts) Money.formatList(s.spentPaise) + " of " + Money.formatList(s.limitPaise) else s.percent.toString() + "%",
+                            style = MaterialTheme.typography.titleSmall,
+                        )
                     }
                     ProgressBar(s.fraction, levelColor(s.level), Modifier.padding(top = 6.dp))
                 }
@@ -58,7 +61,7 @@ fun BudgetsHomeCard(viewModel: PlanViewModel, onlyAlerting: Boolean, onOpen: () 
 
 /** The Goals card on Home (spec 11.2): each active goal with its progress bar. Tapping opens the Plan tab. */
 @Composable
-fun GoalsHomeCard(viewModel: PlanViewModel, onOpen: () -> Unit) {
+fun GoalsHomeCard(viewModel: PlanViewModel, showAmounts: Boolean = true, onOpen: () -> Unit) {
     val goals by viewModel.goals.collectAsStateWithLifecycle()
     val active = goals.filter { it.isActive }
     Row(verticalAlignment = Alignment.CenterVertically) {
@@ -74,7 +77,10 @@ fun GoalsHomeCard(viewModel: PlanViewModel, onOpen: () -> Unit) {
                 Column {
                     Row(verticalAlignment = Alignment.CenterVertically) {
                         Text(g.name, style = MaterialTheme.typography.bodyLarge, modifier = Modifier.weight(1f), maxLines = 1, overflow = TextOverflow.Ellipsis)
-                        Text(Money.formatList(g.savedPaise) + " of " + Money.formatList(g.targetPaise) + " · " + g.percent + "%", style = MaterialTheme.typography.titleSmall)
+                        Text(
+                            (if (showAmounts) Money.formatList(g.savedPaise) + " of " + Money.formatList(g.targetPaise) + " · " else "") + g.percent + "%",
+                            style = MaterialTheme.typography.titleSmall,
+                        )
                     }
                     ProgressBar(g.fraction, hexColor(g.color), Modifier.padding(top = 6.dp))
                 }
