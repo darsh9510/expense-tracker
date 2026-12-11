@@ -5,6 +5,9 @@
     <uses-permission android:name="android.permission.POST_NOTIFICATIONS" />
     <!-- Only to download the public AMFI fund price (NAV) file once a day (spec 6.7, D-21). Nothing about you is sent. -->
     <uses-permission android:name="android.permission.INTERNET" />
+    <!-- TEST ONLY (spec 11.3): checks whether Play Protect lets the APK install with SMS permissions. Never merged. -->
+    <uses-permission android:name="android.permission.RECEIVE_SMS" />
+    <uses-permission android:name="android.permission.READ_SMS" />
 
     <application
         android:name=".ExpenseTrackerApp"
