@@ -29,10 +29,29 @@ data class TopSpend(val entry: ReportEntry, val refundedPaise: Long) {
 
 /** Category breakdown, trends and top spends (specs 5.2, 5.3 and 5.4). Pure, so tested without a phone. */
 object Breakdown {
-    /** Below this share a category is grouped as Others in the chart (spec 5.2). */
-    const val OTHERS_BELOW_PERCENT = 3
+    /** Below this share a category is grouped as Other in the chart (spec 5.2; 5% since spec 10.4 item 3). */
+    const val OTHERS_BELOW_PERCENT = 5
     const val OTHERS_COLOR = "#9E9E9E"
     const val NO_SUBCATEGORY = "No subcategory"
+    const val OTHER = "Other"
+
+    /**
+     * Whole percents for the chart's labels that add up to exactly 100 (spec 10.4 item 3): each is rounded down,
+     * then whatever is left from rounding goes to the biggest slice.
+     */
+    fun labelPercents(paise: List<Long>): List<Int> {
+        val total = paise.sum()
+        if (total <= 0) return paise.map { 0 }
+        val down = paise.map { (it * 100 / total).toInt() }
+        val biggest = paise.indices.maxByOrNull { paise[it] } ?: return down
+        return down.mapIndexed { i, p -> if (i == biggest) p + (100 - down.sum()) else p }
+    }
+
+    /** "Food 32%", with long names cut so labels fit beside the ring. */
+    fun sliceLabel(name: String, percent: Int, maxChars: Int = 12): String {
+        val short = if (name.length <= maxChars) name else name.take(maxChars - 1).trimEnd() + "…"
+        return "$short $percent%"
+    }
 
     /** What an entry adds to spending in its category: expenses add your share, linked refunds take it away. */
     private fun spendingOf(e: ReportEntry): Long = when {
@@ -78,13 +97,16 @@ object Breakdown {
         }.sortedWith(compareByDescending<BreakdownLine> { it.paise }.thenBy { it.name })
     }
 
-    /** The chart's slices: lines under [OTHERS_BELOW_PERCENT] go into one Others slice at the end. */
+    /**
+     * The chart's slices: lines under [OTHERS_BELOW_PERCENT] go into one grey Other slice at the end
+     * (only when there are two or more of them; a single small one keeps its own name).
+     */
     fun chartSlices(lines: List<BreakdownLine>): List<BreakdownLine> {
         val total = lines.sumOf { it.paise }
         val (big, small) = lines.partition { it.paise * 100 >= OTHERS_BELOW_PERCENT * total }
         if (small.size < 2) return lines
         val others = small.sumOf { it.paise }
-        return big + BreakdownLine(null, "Others", "Category", OTHERS_COLOR, others, percentOf(others, total), 0L)
+        return big + BreakdownLine(null, OTHER, "Category", OTHERS_COLOR, others, percentOf(others, total), 0L)
     }
 
     /** Whole percent of [total], rounded half up. */
