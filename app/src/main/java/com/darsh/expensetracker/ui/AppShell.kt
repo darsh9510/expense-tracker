@@ -588,6 +588,17 @@ fun AppShell(viewModel: AppViewModel) {
                         scrolledContainerColor = Color.Transparent,
                     ),
                 )
+                // Ten years of made-up data is open (spec 9.5), so it's never mistaken for real money.
+                if (com.darsh.expensetracker.core.database.testdata.TestData.isOn(androidx.compose.ui.platform.LocalContext.current)) {
+                    Text(
+                        "Test data · sync, AI and backup are off",
+                        style = MaterialTheme.typography.labelMedium,
+                        color = MaterialTheme.colorScheme.onErrorContainer,
+                        modifier = Modifier.align(Alignment.CenterHorizontally)
+                            .background(MaterialTheme.colorScheme.errorContainer, androidx.compose.foundation.shape.RoundedCornerShape(50))
+                            .padding(horizontal = Spacing.md, vertical = Spacing.xs),
+                    )
+                }
                 Spacer(Modifier.height(Spacing.md))
             }
         },

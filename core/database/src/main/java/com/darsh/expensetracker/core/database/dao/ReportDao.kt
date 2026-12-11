@@ -178,6 +178,13 @@ interface ReportDao {
     )
     fun observeNwHoldings(): Flow<List<NwHoldingRow>>
 
-    @Query("SELECT fund_id AS fundId, nav_date AS date, nav_x10000 AS navX10000 FROM nav_history WHERE is_deleted = 0")
+    /**
+     * Each fund's last NAV in each month: net worth only values funds at month ends and today, so the other days
+     * are not loaded (spec 9.5: ten years of daily NAVs). SQLite takes the other columns from the MAX row.
+     */
+    @Query(
+        "SELECT fund_id AS fundId, MAX(nav_date) AS date, nav_x10000 AS navX10000 FROM nav_history " +
+            "WHERE is_deleted = 0 GROUP BY fund_id, substr(nav_date, 1, 7)",
+    )
     fun observeNwNavs(): Flow<List<NwNavRow>>
 }

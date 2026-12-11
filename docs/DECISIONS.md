@@ -9,6 +9,17 @@ Every important decision, newest first. Each entry says what was decided, why, a
 
 ---
 
+## D-48: How "Use test data" keeps your own data safe
+**Date:** 11 December 2026 · **Status:** Active
+
+**Decision:** Developer > **Use test data** (spec 9.5) makes a second database file, `expense-tracker-testdata.db`, fills it once with ten years of made-up data, and restarts the app on it. The choice is kept outside the database, and the app only honours it in a test build, so the daily app (which shares the phone's storage) always opens your own data. While it is on, the app has no cloud settings at all, so sync and the AI cannot run, Backup and Restore are greyed out, and a "Test data" label shows under the title. Turning it off restarts the app on your own database, which was never opened.
+
+**Why:** Spec 9.5 asks for test data on the phone without any risk to real data. Both builds share one app id, so the safety has to come from the app checking which build it is.
+
+**Affects:** `TestData`, `TenYears`, `DatabaseModule`, `CloudModule`, BackupScreen, AppShell, Settings > Developer.
+
+---
+
 ## D-47: History of an entry deleted for good is marked, then removed 90 days later
 **Date:** 11 December 2026 · **Status:** Active
 

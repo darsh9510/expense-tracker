@@ -131,9 +131,11 @@ class SubscriptionRepository @Inject constructor(private val db: AppDatabase) {
         }
 
     /** Each renewal of an active subscription between two days (spec 6.4). */
-    suspend fun upcoming(from: LocalDate, to: LocalDate): List<Upcoming> = dao.all().filter { it.isActive }.flatMap { s ->
+    suspend fun upcoming(from: LocalDate, to: LocalDate): List<Upcoming> {
+      val firsts = dao.firstPaymentDates().associate { it.id to it.date }
+      return dao.all().filter { it.isActive }.flatMap { s ->
         val cycle = BillingCycle.from(s.billingCycle)
-        val origin = dao.firstPaymentDate(s.id)?.let(LocalDate::parse)
+        val origin = firsts[s.id]?.let(LocalDate::parse)
         val out = mutableListOf<Upcoming>()
         var d = LocalDate.parse(s.nextDueDate)
         while (d <= to && out.size < 60) {
@@ -141,6 +143,7 @@ class SubscriptionRepository @Inject constructor(private val db: AppDatabase) {
             d = Subscriptions.nextAfter(d, cycle, origin)
         }
         out
+      }
     }
 
     private fun payment(s: SubscriptionEntity, date: LocalDate, now: Long) = TransactionEntity(

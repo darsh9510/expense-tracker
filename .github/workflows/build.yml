@@ -68,6 +68,15 @@ jobs:
       - name: Run all tests
         run: ./gradlew test --stacktrace
 
+      - name: Show the speed test times
+        # Spec 9.5: the work behind each screen, timed with ten years of test data.
+        if: always()
+        run: |
+          if [ -f app/build/speed.txt ]; then
+            { echo '### Speed with ten years of data'; echo '```'; cat app/build/speed.txt; echo '```'; } >> "$GITHUB_STEP_SUMMARY"
+            cat app/build/speed.txt
+          fi
+
       - name: Show why tests failed
         if: failure()
         run: |
@@ -83,7 +92,9 @@ jobs:
       - name: Draw the screens
         # Spec 9.6a: pictures of the main screens (light, dark, largest font), for review without installing.
         run: |
-          ./gradlew :app:recordRoborazziDebug --stacktrace
+          # Only the picture tests: everything else (the speed test above all) already ran in "Run the tests",
+          # and timing it again while pictures are drawn gave false "too slow" failures.
+          ./gradlew :app:testDebugUnitTest -Proborazzi.test.record=true --tests '*Pictures*' --stacktrace
           mkdir -p out/screens
           cp app/build/outputs/roborazzi/*.png out/screens/ 2>/dev/null || true
           ls out/screens | tee -a "$GITHUB_STEP_SUMMARY"

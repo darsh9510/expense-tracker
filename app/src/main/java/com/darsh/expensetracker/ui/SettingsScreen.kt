@@ -3,6 +3,7 @@ package com.darsh.expensetracker.ui
 import androidx.compose.foundation.layout.requiredSize
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.platform.LocalContext
+import kotlinx.coroutines.launch
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.Image
@@ -268,6 +269,7 @@ fun SettingsScreen(
                     enabled = true,
                     onCheckedChange = viewModel::setShowUnfinished,
                 )
+                TestDataRow()
             }
             if (showUnfinished) {
                 AppCard {
@@ -316,6 +318,43 @@ private fun SwitchRow(
             Text(description, style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
         }
         Switch(checked = checked, onCheckedChange = onCheckedChange, enabled = enabled)
+    }
+}
+
+/**
+ * Developer > Use test data (spec 9.5): makes a separate database with ten years of made-up data, then
+ * restarts the app on it. Turning it off restarts the app on your own data, which was never touched.
+ */
+@Composable
+private fun TestDataRow() {
+    val context = LocalContext.current.applicationContext
+    val on = remember { com.darsh.expensetracker.core.database.testdata.TestData.isOn(context) }
+    var working by remember { mutableStateOf<String?>(null) }
+    val scope = androidx.compose.runtime.rememberCoroutineScope()
+    SwitchRow(
+        title = "Use test data",
+        description = "Test build only. Opens ten years of made-up data in a separate database to try the app's speed. " +
+            "Your own data isn't touched. Sync, AI and backup are off while it's on. The app restarts.",
+        checked = on,
+        enabled = working == null,
+        onCheckedChange = { turnOn ->
+            scope.launch {
+                if (turnOn) {
+                    working = "Making ten years of test data…"
+                    kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.IO) {
+                        com.darsh.expensetracker.core.database.testdata.TestData.prepare(context) { step -> working = "$step…" }
+                    }
+                }
+                com.darsh.expensetracker.core.database.testdata.TestData.setOn(context, turnOn)
+                com.darsh.expensetracker.AppRestart.restart(context)
+            }
+        },
+    )
+    working?.let {
+        Row(Modifier.fillMaxWidth().padding(Spacing.sm), verticalAlignment = Alignment.CenterVertically) {
+            androidx.compose.material3.CircularProgressIndicator(Modifier.size(20.dp), strokeWidth = 2.dp)
+            Text(it, style = MaterialTheme.typography.bodyMedium, modifier = Modifier.padding(start = Spacing.sm))
+        }
     }
 }
 

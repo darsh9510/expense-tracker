@@ -37,6 +37,10 @@ interface SubscriptionDao {
     @Query("SELECT MIN(date) FROM transactions WHERE subscription_id = :id")
     suspend fun firstPaymentDate(id: String): String?
 
+    /** The same for every subscription in one pass over the entries (spec 9.5: one pass each was slow). */
+    @Query("SELECT subscription_id AS id, MIN(date) AS date FROM transactions WHERE subscription_id IS NOT NULL GROUP BY subscription_id")
+    suspend fun firstPaymentDates(): List<FirstPayment>
+
     /** Whether a payment for that renewal date already exists, Trash included, so one is never added twice. */
     @Query("SELECT COUNT(*) FROM transactions WHERE subscription_id = :id AND date = :date")
     suspend fun paymentsOn(id: String, date: String): Int
@@ -45,3 +49,6 @@ interface SubscriptionDao {
     @Query("UPDATE transactions SET subscription_id = :subscriptionId, updated_at = :now, sync_status = 'PENDING' WHERE id = :transactionId")
     suspend fun link(transactionId: String, subscriptionId: String, now: Long)
 }
+
+/** A subscription's earliest payment date. */
+data class FirstPayment(val id: String, val date: String)

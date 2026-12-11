@@ -21,6 +21,39 @@ data class AccountWithBalance(
     val entryCount: Int,
 )
 
+/**
+ * Each account with its live balance and entry count (spec 2.1). Money going out and coming in are added up
+ * separately, so each half can use its own index: with ten years of entries this is many times quicker (spec 9.5).
+ */
+private const val BALANCES = """
+    SELECT a.id, a.name, a.type, a.icon, a.color,
+           a.opening_balance_paise AS openingBalancePaise,
+           a.opening_date AS openingDate,
+           a.is_archived AS isArchived,
+           a.sort_order AS sortOrder,
+           a.opening_balance_paise + COALESCE((
+               SELECT SUM(CASE
+                   WHEN t.type IN ('INCOME', 'REFUND') THEN t.amount_paise
+                   WHEN t.type IN ('EXPENSE', 'TRANSFER') THEN -t.amount_paise
+                   WHEN t.type = 'DEBT' AND t.direction = 'IN' THEN t.amount_paise
+                   WHEN t.type = 'DEBT' AND t.direction = 'OUT' THEN -t.amount_paise
+                   ELSE 0 END)
+               FROM transactions t
+               WHERE t.account_id = a.id AND t.date >= a.opening_date AND t.is_deleted = 0
+           ), 0) + COALESCE((
+               SELECT SUM(t.amount_paise)
+               FROM transactions t
+               WHERE t.to_account_id = a.id AND t.type = 'TRANSFER' AND t.date >= a.opening_date AND t.is_deleted = 0
+                 AND (t.account_id IS NULL OR t.account_id != a.id)
+           ), 0) AS balancePaise,
+           (SELECT COUNT(*) FROM transactions t2 WHERE t2.account_id = a.id AND t2.is_deleted = 0) +
+           (SELECT COUNT(*) FROM transactions t3 WHERE t3.to_account_id = a.id AND t3.is_deleted = 0
+                AND (t3.account_id IS NULL OR t3.account_id != a.id)) AS entryCount
+    FROM accounts a
+    WHERE a.is_deleted = 0
+    ORDER BY a.sort_order, a.created_at
+"""
+
 /** Reads and writes the `accounts` table (docs/DATABASE.md section 3). */
 @Dao
 interface AccountDao {
@@ -30,61 +63,11 @@ interface AccountDao {
      * opening balance, plus income, refunds, transfers in and debts in, minus expenses,
      * transfers out and debts out. Only entries on or after the opening date that aren't in Trash count.
      */
-    @Query(
-        """
-        SELECT a.id, a.name, a.type, a.icon, a.color,
-               a.opening_balance_paise AS openingBalancePaise,
-               a.opening_date AS openingDate,
-               a.is_archived AS isArchived,
-               a.sort_order AS sortOrder,
-               a.opening_balance_paise + COALESCE((
-                   SELECT SUM(CASE
-                       WHEN t.account_id = a.id AND t.type IN ('INCOME', 'REFUND') THEN t.amount_paise
-                       WHEN t.account_id = a.id AND t.type IN ('EXPENSE', 'TRANSFER') THEN -t.amount_paise
-                       WHEN t.account_id = a.id AND t.type = 'DEBT' AND t.direction = 'IN' THEN t.amount_paise
-                       WHEN t.account_id = a.id AND t.type = 'DEBT' AND t.direction = 'OUT' THEN -t.amount_paise
-                       WHEN t.to_account_id = a.id AND t.type = 'TRANSFER' THEN t.amount_paise
-                       ELSE 0 END)
-                   FROM transactions t
-                   WHERE t.is_deleted = 0 AND t.date >= a.opening_date
-                     AND (t.account_id = a.id OR t.to_account_id = a.id)
-               ), 0) AS balancePaise,
-               (SELECT COUNT(*) FROM transactions t2
-                 WHERE t2.is_deleted = 0 AND (t2.account_id = a.id OR t2.to_account_id = a.id)) AS entryCount
-        FROM accounts a
-        WHERE a.is_deleted = 0
-        ORDER BY a.sort_order, a.created_at
-        """,
-    )
+    @Query(BALANCES)
     fun observeWithBalances(): Flow<List<AccountWithBalance>>
 
     /** The same list, read once (for background jobs). */
-    @Query(
-        """
-        SELECT a.id, a.name, a.type, a.icon, a.color,
-               a.opening_balance_paise AS openingBalancePaise,
-               a.opening_date AS openingDate,
-               a.is_archived AS isArchived,
-               a.sort_order AS sortOrder,
-               a.opening_balance_paise + COALESCE((
-                   SELECT SUM(CASE
-                       WHEN t.account_id = a.id AND t.type IN ('INCOME', 'REFUND') THEN t.amount_paise
-                       WHEN t.account_id = a.id AND t.type IN ('EXPENSE', 'TRANSFER') THEN -t.amount_paise
-                       WHEN t.account_id = a.id AND t.type = 'DEBT' AND t.direction = 'IN' THEN t.amount_paise
-                       WHEN t.account_id = a.id AND t.type = 'DEBT' AND t.direction = 'OUT' THEN -t.amount_paise
-                       WHEN t.to_account_id = a.id AND t.type = 'TRANSFER' THEN t.amount_paise
-                       ELSE 0 END)
-                   FROM transactions t
-                   WHERE t.is_deleted = 0 AND t.date >= a.opening_date
-                     AND (t.account_id = a.id OR t.to_account_id = a.id)
-               ), 0) AS balancePaise,
-               (SELECT COUNT(*) FROM transactions t2
-                 WHERE t2.is_deleted = 0 AND (t2.account_id = a.id OR t2.to_account_id = a.id)) AS entryCount
-        FROM accounts a
-        WHERE a.is_deleted = 0
-        ORDER BY a.sort_order, a.created_at
-        """,
-    )
+    @Query(BALANCES)
     suspend fun observeWithBalancesOnce(): List<AccountWithBalance>
 
     @Query("SELECT * FROM accounts WHERE id = :id")
