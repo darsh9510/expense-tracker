@@ -15,8 +15,21 @@ data class PersonItem(
     val entryCount: Int,
 )
 
+/** The People card on Home (spec 11.2): what others owe you, what you owe, and the three biggest balances. */
+data class PeopleHome(val owedToYouPaise: Long, val youOwePaise: Long, val top: List<PersonItem>)
+
 /** The People rules (spec 3.1). */
 object People {
+
+    /** The People card on Home (spec 11.2). People who are settled up are left out. */
+    fun homeSummary(people: List<PersonItem>): PeopleHome {
+        val open = people.filter { it.balancePaise != 0L }
+        return PeopleHome(
+            owedToYouPaise = open.filter { it.balancePaise > 0 }.sumOf { it.balancePaise },
+            youOwePaise = open.filter { it.balancePaise < 0 }.sumOf { -it.balancePaise },
+            top = open.sortedByDescending { kotlin.math.abs(it.balancePaise) }.take(3),
+        )
+    }
 
     /**
      * A phone number as WhatsApp wants it: "+" and the country code, digits only.

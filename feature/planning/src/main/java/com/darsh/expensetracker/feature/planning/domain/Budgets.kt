@@ -90,6 +90,14 @@ object Budgets {
     fun pointsText(points: List<Int>): String =
         if (points.isEmpty()) "No alerts" else "Alerts at " + points.sorted().joinToString(", ") { "$it%" }
 
+    /**
+     * The Budgets card on Home (spec 11.2): the overall budget first, then the fullest. [onlyAlerting] keeps only
+     * budgets past their first alert point (a budget with no alerts never counts).
+     */
+    fun forHome(statuses: List<BudgetStatus>, onlyAlerting: Boolean): List<BudgetStatus> =
+        statuses.filter { !onlyAlerting || reached(it).isNotEmpty() }
+            .sortedWith(compareBy<BudgetStatus> { it.categoryId != null }.thenByDescending { it.spentPaise * 1000 / it.limitPaise.coerceAtLeast(1) })
+
     /** The points [s] has already reached this month. */
     fun reached(s: BudgetStatus, points: Collection<Int> = s.alertPoints): List<Int> =
         points.filter { p -> s.limitPaise > 0 && s.spentPaise * 100 >= s.limitPaise * p }.sorted()

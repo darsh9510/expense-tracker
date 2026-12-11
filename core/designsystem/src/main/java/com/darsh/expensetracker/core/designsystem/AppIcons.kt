@@ -107,6 +107,8 @@ enum class AppIcon(@DrawableRes val res: Int) {
     Ai(R.drawable.ic_auto_awesome),
     Chat(R.drawable.ic_chat),
     Copy(R.drawable.ic_content_copy),
+    // Customize Home (spec 11.2).
+    DragHandle(R.drawable.ic_drag_handle),
 }
 
 @Composable

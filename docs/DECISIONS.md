@@ -20,6 +20,17 @@ Every important decision, newest first. Each entry says what was decided, why, a
 
 ---
 
+## D-56: Home is customized in a live editor on Home itself
+**Date:** 11 December 2026 · **Status:** Active
+
+**Decision:** Replaces the Customize Home list page of the first 11.2 build. Holding a card on Home (or tapping Customize Home) opens an editor on Home: every card as it really looks, held and dragged to move, a Shown/Hidden switch, and chips under each card's name that choose its fields (for example Per day, Cash and cards tiles, Bars, Amounts, which accounts). Changes show on the real card at once and are saved at once. The layout stays one synced `settings` row; fields saved before they existed default to on.
+
+**Why:** Darsh tried the list page on the test APK and asked for holding the card itself and moving it, with fields picked on each card "like a live editor".
+
+**Affects:** spec 11.2, `HomeContent`, `HomeLayout`, Settings > Home screen.
+
+---
+
 ## D-55: What v1.1 builds
 **Date:** 11 December 2026 · **Status:** Active
 

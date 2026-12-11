@@ -17,15 +17,49 @@ import kotlinx.coroutines.flow.flatMapLatest
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.stateIn
 import java.time.YearMonth
+import java.time.LocalDate
+import com.darsh.expensetracker.core.common.HomeLayout
+import com.darsh.expensetracker.core.common.HomeOptions
+import com.darsh.expensetracker.core.common.HomePeriod
+import com.darsh.expensetracker.core.database.SettingsStore
+import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.flow.distinctUntilChanged
+import kotlinx.coroutines.launch
 import javax.inject.Inject
 
 /** The Transactions tab and Home (spec 2.13). */
 @OptIn(ExperimentalCoroutinesApi::class)
 @HiltViewModel
 class ListViewModel @Inject constructor(
-    entries: EntryRepository,
+    private val entries: EntryRepository,
     cards: com.darsh.expensetracker.core.database.CreditCardStore,
+    private val settings: SettingsStore,
 ) : ViewModel() {
+
+    /** What Home shows and in which order (spec 11.2). Null until read, so Home never flashes the wrong cards. */
+    val homeLayout: StateFlow<HomeLayout?> = settings.observeString(SettingsStore.Key.HomeLayout).map(HomeLayout::decode)
+        .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), null)
+
+    private val _editingHome = MutableStateFlow(false)
+    /** Home is in its live editor (spec 11.2): cards can be dragged, shown or hidden, and their fields picked. */
+    val editingHome: StateFlow<Boolean> = _editingHome.asStateFlow()
+    fun setEditingHome(on: Boolean) { _editingHome.value = on }
+
+    fun saveHomeLayout(layout: HomeLayout) {
+        viewModelScope.launch { settings.set(SettingsStore.Key.HomeLayout, layout.encode()) }
+    }
+
+    private fun periodEntries(pick: (HomeOptions) -> HomePeriod): StateFlow<Pair<List<EntryRow>, List<EntryRow>>> =
+        homeLayout.map { (it?.options ?: HomeOptions()).let(pick) }.distinctUntilChanged().flatMapLatest { p ->
+            val (from, to) = p.range(LocalDate.now())
+            combine(entries.observeBetween(from, to), entries.observeRefundsBetween(from, to)) { e, r -> e to r }
+        }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), emptyList<EntryRow>() to emptyList())
+
+    /** Entries and refunds behind Home's "Spent and earned" card, for the period it is set to (spec 11.2). */
+    val totalsEntries = periodEntries { it.totalsPeriod }
+
+    /** Entries and refunds behind Home's "Where it went" card (spec 11.2). */
+    val whereEntries = periodEntries { it.wherePeriod }
 
     private val _month = MutableStateFlow(YearMonth.now())
     /** The month the Transactions tab shows. */
@@ -45,7 +79,8 @@ class ListViewModel @Inject constructor(
     val thisMonth: StateFlow<List<EntryRow>> = entries.observeMonth(YearMonth.now()).onEach { StartupTimes.mark("Home: this month's entries") }
         .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), emptyList())
 
-    val recent: StateFlow<List<EntryRow>> = entries.observeRecent(5).onEach { StartupTimes.mark("Home: recent entries") }
+    /** Up to 10 latest entries; Home shows as many as its Latest card is set to (spec 11.2). */
+    val recent: StateFlow<List<EntryRow>> = entries.observeRecent(HomeOptions.LATEST_COUNTS.max()).onEach { StartupTimes.mark("Home: recent entries") }
         .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), emptyList())
 
     val accounts: StateFlow<List<AccountWithBalance>> = entries.observeAccounts().onEach { StartupTimes.mark("Home: account balances") }

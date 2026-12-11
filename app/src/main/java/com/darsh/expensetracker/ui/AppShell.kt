@@ -48,6 +48,11 @@ import com.darsh.expensetracker.feature.planning.ui.PlanScreen
 import com.darsh.expensetracker.feature.planning.ui.PlanViewModel
 import com.darsh.expensetracker.feature.planning.ui.SafeToSpendCard
 import com.darsh.expensetracker.feature.planning.ui.UpcomingPreview
+import com.darsh.expensetracker.feature.planning.ui.BudgetsHomeCard
+import com.darsh.expensetracker.feature.planning.ui.GoalsHomeCard
+import com.darsh.expensetracker.feature.splits.ui.PeopleHomeCard
+import com.darsh.expensetracker.core.common.HomeCard
+import com.darsh.expensetracker.core.common.HomeOptions
 import com.darsh.expensetracker.feature.ai.ui.AiChatScreen
 import com.darsh.expensetracker.feature.ai.ui.AiChatViewModel
 import com.darsh.expensetracker.feature.ai.ui.AiEntryCard
@@ -695,19 +700,45 @@ fun AppShell(viewModel: AppViewModel) {
           Crossfade(current, animationSpec = tween(ScreenMotion.TAB_MS), label = "tabs") { tab ->
           tabState.SaveableStateProvider(tab.name) {
             when (tab) {
-                Screen.Settings -> SettingsScreen(viewModel, onOpenAccounts = { route = ROUTE_ACCOUNTS }, onOpenCategories = { route = ROUTE_CATEGORIES }, onOpenTags = { route = ROUTE_TAGS }, onOpenTrash = { route = ROUTE_TRASH }, onOpenTemplates = { route = ROUTE_TEMPLATES }, onOpenRecurring = { route = ROUTE_RECURRING }, onOpenBackup = { route = ROUTE_BACKUP }, onOpenGlance = { route = ROUTE_GLANCE }, onOpenCloud = { route = ROUTE_CLOUD }, onOpenSubscriptions = { route = ROUTE_SUBSCRIPTIONS }, onOpenIncome = { route = ROUTE_INCOME }, onOpenInvestments = { route = ROUTE_INVESTMENTS }, notificationsAllowed = notificationsAllowed, onAllowNotifications = askForNotifications)
-                Screen.Home -> Column(Modifier.verticalScroll(rememberScrollState())) {
+                Screen.Settings -> SettingsScreen(viewModel, onOpenAccounts = { route = ROUTE_ACCOUNTS }, onOpenCategories = { route = ROUTE_CATEGORIES }, onOpenTags = { route = ROUTE_TAGS }, onOpenTrash = { route = ROUTE_TRASH }, onOpenTemplates = { route = ROUTE_TEMPLATES }, onOpenRecurring = { route = ROUTE_RECURRING }, onOpenBackup = { route = ROUTE_BACKUP }, onOpenGlance = { route = ROUTE_GLANCE }, onOpenCloud = { route = ROUTE_CLOUD }, onOpenSubscriptions = { route = ROUTE_SUBSCRIPTIONS }, onOpenIncome = { route = ROUTE_INCOME }, onOpenInvestments = { route = ROUTE_INVESTMENTS }, onOpenHomeLayout = { listViewModel.setEditingHome(true); currentName = Screen.Home.name }, notificationsAllowed = notificationsAllowed, onAllowNotifications = askForNotifications)
+                Screen.Home -> {
+                  val homeScroll = rememberScrollState()
+                  val editingHome by listViewModel.editingHome.collectAsStateWithLifecycle()
+                  // Back leaves the Home editor (spec 11.2).
+                  BackHandler(enabled = editingHome) { listViewModel.setEditingHome(false) }
+                  Column(Modifier.verticalScroll(homeScroll)) {
                     HomeContent(
                         viewModel = listViewModel,
                         onOpenAccounts = { route = ROUTE_ACCOUNTS },
                         onOpenEntry = { id -> route = "$ROUTE_OPEN:$id" },
                         onSeeAll = { currentName = Screen.Transactions.name },
                         onOpenWhereItWent = { route = ROUTE_WHERE_IT_WENT },
-                        hero = { SafeToSpendCard(planViewModel) },
-                        belowTotals = {
-                            UpcomingPreview(planViewModel, onOpen = { r -> route = r }, onSeeAll = { currentName = Screen.Plan.name })
+                        scroll = homeScroll,
+                        otherCards = run {
+                            // In the Home editor, taps on cards do nothing (spec 11.2).
+                            val go: (() -> Unit) -> () -> Unit = { action -> { if (!listViewModel.editingHome.value) action() } }
+                            mapOf<HomeCard, @Composable (HomeOptions) -> Unit>(
+                                HomeCard.SAFE to { o ->
+                                    SafeToSpendCard(planViewModel, showHint = o.safeShowHint, showPerDay = o.safeShowPerDay, showTiles = o.safeShowTiles,
+                                        canOpen = { !listViewModel.editingHome.value })
+                                },
+                                HomeCard.UPCOMING to { o ->
+                                    UpcomingPreview(planViewModel, onOpen = { r -> if (!listViewModel.editingHome.value) route = r },
+                                        onSeeAll = go { currentName = Screen.Plan.name }, days = o.upcomingDays, count = o.upcomingCount)
+                                },
+                                HomeCard.BUDGETS to { o ->
+                                    BudgetsHomeCard(planViewModel, o.budgetsOnlyAlerting, showAmounts = o.budgetsShowAmounts, onOpen = go { currentName = Screen.Plan.name })
+                                },
+                                HomeCard.GOALS to { o -> GoalsHomeCard(planViewModel, showAmounts = o.goalsShowAmounts, onOpen = go { currentName = Screen.Plan.name }) },
+                                HomeCard.PEOPLE to { o ->
+                                    PeopleHomeCard(peopleViewModel, showTotals = o.peopleShowTotals, showTop = o.peopleShowTop,
+                                        onOpen = go { currentName = Screen.People.name },
+                                        onOpenPerson = { id -> if (!listViewModel.editingHome.value) route = "$ROUTE_PERSON:$id" })
+                                },
+                            )
                         },
                     )
+                  }
                 }
                 Screen.Transactions -> {
                     val safe by planViewModel.safeToSpend.collectAsStateWithLifecycle()

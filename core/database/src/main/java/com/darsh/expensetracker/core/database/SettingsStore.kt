@@ -67,6 +67,8 @@ class SettingsStore @Inject constructor(private val dao: SettingsDao) {
         DailyReminder3LastDay("daily_reminder_3_last_day", "", DEVICE),
         /** The widget's background (D-46): solid, see_through or clear. */
         WidgetBackground("widget_background", "solid", DEVICE),
+        /** What Home shows and in which order (spec 11.2), as HomeLayout text. Blank: Home as in v1.0. */
+        HomeLayout("home_layout", "", SYNCED),
     }
 
     fun observeString(key: Key): Flow<String> = dao.observe(key.key).map { it?.value ?: key.default }

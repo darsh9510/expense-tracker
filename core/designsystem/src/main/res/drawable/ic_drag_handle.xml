@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Six dots in the shape of Material Symbols "drag_indicator", drawn for this app (spec 11.2). -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="24dp"
+    android:height="24dp"
+    android:viewportWidth="960"
+    android:viewportHeight="960">
+    <path
+        android:fillColor="@android:color/white"
+        android:pathData="M300,240a60,60 0 1,0 120,0a60,60 0 1,0 -120,0zM300,480a60,60 0 1,0 120,0a60,60 0 1,0 -120,0zM300,720a60,60 0 1,0 120,0a60,60 0 1,0 -120,0zM540,240a60,60 0 1,0 120,0a60,60 0 1,0 -120,0zM540,480a60,60 0 1,0 120,0a60,60 0 1,0 -120,0zM540,720a60,60 0 1,0 120,0a60,60 0 1,0 -120,0z" />
+</vector>

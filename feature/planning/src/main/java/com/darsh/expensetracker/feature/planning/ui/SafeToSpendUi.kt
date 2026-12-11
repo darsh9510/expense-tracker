@@ -33,14 +33,23 @@ import java.time.format.DateTimeFormatter
 
 private val DAY_MONTH = DateTimeFormatter.ofPattern("d MMM")
 
-/** Safe to spend on Home (spec 6.3). Tap it to see each line of the sum. */
+/** Safe to spend on Home (spec 6.3). Tap it to see each line of the sum. [showHint] shows the line that says so (spec 11.2). */
 @Composable
-fun SafeToSpendCard(viewModel: PlanViewModel) {
+fun SafeToSpendCard(
+    viewModel: PlanViewModel,
+    showHint: Boolean = true,
+    /** "₹x a day for y days" (spec 11.2). */
+    showPerDay: Boolean = true,
+    /** The "Cash, bank and UPI" and "Cards and bills" tiles (spec 11.2). */
+    showTiles: Boolean = true,
+    /** False while Home is being edited, so a tap doesn't open the sum (spec 11.2). */
+    canOpen: () -> Boolean = { true },
+) {
     val value by viewModel.safeToSpend.collectAsStateWithLifecycle()
     val s = value ?: return
     var open by remember { mutableStateOf(false) }
     val look = AppTheme.look
-    HeroCard(onClick = { open = true }) {
+    HeroCard(onClick = { if (canOpen()) open = true }) {
         val over = s.totalPaise < 0
         Text(if (over) "Over this month by" else "Safe to spend this month", style = MaterialTheme.typography.labelLarge, color = look.onHeroSoft)
         Text(
@@ -49,15 +58,17 @@ fun SafeToSpendCard(viewModel: PlanViewModel) {
             color = if (s.totalPaise < 0) look.heroSpend else look.onHero,
             modifier = Modifier.padding(top = Spacing.xs),
         )
-        Planner.perDayText(s)?.let {
+        if (showPerDay) Planner.perDayText(s)?.let {
             Text(it, style = MaterialTheme.typography.bodyMedium, color = look.onHeroSoft, modifier = Modifier.padding(top = Spacing.xs))
         }
-        Row(Modifier.padding(top = Spacing.md), horizontalArrangement = Arrangement.spacedBy(Spacing.sm)) {
+        if (showTiles) Row(Modifier.padding(top = Spacing.md), horizontalArrangement = Arrangement.spacedBy(Spacing.sm)) {
             StatTile("Cash, bank and UPI", Money.formatList(s.moneyPaise), look.onHero, Modifier.weight(1f), onDark = true)
             StatTile("Cards and bills", Money.formatList(s.cardOwedPaise + s.billsPaise), look.onHero, Modifier.weight(1f), onDark = true)
         }
-        Text("Tap to see how it's worked out", style = MaterialTheme.typography.labelMedium, color = look.heroAccent,
-            modifier = Modifier.padding(top = Spacing.md))
+        if (showHint) {
+            Text("Tap to see how it's worked out", style = MaterialTheme.typography.labelMedium, color = look.heroAccent,
+                modifier = Modifier.padding(top = Spacing.md))
+        }
     }
     if (open) SafeToSpendBreakdown(s, onClose = { open = false })
 }
