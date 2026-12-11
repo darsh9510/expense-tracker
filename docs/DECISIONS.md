@@ -9,6 +9,23 @@ Every important decision, newest first. Each entry says what was decided, why, a
 
 ---
 
+## D-51: What v1.0 builds
+**Date:** 11 December 2026 · **Status:** Active
+
+**Decision:** Darsh approved the v1.0 specs (`specs/v1.0`):
+- **10.1** An entry dated before its account's opening date shows a line under the date (no pop-up), with "Use <opening date>" or "Count it from <entry date>", which moves the opening date back. The account screen lists such entries.
+- **10.2** An automatic test proves every total (Home, Entries, Reports, widget, budgets, accounts, net worth, People, safe to spend, card billed and unbilled, AI summary) agrees to the paisa.
+- **10.3** An automatic test round-trips every table through a backup file and through the cloud. Settings > Your data gets "Your data at a glance" counts for checking a restore by eye.
+- **10.4** Fixes from daily use. First items from Darsh: Safe to spend on the Entries tab ("Left over" for past months), a read-only entry summary page with Edit before the form, a self-explaining Reports pie chart (labels on slices, Other under 5%, tap a slice), and "Where it went" on Home opening a page with every category.
+- **10.5** Docs brought up to date, earlier Done-when lists re-checked, version 1.0, Darsh signs off and creates the release.
+- Per-budget alert points are not in v1.0 unless Darsh decides otherwise.
+
+**Why:** v1.0 is about trusting the numbers every day, so the checks come first and only small, asked-for changes are added.
+
+**Affects:** `specs/v1.0`, `PLAN.md` v1.0 section.
+
+---
+
 ## D-50: A budget's category can be changed
 **Date:** 11 December 2026 · **Status:** Active
 
