@@ -80,6 +80,32 @@ class MigrationTest {
         db.close()
     }
 
+    /** Spec 10.6: upgrading from version 3 to 4 keeps every budget, each warning at 80% and 100%. */
+    @Test
+    fun upgradingFrom3To4KeepsBudgetsWithEightyAndHundred() {
+        val context = ApplicationProvider.getApplicationContext<Context>()
+        val file = context.getDatabasePath("migration_3_4_data.db")
+        file.parentFile?.mkdirs()
+        file.delete()
+        createFromSchema(file, 3)
+        SQLiteDatabase.openDatabase(file.path, null, SQLiteDatabase.OPEN_READWRITE).use { old ->
+            old.execSQL(
+                "INSERT INTO budgets (id, user_id, created_at, updated_at, is_deleted, sync_status, category_id, amount_paise, effective_from) " +
+                    "VALUES ('b1', 'local', 1, 1, 0, 'SYNCED', 'cat_food', 600000, '2026-12')",
+            )
+        }
+        val db = Room.databaseBuilder(context, AppDatabase::class.java, file.absolutePath)
+            .addMigrations(*Migrations.ALL)
+            .allowMainThreadQueries()
+            .build()
+        db.openHelper.writableDatabase.query("SELECT amount_paise, alert_points FROM budgets WHERE id = 'b1'").use { c ->
+            assertTrue(c.moveToFirst())
+            assertEquals(600000L, c.getLong(0))
+            assertEquals("80,100", c.getString(1))
+        }
+        db.close()
+    }
+
     /** Spec 6.5: upgrading from version 2 to 3 keeps every fund, with no investment account set yet. */
     @Test
     fun upgradingFrom2To3KeepsFundsAndAddsTheirAccount() {

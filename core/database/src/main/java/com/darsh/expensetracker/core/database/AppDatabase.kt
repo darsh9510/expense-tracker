@@ -90,7 +90,7 @@ abstract class AppDatabase : RoomDatabase() {
     abstract fun aiDao(): com.darsh.expensetracker.core.database.dao.AiDao
 
     companion object {
-        const val VERSION = 3
+        const val VERSION = 4
         const val NAME = "expense_tracker.db"
     }
 }

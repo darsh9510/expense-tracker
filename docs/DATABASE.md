@@ -446,6 +446,7 @@ Units you actually bought (or sold). Current value is units × latest NAV.
 | `category_id` | link to `categories`, optional | The category. Empty means an overall monthly budget. |
 | `amount_paise` | integer | Monthly limit. |
 | `effective_from` | month (`2026-12`) | First month this limit applies. A new limit adds a new row, so past months keep their old limit. |
+| `alert_points` | text | When it warns you, as percents such as `80,100` (the default) or `50,75,90`. Empty means no alerts. Added in database version 4 (v1.0, D-52). |
 
 ### `budget_alerts`
 Remembers which alerts were already sent, so each fires only once a month.
@@ -454,7 +455,7 @@ Remembers which alerts were already sent, so each fires only once a month.
 |---|---|---|
 | `budget_id` | link to `budgets` | The budget. |
 | `month` | month (`2026-12`) | The month. |
-| `level` | integer | `80` or `100`. |
+| `level` | integer | The alert point that was reached: `50`, `75`, `80`, `90` or `100`. |
 | `sent_at` | integer | When it was sent. |
 
 ### `savings_goals`
@@ -668,6 +669,7 @@ All tables are **created** in v0.1. This is when each one starts being **used**.
 | v0.6 | `funds`, `nav_history`, `sips`, `sip_versions`, `sip_version_funds`, `fund_transactions`, `budgets`, `budget_alerts`, `savings_goals`, `goal_contributions` |
 | v0.7 | `sync_state`, and the cloud tables are created |
 | v0.8 | `ai_reports`, `ai_chat_messages` |
+| v1.0 | `budgets.alert_points` (database version 4) |
 
 ---
 

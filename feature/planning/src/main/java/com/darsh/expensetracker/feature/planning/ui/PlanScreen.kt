@@ -1,5 +1,9 @@
 package com.darsh.expensetracker.feature.planning.ui
 
+import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.material3.Switch
 import androidx.compose.ui.text.style.TextOverflow
 import com.darsh.expensetracker.core.designsystem.LoadingRows
 import com.darsh.expensetracker.core.designsystem.GridChoice
@@ -172,7 +176,7 @@ private fun BudgetCard(s: BudgetStatus, category: ReportCategoryRow?, viewModel:
                     tint = category?.let { hexColor(it.color) } ?: MaterialTheme.colorScheme.primary,
                 )
                 Text(name, Modifier.weight(1f).padding(start = Spacing.sm), style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Medium, maxLines = 1, overflow = TextOverflow.Ellipsis)
-                TextButton(onClick = { viewModel.startEdit(s.categoryId, s.limitPaise) }) { Text("Edit") }
+                TextButton(onClick = { viewModel.startEdit(s.categoryId, s.limitPaise, s.alertPoints) }) { Text("Edit") }
             }
             Text(
                 Money.formatList(s.spentPaise) + " of " + Money.formatList(s.limitPaise) + " · " + s.percent + "%",
@@ -184,6 +188,7 @@ private fun BudgetCard(s: BudgetStatus, category: ReportCategoryRow?, viewModel:
                 style = MaterialTheme.typography.bodySmall,
                 color = if (s.leftPaise < 0) color else MaterialTheme.colorScheme.onSurfaceVariant,
             )
+            Text(Budgets.pointsText(s.alertPoints), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
         }
     }
 }
@@ -248,6 +253,31 @@ private fun BudgetDialog(form: BudgetForm, month: BudgetMonth, viewModel: PlanVi
                                     )
                                 }
                             }
+                        }
+                    }
+                    // When this budget warns you (spec 10.6).
+                    AppCard {
+                        Column(Modifier.padding(Spacing.md), verticalArrangement = Arrangement.spacedBy(Spacing.xs)) {
+                            Row(verticalAlignment = Alignment.CenterVertically) {
+                                Text("Alert me at", style = MaterialTheme.typography.titleSmall, modifier = Modifier.weight(1f))
+                                Text("No alerts", style = MaterialTheme.typography.bodyMedium, modifier = Modifier.padding(end = Spacing.sm))
+                                Switch(
+                                    checked = form.alertPoints.isEmpty(),
+                                    onCheckedChange = viewModel::setNoAlerts,
+                                    modifier = Modifier.semantics { contentDescription = "No alerts" },
+                                )
+                            }
+                            FlowRow(horizontalArrangement = Arrangement.spacedBy(Spacing.sm)) {
+                                Budgets.CHOICES.forEach { p ->
+                                    FilterChip(
+                                        selected = p in form.alertPoints,
+                                        onClick = { viewModel.togglePoint(p) },
+                                        label = { Text("$p%") },
+                                        modifier = Modifier.testTag("alert-point-$p"),
+                                    )
+                                }
+                            }
+                            Text(Budgets.pointsText(form.alertPoints), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
                         }
                     }
                     if (!form.isNew) {

@@ -9,6 +9,17 @@ Every important decision, newest first. Each entry says what was decided, why, a
 
 ---
 
+## D-52: Alert points are a text column on each budget row
+**Date:** 11 December 2026 · **Status:** Active
+
+**Decision:** Spec 10.6 stores a budget's alert points in a new column `budgets.alert_points`, as percents in text (`"80,100"`, `"50,75,90"`, or empty for no alerts). The choices are 50, 75, 80, 90 and 100%. Every row of a budget carries the same points, so a changed limit or a moved budget keeps them. Points turned on after they were already passed this month are marked as sent without a notification. This is database version 4 (an additive migration with a test), and the cloud gets the same column through `supabase/migrations/0003_budget_alert_points.sql`, which Darsh runs once in Supabase's SQL Editor.
+
+**Why:** One small text column is the least change that does the job: `budget_alerts.level` already holds any number, and backup and sync copy columns as they find them.
+
+**Affects:** `BudgetEntity`, `Migrations.MIGRATION_3_4`, `Budgets.alertsToSend`, `BudgetRepository`, the budget screen, `DATABASE.md`, `CLOUD-SETUP.md`.
+
+---
+
 ## D-51: What v1.0 builds
 **Date:** 11 December 2026 · **Status:** Active
 
