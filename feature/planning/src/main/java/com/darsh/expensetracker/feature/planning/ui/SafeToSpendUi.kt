@@ -33,9 +33,9 @@ import java.time.format.DateTimeFormatter
 
 private val DAY_MONTH = DateTimeFormatter.ofPattern("d MMM")
 
-/** Safe to spend on Home (spec 6.3). Tap it to see each line of the sum. */
+/** Safe to spend on Home (spec 6.3). Tap it to see each line of the sum. [showHint] shows the line that says so (spec 11.2). */
 @Composable
-fun SafeToSpendCard(viewModel: PlanViewModel) {
+fun SafeToSpendCard(viewModel: PlanViewModel, showHint: Boolean = true) {
     val value by viewModel.safeToSpend.collectAsStateWithLifecycle()
     val s = value ?: return
     var open by remember { mutableStateOf(false) }
@@ -56,8 +56,10 @@ fun SafeToSpendCard(viewModel: PlanViewModel) {
             StatTile("Cash, bank and UPI", Money.formatList(s.moneyPaise), look.onHero, Modifier.weight(1f), onDark = true)
             StatTile("Cards and bills", Money.formatList(s.cardOwedPaise + s.billsPaise), look.onHero, Modifier.weight(1f), onDark = true)
         }
-        Text("Tap to see how it's worked out", style = MaterialTheme.typography.labelMedium, color = look.heroAccent,
-            modifier = Modifier.padding(top = Spacing.md))
+        if (showHint) {
+            Text("Tap to see how it's worked out", style = MaterialTheme.typography.labelMedium, color = look.heroAccent,
+                modifier = Modifier.padding(top = Spacing.md))
+        }
     }
     if (open) SafeToSpendBreakdown(s, onClose = { open = false })
 }

@@ -55,4 +55,15 @@ class SettingsStoreTest {
         val status = db.openHelper.readableDatabase.query("SELECT sync_status FROM settings WHERE `key` = 'dev_show_unfinished'").use { it.moveToFirst(); it.getString(0) }
         assertEquals("PENDING", status)
     }
+
+    /** Spec 11.2: your Home layout is one synced setting, so it follows you through sign-in, backups and the cloud. */
+    @Test fun homeLayoutIsSyncedAndReadBack() = runTest {
+        val layout = com.darsh.expensetracker.core.common.HomeLayout.DEFAULT
+            .move(com.darsh.expensetracker.core.common.HomeCard.LATEST, 0)
+            .withShown(com.darsh.expensetracker.core.common.HomeCard.ACCOUNTS, false)
+        assertEquals("", store.getString(Key.HomeLayout))
+        store.set(Key.HomeLayout, layout.encode())
+        assertEquals(layout, com.darsh.expensetracker.core.common.HomeLayout.decode(store.observeString(Key.HomeLayout).first()))
+        assertEquals("SYNCED", db.settingsDao().get("home_layout")?.scope)
+    }
 }

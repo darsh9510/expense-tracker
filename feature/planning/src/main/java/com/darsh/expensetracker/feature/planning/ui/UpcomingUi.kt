@@ -72,21 +72,21 @@ internal fun UpcomingSection(items: List<Upcoming>, names: Map<String, String>, 
     }
 }
 
-/** The next 3 items on Home, with See all (spec 6.4). */
+/** The next few items on Home, with See all (spec 6.4). Home sets how far ahead and how many (spec 11.2). */
 @Composable
-fun UpcomingPreview(viewModel: PlanViewModel, onOpen: (String) -> Unit, onSeeAll: () -> Unit) {
+fun UpcomingPreview(viewModel: PlanViewModel, onOpen: (String) -> Unit, onSeeAll: () -> Unit, days: Int = 30, count: Int = 3) {
     val items by viewModel.upcoming.collectAsStateWithLifecycle()
     val names by viewModel.accountNames.collectAsStateWithLifecycle()
-    val list = items ?: return
-    if (list.isEmpty()) return
     val today = viewModel.today()
+    val list = (items ?: return).filter { !it.date.isAfter(today.plusDays(days.toLong())) }
+    if (list.isEmpty()) return
     AppCard(Modifier.fillMaxWidth()) {
         Column(Modifier.padding(Spacing.md)) {
             Row(verticalAlignment = Alignment.CenterVertically) {
                 Text("Coming up", style = MaterialTheme.typography.labelLarge, color = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.weight(1f))
                 TextButton(onClick = onSeeAll) { Text("See all") }
             }
-            list.take(3).forEach { UpcomingRow(it, it.accountId?.let(names::get), onOpen, showDate = today) }
+            list.take(count).forEach { UpcomingRow(it, it.accountId?.let(names::get), onOpen, showDate = today) }
         }
     }
 }

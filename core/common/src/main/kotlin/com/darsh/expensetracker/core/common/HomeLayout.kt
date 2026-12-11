@@ -1,0 +1,156 @@
+package com.darsh.expensetracker.core.common
+
+import java.time.DayOfWeek
+import java.time.LocalDate
+import java.time.YearMonth
+
+/** The cards Home can show (spec 11.2), with their saved name and the name you see. */
+enum class HomeCard(val key: String, val title: String) {
+    SAFE("safe", "Safe to spend"),
+    TOTALS("totals", "Spent and earned"),
+    WHERE("where", "Where it went"),
+    UPCOMING("upcoming", "Coming up"),
+    ACCOUNTS("accounts", "Accounts"),
+    LATEST("latest", "Latest"),
+    BUDGETS("budgets", "Budgets"),
+    PEOPLE("people", "People"),
+    GOALS("goals", "Goals"),
+    ;
+
+    companion object {
+        fun of(key: String): HomeCard? = entries.firstOrNull { it.key == key }
+        /** Home as it was in v1.0. The cards added in v1.1 start hidden. */
+        val V10 = listOf(SAFE, TOTALS, WHERE, UPCOMING, ACCOUNTS, LATEST)
+    }
+}
+
+/** The time a Home card covers. Weeks start on Monday, as in Reports. */
+enum class HomePeriod(val label: String) {
+    MONTH("This month"), WEEK("This week"), TODAY("Today");
+
+    /** First and last day, as "yyyy-MM-dd". A month runs to its end; a week and today end today. */
+    fun range(today: LocalDate): Pair<String, String> = when (this) {
+        MONTH -> YearMonth.from(today).let { it.atDay(1).toString() to it.atEndOfMonth().toString() }
+        WEEK -> today.with(DayOfWeek.MONDAY).toString() to today.toString()
+        TODAY -> today.toString() to today.toString()
+    }
+}
+
+/** Each card's own options (spec 11.2). The defaults are Home as it was in v1.0. */
+data class HomeOptions(
+    val safeShowHint: Boolean = true,
+    val totalsPeriod: HomePeriod = HomePeriod.MONTH,
+    val showSalary: Boolean = true,
+    val whereCount: Int = 3,
+    val wherePeriod: HomePeriod = HomePeriod.MONTH,
+    val upcomingDays: Int = 30,
+    val upcomingCount: Int = 3,
+    /** Accounts left off Home. New accounts show until you untick them. */
+    val hiddenAccounts: Set<String> = emptySet(),
+    val showCardLines: Boolean = true,
+    val showAccountsTotal: Boolean = true,
+    val latestCount: Int = 5,
+    /** Budgets card: only budgets past their first alert point. */
+    val budgetsOnlyAlerting: Boolean = false,
+) {
+    fun <T> accountsShown(accounts: List<T>, id: (T) -> String): List<T> = accounts.filter { id(it) !in hiddenAccounts }
+
+    /** "Total", or "Total shown" when some accounts are left off. */
+    fun <T> totalLabel(accounts: List<T>, id: (T) -> String): String =
+        if (accounts.any { id(it) in hiddenAccounts }) "Total shown" else "Total"
+
+    companion object {
+        val WHERE_COUNTS = listOf(3, 5, 8)
+        val UPCOMING_DAYS = listOf(7, 14, 30)
+        val UPCOMING_COUNTS = listOf(3, 5)
+        val LATEST_COUNTS = listOf(3, 5, 10)
+        val TOTALS_PERIODS = listOf(HomePeriod.MONTH, HomePeriod.WEEK, HomePeriod.TODAY)
+        val WHERE_PERIODS = listOf(HomePeriod.MONTH, HomePeriod.WEEK)
+    }
+}
+
+data class HomeCardSetting(val card: HomeCard, val shown: Boolean)
+
+/**
+ * What Home shows and in which order (spec 11.2), saved as one line of text in the `settings` table, such as
+ * `cards=safe:1,totals:1,latest:0;whereCount=3;hiddenAccounts=a1|a2`. Anything unknown is skipped, so a layout
+ * saved by a newer or older version always loads.
+ */
+data class HomeLayout(val cards: List<HomeCardSetting>, val options: HomeOptions = HomeOptions()) {
+
+    fun visible(): List<HomeCard> = cards.filter { it.shown }.map { it.card }
+
+    fun isShown(card: HomeCard): Boolean = cards.any { it.card == card && it.shown }
+
+    fun withShown(card: HomeCard, shown: Boolean): HomeLayout =
+        copy(cards = cards.map { if (it.card == card) it.copy(shown = shown) else it })
+
+    /** [card] moved to position [to] (0 is the top). */
+    fun move(card: HomeCard, to: Int): HomeLayout {
+        val item = cards.firstOrNull { it.card == card } ?: return this
+        val rest = cards - item
+        return copy(cards = rest.toMutableList().apply { add(to.coerceIn(0, rest.size), item) })
+    }
+
+    /** [card] moved up (-1) or down (+1) one place. */
+    fun moveBy(card: HomeCard, by: Int): HomeLayout = move(card, cards.indexOfFirst { it.card == card } + by)
+
+    fun withOptions(change: (HomeOptions) -> HomeOptions): HomeLayout = copy(options = change(options))
+
+    fun encode(): String {
+        val o = options
+        return listOf(
+            "cards=" + cards.joinToString(",") { it.card.key + ":" + (if (it.shown) 1 else 0) },
+            "safeShowHint=" + o.safeShowHint,
+            "totalsPeriod=" + o.totalsPeriod.name,
+            "showSalary=" + o.showSalary,
+            "whereCount=" + o.whereCount,
+            "wherePeriod=" + o.wherePeriod.name,
+            "upcomingDays=" + o.upcomingDays,
+            "upcomingCount=" + o.upcomingCount,
+            "hiddenAccounts=" + o.hiddenAccounts.sorted().joinToString("|"),
+            "showCardLines=" + o.showCardLines,
+            "showAccountsTotal=" + o.showAccountsTotal,
+            "latestCount=" + o.latestCount,
+            "budgetsOnlyAlerting=" + o.budgetsOnlyAlerting,
+        ).joinToString(";")
+    }
+
+    companion object {
+        val DEFAULT = HomeLayout(HomeCard.entries.map { HomeCardSetting(it, it in HomeCard.V10) })
+
+        fun decode(text: String): HomeLayout {
+            if (text.isBlank()) return DEFAULT
+            val map = text.split(';').mapNotNull { part ->
+                val i = part.indexOf('=')
+                if (i <= 0) null else part.substring(0, i).trim() to part.substring(i + 1).trim()
+            }.toMap()
+            val saved = map["cards"].orEmpty().split(',').mapNotNull { item ->
+                val (key, shown) = item.split(':').let { (it.getOrNull(0) ?: "") to (it.getOrNull(1) ?: "1") }
+                HomeCard.of(key.trim())?.let { HomeCardSetting(it, shown.trim() != "0") }
+            }.distinctBy { it.card }
+            val cards = if (saved.isEmpty()) DEFAULT.cards
+            else saved + HomeCard.entries.filter { c -> saved.none { it.card == c } }.map { HomeCardSetting(it, false) }
+            val d = HomeOptions()
+            fun bool(k: String, def: Boolean) = map[k]?.toBooleanStrictOrNull() ?: def
+            fun int(k: String, def: Int, allowed: List<Int>) = map[k]?.toIntOrNull()?.takeIf { it in allowed } ?: def
+            fun period(k: String, def: HomePeriod, allowed: List<HomePeriod>) =
+                allowed.firstOrNull { it.name == map[k] } ?: def
+            val options = HomeOptions(
+                safeShowHint = bool("safeShowHint", d.safeShowHint),
+                totalsPeriod = period("totalsPeriod", d.totalsPeriod, HomeOptions.TOTALS_PERIODS),
+                showSalary = bool("showSalary", d.showSalary),
+                whereCount = int("whereCount", d.whereCount, HomeOptions.WHERE_COUNTS),
+                wherePeriod = period("wherePeriod", d.wherePeriod, HomeOptions.WHERE_PERIODS),
+                upcomingDays = int("upcomingDays", d.upcomingDays, HomeOptions.UPCOMING_DAYS),
+                upcomingCount = int("upcomingCount", d.upcomingCount, HomeOptions.UPCOMING_COUNTS),
+                hiddenAccounts = map["hiddenAccounts"].orEmpty().split('|').map { it.trim() }.filter { it.isNotEmpty() }.toSet(),
+                showCardLines = bool("showCardLines", d.showCardLines),
+                showAccountsTotal = bool("showAccountsTotal", d.showAccountsTotal),
+                latestCount = int("latestCount", d.latestCount, HomeOptions.LATEST_COUNTS),
+                budgetsOnlyAlerting = bool("budgetsOnlyAlerting", d.budgetsOnlyAlerting),
+            )
+            return HomeLayout(cards, options)
+        }
+    }
+}

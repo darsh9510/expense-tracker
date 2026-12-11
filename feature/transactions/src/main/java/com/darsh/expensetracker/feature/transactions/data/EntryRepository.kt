@@ -94,6 +94,13 @@ class EntryRepository @Inject constructor(
         return dao.observeBetween(from, to).map { rows -> rows.map { it.toRow() } }
     }
 
+    /** Entries between two days (inclusive), for Home's week and today totals (spec 11.2). */
+    fun observeBetween(from: String, to: String): Flow<List<EntryRow>> = dao.observeBetween(from, to).map { rows -> rows.map { it.toRow() } }
+
+    /** Refunds of expenses dated between two days, whenever they arrived (spec 2.6), for Home (spec 11.2). */
+    fun observeRefundsBetween(from: String, to: String): Flow<List<EntryRow>> =
+        dao.observeRefundsOfExpensesBetween(from, to).map { rows -> rows.map { it.toRow() } }
+
     /** The latest entries up to today, for Home. */
     fun observeRecent(limit: Int, today: String = LocalDate.now().toString()): Flow<List<EntryRow>> =
         dao.observeRecent(today, limit).map { rows -> rows.map { it.toRow() } }

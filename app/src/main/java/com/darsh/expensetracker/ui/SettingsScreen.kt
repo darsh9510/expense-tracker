@@ -77,6 +77,8 @@ fun SettingsScreen(
     onOpenSubscriptions: () -> Unit = {},
     onOpenIncome: () -> Unit = {},
     onOpenInvestments: () -> Unit = {},
+    /** Customize Home (spec 11.2). */
+    onOpenHomeLayout: () -> Unit = {},
     notificationsAllowed: Boolean = true,
     onAllowNotifications: () -> Unit = {},
 ) {
@@ -196,6 +198,11 @@ fun SettingsScreen(
         }
 
         DailyRemindersCard(viewModel, notificationsAllowed, onAllowNotifications)
+
+        SectionHeading("Home screen")
+        SettingsGroup {
+            SettingsLink("Customize Home", AppIcon.Home, onOpenHomeLayout)
+        }
 
         val hideWidget by viewModel.widgetHideAmounts.collectAsStateWithLifecycle()
         SectionHeading("Widget")
