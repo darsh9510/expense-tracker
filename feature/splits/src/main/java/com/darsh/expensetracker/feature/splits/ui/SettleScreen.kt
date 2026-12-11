@@ -31,6 +31,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import com.darsh.expensetracker.core.designsystem.OpeningDateNote
 import com.darsh.expensetracker.core.designsystem.KeyboardSpace
 import com.darsh.expensetracker.core.designsystem.AmountField
 import com.darsh.expensetracker.core.designsystem.AppIcon
@@ -72,6 +73,7 @@ fun SettleScreen(
     val accounts by viewModel.accounts.collectAsStateWithLifecycle()
     val message by viewModel.message.collectAsStateWithLifecycle()
     val warning by viewModel.warning.collectAsStateWithLifecycle()
+    val clash by viewModel.openingClash.collectAsStateWithLifecycle()
     val people by viewModel.people.collectAsStateWithLifecycle()
     val events by viewModel.events.collectAsStateWithLifecycle()
     var pickingDate by remember { mutableStateOf(false) }
@@ -148,6 +150,7 @@ fun SettleScreen(
                 AppIconView(AppIcon.Calendar, null, size = 18.dp)
                 Text("  " + LocalDate.parse(f.date).format(DateTimeFormatter.ofPattern("d MMM yyyy")))
             }
+            clash?.let { c -> OpeningDateNote(c, onUse = viewModel::useOpeningDate, onCountFrom = { viewModel.countFromEntryDate() }) }
             AppTextField(
                 value = f.note,
                 onValueChange = { v -> viewModel.update { it.copy(note = v) } },

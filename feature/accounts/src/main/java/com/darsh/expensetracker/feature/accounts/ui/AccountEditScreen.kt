@@ -1,6 +1,12 @@
 package com.darsh.expensetracker.feature.accounts.ui
 
 import androidx.compose.foundation.background
+import com.darsh.expensetracker.core.common.OpeningDates
+import com.darsh.expensetracker.core.common.Money
+import androidx.compose.ui.platform.testTag
+import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
@@ -61,6 +67,8 @@ fun AccountEditScreen(
     viewModel: AccountsViewModel,
     accountId: String?,
     onDone: () -> Unit,
+    /** Opens an entry from the "before the opening date" list (spec 10.1). */
+    onOpenEntry: (String) -> Unit = {},
     /** The card's statement and due days (spec 4.2). Hidden until v0.4 is released. */
     showCardBill: Boolean = true,
 ) {
@@ -70,6 +78,9 @@ fun AccountEditScreen(
     val accounts by viewModel.accounts.collectAsStateWithLifecycle()
     val saved = accounts.firstOrNull { it.id == accountId }
     var pickingDate by remember { mutableStateOf(false) }
+    val early by viewModel.early.collectAsStateWithLifecycle()
+    val savedOpening by viewModel.savedOpening.collectAsStateWithLifecycle()
+    var showEarly by remember { mutableStateOf(false) }
 
     Scaffold(
         topBar = {
@@ -138,6 +149,48 @@ fun AccountEditScreen(
             )
             OutlinedButton(onClick = { pickingDate = true }, modifier = Modifier.fillMaxWidth()) {
                 Text("As on " + LocalDate.parse(form.openingDate).format(DateTimeFormatter.ofPattern("d MMM yyyy")))
+            }
+
+            // Entries dated before the opening date don't count in the balance (spec 10.1).
+            if (accountId != null && early.isNotEmpty()) {
+                if (form.openingDate != savedOpening) {
+                    OpeningDates.beforeText(early.size)?.let {
+                        Text(it, style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.tertiary,
+                            modifier = Modifier.testTag("opening-before-count"))
+                    }
+                } else {
+                    val earliest = LocalDate.parse(early.first().date)
+                    Column(
+                        Modifier.fillMaxWidth().clip(RoundedCornerShape(12.dp))
+                            .background(MaterialTheme.colorScheme.tertiaryContainer.copy(alpha = 0.45f)).padding(12.dp),
+                        verticalArrangement = Arrangement.spacedBy(6.dp),
+                    ) {
+                        Row(
+                            Modifier.fillMaxWidth().heightIn(min = 48.dp).clickable { showEarly = !showEarly }.testTag("opening-early-row"),
+                            verticalAlignment = Alignment.CenterVertically,
+                        ) {
+                            Text(OpeningDates.listTitle(early.size), style = MaterialTheme.typography.bodyLarge,
+                                color = MaterialTheme.colorScheme.tertiary, modifier = Modifier.weight(1f))
+                            AppIconView(if (showEarly) AppIcon.ExpandLess else AppIcon.ExpandMore, if (showEarly) "Hide them" else "Show them")
+                        }
+                        Text("They don't count in this account's balance or safe to spend.", style = MaterialTheme.typography.bodySmall,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant)
+                        if (showEarly) early.forEach { e ->
+                            Row(
+                                Modifier.fillMaxWidth().heightIn(min = 48.dp).clickable { onOpenEntry(e.id) },
+                                verticalAlignment = Alignment.CenterVertically,
+                            ) {
+                                Text(OpeningDates.short(LocalDate.parse(e.date)), style = MaterialTheme.typography.bodyMedium, modifier = Modifier.width(64.dp))
+                                Text(e.note ?: e.categoryName ?: e.type.lowercase().replaceFirstChar { it.uppercase() },
+                                    style = MaterialTheme.typography.bodyMedium, modifier = Modifier.weight(1f), maxLines = 1)
+                                Text(Money.formatList(e.amountPaise), style = MaterialTheme.typography.titleSmall)
+                            }
+                        }
+                        OutlinedButton(onClick = { viewModel.countFromEarliest() }, modifier = Modifier.testTag("opening-count-from")) {
+                            Text("Count them from " + OpeningDates.short(earliest), color = MaterialTheme.colorScheme.tertiary)
+                        }
+                    }
+                }
             }
 
             if (form.type == AccountType.CREDIT_CARD && showCardBill) {

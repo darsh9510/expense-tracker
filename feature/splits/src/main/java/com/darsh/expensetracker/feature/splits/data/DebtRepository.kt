@@ -1,6 +1,7 @@
 package com.darsh.expensetracker.feature.splits.data
 
 import com.darsh.expensetracker.core.common.Money
+import com.darsh.expensetracker.core.database.accounts.moveOpeningDate
 import com.darsh.expensetracker.core.database.dao.AccountDao
 import com.darsh.expensetracker.core.database.dao.AccountWithBalance
 import com.darsh.expensetracker.core.database.dao.TransactionDao
@@ -27,6 +28,9 @@ class DebtRepository @Inject constructor(
     private val accounts: AccountDao,
     private val ledger: LedgerRepository,
 ) {
+    /** "Count it from" (spec 10.1): moves the accounts' opening dates back to [date]. */
+    suspend fun moveOpeningDate(accountIds: List<String>, date: String) = accounts.moveOpeningDate(accountIds, date)
+
     /** Accounts that can take money: not archived. */
     fun observeAccounts(): Flow<List<AccountWithBalance>> = accounts.observeWithBalances().map { list -> list.filter { !it.isArchived } }
 

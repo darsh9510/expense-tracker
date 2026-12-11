@@ -1,5 +1,6 @@
 package com.darsh.expensetracker.feature.investments.data
 
+import com.darsh.expensetracker.core.database.accounts.moveOpeningDate
 import androidx.room.withTransaction
 import com.darsh.expensetracker.core.common.DailyTask
 import com.darsh.expensetracker.core.common.Money
@@ -93,6 +94,9 @@ class InvestmentRepository @Inject constructor(private val db: AppDatabase) {
         }
 
     fun observeAccounts(): Flow<List<AccountWithBalance>> = db.accountDao().observeWithBalances()
+
+    /** "Count it from" (spec 10.1): moves the accounts' opening dates back to [date]. */
+    suspend fun moveOpeningDate(accountIds: List<String>, date: String) = db.accountDao().moveOpeningDate(accountIds, date)
 
     fun observeFundTransactions(fundId: String) = dao.observeFundTransactions(fundId)
 

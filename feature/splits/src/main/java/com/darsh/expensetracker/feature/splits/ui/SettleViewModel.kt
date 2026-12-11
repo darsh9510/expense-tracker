@@ -2,6 +2,8 @@ package com.darsh.expensetracker.feature.splits.ui
 
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
+import com.darsh.expensetracker.core.common.OpeningDates
+import com.darsh.expensetracker.core.database.accounts.openingClash
 import com.darsh.expensetracker.core.database.dao.AccountWithBalance
 import com.darsh.expensetracker.feature.splits.data.DebtRepository
 import com.darsh.expensetracker.feature.splits.data.PeopleRepository
@@ -16,6 +18,7 @@ import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
@@ -43,6 +46,21 @@ class SettleViewModel @Inject constructor(
 
     private val _form = MutableStateFlow<SettleForm?>(null)
     val form: StateFlow<SettleForm?> = _form.asStateFlow()
+
+    /** Set when the date is before the account's opening date (spec 10.1). */
+    val openingClash: StateFlow<OpeningDates.Clash?> =
+        combine(_form, accounts) { f, list -> f?.let { list.openingClash(it.date, listOf(it.accountId)) } }
+            .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), null)
+
+    fun useOpeningDate() {
+        val c = openingClash.value ?: return
+        update { it.copy(date = c.firstCountingDay.toString()) }
+    }
+
+    fun countFromEntryDate() = viewModelScope.launch {
+        val c = openingClash.value ?: return@launch
+        debts.moveOpeningDate(c.accounts.map { it.id }, c.entryDate.toString())
+    }
 
     private val _name = MutableStateFlow("")
     val name: StateFlow<String> = _name.asStateFlow()

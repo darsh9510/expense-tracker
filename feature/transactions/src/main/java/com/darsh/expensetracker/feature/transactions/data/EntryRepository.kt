@@ -1,6 +1,7 @@
 package com.darsh.expensetracker.feature.transactions.data
 
 import com.darsh.expensetracker.core.database.SettingsStore
+import com.darsh.expensetracker.core.database.accounts.moveOpeningDate
 import com.darsh.expensetracker.core.database.dao.AccountDao
 import com.darsh.expensetracker.core.database.dao.AccountWithBalance
 import com.darsh.expensetracker.core.database.dao.EntryListRow
@@ -74,6 +75,13 @@ class EntryRepository @Inject constructor(
     /** How often each category was used by [type] entries in the last 90 days (spec 9.8: most used first). */
     suspend fun categoryUse(type: EntryType, today: LocalDate = LocalDate.now()): Map<String, Int> =
         dao.categoryUse(today.minusDays(90).toString(), type.name).associate { it.categoryId to it.uses }
+
+    /**
+     * "Count it from" (spec 10.1): moves the opening date of each of [accountIds] back to [date].
+     * Only the date changes; the opening balance stays the same number.
+     */
+    suspend fun moveOpeningDate(accountIds: List<String>, date: String, now: Long = System.currentTimeMillis()) =
+        accounts.moveOpeningDate(accountIds, date, now)
 
     /** Accounts that can take a new entry: not archived. */
     fun observeAccounts(): Flow<List<AccountWithBalance>> = accounts.observeWithBalances().map { list -> list.filter { !it.isArchived } }

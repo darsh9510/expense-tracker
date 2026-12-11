@@ -1,6 +1,8 @@
 package com.darsh.expensetracker.feature.accounts.data
 
+import com.darsh.expensetracker.core.database.accounts.moveOpeningDate
 import com.darsh.expensetracker.core.database.dao.AccountDao
+import com.darsh.expensetracker.core.database.dao.EarlyEntry
 import com.darsh.expensetracker.core.database.dao.AccountWithBalance
 import com.darsh.expensetracker.core.database.entity.AccountEntity
 import com.darsh.expensetracker.core.database.entity.SyncStatus
@@ -47,6 +49,12 @@ class AccountRepository @Inject constructor(private val dao: AccountDao) {
         dao.upsert(saved)
         return saved.id
     }
+
+    /** Live entries on [id] dated before [date], oldest first (spec 10.1). */
+    suspend fun entriesBefore(id: String, date: String): List<EarlyEntry> = dao.entriesBefore(id, date)
+
+    /** "Count them from" (spec 10.1): moves the opening date back; the opening balance stays the same. */
+    suspend fun moveOpeningDate(id: String, date: String) = dao.moveOpeningDate(listOf(id), date)
 
     suspend fun setArchived(id: String, archived: Boolean, now: Long = System.currentTimeMillis()) {
         val a = dao.get(id) ?: return

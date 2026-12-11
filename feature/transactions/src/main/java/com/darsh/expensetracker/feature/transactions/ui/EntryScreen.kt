@@ -83,6 +83,7 @@ import com.darsh.expensetracker.core.designsystem.AppTheme
 import com.darsh.expensetracker.core.designsystem.AmountField
 import com.darsh.expensetracker.feature.splits.ui.SplitEditor
 import com.darsh.expensetracker.core.designsystem.AppIcon
+import com.darsh.expensetracker.core.designsystem.OpeningDateNote
 import com.darsh.expensetracker.core.designsystem.AppIconView
 import com.darsh.expensetracker.core.designsystem.AppTextField
 import com.darsh.expensetracker.core.designsystem.PrimaryButton
@@ -313,6 +314,10 @@ fun EntryScreen(
                 RowDivider()
                 NoteRow(form.note, tints.note) { v -> viewModel.update { it.copy(note = v) } }
             }
+
+            // Dated before an account's opening date: say so, and offer both fixes (spec 10.1).
+            val clash by viewModel.openingClash.collectAsStateWithLifecycle()
+            clash?.let { c -> OpeningDateNote(c, onUse = viewModel::useOpeningDate, onCountFrom = { viewModel.countFromEntryDate() }) }
 
             if (form.type == EntryType.REFUND) {
                 AppCard { Column(Modifier.padding(Spacing.md)) { RefundOfPicker(recentExpenses, categories, form.refundOfId, onPick = { viewModel.pickRefundOf(it) }) } }
