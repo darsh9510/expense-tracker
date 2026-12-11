@@ -19,15 +19,15 @@ enum class LauncherIcon(
     val background: List<Long>,
     val onByDefault: Boolean = false,
 ) {
+    TREND("Trend line", "com.darsh.expensetracker.IconTrend", R.mipmap.ic_launcher_trend_foreground, DARK, onByDefault = true),
+    RING("Glow ring", "com.darsh.expensetracker.IconRing", R.mipmap.ic_launcher_ring_foreground, DARK),
     SAVINGS(
         "Savings rings", "com.darsh.expensetracker.IconSavings", R.mipmap.ic_launcher_savings_foreground,
-        listOf(0xFFF7F3FF, 0xFFEEE8FD), onByDefault = true,
-    ),
-    TREND("Trend line", "com.darsh.expensetracker.IconTrend", R.mipmap.ic_launcher_trend_foreground, DARK),
-    RING("Glow ring", "com.darsh.expensetracker.IconRing", R.mipmap.ic_launcher_ring_foreground, DARK);
+        listOf(0xFFF7F3FF, 0xFFEEE8FD),
+    );
 
     companion object {
-        /** The icon turned on now. The manifest default (savings rings) counts as on until something is chosen. */
+        /** The icon turned on now. The manifest default (trend line) counts as on until something is chosen. */
         fun current(context: Context): LauncherIcon {
             val pm = context.packageManager
             return entries.firstOrNull { icon ->
