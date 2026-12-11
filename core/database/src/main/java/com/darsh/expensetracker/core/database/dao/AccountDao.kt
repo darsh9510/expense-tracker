@@ -25,7 +25,7 @@ data class AccountWithBalance(
  * Each account with its live balance and entry count (spec 2.1). Money going out and coming in are added up
  * separately, so each half can use its own index: with ten years of entries this is many times quicker (spec 9.5).
  */
-private const val BALANCES = """
+private const val BALANCES_OF = """
     SELECT a.id, a.name, a.type, a.icon, a.color,
            a.opening_balance_paise AS openingBalancePaise,
            a.opening_date AS openingDate,
@@ -51,8 +51,13 @@ private const val BALANCES = """
                 AND (t3.account_id IS NULL OR t3.account_id != a.id)) AS entryCount
     FROM accounts a
     WHERE a.is_deleted = 0
-    ORDER BY a.sort_order, a.created_at
 """
+
+private const val IN_ORDER = " ORDER BY a.sort_order, a.created_at"
+private const val BALANCES = BALANCES_OF + IN_ORDER
+
+/** Only credit cards: card screens and bills due don't need every bank account's balance (spec 9.5 speed). */
+private const val CARD_BALANCES = BALANCES_OF + " AND a.type = 'CREDIT_CARD'" + IN_ORDER
 
 /** An entry dated before its account's opening date, so it doesn't count in the balance (spec 10.1). */
 data class EarlyEntry(
@@ -79,6 +84,10 @@ interface AccountDao {
     /** The same list, read once (for background jobs). */
     @Query(BALANCES)
     suspend fun observeWithBalancesOnce(): List<AccountWithBalance>
+
+    /** Credit cards only, with their live balance, read once. */
+    @Query(CARD_BALANCES)
+    suspend fun cardsWithBalancesOnce(): List<AccountWithBalance>
 
     @Query("SELECT * FROM accounts WHERE id = :id")
     suspend fun get(id: String): AccountEntity?
