@@ -18,7 +18,7 @@ Every important decision, newest first. Each entry says what was decided, why, a
 - **10.3** An automatic test round-trips every table through a backup file and through the cloud. Settings > Your data gets "Your data at a glance" counts for checking a restore by eye.
 - **10.4** Fixes from daily use. First items from Darsh: Safe to spend on the Entries tab ("Left over" for past months), a read-only entry summary page with Edit before the form, a self-explaining Reports pie chart (labels on slices, Other under 5%, tap a slice), and "Where it went" on Home opening a page with every category.
 - **10.5** Docs brought up to date, earlier Done-when lists re-checked, version 1.0, Darsh signs off and creates the release.
-- Per-budget alert points are not in v1.0 unless Darsh decides otherwise.
+- **10.6** Each budget picks its own alert points (50, 75, 80, 90, 100%, any mix, or none; 80 and 100 by default). New column `budgets.alert_points`, database version 4, cloud migration 0003.
 
 **Why:** v1.0 is about trusting the numbers every day, so the checks come first and only small, asked-for changes are added.
 
