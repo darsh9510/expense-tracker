@@ -9,6 +9,17 @@ Every important decision, newest first. Each entry says what was decided, why, a
 
 ---
 
+## D-57: Public home page and privacy policy for Google sign-in
+**Date:** 11 December 2026 · **Status:** Active
+
+**Decision:** The app gets three public web pages (home, privacy policy, terms) in a separate public repository, `darsh9510/darsh9510.github.io`, published by GitHub Pages at `https://darsh9510.github.io/`. They are kept outside the app repository so it can be made private later without breaking them (free GitHub Pages needs a public repository). Their links go on the Google Auth Platform Branding page so the sign-in app can be published from Testing to In production. No logo is uploaded, and the only Google scopes stay email and profile, so Google does not ask for verification. Contact and data deletion requests go through that repository's GitHub Issues, so no email address is published.
+
+**Why:** Darsh wants anyone to be able to sign in with Google without being added as a test user. Google needs a home page and privacy policy before it allows publishing.
+
+**Affects:** the `darsh9510.github.io` repository, Google Auth Platform settings.
+
+---
+
 ## D-56: Home is customized in a live editor on Home itself
 **Date:** 11 December 2026 · **Status:** Active
 
