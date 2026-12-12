@@ -134,6 +134,17 @@ class AppViewModel @Inject constructor(
     fun setThemeLook(choice: String) = viewModelScope.launch { settings.set(Key.ThemeLook, choice) }
 
     /** Settings > Look > Vibrations (spec 12.1), on by default. */
+    /** Settings > Reminders > Weekly recap (spec 13.6): on or off, and its Sunday time. */
+    val weeklyRecap: StateFlow<Pair<Boolean, java.time.LocalTime>?> =
+        combine(settings.observeBoolean(Key.WeeklyRecapOn), settings.observeString(Key.WeeklyRecapTime)) { on, time ->
+            on to com.darsh.expensetracker.reminders.DailyReminderEngine.parseTime(time, com.darsh.expensetracker.feature.transactions.domain.WeeklyRecap.DEFAULT_TIME)
+        }.stateIn(viewModelScope, SharingStarted.Eagerly, null)
+
+    fun setWeeklyRecap(on: Boolean? = null, time: java.time.LocalTime? = null) = viewModelScope.launch {
+        on?.let { settings.set(Key.WeeklyRecapOn, it.toString()) }
+        time?.let { settings.set(Key.WeeklyRecapTime, it.toString()) }
+    }
+
     val haptics: StateFlow<Boolean> =
         settings.observeBoolean(Key.Haptics).stateIn(viewModelScope, SharingStarted.Eagerly, true)
 

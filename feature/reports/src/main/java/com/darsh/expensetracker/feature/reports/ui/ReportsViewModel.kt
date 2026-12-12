@@ -146,6 +146,9 @@ class ReportsViewModel @Inject constructor(
     }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), null)
 
     /** Switches kind, keeping the day the current period starts on (or today, if that's in it). */
+    /** This week, from a tapped weekly recap (spec 13.6). */
+    fun showThisWeek() { _period.value = Period.of(PeriodKind.WEEK, LocalDate.now()) }
+
     fun pickKind(kind: PeriodKind) {
         val p = _period.value
         if (kind == p.kind) return

@@ -43,6 +43,7 @@ import androidx.compose.material3.SegmentedButton
 import androidx.compose.material3.SegmentedButtonDefaults
 import androidx.compose.material3.SingleChoiceSegmentedButtonRow
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.platform.testTag
 import com.darsh.expensetracker.core.designsystem.IconBubble
 import com.darsh.expensetracker.core.designsystem.ThemeChoice
 import androidx.compose.material3.MaterialTheme
@@ -200,6 +201,7 @@ fun SettingsScreen(
         }
 
         DailyRemindersCard(viewModel, notificationsAllowed, onAllowNotifications)
+        WeeklyRecapCard(viewModel, notificationsAllowed, onAllowNotifications)
 
         SectionHeading("Home screen")
         SettingsGroup {
@@ -570,6 +572,67 @@ private fun DailyRemindersCard(viewModel: AppViewModel, notificationsAllowed: Bo
                 }) { Text("OK") }
             },
             dismissButton = { TextButton(onClick = { editing = null }) { Text("Cancel") } },
+        )
+    }
+}
+
+/** Settings > Reminders > Weekly recap (spec 13.6): a calm Sunday evening summary of the week. */
+@Composable
+private fun WeeklyRecapCard(viewModel: AppViewModel, notificationsAllowed: Boolean, onAllowNotifications: () -> Unit) {
+    val (on, time) = viewModel.weeklyRecap.collectAsStateWithLifecycle().value ?: return
+    val context = LocalContext.current.applicationContext
+    // Any change books the next Sunday again (switched off, nothing is booked).
+    androidx.compose.runtime.LaunchedEffect(on, time) {
+        com.darsh.expensetracker.reminders.WeeklyRecapScheduler.bookFromSettings(context)
+    }
+    var editing by remember { mutableStateOf(false) }
+    Spacer(Modifier.height(Spacing.sm))
+    SettingsGroup {
+        Row(modifier = Modifier.fillMaxWidth().padding(horizontal = Spacing.sm, vertical = Spacing.xs), verticalAlignment = Alignment.CenterVertically) {
+            Column(Modifier.weight(1f)) {
+                Text("Weekly recap", style = MaterialTheme.typography.bodyLarge)
+                Text(
+                    "Sunday evening: what you spent this week and how it compares.",
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                )
+                TextButton(
+                    onClick = { editing = true },
+                    contentPadding = androidx.compose.foundation.layout.PaddingValues(0.dp),
+                    modifier = Modifier.testTag("weekly-recap-time"),
+                ) {
+                    Text("Sundays at " + com.darsh.expensetracker.core.common.ClockStyle.time(time))
+                }
+            }
+            androidx.compose.material3.Switch(
+                modifier = Modifier.semantics { contentDescription = "Weekly recap" }.testTag("weekly-recap-switch"),
+                checked = on,
+                onCheckedChange = { turnOn ->
+                    if (turnOn && !notificationsAllowed) onAllowNotifications()
+                    viewModel.setWeeklyRecap(on = turnOn)
+                },
+            )
+        }
+        if (!notificationsAllowed && on) {
+            Row(Modifier.fillMaxWidth().padding(Spacing.sm), verticalAlignment = Alignment.CenterVertically) {
+                Text("Notifications are off for this app", style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.error, modifier = Modifier.weight(1f))
+                TextButton(onClick = onAllowNotifications) { Text("Turn on") }
+            }
+        }
+    }
+    if (editing) {
+        var picked by remember { mutableStateOf(time.hour to time.minute) }
+        AlertDialog(
+            onDismissRequest = { editing = false },
+            title = { Text("Weekly recap") },
+            text = { com.darsh.expensetracker.core.designsystem.WheelTimePicker(time.hour, time.minute, onChange = { h, m -> picked = h to m }) },
+            confirmButton = {
+                TextButton(onClick = {
+                    viewModel.setWeeklyRecap(time = java.time.LocalTime.of(picked.first, picked.second))
+                    editing = false
+                }) { Text("OK") }
+            },
+            dismissButton = { TextButton(onClick = { editing = false }) { Text("Cancel") } },
         )
     }
 }

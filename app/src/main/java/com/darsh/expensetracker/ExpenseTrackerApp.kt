@@ -25,6 +25,8 @@ class ExpenseTrackerApp : Application() {
         widgetScope.launch {
             kotlinx.coroutines.delay(com.darsh.expensetracker.core.common.StartupWork.DELAY_SECONDS * 1_000)
             com.darsh.expensetracker.reminders.DailyReminderScheduler.bookFromSettings(this@ExpenseTrackerApp)
+            // And the Sunday evening recap (spec 13.6).
+            com.darsh.expensetracker.reminders.WeeklyRecapScheduler.bookFromSettings(this@ExpenseTrackerApp)
         }
         // Keeps the home screen widget up to date while the app's process runs (spec 9.2), after Home has loaded.
         widgetScope.launch {
