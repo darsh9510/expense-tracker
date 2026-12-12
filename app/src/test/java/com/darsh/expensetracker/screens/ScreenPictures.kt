@@ -228,6 +228,24 @@ abstract class ScreenPictures(private val look: String, private val fontScale: F
         }
     }
 
+    /** Spec 13.3: tapping a category in Home's Where it went opens its page. */
+    @Test fun categoryPage() {
+        withSample()
+        tab("Home")
+        // Bills is the biggest category in the sample month, so it is always in Where it went.
+        val bills = compose.onAllNodes(hasText("Bills") and hasClickAction())
+        repeat(10) { if (bills.fetchSemanticsNodes().isEmpty()) settle() }
+        if (bills.fetchSemanticsNodes().isEmpty()) throw AssertionError("No Bills on Home. On screen: " + screenWords())
+        // A semantics tap: with large text the row can sit under the tab bar.
+        bills.onFirst().performSemanticsAction(SemanticsActions.OnClick)
+        settle()
+        val total = compose.onAllNodes(hasTestTag("category-total"))
+        repeat(10) { if (total.fetchSemanticsNodes().isEmpty()) settle() }
+        if (total.fetchSemanticsNodes().isEmpty()) throw AssertionError("No category page. On screen: " + screenWords())
+        compose.onNode(hasTestTag("category-month")).assertExists()
+        picture("18-category")
+    }
+
     /** Spec 13.1: tapping an account in Plan › Accounts opens its page with its balance, line and month. */
     @Test fun accountPage() {
         withSample()

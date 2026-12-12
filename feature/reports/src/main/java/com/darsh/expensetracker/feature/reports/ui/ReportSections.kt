@@ -27,6 +27,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import com.darsh.expensetracker.core.common.Money
@@ -85,6 +86,8 @@ internal fun CategorySection(
     onShowIncome: (Boolean) -> Unit,
     onOpenCategory: (String?) -> Unit,
     onOpenEntry: (String) -> Unit,
+    /** The category's own page (spec 13.3). */
+    onOpenCategoryPage: (String) -> Unit = {},
 ) {
     // The line whose entries are listed: a subcategory, "No subcategory", or a category without subcategories.
     var listed by remember(openCategory, showIncome, lines) { mutableStateOf<BreakdownLine?>(null) }
@@ -96,7 +99,10 @@ internal fun CategorySection(
             else -> "Spending by category"
         },
         action = {
-            if (parent != null) TextButton(onClick = { onOpenCategory(null) }) { Text("All categories") }
+            if (parent != null) Row {
+                TextButton(onClick = { onOpenCategoryPage(parent.id) }, modifier = Modifier.testTag("report-category-page")) { Text("Its page") }
+                TextButton(onClick = { onOpenCategory(null) }) { Text("All categories") }
+            }
             else Row(horizontalArrangement = Arrangement.spacedBy(Spacing.xs)) {
                 FilterChip(selected = !showIncome, onClick = { onShowIncome(false) }, label = { Text("Spent") })
                 FilterChip(selected = showIncome, onClick = { onShowIncome(true) }, label = { Text("Income") })
