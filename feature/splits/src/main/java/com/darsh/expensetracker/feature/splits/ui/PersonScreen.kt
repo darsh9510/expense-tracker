@@ -71,6 +71,7 @@ fun PersonScreen(
     LaunchedEffect(personId) { viewModel.open(personId) }
     val person by viewModel.person.collectAsStateWithLifecycle()
     val history by viewModel.history.collectAsStateWithLifecycle()
+    val chaseDay by viewModel.chaseDay.collectAsStateWithLifecycle()
     val p = person?.takeIf { it.id == personId }
 
     Scaffold(
@@ -126,6 +127,10 @@ fun PersonScreen(
                     }
                   }
                 }
+            }
+            // Remind me to chase them, while they owe you (spec 14.4).
+            if (p.balancePaise > 0 && !p.isArchived) {
+                item(key = "chase") { ChaseCard(chaseDay, viewModel.today(), viewModel::setChase, viewModel::removeChase) }
             }
             notice?.let { n ->
                 item(key = "notice") {

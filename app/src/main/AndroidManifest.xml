@@ -75,6 +75,7 @@
 
         <!-- "Nothing to add" on a daily reminder (spec 9.3). -->
         <receiver android:name=".reminders.NothingToAddReceiver" android:exported="false" />
+        <receiver android:name=".reminders.NoticeActionReceiver" android:exported="false" />
 
         <!-- The home screen widget in three sizes (spec 9.2, D-46). -->
         <receiver

@@ -12,10 +12,23 @@ enum class ReminderChannel(val id: String, val title: String) {
     BUDGETS("budgets", "Budgets"),
     SIPS("sips", "SIPs"),
     AI_REVIEWS("ai_reviews", "AI reviews"),
+    PEOPLE("people", "People"),
 }
 
-/** What a notification says, and the app screen a tap opens (an AppShell route, or null for Home). */
-data class Notice(val channel: ReminderChannel, val title: String, val text: String, val openRoute: String? = null)
+/** What a notification says, the app screen a tap opens (an AppShell route, or null for Home), and its buttons. */
+data class Notice(
+    val channel: ReminderChannel,
+    val title: String,
+    val text: String,
+    val openRoute: String? = null,
+    val actions: List<NoticeAction> = emptyList(),
+)
+
+/**
+ * A button on a notification. It opens the app on [route], or with [inBackground] does [route] without opening the
+ * app (such as "Later" on a chase reminder, spec 14.4).
+ */
+data class NoticeAction(val label: String, val route: String, val inBackground: Boolean = false)
 
 /**
  * One reminder a feature wants: [key] names it inside its [kind] (for example "card id:due"),
