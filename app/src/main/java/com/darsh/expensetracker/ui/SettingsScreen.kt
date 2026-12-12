@@ -1,5 +1,8 @@
 package com.darsh.expensetracker.ui
 
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.foundation.selection.toggleable
 import androidx.compose.foundation.layout.requiredSize
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.platform.LocalContext
@@ -343,17 +346,25 @@ private fun SwitchRow(
     enabled: Boolean,
     onCheckedChange: (Boolean) -> Unit,
 ) {
-    Row(modifier = Modifier.fillMaxWidth().padding(Spacing.sm), verticalAlignment = Alignment.CenterVertically) {
+    val haptics = com.darsh.expensetracker.core.designsystem.LocalHaptics.current
+    // The whole row is the switch, so its name is the title and it is easy to tap.
+    Row(
+        modifier = Modifier
+            .fillMaxWidth()
+            .toggleable(
+                value = checked,
+                enabled = enabled,
+                role = androidx.compose.ui.semantics.Role.Switch,
+                onValueChange = { haptics.perform(com.darsh.expensetracker.core.common.Feel.TAP); onCheckedChange(it) },
+            )
+            .padding(Spacing.sm),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
         Column(modifier = Modifier.weight(1f).padding(end = Spacing.md)) {
             Text(title, style = MaterialTheme.typography.bodyLarge)
             Text(description, style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
         }
-        val haptics = com.darsh.expensetracker.core.designsystem.LocalHaptics.current
-        Switch(
-            checked = checked,
-            onCheckedChange = { haptics.perform(com.darsh.expensetracker.core.common.Feel.TAP); onCheckedChange(it) },
-            enabled = enabled,
-        )
+        Switch(checked = checked, onCheckedChange = null, enabled = enabled)
     }
 }
 
@@ -539,6 +550,7 @@ private fun DailyRemindersCard(viewModel: AppViewModel, notificationsAllowed: Bo
                     }
                 }
                 androidx.compose.material3.Switch(
+                    modifier = Modifier.semantics { contentDescription = "${s.name} reminder" },
                     checked = s.enabled,
                     onCheckedChange = { on ->
                         if (on && !notificationsAllowed) onAllowNotifications()
