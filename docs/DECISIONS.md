@@ -9,6 +9,22 @@ Every important decision, newest first. Each entry says what was decided, why, a
 
 ---
 
+## D-61: How some v1.2 details were built
+**Date:** 12 December 2026 · **Status:** Active (waiting for Darsh's check on the v1.2 test APK)
+
+**Decision:** Small choices made while building v1.2, within the approved specs:
+- The + − = keys for sums sit just under the amount box instead of on top of the keyboard, so they work the same on every screen (spec 12.8).
+- Save and add another shows on a plain new entry, Add again and a widget template that needed details; not on refunds, card bills, subscription payments, event bills or edits (spec 12.8).
+- On Entries the list scrolls to a saved entry before it glows; other lists only glow (spec 12.10).
+- Adding money to a goal has no vibration (spec 12.1).
+- Default account, Categories and Tags stay in Settings under "Entries" (spec 12.6).
+
+**Why:** simpler and steadier to build; each can change if Darsh prefers otherwise on the test APK.
+
+**Affects:** specs 12.1, 12.6, 12.8 and 12.10.
+
+---
+
 ## D-60: What v1.2 builds
 **Date:** 12 December 2026 · **Status:** Active
 

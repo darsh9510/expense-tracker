@@ -1,6 +1,6 @@
 # Expense Tracker: Database
 
-**Status:** Approved by Darsh on 4 December 2026 (D-08). Now at **database version 4** (v1.0, December 2026): version 2 added the notes search index (D-14), version 3 `funds.account_id` (D-21), version 4 `budgets.alert_points` (D-52). v1.1 adds no database change. Cloud changes are in `supabase/migrations/` (0001 to 0003).
+**Status:** Approved by Darsh on 4 December 2026 (D-08). Now at **database version 4** (v1.0, December 2026): version 2 added the notes search index (D-14), version 3 `funds.account_id` (D-21), version 4 `budgets.alert_points` (D-52). v1.1 and v1.2 add no database change. Cloud changes are in `supabase/migrations/` (0001 to 0003).
 **Companion files:** `README.md` (what the app does), `ARCHITECTURE.md` (how it is built), `PLAN.md` (build order), `DECISIONS.md` (decision log).
 
 This file describes every table the app will ever need, for every feature in the README. All phone tables are created in v0.1, even though most stay empty until their feature arrives. The matching cloud tables in Supabase are designed here too and created in v0.7.
@@ -524,6 +524,14 @@ Saved AI spending reports.
 
 ### `settings`
 Simple name and value pairs, such as `daily_reminder_1_time = 13:30`. The full list, with defaults, is `SettingsStore.Key` in `core:database`. One example: `home_layout` (synced) holds your Home cards, their order and their fields as one line of text (spec 11.2, D-56).
+
+Added in v1.2, all on this phone only (`DEVICE`), with no new table or column, so the database stays at version 4:
+
+| Setting | Default | Meaning |
+|---|---|---|
+| `haptics` | `true` | Small vibrations on save, wheels, dragging and chips (spec 12.1). |
+| `widget_templates` | empty | The templates shown as widget buttons, in order, at most 4 (spec 12.4). |
+| `widget_last_added` | empty | The widget's "Added Chai ₹20 at 4:15 PM" line and the entry it opens (spec 12.4). |
 
 | Column | Type | Meaning |
 |---|---|---|

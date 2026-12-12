@@ -32,13 +32,16 @@ This file is the reference for the app's functional requirements. Requirements w
 - **Accounts:** editable, with an icon and a colour.
   - Types: cash, bank, credit card, UPI wallet and investment.
   - Each account has an opening balance and a live balance.
-- **Recurring entries** and **quick templates**.
+- **Recurring entries** and **quick templates**. Templates can be made from scratch or from an entry.
+- **Add again:** a new entry filled in like an existing one, dated now. Press and hold any entry in a list for Add again, Edit and Move to Trash.
+- **Faster typing:** sums in the amount box (120 + 45 + 30), and Save and add another for catching up on several spends.
+- After saving, the entry glows softly where it lands, instead of a pop-up.
 - **Edit history**. Deleted entries can be brought back from Trash. No pop-up messages (removed 11 December 2026).
 - **Trash** with restore and permanent delete.
 
 ## 2. Search
 
-- Search across all entries by text, amount range and date.
+- Search across all entries by text, amount range and date, from a search button on every tab.
 
 ## 3. Credit cards
 
@@ -89,7 +92,7 @@ This file is the reference for the app's functional requirements. Requirements w
 
 - **Periods:** weekly, monthly, yearly and custom ranges, with comparison to the previous period.
 - **Breakdowns:** by category, trends, top spends, income versus expense, and savings rate.
-- **Calendar view** of daily spending.
+- **Calendar view** of daily spending, with no-spend days ringed and counted.
 - **Net worth**, month over month.
 - **Filters:** by account, category, tag and person.
 - **Export:** CSV and PDF.
@@ -104,12 +107,15 @@ This file is the reference for the app's functional requirements. Requirements w
 ## 11. App basics
 
 - Offline first, with cloud sync after Google sign-in.
-- Home screen widget and quick add.
+- Home screen widget and quick add. Up to 4 templates of your choice as one-tap buttons on the widget.
+- Accounts, Subscriptions, Income, Investments, Recurring and Templates as shortcuts at the top of Plan.
+- Back always returns to the page you came from. Swipe Entries sideways to change month.
+- Small vibrations when saving, turning a wheel or moving a card, with a switch to turn them off.
 - **Home your way:** show or hide each Home card, hold and drag cards into your own order, and pick what each card shows, in a live editor on Home.
 - Backup and restore.
 - Dark mode.
 - Indian rupee (₹) as the default currency.
-- Daily reminder to log expenses.
+- Daily reminder to log expenses, showing today's spent and received and the time of your last entry.
 
 ---
 

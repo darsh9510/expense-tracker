@@ -1,6 +1,6 @@
 # Expense Tracker: Architecture
 
-**Status:** Locked on 4 December 2026 · Brought up to date for v1.1 (11 December 2026)
+**Status:** Locked on 4 December 2026 · Brought up to date for v1.2 (12 December 2026)
 **Device:** Samsung Galaxy S25 (Android)
 **Companion files:** `README.md` holds the functional requirements (what the app does). This file explains how it is built. `PLAN.md` is the build order, `DECISIONS.md` records every decision, and `DATABASE.md` (written in v0.1) describes every table.
 
@@ -60,9 +60,9 @@ The app is built in layers. Each layer only talks to the one below it, so any pa
 
 The code is split into separate **modules** (self-contained parts):
 
-- **App module** (`app`): the app shell (bottom tabs and navigation), Settings, backup screens, the widget and quick add.
+- **App module** (`app`): the app shell (bottom tabs and navigation), Settings, backup screens, the widget and its template buttons, and quick add. Navigation keeps a **trail** of the pages you opened (up to 20, saved with the screen), so Back always returns to the page you came from (spec 12.5); a page opened from a notification starts a new trail and goes back to its natural parent.
 - **Feature modules** (`feature:`): transactions (entries, categories, tags, Home and its live editor, search, templates, recurring, Trash), accounts, splits (people, ledger, splits, loans, events, settle up, WhatsApp), investments (SIPs, live NAV), subscriptions, planning (budgets, goals, safe to spend, upcoming bills, 80C), reports (periods, charts, calendar, net worth, export), AI (summary, monthly review, chat), sync (Google sign-in, upload, restore).
-- **Core modules (shared):** `core:database` (Room tables, DAOs, settings, backup), `core:designsystem` (colours, fonts, Material Symbols icons through `AppIcon`, common cards and buttons), `core:common` (plain Kotlin helpers with no Android code: money formatting, card cycles, reminders, the Home layout, backup encryption).
+- **Core modules (shared):** `core:database` (Room tables, DAOs, settings, backup), `core:designsystem` (colours, fonts, Material Symbols icons through `AppIcon`, common cards and buttons, vibrations, the press-and-hold entry menu and the saved glow), `core:common` (plain Kotlin helpers with no Android code: money formatting and sums in the amount box, card cycles, reminders and their wording, the Home layout, the page trail, month swiping, backup encryption).
 
 A new feature becomes a new module, and a broken feature cannot take down the others.
 
@@ -148,8 +148,9 @@ The app is built in stages. Each stage is a stable point you can roll back to.
 | v0.9 | Polish (widget, quick add, reminders, dark mode, performance) |
 | v1.0 | First complete release (released 11 December 2026) |
 | v1.1 | Your own budget alert points, Home your way (live editor), docs brought up to date |
+| v1.2 | Quicker every day: vibrations, no-spend days, a livelier reminder, templates on the widget, Back to where you were, Plan shortcuts and search everywhere, Add again, sums and Save and add another, swipe months, the saved glow |
 
-Every version up to v1.0 has been released on GitHub Releases.
+Every version up to v1.1 has been released on GitHub Releases. v1.3 and v1.4 are planned in PLAN.md (D-59).
 
 For every version:
 
