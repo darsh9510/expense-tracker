@@ -1,5 +1,7 @@
 package com.darsh.expensetracker.feature.splits.ui
 
+import com.darsh.expensetracker.core.designsystem.EntryHold
+
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
@@ -141,7 +143,12 @@ fun PersonScreen(
                 }
             }
             items(history, key = { it.line.id }) { h ->
-                HistoryRow(h, onClick = h.line.transactionId?.let { id -> { onOpenEntry(id, h.line.entryType) } })
+                val id = h.line.transactionId
+                if (id == null) HistoryRow(h, Modifier)
+                else EntryHold(id, canAddAgain = h.line.entryType == "EXPENSE", onClick = { onOpenEntry(id, h.line.entryType) }) { taps ->
+                    // Press and hold: Add again, Edit, Move to Trash (spec 12.7).
+                    HistoryRow(h, taps)
+                }
             }
             item { Spacer(Modifier.size(24.dp)) }
         }
@@ -149,11 +156,11 @@ fun PersonScreen(
 }
 
 @Composable
-private fun HistoryRow(h: HistoryItem, onClick: (() -> Unit)?) {
+private fun HistoryRow(h: HistoryItem, taps: Modifier) {
     val grey = MaterialTheme.colorScheme.onSurfaceVariant
     Row(
         Modifier.fillMaxWidth()
-            .then(if (onClick != null) Modifier.clickable(onClick = onClick) else Modifier)
+            .then(taps)
             .padding(vertical = Spacing.sm, horizontal = Spacing.xs),
         verticalAlignment = Alignment.CenterVertically,
     ) {

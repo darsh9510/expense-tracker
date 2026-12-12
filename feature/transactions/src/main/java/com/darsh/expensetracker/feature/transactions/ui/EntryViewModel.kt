@@ -1,5 +1,7 @@
 package com.darsh.expensetracker.feature.transactions.ui
 
+import com.darsh.expensetracker.feature.transactions.domain.AddAgain
+
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.darsh.expensetracker.core.common.Money
@@ -52,7 +54,7 @@ class EntryViewModel @Inject constructor(
     private val templateRepo: TemplateRepository,
     private val recurringRepo: RecurringRepository,
     private val peopleRepo: PeopleRepository,
-    eventRepo: EventRepository,
+    private val eventRepo: EventRepository,
     private val defaultAccount: DefaultAccount,
     private val settings: SettingsStore,
 ) : ViewModel() {
@@ -169,6 +171,8 @@ class EntryViewModel @Inject constructor(
         prefill: com.darsh.expensetracker.feature.transactions.domain.EntryPrefill? = null,
         /** A widget button whose template needs details (spec 12.4): the new entry is filled from it. */
         fromTemplate: String? = null,
+        /** Add again (spec 12.7): the new entry is filled from this one, dated now. */
+        copyOf: String? = null,
     ) {
         fromRuleId = null
         _message.value = null
@@ -186,6 +190,14 @@ class EntryViewModel @Inject constructor(
                 when {
                     rule != null -> recurringRepo.formFor(rule, fromRule!!.second).also { fromRuleId = rule.id }
                     fromTemplate != null -> templateRepo.get(fromTemplate)?.let { formFrom(it, blank.date, blank.time) } ?: blank
+                    copyOf != null -> entries.load(copyOf)?.let { original ->
+                        AddAgain.form(
+                            original, blank.date, blank.time,
+                            liveAccountIds = active.map { it.id }.toSet(),
+                            liveCategoryIds = categoryRepo.observe().first().filter { !it.isArchived }.map { it.id }.toSet(),
+                            activeEventIds = eventRepo.observeAll().first().filter { !it.isArchived }.map { it.id }.toSet(),
+                        )
+                    } ?: blank
                     refundOf != null -> refundFormFor(blank, refundOf)
                     payCard != null -> payCardForm(blank, payCard.first, payCard.second, active)
                     prefill != null -> blank.withType(prefill.type).copy(

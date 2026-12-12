@@ -135,9 +135,11 @@ fun EntryScreen(
     onTemplateSaved: () -> Unit = {},
     /** A new entry filled from this template (spec 12.4: a widget button that needs details). */
     fromTemplate: String? = null,
+    /** Add again (spec 12.7): a new entry filled from this one. */
+    copyOf: String? = null,
 ) {
-    LaunchedEffect(entryId, refundOf, fromRule, payCard, prefill, template, fromTemplate) {
-        if (template != null) viewModel.startTemplate(template.id) else viewModel.start(entryId, refundOf, fromRule, payCard, prefill, fromTemplate)
+    LaunchedEffect(entryId, refundOf, fromRule, payCard, prefill, template, fromTemplate, copyOf) {
+        if (template != null) viewModel.startTemplate(template.id) else viewModel.start(entryId, refundOf, fromRule, payCard, prefill, fromTemplate, copyOf)
     }
     val templateNameText by viewModel.templateName.collectAsStateWithLifecycle()
     val recentExpenses by viewModel.recentExpenses.collectAsStateWithLifecycle()

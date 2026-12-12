@@ -65,7 +65,7 @@ fun TrashScreen(viewModel: HistoryViewModel, onBack: () -> Unit) {
             verticalArrangement = Arrangement.spacedBy(Spacing.xs)) {
             items(items, key = { it.row.id }) { item ->
               Column(Modifier.animateItem()) {
-                EntryRowView(item.row, onClick = { picked = item })
+                EntryRowView(item.row, onClick = { picked = item }, hold = false)
                 item.deletedAt?.let {
                     // When the clean up removes it (spec 9.4), so nothing disappears by surprise.
                     val goes = item.goesAt?.let { at -> " · Deleted forever on " + GOES.format(Instant.ofEpochMilli(at).atZone(ZoneId.systemDefault())) }.orEmpty()

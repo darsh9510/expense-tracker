@@ -116,6 +116,7 @@ import androidx.compose.material3.FloatingActionButton
 import androidx.compose.runtime.remember
 import kotlinx.coroutines.flow.debounce
 import kotlinx.coroutines.flow.drop
+import kotlinx.coroutines.launch
 import com.darsh.expensetracker.feature.transactions.ui.TagsViewModel
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -295,6 +296,17 @@ fun AppShell(viewModel: AppViewModel) {
 
     // Screens slide in from the right as you go deeper and back out to the right (spec 9.6), in 250 ms.
     // Compose follows the phone's "Remove animations" setting, so they simply switch when it is on.
+    // Press and hold on any entry in a list (spec 12.7).
+    val holdScope = androidx.compose.runtime.rememberCoroutineScope()
+    val entryActions = remember {
+        com.darsh.expensetracker.core.designsystem.EntryActions(
+            addAgain = { id -> route = "$ROUTE_ENTRY_AGAIN:$id" },
+            // Loans and settle ups open their own screen, as a tap does.
+            edit = { id -> holdScope.launch { route = if (settleViewModel.opensHere(id)) "$ROUTE_SETTLE_EDIT:$id" else "$ROUTE_ENTRY_EDIT:$id" } },
+            moveToTrash = { id -> entryViewModel.moveToTrash(id) { } },
+        )
+    }
+    CompositionLocalProvider(com.darsh.expensetracker.core.designsystem.LocalEntryActions provides entryActions) {
     AnimatedContent(
         targetState = route,
         transitionSpec = { ScreenMotion.between(initialState, targetState, wentBack) },
@@ -582,13 +594,20 @@ fun AppShell(viewModel: AppViewModel) {
                 onEdit = { id -> route = "$ROUTE_ENTRY_EDIT:$id" },
                 onOpenEntry = { id -> route = "$ROUTE_OPEN:$id" },
                 onOpenHistory = { id -> route = "$ROUTE_ENTRY_HISTORY:$id" },
+                onAddAgain = { id -> route = "$ROUTE_ENTRY_AGAIN:$id" },
+            )
+            // Add again (spec 12.7): a new entry filled from this one, dated now. Saving goes back to where you were.
+            r.startsWith("$ROUTE_ENTRY_AGAIN:") -> EntryScreen(
+                entryViewModel, entryId = null, onSaved = afterSave, onClose = { back() }, copyOf = r.substringAfter(":"),
             )
             // Edit returns to the summary, which shows the saved changes. Moving to Trash closes both.
             r.startsWith("$ROUTE_ENTRY_EDIT:") -> EntryScreen(
                 entryViewModel, entryId = r.substringAfter(":"),
                 onSaved = { saved ->
                     if (saved.action == com.darsh.expensetracker.feature.transactions.domain.HistoryAction.DELETE) afterSave(saved)
-                    else route = "$ROUTE_ENTRY_VIEW:${r.substringAfter(":")}"
+                    // Back to the summary when it was open; from the press-and-hold menu, back to the list.
+                    else if ("$ROUTE_ENTRY_VIEW:${r.substringAfter(":")}" in Trail.decode(trailText).routes) route = "$ROUTE_ENTRY_VIEW:${r.substringAfter(":")}"
+                    else back()
                 },
                 onClose = { back() },
                 onAddRefund = { expenseId -> route = "$ROUTE_ENTRY_REFUND:$expenseId" },
@@ -828,6 +847,7 @@ fun AppShell(viewModel: AppViewModel) {
     }
     }
     }
+    }
 }
 
 /** How one screen gives way to the next (spec 9.6). */
@@ -859,6 +879,7 @@ private const val ROUTE_ENTRY_NEW = "entry_new"
 private const val ROUTE_ENTRY_PREFILL = "entry_prefill"
 private const val ROUTE_ENTRY_EDIT = "entry_edit"
 private const val ROUTE_ENTRY_VIEW = "entry_view"
+private const val ROUTE_ENTRY_AGAIN = "entry_again"
 private const val ROUTE_WHERE_IT_WENT = "where_it_went"
 private const val ROUTE_ENTRY_REFUND = "entry_refund"
 private const val ROUTE_ENTRY_HISTORY = "entry_history"
