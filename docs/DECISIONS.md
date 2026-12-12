@@ -9,6 +9,17 @@ Every important decision, newest first. Each entry says what was decided, why, a
 
 ---
 
+## D-68: What v1.4 builds
+**Date:** 12 December 2026 · **Status:** Active
+
+**Decision:** Darsh approved the v1.4 specs in `specs/v1.4/`: 14.1 budget pace, 14.2 budget carry-over (a new column `budgets.carry_over`, phone database version 5, cloud migration 0004; the carry builds up over months and never takes a month below ₹0), 14.3 a Paid button on Coming up, 14.4 remind me to chase someone (synced setting `chase_reminders`, reminder kind `PERSON_CHASE`), 14.5 share a whole event on WhatsApp, and 14.6 docs and release.
+
+**Why:** part 3 of the release plan (D-59).
+
+**Affects:** specs/v1.4, DATABASE.md, the cloud schema, PLAN.md.
+
+---
+
 ## D-67: Account page buttons two to a row
 **Date:** 12 December 2026 · **Status:** Active
 

@@ -697,7 +697,7 @@ Build choices are in D-66.
 
 ## v1.4 Plan and people (planned)
 
-**Goal:** part 3 of the ideas Darsh picked on 12 Dec 2026 (D-59). Budget carry-over needs a database change, so it gets a release of its own. Draft specs in `specs/v1.4/` (14.1 to 14.6), waiting for Darsh's approval.
+**Goal:** part 3 of the ideas Darsh picked on 12 Dec 2026 (D-59). Budget carry-over needs a database change, so it gets a release of its own. Specs in `specs/v1.4/` (14.1 to 14.6), approved by Darsh on 12 Dec 2026 (D-68).
 
 | Idea | Feature |
 |---|---|
