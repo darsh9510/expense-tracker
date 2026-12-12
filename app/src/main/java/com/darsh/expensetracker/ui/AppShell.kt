@@ -717,12 +717,14 @@ fun AppShell(viewModel: AppViewModel) {
             }
         },
         floatingActionButton = {
+            // The "+" buttons give a small tap vibration too (D-64).
+            val fabHaptics = LocalHaptics.current
             // The "+" for a new entry, on Home and Transactions (spec 2.4).
             if (current == Screen.Home || current == Screen.Transactions) {
-                FloatingActionButton(onClick = { route = ROUTE_ENTRY_NEW }, containerColor = MaterialTheme.colorScheme.primary, contentColor = MaterialTheme.colorScheme.onPrimary) { AppIconView(AppIcon.Add, "Add entry") }
+                FloatingActionButton(onClick = { fabHaptics.perform(Feel.TAP); route = ROUTE_ENTRY_NEW }, containerColor = MaterialTheme.colorScheme.primary, contentColor = MaterialTheme.colorScheme.onPrimary) { AppIconView(AppIcon.Add, "Add entry") }
             }
             if (current == Screen.People) {
-                FloatingActionButton(onClick = { route = ROUTE_PERSON_NEW }, containerColor = MaterialTheme.colorScheme.primary, contentColor = MaterialTheme.colorScheme.onPrimary) { AppIconView(AppIcon.PersonAdd, "Add person") }
+                FloatingActionButton(onClick = { fabHaptics.perform(Feel.TAP); route = ROUTE_PERSON_NEW }, containerColor = MaterialTheme.colorScheme.primary, contentColor = MaterialTheme.colorScheme.onPrimary) { AppIconView(AppIcon.PersonAdd, "Add person") }
             }
         },
         bottomBar = {

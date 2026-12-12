@@ -9,6 +9,17 @@ Every important decision, newest first. Each entry says what was decided, why, a
 
 ---
 
+## D-64: The + buttons vibrate
+**Date:** 12 December 2026 · **Status:** Active
+
+**Decision:** The round + buttons (Add entry on Home and Entries, Add person on People) give a small tap vibration, following the Vibrations switch. Asked by Darsh on test build 456.
+
+**Why:** every main button should feel the same (spec 12.1).
+
+**Affects:** spec 12.1.
+
+---
+
 ## D-63: A tidier Templates page and template picker
 **Date:** 12 December 2026 · **Status:** Active
 
