@@ -1,5 +1,10 @@
 package com.darsh.expensetracker.feature.transactions.ui
 
+import com.darsh.expensetracker.feature.transactions.domain.TemplateItem
+import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material3.DropdownMenuItem
+import androidx.compose.material3.DropdownMenu
 import androidx.compose.ui.platform.testTag
 import com.darsh.expensetracker.core.common.Feel
 import com.darsh.expensetracker.core.designsystem.LocalHaptics
@@ -22,10 +27,7 @@ import androidx.compose.material3.AssistChip
 import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.imePadding
 import androidx.compose.foundation.background
-import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.clickable
-import androidx.compose.foundation.combinedClickable
-import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -72,8 +74,6 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.hapticfeedback.HapticFeedbackType
-import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
@@ -273,17 +273,13 @@ fun EntryScreen(
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                 )
             }
-            // Quick templates for a new entry: tap fills the form, long press saves it for today (spec 2.8).
+            // Quick templates for a new entry (spec 2.8): one "Use a template" button at the top opens a list, so
+            // more templates don't crowd the form (D-63). Tap a name to fill the form; the + beside it adds it now.
             if (template == null && entryId == null && refundOf == null && templates.isNotEmpty()) {
-                Row(Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(Spacing.sm)) {
-                    templates.forEach { t ->
-                        TemplateChip(t.name, onTap = { viewModel.useTemplate(t) }, onLongPress = { viewModel.quickAdd(t, savedFeel) })
-                    }
-                }
-                Text(
-                    "Tap a template to fill the form. Press and hold to add it straight away.",
-                    style = MaterialTheme.typography.labelSmall,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                TemplatePicker(
+                    templates,
+                    onUse = { t -> viewModel.useTemplate(t) },
+                    onAddNow = { t -> viewModel.quickAdd(t, savedFeel) },
                 )
             }
 
@@ -733,21 +729,56 @@ private fun PickRow(text: String, selected: Boolean, onClick: () -> Unit) {
 }
 
 /** A template chip that knows a tap from a long press. */
-@OptIn(ExperimentalFoundationApi::class)
+/**
+ * "Use a template" at the top of Add entry (D-63): a wide button with the count and an arrow, which opens a list of
+ * every template. A name fills the form; the + on its right adds it straight away for today.
+ */
 @Composable
-private fun TemplateChip(name: String, onTap: () -> Unit, onLongPress: () -> Unit) {
-    val haptics = LocalHapticFeedback.current
-    Surface(
-        shape = MaterialTheme.shapes.small,
-        color = MaterialTheme.colorScheme.secondaryContainer,
-        contentColor = MaterialTheme.colorScheme.onSecondaryContainer,
-        modifier = Modifier.clip(MaterialTheme.shapes.small).combinedClickable(
-            onClick = onTap,
-            onLongClick = { haptics.performHapticFeedback(HapticFeedbackType.LongPress); onLongPress() },
-            onLongClickLabel = "Add straight away",
-        ),
-    ) {
-        Text(name, style = MaterialTheme.typography.labelLarge, maxLines = 1, modifier = Modifier.padding(horizontal = 12.dp, vertical = 8.dp))
+private fun TemplatePicker(templates: List<TemplateItem>, onUse: (TemplateItem) -> Unit, onAddNow: (TemplateItem) -> Unit) {
+    var open by remember { mutableStateOf(false) }
+    Box(Modifier.fillMaxWidth().padding(top = Spacing.sm)) {
+        Surface(
+            onClick = { open = true },
+            shape = MaterialTheme.shapes.large,
+            color = MaterialTheme.colorScheme.secondaryContainer,
+            contentColor = MaterialTheme.colorScheme.onSecondaryContainer,
+            modifier = Modifier.fillMaxWidth().testTag("template-picker"),
+        ) {
+            Row(Modifier.padding(horizontal = Spacing.md, vertical = 14.dp), verticalAlignment = Alignment.CenterVertically) {
+                AppIconView(AppIcon.Template, null)
+                Text("Use a template", style = MaterialTheme.typography.titleSmall, modifier = Modifier.weight(1f).padding(start = Spacing.sm))
+                Text("${templates.size}", style = MaterialTheme.typography.labelLarge, modifier = Modifier.padding(end = Spacing.xs))
+                AppIconView(if (open) AppIcon.ExpandLess else AppIcon.ExpandMore, null)
+            }
+        }
+        DropdownMenu(
+            expanded = open,
+            onDismissRequest = { open = false },
+            shape = RoundedCornerShape(20.dp),
+            modifier = Modifier.fillMaxWidth(0.92f).heightIn(max = 360.dp).testTag("template-list"),
+        ) {
+            templates.forEach { t ->
+                DropdownMenuItem(
+                    text = {
+                        Column {
+                            Text(t.name, style = MaterialTheme.typography.bodyLarge, maxLines = 1)
+                            Text(
+                                t.draft.amountPaise?.let { Money.formatList(it) } ?: "Type the amount",
+                                style = MaterialTheme.typography.labelMedium,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                            )
+                        }
+                    },
+                    onClick = { open = false; onUse(t) },
+                    trailingIcon = {
+                        // Only templates with an amount can be added without the form.
+                        if (t.draft.amountPaise != null) {
+                            IconButton(onClick = { open = false; onAddNow(t) }) { AppIconView(AppIcon.Add, "Add ${t.name} now") }
+                        }
+                    },
+                )
+            }
+        }
     }
 }
 

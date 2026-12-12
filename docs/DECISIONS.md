@@ -9,6 +9,20 @@ Every important decision, newest first. Each entry says what was decided, why, a
 
 ---
 
+## D-63: A tidier Templates page and template picker
+**Date:** 12 December 2026 · **Status:** Active
+
+**Decision:** Asked by Darsh after trying the v1.2 test build:
+- The Templates page has roomier rows. Each shows an icon, the name, the amount (or "Amount typed each time"), how often it was used, and "On widget" when it is a widget button.
+- The top of the Templates page has an "Add to widget" row that opens Settings › Widget › Buttons.
+- On Add entry, the row of template chips is replaced by one "Use a template" button at the top, with the number of templates and an arrow. It opens a list: tap a name to fill the form, or tap the + beside it to add it straight away. The + replaces press and hold on a chip.
+
+**Why:** a row of chips gets crowded as templates grow, and the Templates page felt cramped.
+
+**Affects:** specs 2.8 and 12.4.
+
+---
+
 ## D-62: Changes from Darsh's check of the v1.2 test build
 **Date:** 12 December 2026 · **Status:** Active
 

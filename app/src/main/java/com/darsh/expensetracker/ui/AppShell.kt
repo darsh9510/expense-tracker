@@ -627,6 +627,7 @@ fun AppShell(viewModel: AppViewModel) {
                 templatesViewModel, onBack = { route = null },
                 onNew = { route = ROUTE_TEMPLATE_NEW },
                 onEdit = { id -> route = "$ROUTE_TEMPLATE_EDIT:$id" },
+                onWidgetButtons = { route = ROUTE_WIDGET_BUTTONS },
             )
             // A template made or changed on its own (spec 12.4).
             r == ROUTE_TEMPLATE_NEW || r.startsWith("$ROUTE_TEMPLATE_EDIT:") -> EntryScreen(

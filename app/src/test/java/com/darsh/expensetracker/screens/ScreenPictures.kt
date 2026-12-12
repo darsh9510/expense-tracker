@@ -1,5 +1,8 @@
 package com.darsh.expensetracker.screens
 
+import com.darsh.expensetracker.feature.transactions.domain.EntryType
+import com.darsh.expensetracker.feature.transactions.domain.EntryDraft
+import com.darsh.expensetracker.feature.transactions.data.TemplateRepository
 import androidx.compose.ui.semantics.SemanticsProperties
 import android.content.Context
 import android.os.Looper
@@ -76,6 +79,7 @@ abstract class ScreenPictures(private val look: String, private val fontScale: F
     @Inject lateinit var db: AppDatabase
     @Inject lateinit var categories: CategoryRepository
     @Inject lateinit var settings: SettingsStore
+    @Inject lateinit var templates: TemplateRepository
 
     @Before fun inject() {
         hilt.inject()
@@ -222,6 +226,35 @@ abstract class ScreenPictures(private val look: String, private val fontScale: F
         for (name in listOf("Accounts", "Subscriptions", "Income", "Investments", "Recurring", "Templates")) {
             compose.onNode(hasTestTag("shortcut-$name")).assertIsDisplayed()
         }
+    }
+
+    /** D-63: Templates has an "Add to widget" row, and Add entry shows one "Use a template" button that opens a list. */
+    @Test fun templatesPageAndPicker() {
+        runBlocking {
+            for ((i, name) in listOf("Chai", "Metro", "Lunch", "Groceries", "Petrol fill", "Flat rent share").withIndex()) {
+                templates.create(name, EntryDraft(EntryType.EXPENSE, (i + 1) * 2_000L, null, null, null, null, null, emptyList()))
+            }
+        }
+        tab("Plan")
+        compose.onNode(hasTestTag("shortcut-Templates")).performSemanticsAction(SemanticsActions.OnClick)
+        settle()
+        compose.onNode(hasTestTag("templates-widget")).assertExists()
+        compose.onNode(hasText("Petrol fill")).assertExists()
+        compose.onNode(hasTestTag("templates-widget")).performSemanticsAction(SemanticsActions.OnClick)
+        settle()
+        compose.onNode(hasTestTag("templates-widget")).assertDoesNotExist()
+        compose.runOnUiThread { compose.activity.onBackPressedDispatcher.onBackPressed() }
+        settle()
+        compose.runOnUiThread { compose.activity.onBackPressedDispatcher.onBackPressed() }
+        settle()
+        tab("Home")
+        compose.onNode(hasContentDescription("Add entry")).performClick()
+        settle()
+        compose.onNode(hasTestTag("template-picker")).assertExists()
+        compose.onNode(hasText("Flat rent share")).assertDoesNotExist()
+        compose.onNode(hasTestTag("template-picker")).performSemanticsAction(SemanticsActions.OnClick)
+        settle()
+        compose.onNode(hasText("Flat rent share")).assertExists()
     }
 
     /** Spec 12.6: the search button is in the top bar on all five tabs, and Settings no longer lists the six. */

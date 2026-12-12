@@ -33,13 +33,22 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.darsh.expensetracker.core.designsystem.AppCard
 import com.darsh.expensetracker.core.designsystem.AppIcon
 import com.darsh.expensetracker.core.designsystem.AppIconView
+import com.darsh.expensetracker.core.designsystem.IconBubble
 import com.darsh.expensetracker.core.designsystem.Spacing
+import com.darsh.expensetracker.core.common.Money
 import com.darsh.expensetracker.feature.transactions.domain.TemplateItem
+import com.darsh.expensetracker.feature.transactions.domain.WidgetTemplates
 
 /** Settings › Templates: make, change, rename or delete quick templates (specs 2.8, 12.4). */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
-fun TemplatesScreen(viewModel: TemplatesViewModel, onBack: () -> Unit, onNew: () -> Unit = {}, onEdit: (String) -> Unit = {}) {
+fun TemplatesScreen(
+    viewModel: TemplatesViewModel,
+    onBack: () -> Unit,
+    onNew: () -> Unit = {},
+    onEdit: (String) -> Unit = {},
+    onWidgetButtons: () -> Unit = {},
+) {
     val templates by viewModel.templates.collectAsStateWithLifecycle()
     val onWidget by viewModel.onWidget.collectAsStateWithLifecycle()
     var renaming by remember { mutableStateOf<Pair<TemplateItem, String>?>(null) }
@@ -73,17 +82,53 @@ fun TemplatesScreen(viewModel: TemplatesViewModel, onBack: () -> Unit, onNew: ()
             contentPadding = PaddingValues(Spacing.md),
             verticalArrangement = Arrangement.spacedBy(Spacing.sm),
         ) {
+            // Choose which templates the home screen widget shows (D-63): opens Settings › Widget › Buttons.
+            item(key = "widget") {
+                AppCard {
+                    Row(
+                        Modifier.fillMaxWidth().clickable(onClick = onWidgetButtons).padding(Spacing.md).testTag("templates-widget"),
+                        verticalAlignment = Alignment.CenterVertically,
+                    ) {
+                        IconBubble(AppIcon.Home, MaterialTheme.colorScheme.primary)
+                        Column(Modifier.weight(1f).padding(horizontal = Spacing.md)) {
+                            Text("Add to widget", style = MaterialTheme.typography.titleSmall)
+                            Text(
+                                if (onWidget.isEmpty()) "Pick templates to show as buttons on your home screen widget"
+                                else "${onWidget.size} of ${WidgetTemplates.MAX} on your widget. Tap to change.",
+                                style = MaterialTheme.typography.bodySmall,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                            )
+                        }
+                        AppIconView(AppIcon.ChevronRight, null, tint = MaterialTheme.colorScheme.onSurfaceVariant)
+                    }
+                }
+            }
             items(list, key = { it.id }) { t ->
                 AppCard {
-                    // Tap a template to change what it fills in (spec 12.4).
-                    Row(Modifier.fillMaxWidth().clickable { onEdit(t.id) }.padding(start = Spacing.md), verticalAlignment = Alignment.CenterVertically) {
-                        Column(Modifier.weight(1f)) {
-                            Text(t.name, style = MaterialTheme.typography.bodyLarge)
+                    // Tap a template to change what it fills in (spec 12.4). Roomier rows (D-63).
+                    Row(
+                        Modifier.fillMaxWidth().clickable { onEdit(t.id) }.padding(start = Spacing.md, top = Spacing.md, bottom = Spacing.md, end = Spacing.xs),
+                        verticalAlignment = Alignment.CenterVertically,
+                    ) {
+                        IconBubble(AppIcon.Template, MaterialTheme.colorScheme.secondary)
+                        Column(Modifier.weight(1f).padding(horizontal = Spacing.md)) {
+                            Text(t.name, style = MaterialTheme.typography.bodyLarge, maxLines = 2)
                             Text(
-                                (if (t.useCount == 1) "Used once" else "Used ${t.useCount} times") + if (t.id in onWidget) " · On widget" else "",
+                                listOfNotNull(
+                                    t.draft.amountPaise?.let { Money.formatList(it) } ?: "Amount typed each time",
+                                    if (t.useCount == 1) "used once" else "used ${t.useCount} times",
+                                ).joinToString(" · "),
                                 style = MaterialTheme.typography.labelMedium,
                                 color = MaterialTheme.colorScheme.onSurfaceVariant,
                             )
+                            if (t.id in onWidget) {
+                                Text(
+                                    "On widget",
+                                    style = MaterialTheme.typography.labelSmall,
+                                    color = MaterialTheme.colorScheme.primary,
+                                    modifier = Modifier.padding(top = Spacing.xs),
+                                )
+                            }
                         }
                         IconButton(onClick = { renameError = null; renaming = t to t.name }) { AppIconView(AppIcon.Edit, "Rename ${t.name}") }
                         IconButton(onClick = { deleting = t }) { AppIconView(AppIcon.Delete, "Delete ${t.name}") }
