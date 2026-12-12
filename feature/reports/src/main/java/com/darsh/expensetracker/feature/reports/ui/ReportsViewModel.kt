@@ -181,9 +181,9 @@ class ReportsViewModel @Inject constructor(
     @OptIn(ExperimentalCoroutinesApi::class)
     val calendar: StateFlow<Pair<CalendarMonth, List<ReportEntry>>?> = _calendarMonth.flatMapLatest { m ->
         if (m == null) flowOf(null)
-        else combine(reports.observe(m.atDay(1), m.atEndOfMonth()), _filter) { list, filter ->
+        else combine(reports.observe(m.atDay(1), m.atEndOfMonth()), _filter, reports.observeFirstDate()) { list, filter, first ->
             val mine = filter.apply(list)
-            SpendingCalendar.month(mine, m, LocalDate.now()) to mine
+            SpendingCalendar.month(mine, m, LocalDate.now(), first) to mine
         }
     }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), null)
 
