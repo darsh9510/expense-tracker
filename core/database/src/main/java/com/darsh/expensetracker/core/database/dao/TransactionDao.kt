@@ -30,6 +30,10 @@ data class MonthChange(val month: String, val changePaise: Long)
 @Dao
 interface TransactionDao {
 
+    /** The date of your first entry that isn't in Trash ("yyyy-MM-dd"), or null with none (specs 13.5 and 13.7). */
+    @Query("SELECT MIN(date) FROM transactions WHERE is_deleted = 0")
+    fun observeFirstDate(): Flow<String?>
+
     /** Entries whose account is [accountId], between two dates, newest first (spec 13.1). */
     @Query(ROW_COLUMNS + " WHERE t.is_deleted = 0 AND t.account_id = :accountId AND t.date BETWEEN :fromDate AND :toDate" + ROW_ORDER)
     fun observeFromAccountBetween(accountId: String, fromDate: String, toDate: String): Flow<List<EntryListRow>>

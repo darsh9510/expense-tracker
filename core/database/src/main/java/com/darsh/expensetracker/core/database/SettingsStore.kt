@@ -75,6 +75,8 @@ class SettingsStore @Inject constructor(private val dao: SettingsDao) {
         WidgetBackground("widget_background", "solid", DEVICE),
         /** What Home shows and in which order (spec 11.2), as HomeLayout text. Blank: Home as in v1.0. */
         HomeLayout("home_layout", "", SYNCED),
+        /** The "running ahead" line closed today (spec 13.5), as "yyyy-MM-dd|categoryId". */
+        RunningAheadClosed("running_ahead_closed", "", DEVICE),
     }
 
     fun observeString(key: Key): Flow<String> = dao.observe(key.key).map { it?.value ?: key.default }

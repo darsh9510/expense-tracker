@@ -15,6 +15,7 @@ import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.material3.HorizontalDivider
+import androidx.compose.material3.IconButton
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import com.darsh.expensetracker.core.designsystem.IconBubble
@@ -300,6 +301,7 @@ private fun CardFields(card: HomeCard, home: HomeLayout, viewModel: ListViewMode
                 HomeOptions.WHERE_PERIODS.forEach { p -> chip(p.label, o.wherePeriod == p) { save { it.copy(wherePeriod = p) } } }
                 chip("Bars", o.whereShowBars) { save { it.copy(whereShowBars = !it.whereShowBars) } }
                 chip("Amounts", o.whereShowAmounts) { save { it.copy(whereShowAmounts = !it.whereShowAmounts) } }
+                chip("Running ahead", o.whereShowAhead) { save { it.copy(whereShowAhead = !it.whereShowAhead) } }
             }
             HomeCard.UPCOMING -> {
                 HomeOptions.UPCOMING_DAYS.forEach { d -> chip("$d days", o.upcomingDays == d) { save { it.copy(upcomingDays = d) } } }
@@ -369,6 +371,8 @@ private fun WhereCard(viewModel: ListViewModel, o: HomeOptions, onOpenWhereItWen
     // The rows open their own pages now, so the card itself isn't a button ("See all" opens the list).
     AppCard {
         Column(Modifier.padding(Spacing.md), verticalArrangement = Arrangement.spacedBy(14.dp)) {
+            // One gentle line above the bars when a category is well ahead of its usual (spec 13.5).
+            if (o.whereShowAhead) RunningAheadLine(viewModel, onOpenCategory)
             val most = summary.topCategories.maxOf { it.paise }.coerceAtLeast(1)
             summary.topCategories.forEach { c ->
                 val color = hexColor(c.color ?: "#78909C")
@@ -481,4 +485,22 @@ internal fun VsLastMonthLine(viewModel: ListViewModel, onOpen: () -> Unit) {
         modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp).clickable(onClickLabel = "Open Reports", onClick = onOpen)
             .padding(horizontal = Spacing.xs, vertical = Spacing.sm).testTag("vs-last-month"),
     )
+}
+
+/** "Food is running ahead: ₹4,200 so far, you usually spend about ₹2,600 by now." (spec 13.5) */
+@Composable
+private fun RunningAheadLine(viewModel: ListViewModel, onOpenCategory: (String) -> Unit) {
+    val ahead by viewModel.runningAhead.collectAsStateWithLifecycle()
+    val a = ahead ?: return
+    Row(
+        Modifier.fillMaxWidth().clip(MaterialTheme.shapes.medium)
+            .background(AppTheme.money.expense.copy(alpha = 0.10f))
+            .clickable(onClickLabel = "Open ${a.name}") { onOpenCategory(a.categoryId) }
+            .padding(start = Spacing.sm)
+            .testTag("running-ahead"),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        Text(a.text, style = MaterialTheme.typography.bodySmall, modifier = Modifier.weight(1f).padding(vertical = Spacing.sm))
+        IconButton(onClick = { viewModel.closeRunningAhead(a.categoryId) }) { AppIconView(AppIcon.Close, "Hide for today") }
+    }
 }
