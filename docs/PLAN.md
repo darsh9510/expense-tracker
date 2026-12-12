@@ -29,10 +29,13 @@ This is the working plan for both of us. Claude builds, Darsh installs, tests an
 11. [v0.9 Polish](#v09-polish)
 12. [v1.0 First complete release](#v10-first-complete-release)
 13. [v1.1 Improvements](#v11-improvements)
-14. [Done when, checked again](#done-when-checked-again)
-15. [Backlog](#backlog)
-16. [Requirement map](#requirement-map)
-17. [Later and out of scope](#later-and-out-of-scope)
+14. [v1.2 Quicker every day](#v12-quicker-every-day)
+15. [v1.3 Know where you stand (planned)](#v13-know-where-you-stand-planned)
+16. [v1.4 Plan and people (planned)](#v14-plan-and-people-planned)
+17. [Done when, checked again](#done-when-checked-again)
+18. [Backlog](#backlog)
+19. [Requirement map](#requirement-map)
+20. [Later and out of scope](#later-and-out-of-scope)
 
 ---
 
@@ -103,6 +106,9 @@ Each numbered feature in a release goes through these steps on its own. A releas
 | v0.9 | Polish | Use the widget, quick add and daily reminder, in a faster, cleaner app. |
 | v1.0 | Complete | Use the finished app every day with confidence. Released 11 Dec 2026. |
 | v1.1 | Improvements | Pick your own budget alert points and arrange Home your way. |
+| v1.2 | Quicker every day | Add entries faster, find things easily, and feel the app respond (D-59). |
+| v1.3 | Know where you stand | Account and category pages, how this month compares, a weekly recap (planned, D-59). |
+| v1.4 | Plan and people | Budget pace and carry-over, Paid from Coming up, chasing and sharing splits (planned, D-59). |
 
 ---
 
@@ -591,6 +597,77 @@ Also in v1.1: Start-up timings moved out of Settings into the test app's Develop
 
 ---
 
+## v1.2 Quicker every day
+
+**Goal:** the ideas Darsh picked on 12 Dec 2026 from a walk through every screen and research into what people want from expense trackers, part 1 of 3 (D-59). Mostly small changes you notice every day. No database change. Specs in `specs/v1.2/`.
+
+### Features
+
+| # | Feature | What we build | Outcome for you |
+|---|---|---|---|
+| 12.1 | Small vibrations | A light tick on save, wheels, dragging and chips; a switch in Settings > Look | The app feels solid and responsive |
+| 12.2 | No-spend days | Rings on the Reports calendar and a count, "No-spend days: 6 of 11 so far" | A gentle nudge to spend less |
+| 12.3 | A livelier daily reminder | Today's spent and received, the last entry time, and a question that varies | Reminders worth reading |
+| 12.4 | Templates on the widget | New template from scratch; pick up to 4 templates as widget buttons; one tap adds | Log a chai in one tap from the home screen |
+| 12.5 | Back goes to where you were | The app remembers the trail of pages | Back never loses your place |
+| 12.6 | Easier to find | Money shortcuts on Plan instead of Settings; search on every tab | Subscriptions, investments and search are one tap away |
+| 12.7 | Add again and press and hold | Add again on an entry; a hold menu with Add again, Edit, Move to Trash | Repeat spends in seconds |
+| 12.8 | Sums and Save and add another | + − = keys over the keyboard; save and keep the form open | Faster bills and catch-ups |
+| 12.9 | Swipe between months | Swipe the Entries list sideways | Change month without the wheels |
+| 12.10 | A sign that it saved | The saved entry glows softly where it landed | You see it worked, with no pop-up |
+| 12.11 | Docs and release | Every doc matches the app | Release v1.2 |
+
+### Done when
+
+- [ ] Standard checks pass (see [How we work](#how-we-work)).
+- [ ] Darsh's phone checklist below passes on the v1.2 test APK.
+- [ ] The PC folder copies of the docs match the repo.
+- [ ] Darsh signs it off and creates release v1.2.
+
+### Test checklist (on your phone)
+
+- [ ] Saving, turning a wheel and dragging a Home card each give a light tick; the switch turns them off.
+- [ ] Reports > Calendar rings the days you spent nothing, and the count matches.
+- [ ] A daily reminder shows today's real spent and received and your last entry time; the lock screen hides the amounts.
+- [ ] Make a template from scratch, put it on the large widget, tap it: Spent today rises and the "Added" line opens the entry.
+- [ ] Person > entry > Back returns to the person; budget > entry > Back returns to the budget.
+- [ ] Subscriptions and Investments open from Plan; search opens from every tab.
+- [ ] Hold an entry, Add again, save: both entries are there.
+- [ ] Type 120+45+30 as an amount; add three entries with Save and add another.
+- [ ] Swipe Entries back three months and forward again.
+- [ ] A saved entry glows where it lands.
+
+---
+
+## v1.3 Know where you stand (planned)
+
+**Goal:** part 2 of the ideas Darsh picked on 12 Dec 2026 (D-59): new pages that show where your money stands. Specs are written and approved before building.
+
+| Idea | Feature |
+|---|---|
+| D1 | A page for each account: balance, its entries month by month, a balance line, Add entry, Transfer and Edit |
+| D2 | Fix a wrong balance: type the real balance and the app adds one balance fix entry that isn't spending or income |
+| A4 | One page per category, the same from Home, Where it went and Reports |
+| E1 | Compared with last month so far, under Spent on Home |
+| E4 | A line when a category is running well ahead of its usual |
+| E3 | A calm weekly recap notification on Sunday evening |
+| B5 | Catch up missed days: "Nothing added on Tue and Wed", with a tap to add for that day |
+| C3 | Choose many entries and change their category, account or tag, or move them to Trash, together |
+
+## v1.4 Plan and people (planned)
+
+**Goal:** part 3 of the ideas Darsh picked on 12 Dec 2026 (D-59). Budget carry-over needs a database change, so it gets a release of its own.
+
+| Idea | Feature |
+|---|---|
+| F1 | Budget pace: a tick on each budget bar showing where even spending would be today |
+| F2 | Budget carry-over: unspent money (or overspending) moves into next month, chosen per budget. Database change and one cloud step for Darsh |
+| F3 | A Paid button on each Coming up row |
+| G1 | Remind me to chase someone in 3, 7 or 14 days |
+| G2 | Share a whole event on WhatsApp: the total, each share, who owes whom |
+
+---
+
 ## Done when, checked again
 
 Every earlier *Done when* line (v0.2 to v0.9), sorted into what an automatic test checks on every change and what needs your phone. The automatic ones are ticked in their release above.
@@ -647,6 +724,8 @@ New ideas that come up while building go here, never into the feature being buil
 | 11 Dec 2026 | Warn when an entry is saved with a date before its account's opening date, since such entries don't count in the balance or safe to spend. | v1.0, spec 10.1 (Darsh) |
 | 11 Dec 2026 | Budget alert points you type in yourself (any percent, such as 65% or 120%), added to the ready choices. 80% and 100% stay the default for a new budget. | v1.1, spec 11.1 (Darsh) |
 | 11 Dec 2026 | Home sections you can choose and put in your own order: show or hide each card (safe to spend, accounts, where it went, upcoming bills, and so on) and drag them up or down. Each card's contents can be set too (Darsh). | v1.1, spec 11.2 (Darsh) |
+| 12 Dec 2026 | Ease-of-use ideas from a walk through every screen and research into what people want from expense trackers (A1 to H2), plus Darsh's own: templates on the widget that he picks, and a livelier daily reminder. | v1.2, v1.3 and v1.4 (D-59) |
+| 12 Dec 2026 | Hide amounts inside the app (E2) and importing a bank statement file (K1). | Not picked by Darsh |
 
 ---
 
