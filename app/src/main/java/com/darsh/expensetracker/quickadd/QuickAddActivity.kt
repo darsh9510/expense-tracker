@@ -46,6 +46,7 @@ class QuickAddActivity : ComponentActivity() {
         )
         ClockStyle.is24Hour = android.text.format.DateFormat.is24HourFormat(this)
         type = typeOf(intent)
+        templateOf(intent)?.let { quick.startFromTemplate(it) }
         // Opened from a daily reminder's Add expense (spec 9.3): the reminder has done its job.
         if (intent.getBooleanExtra(com.darsh.expensetracker.reminders.DailyReminderNotifier.EXTRA_FROM_REMINDER, false)) {
             com.darsh.expensetracker.reminders.DailyReminderNotifier.dismiss(this)
@@ -78,10 +79,19 @@ class QuickAddActivity : ComponentActivity() {
     override fun onNewIntent(intent: Intent) {
         super.onNewIntent(intent)
         type = typeOf(intent)
+        templateOf(intent)?.let { quick.startFromTemplate(it) }
     }
 
     companion object {
         const val EXTRA_TYPE = "type"
+        /** A widget button whose template has no amount (spec 12.4). */
+        const val EXTRA_TEMPLATE = "template"
+
+        private fun templateOf(intent: Intent?): String? = intent?.getStringExtra(EXTRA_TEMPLATE)
+
+        /** Opens quick add filled from a template (spec 12.4). */
+        fun fromTemplate(context: Context, templateId: String, type: EntryType): Intent =
+            intent(context, type).putExtra(EXTRA_TEMPLATE, templateId).setData(android.net.Uri.parse("expensetracker://template/$templateId"))
 
         private fun typeOf(intent: Intent?): EntryType =
             if (intent?.getStringExtra(EXTRA_TYPE) == EntryType.INCOME.name) EntryType.INCOME else EntryType.EXPENSE

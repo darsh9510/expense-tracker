@@ -82,6 +82,7 @@ fun SettingsScreen(
     onOpenInvestments: () -> Unit = {},
     /** Customize Home (spec 11.2). */
     onOpenHomeLayout: () -> Unit = {},
+    onOpenWidgetButtons: () -> Unit = {},
     notificationsAllowed: Boolean = true,
     onAllowNotifications: () -> Unit = {},
 ) {
@@ -219,6 +220,8 @@ fun SettingsScreen(
         val hideWidget by viewModel.widgetHideAmounts.collectAsStateWithLifecycle()
         SectionHeading("Widget")
         SettingsGroup {
+            // Spec 12.4: templates as buttons on the widget.
+            SettingsLink("Buttons on the widget", AppIcon.Template, onOpenWidgetButtons)
             SwitchRow(
                 title = "Hide amounts",
                 description = "The home screen widget shows \u20b9 \u2022\u2022\u2022\u2022\u2022 instead of your numbers.",

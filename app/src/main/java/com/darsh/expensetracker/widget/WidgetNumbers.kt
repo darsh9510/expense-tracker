@@ -12,6 +12,10 @@ data class WidgetNumbers(
     val hasAccounts: Boolean,
     /** Each account's balance, in the Accounts screen's order (D-46). */
     val accounts: List<WidgetAccount> = emptyList(),
+    /** Template buttons, in the chosen order (spec 12.4). */
+    val buttons: List<WidgetButton> = emptyList(),
+    /** The "Added Chai ₹20 at 4:15 PM" line and the screen it opens, or null. */
+    val added: WidgetAdded? = null,
 ) {
     companion object {
         /** Before the first load: nothing yet. */
@@ -39,6 +43,15 @@ data class WidgetNumbers(
         }
     }
 }
+
+/**
+ * One template button (spec 12.4). [label] is "Chai ₹20". With [opensCard], the template has no amount and opens
+ * quick add filled from it; with [opensApp], it needs Add entry (a transfer or a split). Otherwise a tap adds it.
+ */
+data class WidgetButton(val id: String, val label: String, val type: String, val opensCard: Boolean, val opensApp: Boolean)
+
+/** The line under the buttons, and the app screen it opens (spec 12.4). */
+data class WidgetAdded(val text: String, val route: String)
 
 /** One account on the widget (D-46). */
 data class WidgetAccount(val name: String, val balancePaise: Long, val isCard: Boolean)
