@@ -1,5 +1,7 @@
 package com.darsh.expensetracker.feature.planning.ui
 
+import com.darsh.expensetracker.core.designsystem.EntryHold
+
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
@@ -79,8 +81,10 @@ fun BudgetDetailScreen(viewModel: PlanViewModel, categoryId: String?, onBack: ()
                 val isRefund = e.type == Budgets.TYPE_REFUND
                 val label = e.note?.takeIf { it.isNotBlank() }
                     ?: (e.subcategoryId?.let(names::get) ?: e.categoryId?.let(names::get) ?: "Entry")
+                // Press and hold: Add again, Edit, Move to Trash (spec 12.7).
+                EntryHold(e.id, canAddAgain = !isRefund, onClick = { onOpenEntry(e.id) }) { taps ->
                 Row(
-                    Modifier.fillMaxWidth().clickable { onOpenEntry(e.id) }.padding(vertical = Spacing.sm),
+                    Modifier.fillMaxWidth().then(taps).padding(vertical = Spacing.sm),
                     verticalAlignment = Alignment.CenterVertically,
                 ) {
                     Column(Modifier.weight(1f)) {
@@ -96,6 +100,7 @@ fun BudgetDetailScreen(viewModel: PlanViewModel, categoryId: String?, onBack: ()
                         (if (isRefund) "−" else "") + Money.formatList(e.mySharePaise),
                         color = if (isRefund) AppTheme.money.income else AppTheme.money.expense,
                     )
+                }
                 }
             }
         }
