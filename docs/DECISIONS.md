@@ -9,6 +9,17 @@ Every important decision, newest first. Each entry says what was decided, why, a
 
 ---
 
+## D-67: Account page buttons two to a row
+**Date:** 12 December 2026 · **Status:** Active
+
+**Decision:** On an account's page, Add entry and Transfer share the first row and Fix balance gets its own row below. Asked by Darsh on test build 495: with three buttons in one row, "Transfer" broke onto two lines.
+
+**Why:** every button label should fit on one line, even with large text.
+
+**Affects:** spec 13.1.
+
+---
+
 ## D-66: How some v1.3 details were built
 **Date:** 12 December 2026 · **Status:** Active
 
