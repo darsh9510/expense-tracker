@@ -9,6 +9,17 @@ Every important decision, newest first. Each entry says what was decided, why, a
 
 ---
 
+## D-65: What v1.3 builds
+**Date:** 12 December 2026 · **Status:** Active
+
+**Decision:** Darsh approved the v1.3 specs in `specs/v1.3/`: 13.1 a page for each account, 13.2 fix a wrong balance (a new `ADJUSTMENT` entry type with `direction` IN or OUT, no migration), 13.3 one page per category, 13.4 compared with last month so far, 13.5 a category running ahead of its usual, 13.6 a weekly recap on Sunday evening, 13.7 catch up missed days, 13.8 change many entries at once, and 13.9 docs and release.
+
+**Why:** part 2 of the release plan (D-59).
+
+**Affects:** specs/v1.3, DATABASE.md (the new type), PLAN.md.
+
+---
+
 ## D-64: The + buttons vibrate
 **Date:** 12 December 2026 · **Status:** Active
 

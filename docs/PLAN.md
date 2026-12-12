@@ -645,7 +645,7 @@ Also in v1.2: Accounts, Subscriptions, Income, Investments, Recurring and Templa
 
 ## v1.3 Know where you stand (planned)
 
-**Goal:** part 2 of the ideas Darsh picked on 12 Dec 2026 (D-59): new pages that show where your money stands. Specs are written and approved before building.
+**Goal:** part 2 of the ideas Darsh picked on 12 Dec 2026 (D-59): new pages that show where your money stands. Specs in `specs/v1.3/` (13.1 to 13.9), approved by Darsh on 12 Dec 2026 (D-65).
 
 | Idea | Feature |
 |---|---|
