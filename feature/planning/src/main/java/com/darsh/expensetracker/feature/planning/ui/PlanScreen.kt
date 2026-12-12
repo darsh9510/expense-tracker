@@ -72,7 +72,15 @@ private val MONTH = DateTimeFormatter.ofPattern("MMMM yyyy")
 
 /** The Plan tab: budgets (spec 6.1), goals (spec 6.2), 80C (spec 6.8) and the next 30 days (spec 6.4). */
 @Composable
-fun PlanScreen(viewModel: PlanViewModel, onOpenBudget: (String?) -> Unit, onAddGoal: () -> Unit, onOpenGoal: (String) -> Unit, onOpenRoute: (String) -> Unit) {
+fun PlanScreen(
+    viewModel: PlanViewModel,
+    onOpenBudget: (String?) -> Unit,
+    onAddGoal: () -> Unit,
+    onOpenGoal: (String) -> Unit,
+    onOpenRoute: (String) -> Unit,
+    /** The "Your money" shortcuts at the top (spec 12.6). */
+    top: @Composable () -> Unit = {},
+) {
     val view by viewModel.budgetMonth.collectAsStateWithLifecycle()
     val form by viewModel.form.collectAsStateWithLifecycle()
     val goals by viewModel.goals.collectAsStateWithLifecycle()
@@ -91,6 +99,7 @@ fun PlanScreen(viewModel: PlanViewModel, onOpenBudget: (String?) -> Unit, onAddG
         contentPadding = PaddingValues(start = Spacing.md, end = Spacing.md, bottom = Spacing.md, top = LocalTopBarSpace.current),
         verticalArrangement = Arrangement.spacedBy(Spacing.sm),
     ) {
+        item { top() }
         item {
             Row(verticalAlignment = Alignment.CenterVertically) {
                 SectionHeading("Budgets", Modifier.weight(1f))
