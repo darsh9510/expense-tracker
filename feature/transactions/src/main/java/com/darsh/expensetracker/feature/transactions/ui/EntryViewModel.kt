@@ -167,6 +167,8 @@ class EntryViewModel @Inject constructor(
         fromRule: Pair<String, String>? = null,
         payCard: Pair<String, Long>? = null,
         prefill: com.darsh.expensetracker.feature.transactions.domain.EntryPrefill? = null,
+        /** A widget button whose template needs details (spec 12.4): the new entry is filled from it. */
+        fromTemplate: String? = null,
     ) {
         fromRuleId = null
         _message.value = null
@@ -183,6 +185,7 @@ class EntryViewModel @Inject constructor(
                 val rule = fromRule?.let { (ruleId, _) -> recurringRepo.get(ruleId) }
                 when {
                     rule != null -> recurringRepo.formFor(rule, fromRule!!.second).also { fromRuleId = rule.id }
+                    fromTemplate != null -> templateRepo.get(fromTemplate)?.let { formFrom(it, blank.date, blank.time) } ?: blank
                     refundOf != null -> refundFormFor(blank, refundOf)
                     payCard != null -> payCardForm(blank, payCard.first, payCard.second, active)
                     prefill != null -> blank.withType(prefill.type).copy(
@@ -297,6 +300,39 @@ class EntryViewModel @Inject constructor(
     }
 
     /** Saves the form as a template. [onDone] gets null when saved, or why it couldn't be. */
+    // ----- A template made or changed on its own (spec 12.4) -----
+
+    private val _templateName = MutableStateFlow("")
+    /** The Name field when the form is a template. */
+    val templateName: StateFlow<String> = _templateName.asStateFlow()
+
+    fun setTemplateName(name: String) { _templateName.value = name; _message.value = null }
+
+    /** Opens the form as a template: [id] to change one, null for a new one. Nothing is dated. */
+    fun startTemplate(id: String?) {
+        fromRuleId = null
+        _message.value = null
+        _loadedId.value = LOADING
+        _refundInfo.value = null
+        viewModelScope.launch {
+            _categoryUse.value = listOf(EntryType.EXPENSE, EntryType.INCOME).associateWith { entries.categoryUse(it) }
+            val t = id?.let { templateRepo.get(it) }
+            val f = if (t != null) formFrom(t, today(), null)
+            else EntryForm(date = today(), time = null, accountId = defaultAccount.pick(entries.observeAccounts().first()))
+            _templateName.value = t?.name.orEmpty()
+            opened = f
+            _form.value = f
+            _loadedId.value = null
+        }
+    }
+
+    /** Saves only the template; no entry is added. An empty amount is typed each time. */
+    fun saveTemplate(id: String?, onDone: () -> Unit) = viewModelScope.launch {
+        val draft = Templates.draftOf(_form.value)
+        val r = if (id == null) templateRepo.create(_templateName.value, draft).map { } else templateRepo.update(id, _templateName.value, draft)
+        r.onSuccess { opened = _form.value; onDone() }.onFailure { _message.value = it.message }
+    }
+
     fun saveAsTemplate(name: String, onDone: (String?) -> Unit) = viewModelScope.launch {
         templateRepo.create(name, Templates.draftOf(_form.value)).onSuccess { onDone(null) }.onFailure { onDone(it.message) }
     }

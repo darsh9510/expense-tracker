@@ -1,5 +1,7 @@
 package com.darsh.expensetracker.widget
 
+import androidx.glance.action.actionParametersOf
+import androidx.glance.appwidget.action.actionRunCallback
 import android.content.Context
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.graphics.Color
@@ -155,6 +157,38 @@ private fun Content(context: Context, n: WidgetNumbers, hide: Boolean, size: Wid
                 }
             }
         }
+        // Template buttons (spec 12.4): the large widget shows up to 4, the medium one 2.
+        val buttons = n.buttons.take(com.darsh.expensetracker.feature.transactions.domain.WidgetTemplates.shownOn(size.name))
+        if (buttons.isNotEmpty()) {
+            Spacer(GlanceModifier.height(10.dp))
+            Row(GlanceModifier.fillMaxWidth()) {
+                buttons.forEachIndexed { i, b ->
+                    if (i > 0) Spacer(GlanceModifier.width(6.dp))
+                    val action = when {
+                        b.opensCard -> actionStartActivity(
+                            QuickAddActivity.fromTemplate(context, b.id, com.darsh.expensetracker.feature.transactions.domain.EntryType.valueOf(b.type)),
+                        )
+                        b.opensApp -> actionStartActivity(routeIntent(context, "${WidgetActions.ROUTE_ENTRY_TEMPLATE}:${b.id}"))
+                        else -> actionRunCallback<AddTemplateAction>(actionParametersOf(AddTemplateAction.TEMPLATE to b.id))
+                    }
+                    Box(
+                        GlanceModifier.defaultWeight().height(36.dp).cornerRadius(18.dp).background(c.line).clickable(action),
+                        contentAlignment = Alignment.Center,
+                    ) {
+                        Text(b.label, style = TextStyle(color = c.text, fontSize = 13.sp, fontWeight = FontWeight.Medium), maxLines = 1)
+                    }
+                }
+            }
+        }
+        if (size != WidgetSize.SMALL) n.added?.let { added ->
+            Spacer(GlanceModifier.height(6.dp))
+            Text(
+                added.text,
+                style = TextStyle(color = c.muted, fontSize = 12.sp),
+                maxLines = 1,
+                modifier = GlanceModifier.fillMaxWidth().clickable(actionStartActivity(routeIntent(context, added.route))),
+            )
+        }
         if (size != WidgetSize.LARGE || n.accounts.isEmpty()) return@Column
 
         // Bottom: each account's balance.
@@ -194,3 +228,10 @@ object Widgets {
     /** A widget was added: book the midnight redraw. */
     fun started(context: Context) = WidgetMidnight.book(context)
 }
+
+/** Opens the app on [route], the same way a reminder does (spec 4.1). */
+private fun routeIntent(context: Context, route: String): android.content.Intent =
+    android.content.Intent(context, MainActivity::class.java)
+        .putExtra(com.darsh.expensetracker.reminders.ReminderNotifier.EXTRA_ROUTE, route)
+        .setData(android.net.Uri.parse("expensetracker://widget/$route"))
+        .addFlags(android.content.Intent.FLAG_ACTIVITY_NEW_TASK or android.content.Intent.FLAG_ACTIVITY_CLEAR_TOP)

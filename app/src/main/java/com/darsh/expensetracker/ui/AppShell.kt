@@ -580,7 +580,22 @@ fun AppShell(viewModel: AppViewModel) {
             )
             r == ROUTE_TRASH -> TrashScreen(historyViewModel, onBack = { route = null })
             r == ROUTE_WHERE_IT_WENT -> WhereItWentScreen(listViewModel, onBack = { route = null }, onOpenEntry = { id -> route = "$ROUTE_OPEN:$id" })
-            r == ROUTE_TEMPLATES -> TemplatesScreen(templatesViewModel, onBack = { route = null })
+            r == ROUTE_TEMPLATES -> TemplatesScreen(
+                templatesViewModel, onBack = { route = null },
+                onNew = { route = ROUTE_TEMPLATE_NEW },
+                onEdit = { id -> route = "$ROUTE_TEMPLATE_EDIT:$id" },
+            )
+            // A template made or changed on its own (spec 12.4).
+            r == ROUTE_TEMPLATE_NEW || r.startsWith("$ROUTE_TEMPLATE_EDIT:") -> EntryScreen(
+                entryViewModel, entryId = null, onSaved = { route = ROUTE_TEMPLATES }, onClose = { route = ROUTE_TEMPLATES },
+                template = com.darsh.expensetracker.feature.transactions.ui.TemplateEdit(if (r == ROUTE_TEMPLATE_NEW) null else r.substringAfter(":")),
+                onTemplateSaved = { route = ROUTE_TEMPLATES },
+            )
+            r == ROUTE_WIDGET_BUTTONS -> WidgetButtonsScreen(templatesViewModel, onBack = { route = null })
+            // A widget button whose template needs details (spec 12.4) opens Add entry filled from it.
+            r.startsWith("$ROUTE_ENTRY_TEMPLATE:") -> EntryScreen(
+                entryViewModel, entryId = null, onSaved = afterSave, onClose = { route = null }, fromTemplate = r.substringAfter(":"),
+            )
             r == ROUTE_SEARCH -> SearchScreen(
                 searchViewModel,
                 onBack = { backToSearch = false; route = null },
@@ -700,7 +715,7 @@ fun AppShell(viewModel: AppViewModel) {
           Crossfade(current, animationSpec = tween(ScreenMotion.TAB_MS), label = "tabs") { tab ->
           tabState.SaveableStateProvider(tab.name) {
             when (tab) {
-                Screen.Settings -> SettingsScreen(viewModel, onOpenAccounts = { route = ROUTE_ACCOUNTS }, onOpenCategories = { route = ROUTE_CATEGORIES }, onOpenTags = { route = ROUTE_TAGS }, onOpenTrash = { route = ROUTE_TRASH }, onOpenTemplates = { route = ROUTE_TEMPLATES }, onOpenRecurring = { route = ROUTE_RECURRING }, onOpenBackup = { route = ROUTE_BACKUP }, onOpenGlance = { route = ROUTE_GLANCE }, onOpenCloud = { route = ROUTE_CLOUD }, onOpenSubscriptions = { route = ROUTE_SUBSCRIPTIONS }, onOpenIncome = { route = ROUTE_INCOME }, onOpenInvestments = { route = ROUTE_INVESTMENTS }, onOpenHomeLayout = { listViewModel.setEditingHome(true); currentName = Screen.Home.name }, notificationsAllowed = notificationsAllowed, onAllowNotifications = askForNotifications)
+                Screen.Settings -> SettingsScreen(viewModel, onOpenAccounts = { route = ROUTE_ACCOUNTS }, onOpenCategories = { route = ROUTE_CATEGORIES }, onOpenTags = { route = ROUTE_TAGS }, onOpenTrash = { route = ROUTE_TRASH }, onOpenTemplates = { route = ROUTE_TEMPLATES }, onOpenRecurring = { route = ROUTE_RECURRING }, onOpenBackup = { route = ROUTE_BACKUP }, onOpenGlance = { route = ROUTE_GLANCE }, onOpenCloud = { route = ROUTE_CLOUD }, onOpenSubscriptions = { route = ROUTE_SUBSCRIPTIONS }, onOpenIncome = { route = ROUTE_INCOME }, onOpenInvestments = { route = ROUTE_INVESTMENTS }, onOpenHomeLayout = { listViewModel.setEditingHome(true); currentName = Screen.Home.name }, onOpenWidgetButtons = { route = ROUTE_WIDGET_BUTTONS }, notificationsAllowed = notificationsAllowed, onAllowNotifications = askForNotifications)
                 Screen.Home -> {
                   val homeScroll = rememberScrollState()
                   val editingHome by listViewModel.editingHome.collectAsStateWithLifecycle()
@@ -807,6 +822,11 @@ private const val ROUTE_ENTRY_HISTORY = "entry_history"
 private const val ROUTE_TRASH = "trash"
 private const val ROUTE_SEARCH = "search"
 private const val ROUTE_TEMPLATES = "templates"
+private const val ROUTE_TEMPLATE_NEW = "template_new"
+private const val ROUTE_TEMPLATE_EDIT = "template_edit"
+private const val ROUTE_WIDGET_BUTTONS = "widget_buttons"
+// Matches WidgetActions.ROUTE_ENTRY_TEMPLATE, which a widget button opens.
+private const val ROUTE_ENTRY_TEMPLATE = "entry_template"
 private const val ROUTE_RECURRING = "recurring"
 private const val ROUTE_BACKUP = "backup"
 private const val ROUTE_GLANCE = "glance"
@@ -868,6 +888,7 @@ private fun parentOf(route: String): String? = when {
     route.startsWith("$ROUTE_ENTRY_HISTORY:") -> "$ROUTE_ENTRY_VIEW:${route.substringAfter(":")}"
     route.startsWith("$ROUTE_ENTRY_EDIT:") -> "$ROUTE_ENTRY_VIEW:${route.substringAfter(":")}"
     route.startsWith("$ROUTE_CATEGORY_NEW:") || route.startsWith("$ROUTE_CATEGORY_EDIT:") -> ROUTE_CATEGORIES
+    route == ROUTE_TEMPLATE_NEW || route.startsWith("$ROUTE_TEMPLATE_EDIT:") -> ROUTE_TEMPLATES
     route.startsWith("$ROUTE_PERSON_EDIT:") -> "$ROUTE_PERSON:${route.substringAfter(":")}"
     route.startsWith("$ROUTE_AI_REVIEW:") || route == ROUTE_AI_SEES || route == ROUTE_AI_CHAT -> ROUTE_AI
     route.startsWith("$ROUTE_SETTLE_NEW:") -> "$ROUTE_PERSON:${route.substringAfter(":")}"
