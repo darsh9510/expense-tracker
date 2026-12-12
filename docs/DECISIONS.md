@@ -9,6 +9,23 @@ Every important decision, newest first. Each entry says what was decided, why, a
 
 ---
 
+## D-69: How some v1.4 details were built
+**Date:** 12 December 2026 · **Status:** Active
+
+**Decision:** Small choices made while building v1.4, inside the approved specs:
+- **Pace and carry** show on Plan, the budget's page, the category page and the Home Budgets card. On Home the pace line hides when the card hides amounts. Editing a budget shows its own amount, not the amount with the carry.
+- **Carry-over switch** is saved on the budget's row for the month you change it, like a new amount, so turning it off leaves past months alone. Changing only the amount keeps the switch as it was.
+- **Paid** shows only on the soonest date of each bill (paying always settles the next one due), and on Home as well as Plan. Paying early is dated today; an overdue bill keeps its due date. A SIP is recorded straight away (no form), glows in Entries and vibrates once. A "Remind me" recurring entry opens its form and, once saved, the rule moves past that date so no reminder comes for it.
+- **Paid by mistake:** moving the entry to Trash takes the money back, but the subscription or SIP stays moved on. A subscription's next renewal can be set back on its page; a SIP can't yet.
+- **Chase reminders** use a new notification channel "People", so they can be muted on their own. A date picked in the past counts as today. A reminder that has shown stays saved, but the person's page offers the chips again.
+- **Share summary** sits under an event's totals and opens its own page with the message, Open WhatsApp (WhatsApp's share list, or the phone's share sheet without WhatsApp) and Copy. Bills are listed oldest first.
+
+**Why:** each follows the spec's intent with the least new screen, and keeps the money rules where they already are.
+
+**Affects:** specs 14.1 to 14.5.
+
+---
+
 ## D-68: What v1.4 builds
 **Date:** 12 December 2026 · **Status:** Active
 
