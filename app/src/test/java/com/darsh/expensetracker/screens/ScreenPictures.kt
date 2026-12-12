@@ -232,10 +232,11 @@ abstract class ScreenPictures(private val look: String, private val fontScale: F
     @Test fun categoryPage() {
         withSample()
         tab("Home")
-        val food = compose.onAllNodes(hasText("Food") and hasClickAction())
-        repeat(10) { if (food.fetchSemanticsNodes().isEmpty()) settle() }
-        if (food.fetchSemanticsNodes().isEmpty()) throw AssertionError("No Food on Home. On screen: " + screenWords())
-        food.onFirst().performClick()
+        // Bills is the biggest category in the sample month, so it is always in Where it went.
+        val bills = compose.onAllNodes(hasText("Bills") and hasClickAction())
+        repeat(10) { if (bills.fetchSemanticsNodes().isEmpty()) settle() }
+        if (bills.fetchSemanticsNodes().isEmpty()) throw AssertionError("No Bills on Home. On screen: " + screenWords())
+        bills.onFirst().performClick()
         settle()
         val total = compose.onAllNodes(hasTestTag("category-total"))
         repeat(10) { if (total.fetchSemanticsNodes().isEmpty()) settle() }

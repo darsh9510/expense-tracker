@@ -361,7 +361,8 @@ private fun WhereCard(viewModel: ListViewModel, o: HomeOptions, onOpenWhereItWen
         SectionHeading(if (o.wherePeriod == HomePeriod.WEEK) "Where it went this week" else "Where it went", Modifier.weight(1f))
         TextButton(onClick = onOpenWhereItWent) { Text("See all") }
     }
-    AppCard(Modifier.clickable(onClick = onOpenWhereItWent)) {
+    // The rows open their own pages now, so the card itself isn't a button ("See all" opens the list).
+    AppCard {
         Column(Modifier.padding(Spacing.md), verticalArrangement = Arrangement.spacedBy(14.dp)) {
             val most = summary.topCategories.maxOf { it.paise }.coerceAtLeast(1)
             summary.topCategories.forEach { c ->
