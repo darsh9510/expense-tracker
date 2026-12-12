@@ -42,7 +42,8 @@ fun EntryHold(entryId: String, canAddAgain: Boolean, onClick: () -> Unit, conten
     var asking by remember { mutableStateOf(false) }
     Box {
         content(
-            Modifier.combinedClickable(
+            // Glows softly when it was just saved (spec 12.10).
+            Modifier.savedGlow(entryId).combinedClickable(
                 onClick = onClick,
                 onLongClickLabel = "More options",
                 onLongClick = actions?.let { { haptics.perform(Feel.LONG_PRESS); menu = true } },

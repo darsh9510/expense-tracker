@@ -18,6 +18,8 @@ class AddTemplateAction : ActionCallback {
         val point = EntryPointAccessors.fromApplication(app, WidgetEntryPoint::class.java)
         when (val outcome = point.templateQuickAdd().add(id)) {
             is TemplateQuickAdd.Outcome.Added -> {
+                // It glows the next time the app shows a list it's in (spec 12.10).
+                com.darsh.expensetracker.core.designsystem.SavedGlow.mark(outcome.entryId, java.time.LocalDate.now().toString(), com.darsh.expensetracker.core.designsystem.SavedGlow.LONG_MS)
                 // The same follow-ups as quick add: budget alerts and sync (spec 9.1).
                 ReminderScheduler.runNow(app)
                 SyncScheduler.soon(app)

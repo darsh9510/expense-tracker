@@ -90,6 +90,7 @@ import com.darsh.expensetracker.core.designsystem.OpeningDateNote
 import com.darsh.expensetracker.core.designsystem.AppIconView
 import com.darsh.expensetracker.core.designsystem.AppTextField
 import com.darsh.expensetracker.core.designsystem.PrimaryButton
+import com.darsh.expensetracker.core.designsystem.SavedGlow
 import com.darsh.expensetracker.core.designsystem.SectionHeading
 import com.darsh.expensetracker.core.designsystem.Spacing
 import com.darsh.expensetracker.core.designsystem.WheelTimePicker
@@ -156,7 +157,10 @@ fun EntryScreen(
     val haptics = LocalHaptics.current
     LaunchedEffect(message) { if (message != null) haptics.perform(Feel.REJECT) }
     val savedFeel: (SavedEntry) -> Unit = { s ->
-        haptics.perform(if (s.action == com.darsh.expensetracker.feature.transactions.domain.HistoryAction.DELETE) Feel.HEAVY else Feel.CONFIRM)
+        val deleted = s.action == com.darsh.expensetracker.feature.transactions.domain.HistoryAction.DELETE
+        haptics.perform(if (deleted) Feel.HEAVY else Feel.CONFIRM)
+        // The saved entry glows where it lands (spec 12.10). Trash keeps its own sign: the row folds away.
+        if (!deleted) SavedGlow.mark(s.id, viewModel.form.value.date)
         onSaved(s)
     }
     val categories by viewModel.categories.collectAsStateWithLifecycle()
@@ -222,7 +226,7 @@ fun EntryScreen(
                         if (addAnother && template == null && entryId == null && form.type != EntryType.REFUND) {
                             com.darsh.expensetracker.core.designsystem.SecondaryButton(
                                 text = "Save and add another",
-                                onClick = { viewModel.saveAndAddAnother { s -> haptics.perform(Feel.CONFIRM); onAddedAnother(s); runCatching { amountFocus.requestFocus() } } },
+                                onClick = { viewModel.saveAndAddAnother { s -> haptics.perform(Feel.CONFIRM); SavedGlow.mark(s.id, viewModel.form.value.date); onAddedAnother(s); runCatching { amountFocus.requestFocus() } } },
                                 modifier = Modifier.weight(1f).testTag("save-add-another"),
                             )
                         }

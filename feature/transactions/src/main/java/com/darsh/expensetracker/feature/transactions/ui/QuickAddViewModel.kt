@@ -124,7 +124,9 @@ class QuickAddViewModel @Inject constructor(
         val f = _form.value ?: return@launch
         if (!QuickAdd.canSave(f)) return@launch
         entries.save(null, f)
-            .onSuccess {
+            .onSuccess { saved ->
+                // It glows the next time you look at a list it's in (spec 12.10).
+                com.darsh.expensetracker.core.designsystem.SavedGlow.mark(saved.id, f.date, com.darsh.expensetracker.core.designsystem.SavedGlow.LONG_MS)
                 val name = categories.value.firstOrNull { it.id == f.categoryId }?.name
                 onSaved(QuickAdd.savedText(com.darsh.expensetracker.core.common.AmountSum.paise(f.amountText) ?: 0, name))
             }
