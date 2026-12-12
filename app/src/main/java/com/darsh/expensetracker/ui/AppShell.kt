@@ -6,6 +6,7 @@ import com.darsh.expensetracker.feature.transactions.ui.FixBalanceScreen
 import com.darsh.expensetracker.feature.transactions.ui.AccountScreen
 import com.darsh.expensetracker.feature.transactions.ui.AccountButtons
 import com.darsh.expensetracker.feature.transactions.ui.AccountPageBody
+import com.darsh.expensetracker.feature.transactions.ui.SelectManyBars
 import androidx.compose.ui.unit.IntOffset
 import androidx.compose.animation.togetherWith
 import androidx.compose.animation.slideOutHorizontally
@@ -982,7 +983,7 @@ fun AppShell(viewModel: AppViewModel) {
     if (selection.selecting) {
         // Back stops choosing first, without changing anything.
         BackHandler { selection.stop(); selectManyViewModel.clearLine() }
-        com.darsh.expensetracker.feature.transactions.ui.SelectManyBars(selectManyViewModel, selection)
+        SelectManyBars(selectManyViewModel, selection)
     }
     }
 }
