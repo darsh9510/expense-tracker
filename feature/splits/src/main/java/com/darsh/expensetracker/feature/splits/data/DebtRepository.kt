@@ -55,7 +55,7 @@ class DebtRepository @Inject constructor(
     /** Saves a new settle up or loan ([id] null) or changes one. Returns its id, or why it can't be saved. */
     suspend fun saveSettle(id: String?, form: SettleForm, now: Long = System.currentTimeMillis()): Result<String> {
         Settle.error(form)?.let { return Result.failure(IllegalArgumentException(it)) }
-        val paise = Money.parse(form.amountText.trim())!!
+        val paise = com.darsh.expensetracker.core.common.AmountSum.paise(form.amountText)!!
         val note = form.note.trim().ifEmpty { null }
         val entry = save(id, form.personId, form.direction, paise, form.accountId, form.date, note, now)
         ledger.replace(entry, null, listOf(LedgerLine(form.personId, Settle.ledgerPaise(form.direction, paise), form.kind, form.date, note, form.eventId)), now)

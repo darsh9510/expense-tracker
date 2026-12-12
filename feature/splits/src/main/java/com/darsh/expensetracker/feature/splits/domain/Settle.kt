@@ -50,7 +50,7 @@ object Settle {
 
     /** Why it can't be saved yet, or null. */
     fun error(form: SettleForm): String? {
-        val paise = Money.parse(form.amountText.trim())
+        val paise = com.darsh.expensetracker.core.common.AmountSum.paise(form.amountText)
         return when {
             form.personId.isBlank() -> "Pick who it's with."
             form.amountText.isBlank() -> "Enter an amount."
@@ -63,7 +63,7 @@ object Settle {
 
     /** The balance after this payment, from [balancePaise] (this payment not counted yet). */
     fun after(balancePaise: Long, form: SettleForm): Long =
-        balancePaise + ledgerPaise(form.direction, Money.parse(form.amountText.trim()) ?: 0)
+        balancePaise + ledgerPaise(form.direction, com.darsh.expensetracker.core.common.AmountSum.paise(form.amountText) ?: 0)
 
     /**
      * Paying more than is owed is allowed, after a warning (spec 3.8):
@@ -78,7 +78,7 @@ object Settle {
 
     /** "Rahul paid ₹500 · Rahul now owes you ₹750", "You paid Priya ₹300 · All settled". */
     fun confirmation(name: String, form: SettleForm, afterPaise: Long): String {
-        val paid = Money.formatList(Money.parse(form.amountText.trim()) ?: 0)
+        val paid = Money.formatList(com.darsh.expensetracker.core.common.AmountSum.paise(form.amountText) ?: 0)
         val first = when {
             form.isLoan && form.direction == DebtDirection.OUT -> "Lent $paid to $name"
             form.isLoan -> "Borrowed $paid from $name"

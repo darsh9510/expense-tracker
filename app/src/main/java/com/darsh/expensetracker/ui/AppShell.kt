@@ -357,7 +357,7 @@ fun AppShell(viewModel: AppViewModel) {
                 )
             } ?: LaunchedEffect(Unit) { route = null }
             r == ROUTE_ENTRY_NEW -> EntryScreen(
-                entryViewModel, entryId = null, onSaved = afterSave, onClose = { route = null }, onMakeRecurring = makeRecurring,
+                entryViewModel, entryId = null, onSaved = afterSave, onClose = { route = null }, onMakeRecurring = makeRecurring, addAnother = true,
                 onLendOrBorrow = { route = "$ROUTE_LOAN_NEW::lend" },
             )
             r.startsWith("$ROUTE_ENTRY_RULE:") -> {
@@ -598,7 +598,7 @@ fun AppShell(viewModel: AppViewModel) {
             )
             // Add again (spec 12.7): a new entry filled from this one, dated now. Saving goes back to where you were.
             r.startsWith("$ROUTE_ENTRY_AGAIN:") -> EntryScreen(
-                entryViewModel, entryId = null, onSaved = afterSave, onClose = { back() }, copyOf = r.substringAfter(":"),
+                entryViewModel, entryId = null, onSaved = afterSave, onClose = { back() }, copyOf = r.substringAfter(":"), addAnother = true,
             )
             // Edit returns to the summary, which shows the saved changes. Moving to Trash closes both.
             r.startsWith("$ROUTE_ENTRY_EDIT:") -> EntryScreen(
@@ -635,7 +635,7 @@ fun AppShell(viewModel: AppViewModel) {
             r == ROUTE_WIDGET_BUTTONS -> WidgetButtonsScreen(templatesViewModel, onBack = { route = null })
             // A widget button whose template needs details (spec 12.4) opens Add entry filled from it.
             r.startsWith("$ROUTE_ENTRY_TEMPLATE:") -> EntryScreen(
-                entryViewModel, entryId = null, onSaved = afterSave, onClose = { route = null }, fromTemplate = r.substringAfter(":"),
+                entryViewModel, entryId = null, onSaved = afterSave, onClose = { route = null }, fromTemplate = r.substringAfter(":"), addAnother = true,
             )
             r == ROUTE_SEARCH -> SearchScreen(
                 searchViewModel,
