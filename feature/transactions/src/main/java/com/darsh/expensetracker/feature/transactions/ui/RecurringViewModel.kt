@@ -118,4 +118,7 @@ class RecurringViewModel @Inject constructor(
             draft.note,
         ).joinToString(" · ")
     }
+
+    /** Paid on Coming up (spec 14.3): moves a "Remind me" rule past the date just paid. */
+    fun markPaid(ruleId: String, due: java.time.LocalDate) = viewModelScope.launch { repo.markPaid(ruleId, due) }
 }

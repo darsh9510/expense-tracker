@@ -1,5 +1,6 @@
 package com.darsh.expensetracker.feature.transactions
 
+import com.darsh.expensetracker.feature.transactions.data.RecurringUpcoming
 import android.content.Context
 import androidx.room.Room
 import androidx.test.core.app.ApplicationProvider
@@ -148,5 +149,26 @@ class RecurringRepositoryTest {
         recurring.runDue(LocalDate.of(2026, 12, 31))
         assertTrue(december().isEmpty())
         assertEquals("2027-01-01", recurring.observe().first().single().nextDate)
+    }
+
+    /** Spec 14.3: Paid on a "Remind me" rule moves it past that date; a rule that adds itself has no Paid button. */
+    @Test fun paidOnARemindRuleMovesItOn() = runTest {
+        val today = LocalDate.of(2026, 12, 1)
+        val id = recurring.save(rule(Frequency.MONTHLY, "2026-12-10", RecurringMode.REMIND, dayOfMonth = 10), today = today).getOrThrow()
+        val upcoming = RecurringUpcoming(recurring).upcoming(today, today.plusDays(30))
+        assertEquals(listOf("rule_pay:$id:2026-12-10"), upcoming.map { it.payRoute })
+        recurring.markPaid(id, LocalDate.of(2026, 12, 10))
+        assertTrue(RecurringUpcoming(recurring).upcoming(today, today.plusDays(30)).isEmpty())
+        // No reminder comes on the day it was already paid for.
+        assertTrue(recurring.runDue(LocalDate.of(2026, 12, 10)).isEmpty())
+        // Paying again for the same date changes nothing.
+        recurring.markPaid(id, LocalDate.of(2026, 12, 10))
+        assertEquals("2027-01-10", recurring.get(id)!!.nextDate)
+    }
+
+    @Test fun aRuleThatAddsItselfHasNoPaidButton() = runTest {
+        val today = LocalDate.of(2026, 12, 1)
+        recurring.save(rule(Frequency.MONTHLY, "2026-12-10", RecurringMode.AUTO, dayOfMonth = 10), today = today).getOrThrow()
+        assertEquals(listOf<String?>(null), RecurringUpcoming(recurring).upcoming(today, today.plusDays(30)).map { it.payRoute })
     }
 }

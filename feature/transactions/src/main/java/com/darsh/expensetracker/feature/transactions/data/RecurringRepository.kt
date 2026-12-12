@@ -88,6 +88,18 @@ class RecurringRepository @Inject constructor(
         dao.upsert(r.copy(isDeleted = true, deletedAt = now, updatedAt = now, syncStatus = SyncStatus.PENDING))
     }
 
+    /**
+     * Paid on Coming up for a "Remind me" rule (spec 14.3): once the entry is saved, the rule moves past [due], so the
+     * row leaves Coming up and no reminder comes for it. A rule already past [due] is left as it is.
+     */
+    suspend fun markPaid(ruleId: String, due: LocalDate, now: Long = System.currentTimeMillis()) {
+        running.withLock {
+            val row = dao.get(ruleId) ?: return
+            if (LocalDate.parse(row.nextDate) > due) return
+            dao.setNextDate(ruleId, Recurring.following(row.toRule(), due).toString(), now)
+        }
+    }
+
     /** The form a rule fills for [date]: archived accounts and categories are left empty. */
     suspend fun formFor(rule: RecurringRule, date: String): EntryForm {
         val liveAccounts = entries.observeAccounts().first().map { it.id }.toSet()
