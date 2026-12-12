@@ -1,5 +1,8 @@
 package com.darsh.expensetracker.screens
 
+import com.darsh.expensetracker.feature.transactions.domain.EntryType
+import com.darsh.expensetracker.feature.transactions.domain.EntryDraft
+import com.darsh.expensetracker.feature.transactions.data.TemplateRepository
 import androidx.compose.ui.semantics.SemanticsProperties
 import android.content.Context
 import android.os.Looper
@@ -8,6 +11,7 @@ import androidx.compose.ui.test.isRoot
 import androidx.compose.ui.test.hasContentDescription
 import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.printToString
+import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.hasTestTag
 import androidx.compose.ui.test.junit4.createAndroidComposeRule
 import androidx.compose.ui.test.onFirst
@@ -75,6 +79,7 @@ abstract class ScreenPictures(private val look: String, private val fontScale: F
     @Inject lateinit var db: AppDatabase
     @Inject lateinit var categories: CategoryRepository
     @Inject lateinit var settings: SettingsStore
+    @Inject lateinit var templates: TemplateRepository
 
     @Before fun inject() {
         hilt.inject()
@@ -213,6 +218,46 @@ abstract class ScreenPictures(private val look: String, private val fontScale: F
         compose.runOnUiThread { compose.activity.onBackPressedDispatcher.onBackPressed() }
         settle()
         compose.onNode(hasTestTag("shortcut-Subscriptions")).assertExists()
+    }
+
+    /** D-62: all six money buttons on Plan are in view without scrolling sideways (Templates was off the edge). */
+    @Test fun everyMoneyShortcutIsInView() {
+        tab("Plan")
+        for (name in listOf("Accounts", "Subscriptions", "Income", "Investments", "Recurring", "Templates")) {
+            compose.onNode(hasTestTag("shortcut-$name")).assertIsDisplayed()
+        }
+    }
+
+    /** D-63: Templates has an "Add to widget" row, and Add entry shows one "Use a template" button that opens a list. */
+    @Test fun templatesPageAndPicker() {
+        runBlocking {
+            for ((i, name) in listOf("Chai", "Metro", "Lunch", "Groceries", "Petrol fill", "Flat rent share").withIndex()) {
+                templates.create(name, EntryDraft(EntryType.EXPENSE, (i + 1) * 2_000L, null, null, null, null, null, emptyList()))
+            }
+        }
+        tab("Plan")
+        compose.onNode(hasTestTag("shortcut-Templates")).performSemanticsAction(SemanticsActions.OnClick)
+        settle()
+        compose.onNode(hasTestTag("templates-widget")).assertExists()
+        compose.onNode(hasText("Petrol fill")).assertExists()
+        compose.onNode(hasTestTag("templates-widget")).performSemanticsAction(SemanticsActions.OnClick)
+        settle()
+        compose.onNode(hasTestTag("templates-widget")).assertDoesNotExist()
+        compose.runOnUiThread { compose.activity.onBackPressedDispatcher.onBackPressed() }
+        settle()
+        compose.runOnUiThread { compose.activity.onBackPressedDispatcher.onBackPressed() }
+        settle()
+        tab("Home")
+        compose.onNode(hasContentDescription("Add entry")).performClick()
+        settle()
+        // Templates load from the database a moment after the form opens.
+        val picker = compose.onAllNodes(hasTestTag("template-picker"))
+        repeat(10) { if (picker.fetchSemanticsNodes().isEmpty()) settle() }
+        if (picker.fetchSemanticsNodes().isEmpty()) throw AssertionError("No template picker. On screen: " + screenWords())
+        compose.onNode(hasText("Flat rent share")).assertDoesNotExist()
+        compose.onNode(hasTestTag("template-picker")).performSemanticsAction(SemanticsActions.OnClick)
+        settle()
+        compose.onNode(hasText("Flat rent share")).assertExists()
     }
 
     /** Spec 12.6: the search button is in the top bar on all five tabs, and Settings no longer lists the six. */

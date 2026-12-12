@@ -151,6 +151,8 @@ import com.darsh.expensetracker.core.common.ShellNavigation
 import com.darsh.expensetracker.core.designsystem.AppIcon
 import com.darsh.expensetracker.core.designsystem.AppIconView
 import com.darsh.expensetracker.core.designsystem.NavLabel
+import com.darsh.expensetracker.core.common.Feel
+import com.darsh.expensetracker.core.designsystem.LocalHaptics
 import com.darsh.expensetracker.core.designsystem.Spacing
 
 /**
@@ -625,6 +627,7 @@ fun AppShell(viewModel: AppViewModel) {
                 templatesViewModel, onBack = { route = null },
                 onNew = { route = ROUTE_TEMPLATE_NEW },
                 onEdit = { id -> route = "$ROUTE_TEMPLATE_EDIT:$id" },
+                onWidgetButtons = { route = ROUTE_WIDGET_BUTTONS },
             )
             // A template made or changed on its own (spec 12.4).
             r == ROUTE_TEMPLATE_NEW || r.startsWith("$ROUTE_TEMPLATE_EDIT:") -> EntryScreen(
@@ -714,12 +717,14 @@ fun AppShell(viewModel: AppViewModel) {
             }
         },
         floatingActionButton = {
+            // The "+" buttons give a small tap vibration too (D-64).
+            val fabHaptics = LocalHaptics.current
             // The "+" for a new entry, on Home and Transactions (spec 2.4).
             if (current == Screen.Home || current == Screen.Transactions) {
-                FloatingActionButton(onClick = { route = ROUTE_ENTRY_NEW }, containerColor = MaterialTheme.colorScheme.primary, contentColor = MaterialTheme.colorScheme.onPrimary) { AppIconView(AppIcon.Add, "Add entry") }
+                FloatingActionButton(onClick = { fabHaptics.perform(Feel.TAP); route = ROUTE_ENTRY_NEW }, containerColor = MaterialTheme.colorScheme.primary, contentColor = MaterialTheme.colorScheme.onPrimary) { AppIconView(AppIcon.Add, "Add entry") }
             }
             if (current == Screen.People) {
-                FloatingActionButton(onClick = { route = ROUTE_PERSON_NEW }, containerColor = MaterialTheme.colorScheme.primary, contentColor = MaterialTheme.colorScheme.onPrimary) { AppIconView(AppIcon.PersonAdd, "Add person") }
+                FloatingActionButton(onClick = { fabHaptics.perform(Feel.TAP); route = ROUTE_PERSON_NEW }, containerColor = MaterialTheme.colorScheme.primary, contentColor = MaterialTheme.colorScheme.onPrimary) { AppIconView(AppIcon.PersonAdd, "Add person") }
             }
         },
         bottomBar = {
@@ -733,12 +738,14 @@ fun AppShell(viewModel: AppViewModel) {
                     ),
                 ) {
                     Spacer(Modifier.height(20.dp))
+                    val haptics = LocalHaptics.current
                     NavigationBar(containerColor = Color.Transparent, tonalElevation = 0.dp) {
                         Screen.tabs.forEach { tab ->
                             val chosen = tab == current
                             NavigationBarItem(
                                 selected = chosen,
-                                onClick = { currentName = tab.name },
+                                // A small tick when you change tab (D-62).
+                                onClick = { if (!chosen) haptics.perform(Feel.TICK); currentName = tab.name },
                                 icon = { AppIconView(iconOf(tab, chosen), contentDescription = null) },
                                 label = { NavLabel(titleOf(tab), bold = chosen) },
                                 colors = NavigationBarItemDefaults.colors(

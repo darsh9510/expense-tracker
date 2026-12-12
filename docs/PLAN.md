@@ -612,10 +612,12 @@ Also in v1.1: Start-up timings moved out of Settings into the test app's Develop
 | 12.5 | Back goes to where you were | The app remembers the trail of pages | Back never loses your place |
 | 12.6 | Easier to find | Money shortcuts on Plan instead of Settings; search on every tab | Subscriptions, investments and search are one tap away |
 | 12.7 | Add again and press and hold | Add again on an entry; a hold menu with Add again, Edit, Move to Trash | Repeat spends in seconds |
-| 12.8 | Sums and Save and add another | + − = keys over the keyboard; save and keep the form open | Faster bills and catch-ups |
+| 12.8 | Sums and Save and add another | + − = keys under the amount (D-61); save and keep the form open | Faster bills and catch-ups |
 | 12.9 | Swipe between months | Swipe the Entries list sideways | Change month without the wheels |
 | 12.10 | A sign that it saved | The saved entry glows softly where it landed | You see it worked, with no pop-up |
 | 12.11 | Docs and release | Every doc matches the app | Release v1.2 |
+
+Also in v1.2: Accounts, Subscriptions, Income, Investments, Recurring and Templates left Settings for the Plan shortcuts; Settings keeps Default account, Categories and Tags under "Entries". Build choices are in D-61.
 
 ### Done when
 
@@ -634,8 +636,10 @@ Also in v1.1: Start-up timings moved out of Settings into the test app's Develop
 - [ ] Subscriptions and Investments open from Plan; search opens from every tab.
 - [ ] Hold an entry, Add again, save: both entries are there.
 - [ ] Type 120+45+30 as an amount; add three entries with Save and add another.
-- [ ] Swipe Entries back three months and forward again.
-- [ ] A saved entry glows where it lands.
+- [ ] Swipe Entries back three months and forward again; scrolling a long month never changes it.
+- [ ] A saved entry glows where it lands; an edit makes the changed values glow on the entry page.
+- [ ] Backdate an entry to another month: "Saved in <month> · Show" appears on Entries and Show opens it.
+- [ ] Earlier phone checks still hold on the v1.2 APK.
 
 ---
 
@@ -706,6 +710,16 @@ Every earlier *Done when* line (v0.2 to v0.9), sorted into what an automatic tes
 | v0.8 | Gemini answers when Groq is off | The cloud function's own tests (CI job `ai-function`) |
 | v0.9 | Widget and quick add | `WidgetTest`, `QuickAddSaveTest` and **your phone** (from the home screen) |
 | v0.9 | Daily reminders, skipped when logged | `DailyRemindersTest` |
+| v1.2 | Vibrations | `TickGateTest`, `HapticsTest` and **your phone** (the feel) |
+| v1.2 | No-spend days | `NoSpendDaysTest` |
+| v1.2 | Reminder wording | `ReminderNoteTest` |
+| v1.2 | Widget templates | `WidgetTemplatesTest`, `TemplateQuickAddTest` and **your phone** (from the home screen) |
+| v1.2 | Back to where you were | `TrailTest`, screen test "Plan shortcut then Back" |
+| v1.2 | Plan shortcuts and search on every tab | Screen tests "Plan shortcut", "search on every tab" |
+| v1.2 | Add again | `AddAgainTest` |
+| v1.2 | Sums and Save and add another | `AmountSumTest`, `SumsAndAddAnotherTest` |
+| v1.2 | Swipe months | `MonthSwipeTest` and **your phone** (the gesture) |
+| v1.2 | Saved glow | `SavedGlowTest` and **your phone** (the look) |
 | v0.9 | Fast with ten years of data | `SpeedTest` |
 
 **Your phone, once on the v1.1 APK:** a recurring entry appears on its day without opening the app; Copy on a WhatsApp reminder; billed and unbilled against a real card statement; a reminder after restarting the phone; a PDF export looks clean; a fund's NAV matches a fund app; the widget and quick add from the home screen.
@@ -781,6 +795,11 @@ Every requirement in `README.md`, and the release that delivers it.
 | 11 Basics | Indian rupee default | v0.1 | Yes |
 | 11 Basics | Daily log reminder | v0.9 | Yes |
 | 11 Basics | Home your way (live editor) | v1.1 (11.2) | Yes |
+| 11 Basics | Widget template buttons | v1.2 (12.4) | Yes |
+| 11 Basics | Vibrations, Back trail, Plan shortcuts, search on every tab, swipe months, saved glow | v1.2 (12.1, 12.5, 12.6, 12.9, 12.10) | Yes |
+| 1 Transactions | Add again, press-and-hold menu, sums, Save and add another | v1.2 (12.7, 12.8) | Yes |
+| 9 Reports | No-spend days on the calendar | v1.2 (12.2) | Yes |
+| 11 Basics | Livelier daily reminder | v1.2 (12.3) | Yes |
 
 ---
 

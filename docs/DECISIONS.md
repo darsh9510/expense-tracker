@@ -9,6 +9,61 @@ Every important decision, newest first. Each entry says what was decided, why, a
 
 ---
 
+## D-64: The + buttons vibrate
+**Date:** 12 December 2026 · **Status:** Active
+
+**Decision:** The round + buttons (Add entry on Home and Entries, Add person on People) give a small tap vibration, following the Vibrations switch. Asked by Darsh on test build 456.
+
+**Why:** every main button should feel the same (spec 12.1).
+
+**Affects:** spec 12.1.
+
+---
+
+## D-63: A tidier Templates page and template picker
+**Date:** 12 December 2026 · **Status:** Active
+
+**Decision:** Asked by Darsh after trying the v1.2 test build:
+- The Templates page has roomier rows. Each shows an icon, the name, the amount (or "Amount typed each time"), how often it was used, and "On widget" when it is a widget button.
+- The top of the Templates page has an "Add to widget" row that opens Settings › Widget › Buttons.
+- On Add entry, the row of template chips is replaced by one "Use a template" button at the top, with the number of templates and an arrow. It opens a list: tap a name to fill the form, or tap the + beside it to add it straight away. The + replaces press and hold on a chip.
+
+**Why:** a row of chips gets crowded as templates grow, and the Templates page felt cramped.
+
+**Affects:** specs 2.8 and 12.4.
+
+---
+
+## D-62: Changes from Darsh's check of the v1.2 test build
+**Date:** 12 December 2026 · **Status:** Active
+
+**Decision:** After trying test build 453, Darsh asked for three changes:
+- Changing tab gives a small tick vibration (spec 12.1). It follows the Vibrations switch.
+- The "Your money" buttons on Plan sit three to a row, so all six are in view. Templates was the sixth and sat off the right edge, so it looked missing (spec 12.6).
+- The press-and-hold menu on an entry has rounder corners, and its Move to Trash row is a soft red (spec 12.7).
+
+**Why:** Darsh's feedback on the phone.
+
+**Affects:** specs 12.1, 12.6 and 12.7.
+
+---
+
+## D-61: How some v1.2 details were built
+**Date:** 12 December 2026 · **Status:** Active (waiting for Darsh's check on the v1.2 test APK)
+
+**Decision:** Small choices made while building v1.2, within the approved specs:
+- The + − = keys for sums sit just under the amount box instead of on top of the keyboard, so they work the same on every screen (spec 12.8).
+- Save and add another shows on a plain new entry, Add again and a widget template that needed details; not on refunds, card bills, subscription payments, event bills or edits (spec 12.8).
+- On Entries the list scrolls to a saved entry before it glows; other lists only glow (spec 12.10).
+- Adding money to a goal has no vibration (spec 12.1).
+- Default account, Categories and Tags stay in Settings under "Entries" (spec 12.6).
+
+**Why:** simpler and steadier to build; each can change if Darsh prefers otherwise on the test APK.
+
+**Affects:** specs 12.1, 12.6, 12.8 and 12.10.
+
+---
+
 ## D-60: What v1.2 builds
 **Date:** 12 December 2026 · **Status:** Active
 
