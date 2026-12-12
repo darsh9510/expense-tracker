@@ -1,5 +1,6 @@
 package com.darsh.expensetracker.feature.transactions.data
 
+import com.darsh.expensetracker.core.common.AccountMoney
 import com.darsh.expensetracker.core.database.SettingsStore
 import com.darsh.expensetracker.core.database.accounts.moveOpeningDate
 import com.darsh.expensetracker.core.database.dao.AccountDao
@@ -57,6 +58,9 @@ data class SavedEntry(
 }
 
 /** An entry in Trash with when it was deleted (spec 2.11). */
+/** An entry on an account's page with what it did to that account's balance: + in, - out (spec 13.1). */
+data class AccountEntry(val row: EntryRow, val changePaise: Long)
+
 data class TrashItem(
     val row: EntryRow,
     val deletedAt: Long?,
@@ -93,6 +97,29 @@ class EntryRepository @Inject constructor(
         val (from, to) = EntryList.monthRange(month)
         return dao.observeBetween(from, to).map { rows -> rows.map { it.toRow() } }
     }
+
+    /**
+     * One account's entries for a month, newest first, each with what it did to the account's balance (spec 13.1).
+     * Entries dated before the account's opening date [openingDate] are listed but change nothing (spec 10.1).
+     */
+    fun observeAccountMonth(accountId: String, openingDate: String, month: YearMonth): Flow<List<AccountEntry>> {
+        val (from, to) = EntryList.monthRange(month)
+        return kotlinx.coroutines.flow.combine(
+            dao.observeFromAccountBetween(accountId, from, to),
+            dao.observeIntoAccountBetween(accountId, from, to),
+        ) { outs, ins ->
+            fun counted(r: EntryListRow) = r.date >= openingDate
+            val all = outs.map { AccountEntry(it.toRow(), if (counted(it)) AccountMoney.change(it.type, it.direction, it.amountPaise, false) else 0) } +
+                ins.map { AccountEntry(it.toRow(), if (counted(it)) AccountMoney.change(it.type, it.direction, it.amountPaise, true) else 0) }
+            all.sortedWith(compareByDescending<AccountEntry> { it.row.date }.thenBy { it.row.time == null }.thenByDescending { it.row.time ?: "" })
+        }
+    }
+
+    /** Each month's net change on an account, for its balance line (spec 13.1). */
+    fun observeAccountMonthChanges(accountId: String): Flow<Map<YearMonth, Long>> =
+        dao.observeMonthChanges(accountId).map { rows ->
+            rows.groupBy { YearMonth.parse(it.month) }.mapValues { (_, v) -> v.sumOf { it.changePaise } }
+        }
 
     /** Entries between two days (inclusive), for Home's week and today totals (spec 11.2). */
     fun observeBetween(from: String, to: String): Flow<List<EntryRow>> = dao.observeBetween(from, to).map { rows -> rows.map { it.toRow() } }

@@ -53,6 +53,8 @@ fun CardScreen(
     notificationsAllowed: Boolean = true,
     onAllowNotifications: () -> Unit = {},
     extra: @Composable ColumnScope.(CardView) -> Unit = {},
+    /** The account page's buttons, balance line and entries (spec 13.1), under the bill. */
+    below: @Composable ColumnScope.() -> Unit = {},
 ) {
     val accounts by viewModel.accounts.collectAsStateWithLifecycle()
     val cards by viewModel.cardViews.collectAsStateWithLifecycle()
@@ -78,6 +80,7 @@ fun CardScreen(
                     style = MaterialTheme.typography.bodyLarge,
                 )
                 PrimaryButton(text = "Add bill days", onClick = onEdit, modifier = Modifier.fillMaxWidth())
+                below()
                 return@Column
             }
             val s = view.status
@@ -132,6 +135,7 @@ fun CardScreen(
                 onAllowNotifications = onAllowNotifications,
             )
             extra(view)
+            below()
         }
     }
 }

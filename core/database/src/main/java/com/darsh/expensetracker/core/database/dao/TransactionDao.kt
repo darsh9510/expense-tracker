@@ -7,8 +7,64 @@ import kotlinx.coroutines.flow.Flow
 import com.darsh.expensetracker.core.database.entity.TransactionEntity
 
 /** Reads and writes the `transactions` table. Grows with each v0.2 feature. */
+/** The columns of an entry row in a list (EntryListRow), for the account page queries (spec 13.1). */
+private const val ROW_COLUMNS = """
+        SELECT t.id, t.type, t.amount_paise AS amountPaise, t.my_share_paise AS mySharePaise, t.date, t.time, t.note,
+               t.refund_of_id AS refundOfId, t.recurring_rule_id AS recurringRuleId, t.category_id AS categoryId, c.name AS categoryName, s.name AS subcategoryName,
+               c.icon AS categoryIcon, c.color AS categoryColor,
+               a.name AS accountName, b.name AS toAccountName, t.direction, pp.name AS personName, pb.name AS paidByName,
+               (SELECT l.kind FROM ledger_entries l WHERE l.transaction_id = t.id AND l.is_deleted = 0 LIMIT 1) AS debtKind
+        FROM transactions t
+        LEFT JOIN categories c ON c.id = t.category_id
+        LEFT JOIN categories s ON s.id = t.subcategory_id
+        LEFT JOIN accounts a ON a.id = t.account_id
+        LEFT JOIN accounts b ON b.id = t.to_account_id
+        LEFT JOIN people pp ON pp.id = t.person_id
+        LEFT JOIN people pb ON pb.id = t.paid_by_person_id
+"""
+private const val ROW_ORDER = " ORDER BY t.date DESC, (t.time IS NULL) ASC, t.time DESC, t.created_at DESC"
+
+/** One month's net change on an account (spec 13.1), "yyyy-MM" and paise. */
+data class MonthChange(val month: String, val changePaise: Long)
+
 @Dao
 interface TransactionDao {
+
+    /** Entries whose account is [accountId], between two dates, newest first (spec 13.1). */
+    @Query(ROW_COLUMNS + " WHERE t.is_deleted = 0 AND t.account_id = :accountId AND t.date BETWEEN :fromDate AND :toDate" + ROW_ORDER)
+    fun observeFromAccountBetween(accountId: String, fromDate: String, toDate: String): Flow<List<EntryListRow>>
+
+    /** Transfers into [accountId] from another account, between two dates, newest first (spec 13.1). */
+    @Query(
+        ROW_COLUMNS + " WHERE t.is_deleted = 0 AND t.to_account_id = :accountId AND t.type = 'TRANSFER'" +
+            " AND (t.account_id IS NULL OR t.account_id != :accountId) AND t.date BETWEEN :fromDate AND :toDate" + ROW_ORDER,
+    )
+    fun observeIntoAccountBetween(accountId: String, fromDate: String, toDate: String): Flow<List<EntryListRow>>
+
+    /**
+     * Each month's net change on [accountId] from its opening date on, by the same rules as its balance (spec 13.1).
+     * The two halves (money from it, transfers into it) come as separate rows for the same month: add them up.
+     */
+    @Query(
+        """
+        SELECT substr(t.date, 1, 7) AS month, SUM(CASE
+                   WHEN t.type IN ('INCOME', 'REFUND') THEN t.amount_paise
+                   WHEN t.type IN ('EXPENSE', 'TRANSFER') THEN -t.amount_paise
+                   WHEN t.type IN ('DEBT', 'ADJUSTMENT') AND t.direction = 'IN' THEN t.amount_paise
+                   WHEN t.type IN ('DEBT', 'ADJUSTMENT') AND t.direction = 'OUT' THEN -t.amount_paise
+                   ELSE 0 END) AS changePaise
+        FROM transactions t JOIN accounts a ON a.id = t.account_id
+        WHERE t.account_id = :accountId AND t.is_deleted = 0 AND t.date >= a.opening_date
+        GROUP BY substr(t.date, 1, 7)
+        UNION ALL
+        SELECT substr(t.date, 1, 7) AS month, SUM(t.amount_paise) AS changePaise
+        FROM transactions t JOIN accounts a ON a.id = t.to_account_id
+        WHERE t.to_account_id = :accountId AND t.type = 'TRANSFER' AND t.is_deleted = 0 AND t.date >= a.opening_date
+          AND (t.account_id IS NULL OR t.account_id != :accountId)
+        GROUP BY substr(t.date, 1, 7)
+        """,
+    )
+    fun observeMonthChanges(accountId: String): Flow<List<MonthChange>>
     @Upsert
     suspend fun upsert(transaction: TransactionEntity)
 
