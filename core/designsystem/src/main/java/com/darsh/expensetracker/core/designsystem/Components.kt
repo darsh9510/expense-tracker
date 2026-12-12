@@ -43,6 +43,12 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.style.TextOverflow
 import com.darsh.expensetracker.core.common.Money
+import com.darsh.expensetracker.core.common.AmountSum
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.size
+import androidx.compose.ui.focus.onFocusChanged
+import androidx.compose.ui.platform.testTag
 
 // Common building blocks, made once and reused on every screen (spec 1.6).
 
@@ -157,23 +163,67 @@ fun AmountField(
     modifier: Modifier = Modifier,
     /** The main amount of a screen, such as Add entry's (spec 9.8): shown in large type. */
     large: Boolean = false,
+    /** Sums like 120 + 45 (spec 12.8): + − = keys while typing, and the result underneath. */
+    sums: Boolean = false,
 ) {
     // The typed text never holds commas: they are only drawn on screen (D-32), so a comma key does nothing.
     val (field, setField) = rememberSteadyText(value.replace(",", ""), onValueChange)
     val style = if (large) MaterialTheme.typography.headlineMedium else LocalTextStyle.current
+    var focused by remember { mutableStateOf(false) }
+    Column(modifier.fillMaxWidth()) {
     OutlinedTextField(
         value = field,
-        onValueChange = { new ->
-            if (',' !in new.text && (new.text.isEmpty() || new.text == "." || Money.parse(new.text) != null)) setField(new)
-        },
+        onValueChange = { new -> if (typable(new.text, sums)) setField(new) },
         visualTransformation = IndianCommas,
         label = { Text(label) },
         prefix = { Text("₹", style = style) },
         textStyle = style,
         singleLine = true,
         keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal),
-        modifier = modifier.fillMaxWidth(),
+        modifier = Modifier.fillMaxWidth().onFocusChanged { focused = it.isFocused },
     )
+    if (sums) SumHelp(field, setField, focused, Alignment.Start)
+    }
+}
+
+/** What an amount box accepts while typing: an amount Money.parse reads, or with [sums], amounts joined by + or −. */
+private fun typable(text: String, sums: Boolean): Boolean =
+    if (sums) AmountSum.accepts(text)
+    else ',' !in text && (text.isEmpty() || text == "." || Money.parse(text) != null)
+
+/**
+ * Spec 12.8: the "120 + 45 + 30 = ₹195" line under the amount, and while the box is in use, + − = keys
+ * (the phone's number keyboard has no plus key). = puts the result in the box; Save uses it anyway.
+ */
+@Composable
+private fun SumHelp(field: TextFieldValue, setField: (TextFieldValue) -> Unit, focused: Boolean, align: Alignment.Horizontal) {
+    val put = { text: String -> setField(TextFieldValue(text, TextRange(text.length))) }
+    Column(Modifier.fillMaxWidth(), horizontalAlignment = align) {
+        AmountSum.line(field.text)?.let { line ->
+            Text(line, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.testTag("sum-line"))
+        }
+        if (focused) {
+            Row(horizontalArrangement = Arrangement.spacedBy(Spacing.sm), modifier = Modifier.padding(top = Spacing.xs)) {
+                val ends = field.text.lastOrNull()
+                val canAddSign = field.text.isNotEmpty() && ends != '+' && ends != '-' && ends != '.'
+                SumKey("+", "Plus", enabled = canAddSign) { put(field.text + "+") }
+                SumKey("−", "Minus", enabled = canAddSign) { put(field.text + "-") }
+                SumKey("=", "Work out the sum", enabled = AmountSum.isSum(field.text) && AmountSum.result(field.text) != null) {
+                    AmountSum.result(field.text)?.let(put)
+                }
+            }
+        }
+    }
+}
+
+@Composable
+private fun SumKey(text: String, name: String, enabled: Boolean, onClick: () -> Unit) {
+    androidx.compose.material3.FilledTonalButton(
+        onClick = onClick,
+        enabled = enabled,
+        modifier = Modifier.size(width = 64.dp, height = 48.dp).semantics { contentDescription = name }.testTag("sum-key-$text"),
+        contentPadding = androidx.compose.foundation.layout.PaddingValues(0.dp),
+    ) { Text(text, style = MaterialTheme.typography.titleLarge) }
 }
 
 /** Shows an amount in red (spending) or green (income), never cut off. */
@@ -206,7 +256,7 @@ fun KeyboardSpace() {
  * The commas are only drawn, so the cursor and the saved amount are never affected.
  */
 val IndianCommas = VisualTransformation { text ->
-    val (shown, at) = Money.groupTyped(text.text)
+    val (shown, at) = AmountSum.groupTyped(text.text)
     TransformedText(
         AnnotatedString(shown),
         object : OffsetMapping {
@@ -234,8 +284,16 @@ val RupeeCommas = VisualTransformation { text ->
  * only amounts Money.parse reads, and commas are only drawn.
  */
 @Composable
-fun BigAmountField(value: String, onValueChange: (String) -> Unit, modifier: Modifier = Modifier, label: String = "How much?") {
+fun BigAmountField(
+    value: String,
+    onValueChange: (String) -> Unit,
+    modifier: Modifier = Modifier,
+    label: String = "How much?",
+    /** Sums like 120 + 45 (spec 12.8). */
+    sums: Boolean = false,
+) {
     val (field, setField) = rememberSteadyText(value.replace(",", ""), onValueChange)
+    var focused by remember { mutableStateOf(false) }
     val style = MaterialTheme.typography.displayMedium.copy(
         fontWeight = FontWeight.Bold,
         textAlign = TextAlign.Center,
@@ -245,15 +303,13 @@ fun BigAmountField(value: String, onValueChange: (String) -> Unit, modifier: Mod
         Text(label, style = MaterialTheme.typography.labelLarge, color = MaterialTheme.colorScheme.onSurfaceVariant)
         BasicTextField(
             value = field,
-            onValueChange = { new ->
-                if (',' !in new.text && (new.text.isEmpty() || new.text == "." || Money.parse(new.text) != null)) setField(new)
-            },
+            onValueChange = { new -> if (typable(new.text, sums)) setField(new) },
             textStyle = style,
             singleLine = true,
             visualTransformation = if (field.text.isEmpty()) VisualTransformation.None else RupeeCommas,
             keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal),
             cursorBrush = SolidColor(MaterialTheme.colorScheme.primary),
-            modifier = Modifier.fillMaxWidth().semantics { contentDescription = "Amount" },
+            modifier = Modifier.fillMaxWidth().semantics { contentDescription = "Amount" }.onFocusChanged { focused = it.isFocused },
             decorationBox = { inner ->
                 Box(Modifier.fillMaxWidth(), contentAlignment = Alignment.Center) {
                     if (field.text.isEmpty()) Text("₹ 0", style = style.copy(color = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.5f)))
@@ -261,5 +317,6 @@ fun BigAmountField(value: String, onValueChange: (String) -> Unit, modifier: Mod
                 }
             },
         )
+        if (sums) SumHelp(field, setField, focused, Alignment.CenterHorizontally)
     }
 }

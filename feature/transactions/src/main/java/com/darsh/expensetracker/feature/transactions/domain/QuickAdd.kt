@@ -21,7 +21,7 @@ object QuickAdd {
         EntryForm(type = if (type in types) type else EntryType.EXPENSE, accountId = accountId, date = today)
 
     /** Save needs only an amount above ₹0 and a category. */
-    fun canSave(form: EntryForm): Boolean = (Money.parse(form.amountText.trim()) ?: 0L) > 0 && form.categoryId != null
+    fun canSave(form: EntryForm): Boolean = (com.darsh.expensetracker.core.common.AmountSum.paise(form.amountText) ?: 0L) > 0 && form.categoryId != null
 
     /** Closing asks "Discard this entry?" only once an amount is typed. */
     fun asksToDiscard(form: EntryForm): Boolean = form.amountText.isNotBlank()
@@ -29,7 +29,7 @@ object QuickAdd {
     /** "More details" opens the full entry screen with everything typed so far. */
     fun prefillOf(form: EntryForm): EntryPrefill = EntryPrefill(
         type = form.type,
-        amountPaise = Money.parse(form.amountText.trim())?.coerceAtLeast(0) ?: 0,
+        amountPaise = com.darsh.expensetracker.core.common.AmountSum.paise(form.amountText)?.coerceAtLeast(0) ?: 0,
         accountId = form.accountId,
         categoryId = form.categoryId,
         subcategoryId = form.subcategoryId,

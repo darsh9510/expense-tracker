@@ -126,7 +126,7 @@ class QuickAddViewModel @Inject constructor(
         entries.save(null, f)
             .onSuccess {
                 val name = categories.value.firstOrNull { it.id == f.categoryId }?.name
-                onSaved(QuickAdd.savedText(Money.parse(f.amountText.trim()) ?: 0, name))
+                onSaved(QuickAdd.savedText(com.darsh.expensetracker.core.common.AmountSum.paise(f.amountText) ?: 0, name))
             }
             .onFailure { _message.value = it.message }
     }

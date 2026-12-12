@@ -30,14 +30,14 @@ object Templates {
     /** What a form becomes as a template. A blank or zero amount is left out, so it's typed each time. */
     fun draftOf(form: EntryForm): EntryDraft = EntryDraft(
         type = form.type,
-        amountPaise = Money.parse(form.amountText.trim())?.takeIf { it > 0 },
+        amountPaise = com.darsh.expensetracker.core.common.AmountSum.paise(form.amountText)?.takeIf { it > 0 },
         categoryId = form.categoryId,
         subcategoryId = form.subcategoryId,
         accountId = form.accountId,
         toAccountId = if (form.type == EntryType.TRANSFER) form.toAccountId else null,
         note = form.note.trim().ifEmpty { null },
         tags = EntryForm.cleanTags(form.tags),
-        split = form.split?.takeIf { form.type == EntryType.EXPENSE }?.toPlan(Money.parse(form.amountText.trim()) ?: 0),
+        split = form.split?.takeIf { form.type == EntryType.EXPENSE }?.toPlan(com.darsh.expensetracker.core.common.AmountSum.paise(form.amountText) ?: 0),
     )
 
     /** Most used first; ties keep the order they were made in. */

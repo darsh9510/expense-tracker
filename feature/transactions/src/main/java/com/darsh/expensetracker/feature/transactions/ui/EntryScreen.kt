@@ -137,6 +137,10 @@ fun EntryScreen(
     fromTemplate: String? = null,
     /** Add again (spec 12.7): a new entry filled from this one. */
     copyOf: String? = null,
+    /** Shows Save and add another next to Save (spec 12.8): only for a plain new entry. */
+    addAnother: Boolean = false,
+    /** Each entry saved with Save and add another (the form stays open). */
+    onAddedAnother: (SavedEntry) -> Unit = {},
 ) {
     LaunchedEffect(entryId, refundOf, fromRule, payCard, prefill, template, fromTemplate, copyOf) {
         if (template != null) viewModel.startTemplate(template.id) else viewModel.start(entryId, refundOf, fromRule, payCard, prefill, fromTemplate, copyOf)
@@ -147,6 +151,7 @@ fun EntryScreen(
     val loadedId by viewModel.loadedId.collectAsStateWithLifecycle()
     val form by viewModel.form.collectAsStateWithLifecycle()
     val message by viewModel.message.collectAsStateWithLifecycle()
+    val addedLine by viewModel.addedLine.collectAsStateWithLifecycle()
     // Spec 12.1: a tick when Save works, a double buzz when it can't, and a firmer one for Trash.
     val haptics = LocalHaptics.current
     LaunchedEffect(message) { if (message != null) haptics.perform(Feel.REJECT) }
@@ -208,14 +213,28 @@ fun EntryScreen(
         bottomBar = {
             if (ready) {
                 Surface(color = MaterialTheme.colorScheme.background) {
-                    PrimaryButton(
-                        text = if (template != null) "Save template" else EntryLayout.saveLabel(form.type),
-                        onClick = {
-                            if (template != null) viewModel.saveTemplate(template.id) { haptics.perform(Feel.CONFIRM); onTemplateSaved() }
-                            else viewModel.save(entryId, savedFeel)
-                        },
-                        modifier = Modifier.fillMaxWidth().navigationBarsPadding().imePadding().padding(horizontal = Spacing.md, vertical = Spacing.sm),
-                    )
+                    Row(
+                        Modifier.fillMaxWidth().navigationBarsPadding().imePadding().padding(horizontal = Spacing.md, vertical = Spacing.sm),
+                        horizontalArrangement = Arrangement.spacedBy(Spacing.sm),
+                        verticalAlignment = Alignment.CenterVertically,
+                    ) {
+                        // Save and add another (spec 12.8): saves, then clears the form for the next one.
+                        if (addAnother && template == null && entryId == null && form.type != EntryType.REFUND) {
+                            com.darsh.expensetracker.core.designsystem.SecondaryButton(
+                                text = "Save and add another",
+                                onClick = { viewModel.saveAndAddAnother { s -> haptics.perform(Feel.CONFIRM); onAddedAnother(s); runCatching { amountFocus.requestFocus() } } },
+                                modifier = Modifier.weight(1f).testTag("save-add-another"),
+                            )
+                        }
+                        PrimaryButton(
+                            text = if (template != null) "Save template" else EntryLayout.saveLabel(form.type),
+                            onClick = {
+                                if (template != null) viewModel.saveTemplate(template.id) { haptics.perform(Feel.CONFIRM); onTemplateSaved() }
+                                else viewModel.save(entryId, savedFeel)
+                            },
+                            modifier = Modifier.weight(1f),
+                        )
+                    }
                 }
             }
         },
@@ -227,6 +246,13 @@ fun EntryScreen(
             Modifier.padding(padding).fillMaxSize().verticalScroll(rememberScrollState()).padding(horizontal = Spacing.md),
             verticalArrangement = Arrangement.spacedBy(Spacing.sm),
         ) {
+            // "Saved Lunch ₹220 · 3 added" after Save and add another (spec 12.8).
+            addedLine?.let { line ->
+                Row(Modifier.fillMaxWidth().padding(top = Spacing.sm).testTag("added-line"), verticalAlignment = Alignment.CenterVertically) {
+                    AppIconView(AppIcon.Check, null, tint = MaterialTheme.colorScheme.primary)
+                    Text("  $line", style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.primary)
+                }
+            }
             // A template's name comes first (spec 12.4).
             if (template != null) {
                 OutlinedTextField(
@@ -262,6 +288,7 @@ fun EntryScreen(
                 value = form.amountText,
                 onValueChange = { v -> viewModel.update { it.copy(amountText = v) } },
                 modifier = Modifier.padding(vertical = Spacing.lg).focusRequester(amountFocus),
+                sums = template == null,
             )
 
             // 2. Category: one row saying what's chosen, the four most used right under it, all of them in a sheet.
@@ -395,7 +422,7 @@ fun EntryScreen(
                         if (canSplit) {
                             SplitEditor(
                                 split = form.split,
-                                totalPaise = Money.parse(form.amountText.trim())?.takeIf { it > 0 },
+                                totalPaise = com.darsh.expensetracker.core.common.AmountSum.paise(form.amountText)?.takeIf { it > 0 },
                                 people = people,
                                 onChange = viewModel::updateSplit,
                                 onAddPerson = viewModel::addPerson,
