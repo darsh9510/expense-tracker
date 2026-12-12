@@ -254,7 +254,8 @@ abstract class ScreenPictures(private val look: String, private val fontScale: F
         val bills = compose.onAllNodes(hasText("Bills") and hasClickAction())
         repeat(10) { if (bills.fetchSemanticsNodes().isEmpty()) settle() }
         if (bills.fetchSemanticsNodes().isEmpty()) throw AssertionError("No Bills on Home. On screen: " + screenWords())
-        bills.onFirst().performClick()
+        // A semantics tap: with large text the row can sit under the tab bar.
+        bills.onFirst().performSemanticsAction(SemanticsActions.OnClick)
         settle()
         val total = compose.onAllNodes(hasTestTag("category-total"))
         repeat(10) { if (total.fetchSemanticsNodes().isEmpty()) settle() }
