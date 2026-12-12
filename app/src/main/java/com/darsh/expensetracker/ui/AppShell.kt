@@ -288,7 +288,19 @@ fun AppShell(viewModel: AppViewModel) {
     val openRoute by viewModel.openRoute.collectAsStateWithLifecycle()
     LaunchedEffect(openRoute) {
         openRoute?.let {
-            startAt(it)
+            when (it) {
+                // The weekly recap (spec 13.6) opens a tab rather than a page.
+                com.darsh.expensetracker.reminders.WeeklyRecapNotifier.ROUTE_REPORTS_WEEK -> {
+                    setTrail(Trail(), true)
+                    reportsViewModel.showThisWeek()
+                    currentName = Screen.Reports.name
+                }
+                com.darsh.expensetracker.reminders.WeeklyRecapNotifier.ROUTE_ENTRIES -> {
+                    setTrail(Trail(), true)
+                    currentName = Screen.Transactions.name
+                }
+                else -> startAt(it)
+            }
             viewModel.consumeOpenRoute()
         }
     }

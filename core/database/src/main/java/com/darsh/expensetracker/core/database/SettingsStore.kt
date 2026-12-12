@@ -77,6 +77,10 @@ class SettingsStore @Inject constructor(private val dao: SettingsDao) {
         HomeLayout("home_layout", "", SYNCED),
         /** The "running ahead" line closed today (spec 13.5), as "yyyy-MM-dd|categoryId". */
         RunningAheadClosed("running_ahead_closed", "", DEVICE),
+        /** The Sunday evening recap (spec 13.6): on or off, its time, and the day it last showed. */
+        WeeklyRecapOn("weekly_recap_on", "true", DEVICE),
+        WeeklyRecapTime("weekly_recap_time", "19:00", DEVICE),
+        WeeklyRecapLastDay("weekly_recap_last_day", "", DEVICE),
     }
 
     fun observeString(key: Key): Flow<String> = dao.observe(key.key).map { it?.value ?: key.default }
