@@ -144,6 +144,7 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import com.darsh.expensetracker.AppViewModel
 import com.darsh.expensetracker.core.common.Screen
+import com.darsh.expensetracker.core.common.Trail
 import com.darsh.expensetracker.core.common.ShellNavigation
 import com.darsh.expensetracker.core.designsystem.AppIcon
 import com.darsh.expensetracker.core.designsystem.AppIconView
@@ -163,8 +164,26 @@ fun AppShell(viewModel: AppViewModel) {
     val current = Screen.valueOf(currentName)
     // New screens stay behind the developer switch until their release (none right now: v0.8 is released).
 
-    // Screens opened on top of the tabs, such as Accounts. Saved as text like "account_edit:<id>".
-    var route by rememberSaveable { mutableStateOf<String?>(null) }
+    // Screens opened on top of the tabs, such as Accounts, as a trail of routes like "account_edit:<id>" (spec 12.5).
+    // Saved as text, so it comes back when the phone closes the app in the background.
+    var trailText by rememberSaveable { mutableStateOf("") }
+    // True when the last move went back, so the page slides out the right way.
+    var wentBack by remember { mutableStateOf(false) }
+    val setTrail = { t: Trail, back: Boolean -> wentBack = back; trailText = t.encode() }
+    // Setting "route" opens a page on the trail; null is one step back.
+    var route: String? by RouteSetter(
+        get = { Trail.decode(trailText).top },
+        set = { to ->
+            val now = Trail.decode(trailText)
+            if (to == null) setTrail(now.back(::parentOf), true)
+            else { val next = now.go(to); setTrail(next, next.routes.size <= now.routes.size) }
+        },
+    )
+    val back: () -> Unit = { route = null }
+    // A form that finishes on a new page, or a page that only redirects, swaps itself for that page.
+    val replaceWith = { to: String? -> setTrail(Trail.decode(trailText).replace(to), to == null) }
+    // A notification, the widget or quick add starts a new trail.
+    val startAt = { to: String -> setTrail(Trail.of(to), false) }
     // Each tab keeps its scroll position while a screen is open on top of it, and when you switch tabs (Darsh, 11 Dec 2026).
     val tabState = androidx.compose.runtime.saveable.rememberSaveableStateHolder()
     val accountsViewModel: AccountsViewModel = hiltViewModel()
@@ -210,13 +229,14 @@ fun AppShell(viewModel: AppViewModel) {
     val makeRecurring = { start: RecurringStart ->
         recurringViewModel.startNew(start)
         recurringBack = null
-        route = ROUTE_RECURRING_EDIT
+        // The rule editor takes the entry form's place, so Done goes back to where the form was opened.
+        replaceWith(ROUTE_RECURRING_EDIT)
     }
     // A "Remind me" notification was tapped: open its entry, filled in (spec 2.7).
     val openRule by viewModel.openRecurring.collectAsStateWithLifecycle()
     LaunchedEffect(openRule) {
         openRule?.let { (ruleId, date) ->
-            route = "$ROUTE_ENTRY_RULE:$ruleId:$date"
+            startAt("$ROUTE_ENTRY_RULE:$ruleId:$date")
             viewModel.consumeOpenRecurring()
         }
     }
@@ -250,39 +270,39 @@ fun AppShell(viewModel: AppViewModel) {
     }
     // "More details" from quick add (spec 9.1): a new entry filled in with what was typed there.
     val openPrefill by viewModel.openPrefill.collectAsStateWithLifecycle()
-    LaunchedEffect(openPrefill) { if (openPrefill != null) route = ROUTE_ENTRY_PREFILL }
+    LaunchedEffect(openPrefill) { if (openPrefill != null) startAt(ROUTE_ENTRY_PREFILL) }
     // A reminder was tapped: open the screen it is about (spec 4.1).
     val openRoute by viewModel.openRoute.collectAsStateWithLifecycle()
     LaunchedEffect(openRoute) {
         openRoute?.let {
-            route = it
+            startAt(it)
             viewModel.consumeOpenRoute()
         }
     }
-    // An entry opened from search goes back to the search results when closed.
-    var backToSearch by rememberSaveable { mutableStateOf(false) }
-    val closeEntry: () -> Unit = { route = if (backToSearch) ROUTE_SEARCH else null }
+    // Closing an entry goes back to the page it was opened from: search, a person, a budget... (spec 12.5).
+    val closeEntry: () -> Unit = back
     val afterSave = { saved: com.darsh.expensetracker.feature.transactions.data.SavedEntry ->
-        // No "Saved" bar with Undo any more (D-44): the entry just closes. A deleted entry is still in Trash.
-        closeEntry()
+        // No "Saved" bar with Undo any more (D-44): the form just closes. A deleted entry is still in Trash,
+        // and its pages close with it, back to where it was opened.
+        if (saved.action == com.darsh.expensetracker.feature.transactions.domain.HistoryAction.DELETE) {
+            val t = Trail.decode(trailText)
+            setTrail(t.dropAbout(saved.id).let { if (it.routes.size == t.routes.size) it.back(::parentOf) else it }, true)
+        } else {
+            back()
+        }
     }
 
     // Screens slide in from the right as you go deeper and back out to the right (spec 9.6), in 250 ms.
     // Compose follows the phone's "Remove animations" setting, so they simply switch when it is on.
     AnimatedContent(
         targetState = route,
-        transitionSpec = { ScreenMotion.between(initialState, targetState, ::parentOf) },
+        transitionSpec = { ScreenMotion.between(initialState, targetState, wentBack) },
         label = "screens",
     ) { shownRoute ->
     if (shownRoute != null) {
         val r: String = shownRoute
         BackHandler {
-            when {
-                backToSearch && r.startsWith("$ROUTE_ENTRY_VIEW:") -> closeEntry()
-                r.startsWith("$ROUTE_ENTRY_VIEW:") -> closeEntry()
-                r == ROUTE_RECURRING_EDIT -> route = recurringBack
-                else -> route = parentOf(r)
-            }
+            if (r == ROUTE_RECURRING_EDIT && recurringBack != null) route = recurringBack else back()
         }
         when {
             r == ROUTE_ACCOUNTS -> AccountsScreen(
@@ -296,7 +316,7 @@ fun AppShell(viewModel: AppViewModel) {
             r.startsWith("$ROUTE_CARD:") -> {
                 val id = r.substringAfter(":")
                 CardScreen(
-                    accountsViewModel, accountId = id, onBack = { route = ROUTE_ACCOUNTS }, onEdit = { route = "$ROUTE_ACCOUNT_EDIT:$id" },
+                    accountsViewModel, accountId = id, onBack = { back() }, onEdit = { route = "$ROUTE_ACCOUNT_EDIT:$id" },
                     onPay = { paise -> route = "$ROUTE_PAY_CARD:$id:$paise" },
                     notificationsAllowed = notificationsAllowed,
                     onAllowNotifications = askForNotifications,
@@ -306,14 +326,14 @@ fun AppShell(viewModel: AppViewModel) {
             r.startsWith("$ROUTE_PAY_CARD:") -> {
                 val (cardId, paise) = r.substringAfter(":").split(":").let { it[0] to it[1].toLong() }
                 EntryScreen(
-                    entryViewModel, entryId = null, onSaved = { route = "$ROUTE_CARD:$cardId" },
-                    onClose = { route = "$ROUTE_CARD:$cardId" }, payCard = cardId to paise,
+                    entryViewModel, entryId = null, onSaved = { back() },
+                    onClose = { back() }, payCard = cardId to paise,
                 )
             }
-            r == ROUTE_ACCOUNT_NEW -> AccountEditScreen(accountsViewModel, accountId = null, onDone = { route = ROUTE_ACCOUNTS })
+            r == ROUTE_ACCOUNT_NEW -> AccountEditScreen(accountsViewModel, accountId = null, onDone = { back() })
             r.startsWith("$ROUTE_ACCOUNT_EDIT:") ->
                 AccountEditScreen(
-                    accountsViewModel, accountId = r.substringAfter(":"), onDone = { route = ROUTE_ACCOUNTS },
+                    accountsViewModel, accountId = r.substringAfter(":"), onDone = { back() },
                     onOpenEntry = { id -> route = "$ROUTE_OPEN:$id" },
                 )
             r == ROUTE_ENTRY_PREFILL -> openPrefill?.let { prefill ->
@@ -335,7 +355,7 @@ fun AppShell(viewModel: AppViewModel) {
             r.startsWith("$ROUTE_PERSON_EDIT:") -> {
                 val id = r.substringAfter(":")
                 // Back from editing goes to the person's screen, unless they were just deleted.
-                PersonEditScreen(peopleViewModel, personId = id, onDone = { route = "$ROUTE_PERSON:$id" }, onDeleted = { route = null })
+                PersonEditScreen(peopleViewModel, personId = id, onDone = { back() }, onDeleted = { setTrail(Trail.decode(trailText).dropAbout(id), true) })
             }
             r.startsWith("$ROUTE_PERSON:") -> {
                 val id = r.substringAfter(":")
@@ -357,19 +377,20 @@ fun AppShell(viewModel: AppViewModel) {
                 val personId = r.substringAfter(":")
                 SettleScreen(
                     settleViewModel, personId = personId, settleId = null,
-                    onSaved = { msg -> personNotice = msg; route = "$ROUTE_PERSON:$personId" },
-                    onClose = { route = "$ROUTE_PERSON:$personId" },
+                    onSaved = { msg -> personNotice = msg; back() },
+                    onClose = { back() },
                 )
             }
             // A loan (spec 3.6), from a person's screen ("loan_new:<person>:lend") or the + button (no person yet).
             r.startsWith("$ROUTE_LOAN_NEW:") -> {
                 val (personId, way) = r.substringAfter(":").split(":", limit = 2).let { it[0].ifEmpty { null } to it.getOrElse(1) { "lend" } }
                 LaunchedEffect(r) { settleViewModel.startLoan(personId, lend = way == "lend") }
-                val back = { (settleViewModel.form.value?.personId?.ifEmpty { null } ?: personId)?.let { "$ROUTE_PERSON:$it" } }
+                val personPage = { (settleViewModel.form.value?.personId?.ifEmpty { null } ?: personId)?.let { "$ROUTE_PERSON:$it" } }
                 SettleScreen(
                     settleViewModel, personId = null, settleId = null, started = true,
-                    onSaved = { msg -> personNotice = msg; route = back() },
-                    onClose = { route = if (personId == null) null else "$ROUTE_PERSON:$personId" },
+                    // A loan made from the + button shows the person afterwards, in the form's place.
+                    onSaved = { msg -> personNotice = msg; personPage()?.let { replaceWith(it) } ?: back() },
+                    onClose = { back() },
                 )
             }
             // WhatsApp reminder (spec 3.9): "remind:<person>:" or "remind:<person>:<event>".
@@ -377,7 +398,7 @@ fun AppShell(viewModel: AppViewModel) {
                 val (personId, eventId) = r.substringAfter(":").split(":", limit = 2).let { it[0] to it.getOrElse(1) { "" }.ifEmpty { null } }
                 ReminderScreen(
                     reminderViewModel, personId = personId, eventId = eventId,
-                    onBack = { route = eventId?.let { "$ROUTE_EVENT:$it" } ?: "$ROUTE_PERSON:$personId" },
+                    onBack = { back() },
                 )
             }
             // Subscriptions (spec 4.4).
@@ -390,7 +411,7 @@ fun AppShell(viewModel: AppViewModel) {
             r == ROUTE_SUBSCRIPTION_NEW || r.startsWith("$ROUTE_SUBSCRIPTION:") -> SubscriptionEditScreen(
                 subscriptionsViewModel,
                 subscriptionId = if (r == ROUTE_SUBSCRIPTION_NEW) null else r.substringAfter(":"),
-                onDone = { route = ROUTE_SUBSCRIPTIONS },
+                onDone = { back() },
                 notificationsAllowed = notificationsAllowed,
                 onAllowNotifications = askForNotifications,
             )
@@ -411,9 +432,9 @@ fun AppShell(viewModel: AppViewModel) {
                         entryViewModel, entryId = null, prefill = prefill,
                         onSaved = { saved ->
                             subscriptionsViewModel.markPaid(id, saved.id, java.time.LocalDate.parse(s.nextDueDate))
-                            route = "$ROUTE_SUBSCRIPTION:$id"
+                            back()
                         },
-                        onClose = { route = "$ROUTE_SUBSCRIPTION:$id" },
+                        onClose = { back() },
                     )
                 }
             }
@@ -423,23 +444,23 @@ fun AppShell(viewModel: AppViewModel) {
                 onBack = { route = null },
                 onEditSalary = { route = ROUTE_INCOME_SALARY },
             )
-            r == ROUTE_INCOME_SALARY -> SalaryScreen(incomeViewModel, onDone = { route = ROUTE_INCOME })
+            r == ROUTE_INCOME_SALARY -> SalaryScreen(incomeViewModel, onDone = { back() })
             r == ROUTE_EVENTS -> EventsScreen(
                 eventsViewModel,
                 onBack = { route = null },
                 onAdd = { route = ROUTE_EVENT_NEW },
                 onOpen = { id -> route = "$ROUTE_EVENT:$id" },
             )
-            r == ROUTE_EVENT_NEW -> EventEditScreen(eventsViewModel, eventId = null, onDone = { id -> route = id?.let { "$ROUTE_EVENT:$it" } ?: ROUTE_EVENTS })
+            r == ROUTE_EVENT_NEW -> EventEditScreen(eventsViewModel, eventId = null, onDone = { id -> if (id != null) replaceWith("$ROUTE_EVENT:$id") else back() })
             r.startsWith("$ROUTE_EVENT_EDIT:") -> {
                 val id = r.substringAfter(":")
-                EventEditScreen(eventsViewModel, eventId = id, onDone = { route = "$ROUTE_EVENT:$id" }, onDeleted = { route = ROUTE_EVENTS })
+                EventEditScreen(eventsViewModel, eventId = id, onDone = { back() }, onDeleted = { setTrail(Trail.decode(trailText).dropAbout(id), true) })
             }
             r.startsWith("$ROUTE_EVENT:") -> {
                 val id = r.substringAfter(":")
                 EventScreen(
                     eventsViewModel, eventId = id,
-                    onBack = { route = ROUTE_EVENTS },
+                    onBack = { back() },
                     onEdit = { route = "$ROUTE_EVENT_EDIT:$id" },
                     onSettle = { personId -> route = "$ROUTE_SETTLE_EVENT:$personId:$id" },
                     onOpenBill = { billId -> route = "$ROUTE_OPEN:$billId" },
@@ -458,7 +479,7 @@ fun AppShell(viewModel: AppViewModel) {
                 }
                 EntryScreen(
                     entryViewModel, entryId = null, prefill = prefill,
-                    onSaved = { route = "$ROUTE_EVENT:$id" }, onClose = { route = "$ROUTE_EVENT:$id" },
+                    onSaved = { back() }, onClose = { back() },
                 )
             }
             // "Settle this event" (spec 3.5): settle up with the event's amount, then back to the event.
@@ -467,16 +488,15 @@ fun AppShell(viewModel: AppViewModel) {
                 LaunchedEffect(r) { settleViewModel.startForEvent(personId, eventId) }
                 SettleScreen(
                     settleViewModel, personId = null, settleId = null, started = true,
-                    onSaved = { route = "$ROUTE_EVENT:$eventId" },
-                    onClose = { route = "$ROUTE_EVENT:$eventId" },
+                    onSaved = { back() },
+                    onClose = { back() },
                 )
             }
             r.startsWith("$ROUTE_SETTLE_EDIT:") -> {
-                val back = { settleViewModel.form.value?.personId?.let { "$ROUTE_PERSON:$it" } }
                 SettleScreen(
                     settleViewModel, personId = null, settleId = r.substringAfter(":"),
-                    onSaved = { msg -> personNotice = msg; route = back() },
-                    onClose = { route = back() },
+                    onSaved = { msg -> personNotice = msg; back() },
+                    onClose = { back() },
                 )
             }
             // Opens an entry from a list: loans and settle ups have their own screens (v0.3).
@@ -484,7 +504,8 @@ fun AppShell(viewModel: AppViewModel) {
                 val entryId = r.substringAfter(":")
                 LaunchedEffect(entryId) {
                     // Other entries open to their summary page first (spec 10.4 item 2).
-                    route = if (settleViewModel.opensHere(entryId)) "$ROUTE_SETTLE_EDIT:$entryId" else "$ROUTE_ENTRY_VIEW:$entryId"
+                    // Swapped, not added, so Back doesn't land on this step and open the entry again.
+                    replaceWith(if (settleViewModel.opensHere(entryId)) "$ROUTE_SETTLE_EDIT:$entryId" else "$ROUTE_ENTRY_VIEW:$entryId")
                 }
             }
             r.startsWith("$ROUTE_BUDGET:") -> BudgetDetailScreen(
@@ -496,7 +517,7 @@ fun AppShell(viewModel: AppViewModel) {
             r.startsWith("$ROUTE_RECURRING_RULE:") -> LaunchedEffect(r) {
                 recurringViewModel.startEdit(r.substringAfter(":"))
                 recurringBack = null
-                route = ROUTE_RECURRING_EDIT
+                replaceWith(ROUTE_RECURRING_EDIT)
             }
             r == ROUTE_INVESTMENTS -> InvestmentsScreen(
                 investmentsViewModel,
@@ -506,13 +527,13 @@ fun AppShell(viewModel: AppViewModel) {
                 onAddSip = { route = ROUTE_SIP_NEW },
                 onOpenSip = { id -> route = "$ROUTE_SIP:$id" },
             )
-            r == ROUTE_FUND_NEW -> AddFundScreen(investmentsViewModel, onDone = { route = ROUTE_INVESTMENTS })
-            r.startsWith("$ROUTE_FUND:") -> FundScreen(investmentsViewModel, fundId = r.substringAfter(":"), onBack = { route = ROUTE_INVESTMENTS })
-            r == ROUTE_SIP_NEW -> SipEditScreen(investmentsViewModel, sipId = null, onDone = { id -> route = id?.let { "$ROUTE_SIP:$it" } ?: ROUTE_INVESTMENTS })
-            r.startsWith("$ROUTE_SIP_EDIT:") -> SipEditScreen(investmentsViewModel, sipId = r.substringAfter(":"), onDone = { id -> route = "$ROUTE_SIP:$id" })
+            r == ROUTE_FUND_NEW -> AddFundScreen(investmentsViewModel, onDone = { back() })
+            r.startsWith("$ROUTE_FUND:") -> FundScreen(investmentsViewModel, fundId = r.substringAfter(":"), onBack = { back() })
+            r == ROUTE_SIP_NEW -> SipEditScreen(investmentsViewModel, sipId = null, onDone = { id -> if (id != null) replaceWith("$ROUTE_SIP:$id") else back() })
+            r.startsWith("$ROUTE_SIP_EDIT:") -> SipEditScreen(investmentsViewModel, sipId = r.substringAfter(":"), onDone = { back() })
             r.startsWith("$ROUTE_SIP:") -> {
                 val id = r.substringAfter(":")
-                SipScreen(investmentsViewModel, sipId = id, onBack = { route = ROUTE_INVESTMENTS }, onEdit = { route = "$ROUTE_SIP_EDIT:$id" })
+                SipScreen(investmentsViewModel, sipId = id, onBack = { back() }, onEdit = { route = "$ROUTE_SIP_EDIT:$id" })
             }
             r == ROUTE_GOAL_NEW -> GoalEditScreen(planViewModel, goalId = null, onDone = { route = null })
             r.startsWith("$ROUTE_GOAL:") -> GoalEditScreen(planViewModel, goalId = r.substringAfter(":"), onDone = { route = null })
@@ -534,7 +555,7 @@ fun AppShell(viewModel: AppViewModel) {
             }
             r == ROUTE_AI_CHAT -> AiChatScreen(
                 aiChatViewModel,
-                onBack = { route = ROUTE_AI },
+                onBack = { back() },
                 // The chat screen asks before deleting (D-44), so there is no Undo bar.
                 onDeleted = { _, _ -> },
                 onOpenSearch = { route = ROUTE_SEARCH },
@@ -543,11 +564,11 @@ fun AppShell(viewModel: AppViewModel) {
             r.startsWith("$ROUTE_AI_REVIEW:") -> AiReviewScreen(
                 aiViewModel,
                 reviewId = r.substringAfter(":"),
-                onBack = { route = ROUTE_AI },
+                onBack = { back() },
                 // The review screen asks before deleting (D-44), so there is no Undo bar.
-                onDeleted = { route = ROUTE_AI },
+                onDeleted = { back() },
             )
-            r == ROUTE_AI_SEES -> AiSeesScreen(aiViewModel, onBack = { route = ROUTE_AI })
+            r == ROUTE_AI_SEES -> AiSeesScreen(aiViewModel, onBack = { back() })
             r == ROUTE_RECURRING -> RecurringScreen(
                 recurringViewModel,
                 onBack = { route = null },
@@ -568,14 +589,14 @@ fun AppShell(viewModel: AppViewModel) {
                     if (saved.action == com.darsh.expensetracker.feature.transactions.domain.HistoryAction.DELETE) afterSave(saved)
                     else route = "$ROUTE_ENTRY_VIEW:${r.substringAfter(":")}"
                 },
-                onClose = { route = "$ROUTE_ENTRY_VIEW:${r.substringAfter(":")}" },
+                onClose = { back() },
                 onAddRefund = { expenseId -> route = "$ROUTE_ENTRY_REFUND:$expenseId" },
                 onOpenHistory = { id -> route = "$ROUTE_ENTRY_HISTORY:$id" },
                 onMakeRecurring = makeRecurring,
             )
             r.startsWith("$ROUTE_ENTRY_HISTORY:") -> HistoryScreen(
                 historyViewModel, entryId = r.substringAfter(":"),
-                onBack = { route = "$ROUTE_ENTRY_VIEW:${r.substringAfter(":")}" },
+                onBack = { back() },
                 onRestored = afterSave,
             )
             r == ROUTE_TRASH -> TrashScreen(historyViewModel, onBack = { route = null })
@@ -587,9 +608,9 @@ fun AppShell(viewModel: AppViewModel) {
             )
             // A template made or changed on its own (spec 12.4).
             r == ROUTE_TEMPLATE_NEW || r.startsWith("$ROUTE_TEMPLATE_EDIT:") -> EntryScreen(
-                entryViewModel, entryId = null, onSaved = { route = ROUTE_TEMPLATES }, onClose = { route = ROUTE_TEMPLATES },
+                entryViewModel, entryId = null, onSaved = { back() }, onClose = { back() },
                 template = com.darsh.expensetracker.feature.transactions.ui.TemplateEdit(if (r == ROUTE_TEMPLATE_NEW) null else r.substringAfter(":")),
-                onTemplateSaved = { route = ROUTE_TEMPLATES },
+                onTemplateSaved = { back() },
             )
             r == ROUTE_WIDGET_BUTTONS -> WidgetButtonsScreen(templatesViewModel, onBack = { route = null })
             // A widget button whose template needs details (spec 12.4) opens Add entry filled from it.
@@ -598,8 +619,8 @@ fun AppShell(viewModel: AppViewModel) {
             )
             r == ROUTE_SEARCH -> SearchScreen(
                 searchViewModel,
-                onBack = { backToSearch = false; route = null },
-                onOpen = { id -> backToSearch = true; route = "$ROUTE_OPEN:$id" },
+                onBack = { back() },
+                onOpen = { id -> route = "$ROUTE_OPEN:$id" },
             )
             r.startsWith("$ROUTE_ENTRY_REFUND:") -> EntryScreen(
                 entryViewModel, entryId = null, refundOf = r.substringAfter(":"), onSaved = afterSave, onClose = { route = null },
@@ -613,11 +634,11 @@ fun AppShell(viewModel: AppViewModel) {
             )
             r.startsWith("$ROUTE_CATEGORY_NEW:") -> CategoryEditScreen(
                 categoriesViewModel, categoryId = null, parentId = r.substringAfter(":").ifEmpty { null },
-                onDone = { route = ROUTE_CATEGORIES },
+                onDone = { back() },
             )
             r.startsWith("$ROUTE_CATEGORY_EDIT:") -> CategoryEditScreen(
                 categoriesViewModel, categoryId = r.substringAfter(":"), parentId = null,
-                onDone = { route = ROUTE_CATEGORIES },
+                onDone = { back() },
             )
         }
     } else {
@@ -793,9 +814,10 @@ private object ScreenMotion {
     const val MS = 250
     const val TAB_MS = 180
 
-    fun between(from: String?, to: String?, parentOf: (String) -> String?): ContentTransform {
-        val deeper = from == null || (to != null && parentOf(to) == from)
-        val back = to == null || (from != null && parentOf(from) == to)
+    fun between(from: String?, to: String?, wentBack: Boolean): ContentTransform {
+        // The trail says which way you went (spec 12.5): further in slides in, back slides out.
+        val back = to == null || wentBack
+        val deeper = from == null || !back
         val spec = tween<IntOffset>(MS)
         return when {
             deeper && !back -> (slideInHorizontally(spec) { it / 3 } + fadeIn(tween(MS))) togetherWith fadeOut(tween(MS / 2))
@@ -892,6 +914,10 @@ private fun parentOf(route: String): String? = when {
     route.startsWith("$ROUTE_PERSON_EDIT:") -> "$ROUTE_PERSON:${route.substringAfter(":")}"
     route.startsWith("$ROUTE_AI_REVIEW:") || route == ROUTE_AI_SEES || route == ROUTE_AI_CHAT -> ROUTE_AI
     route.startsWith("$ROUTE_SETTLE_NEW:") -> "$ROUTE_PERSON:${route.substringAfter(":")}"
+    route.startsWith("$ROUTE_EVENT_EDIT:") || route.startsWith("$ROUTE_EVENT_BILL:") -> "$ROUTE_EVENT:${route.substringAfter(":")}"
+    route.startsWith("$ROUTE_SETTLE_EVENT:") -> "$ROUTE_EVENT:${route.substringAfter(":").substringAfter(":")}"
+    route.startsWith("$ROUTE_EVENT:") || route == ROUTE_EVENT_NEW -> ROUTE_EVENTS
+    route.startsWith("$ROUTE_REMIND:") -> route.substringAfter(":").split(":").let { (p, e) -> if (e.isNotEmpty()) "$ROUTE_EVENT:$e" else "$ROUTE_PERSON:$p" }
     else -> null
 }
 
@@ -911,4 +937,10 @@ private fun iconOf(screen: Screen, chosen: Boolean = false): AppIcon = when (scr
     Screen.Plan -> if (chosen) AppIcon.NavPlanOn else AppIcon.NavPlan
     Screen.Reports -> if (chosen) AppIcon.NavReportsOn else AppIcon.NavReports
     Screen.Settings -> AppIcon.Settings
+}
+
+/** Lets AppShell keep writing `route = ...` while the trail decides what that means (spec 12.5). */
+private class RouteSetter(private val get: () -> String?, private val set: (String?) -> Unit) {
+    operator fun getValue(thisRef: Any?, property: kotlin.reflect.KProperty<*>): String? = get()
+    operator fun setValue(thisRef: Any?, property: kotlin.reflect.KProperty<*>, value: String?) = set(value)
 }
