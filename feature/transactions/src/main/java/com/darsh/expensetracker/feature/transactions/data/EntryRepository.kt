@@ -144,6 +144,13 @@ class EntryRepository @Inject constructor(
     suspend fun loadBalanceFix(id: String): TransactionEntity? = dao.get(id)?.takeIf { it.type == FIX_TYPE && !it.isDeleted }
 
     /** The month of your first entry, or null with none (specs 13.5 and 13.7). */
+    /** The day of your first ever entry (spec 13.7). */
+    fun observeFirstDate(): Flow<LocalDate?> = dao.observeFirstDate().map { d -> d?.let { runCatching { LocalDate.parse(it.take(10)) }.getOrNull() } }
+
+    /** Days with an entry you added yourself, between two days (spec 13.7). */
+    fun observeHandDays(from: LocalDate, to: LocalDate): Flow<Set<LocalDate>> =
+        dao.observeHandDays(from.toString(), to.toString()).map { days -> days.mapNotNull { runCatching { LocalDate.parse(it.take(10)) }.getOrNull() }.toSet() }
+
     fun observeFirstMonth(): Flow<YearMonth?> = dao.observeFirstDate().map { d -> d?.let { YearMonth.parse(it.take(7)) } }
 
     /** Each month's net change on an account, for its balance line (spec 13.1). */

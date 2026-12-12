@@ -373,6 +373,16 @@ fun AppShell(viewModel: AppViewModel) {
             // Fix a wrong balance (spec 13.2), or change a fix you made.
             r.startsWith("$ROUTE_ACCOUNT_FIX:") -> FixBalanceScreen(fixBalanceViewModel, accountId = r.substringAfter(":"), entryId = null, onDone = { back() })
             r.startsWith("$ROUTE_FIX_EDIT:") -> FixBalanceScreen(fixBalanceViewModel, accountId = null, entryId = r.substringAfter(":"), onDone = { back() })
+            // Add entry dated on a missed day, from Home's catch-up line (spec 13.7).
+            r.startsWith("$ROUTE_ENTRY_DAY:") -> EntryScreen(
+                entryViewModel, entryId = null, onSaved = afterSave, onClose = { back() },
+                prefill = com.darsh.expensetracker.feature.transactions.domain.EntryPrefill(
+                    type = com.darsh.expensetracker.feature.transactions.domain.EntryType.EXPENSE,
+                    amountPaise = 0, accountId = null, categoryId = null, subcategoryId = null, note = "",
+                    date = r.substringAfter(":"),
+                ),
+                addAnother = true,
+            )
             // Add entry or Transfer from an account's page, with that account chosen (spec 13.1).
             r.startsWith("$ROUTE_ENTRY_ACCOUNT:") || r.startsWith("$ROUTE_ENTRY_TRANSFER:") -> {
                 val transfer = r.startsWith("$ROUTE_ENTRY_TRANSFER:")
@@ -883,6 +893,7 @@ fun AppShell(viewModel: AppViewModel) {
                         onOpenWhereItWent = { route = ROUTE_WHERE_IT_WENT },
                         onOpenCategory = { id -> route = "$ROUTE_CATEGORY_PAGE:$id" },
                         onOpenReports = { if (!listViewModel.editingHome.value) currentName = Screen.Reports.name },
+                        onAddForDay = { day -> route = "$ROUTE_ENTRY_DAY:$day" },
                         scroll = homeScroll,
                         otherCards = run {
                             // In the Home editor, taps on cards do nothing (spec 11.2).
@@ -985,6 +996,7 @@ private const val ROUTE_ACCOUNT_FIX = "account_fix"
 private const val ROUTE_FIX_EDIT = "fix_edit"
 private const val ROUTE_ENTRY_ACCOUNT = "entry_account"
 private const val ROUTE_ENTRY_TRANSFER = "entry_transfer"
+private const val ROUTE_ENTRY_DAY = "entry_day"
 private const val ROUTE_CARD = "card"
 private const val ROUTE_PAY_CARD = "pay_card"
 private const val ROUTE_CATEGORIES = "categories"

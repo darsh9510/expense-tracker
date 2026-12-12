@@ -100,6 +100,19 @@ interface TransactionDao {
     )
     suspend fun lastAddedByHandAt(): Long?
 
+    /**
+     * Days between two dates with an entry you added yourself (spec 13.7), by the entry's date.
+     * Entries the app made by itself don't count, as above.
+     */
+    @Query(
+        """
+        SELECT DISTINCT date FROM transactions
+        WHERE is_deleted = 0 AND date BETWEEN :fromDate AND :toDate
+          AND recurring_rule_id IS NULL AND subscription_id IS NULL AND income_source_id IS NULL AND sip_id IS NULL
+        """,
+    )
+    fun observeHandDays(fromDate: String, toDate: String): Flow<List<String>>
+
     /** How often each category was used since [from] (spec 9.8: most used first). Subcategory entries count for their parent. */
     @Query(
         """

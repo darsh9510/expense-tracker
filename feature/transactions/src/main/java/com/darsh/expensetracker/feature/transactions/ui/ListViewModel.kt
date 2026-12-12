@@ -121,6 +121,35 @@ class ListViewModel @Inject constructor(
         viewModelScope.launch { settings.set(SettingsStore.Key.RunningAheadClosed, LocalDate.now().toString() + "|" + categoryId) }
     }
 
+    /**
+     * Recent days with nothing you added yourself (spec 13.7), oldest first. A day answered "Nothing to add" on a
+     * daily reminder, or marked "All done", doesn't count. Worked out from the phone's date when Home opens.
+     */
+    val missedDays: StateFlow<List<LocalDate>> = run {
+        val today = LocalDate.now()
+        combine(
+            entries.observeHandDays(today.minusDays(com.darsh.expensetracker.core.common.CatchUp.DAYS), today.minusDays(1)),
+            entries.observeFirstDate(),
+            settings.observeString(SettingsStore.Key.CatchUpChecked),
+            settings.observeString(SettingsStore.Key.DailyReminderLoggedUntil),
+        ) { hand, first, checkedText, loggedUntil ->
+            val logged = loggedUntil.toLongOrNull()?.takeIf { it > 0 }?.let {
+                java.time.Instant.ofEpochMilli(it).atZone(java.time.ZoneId.systemDefault()).toLocalDate()
+            }
+            val checked = com.darsh.expensetracker.core.common.CatchUp.decode(checkedText) + listOfNotNull(logged)
+            com.darsh.expensetracker.core.common.CatchUp.missed(today, first, hand, checked)
+        }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), emptyList())
+    }
+
+    /** "All done": these days count as checked, and the line goes until a new day is missed (spec 13.7). */
+    fun catchUpDone(days: List<LocalDate>) {
+        viewModelScope.launch {
+            val today = LocalDate.now()
+            val checked = com.darsh.expensetracker.core.common.CatchUp.decode(settings.getString(SettingsStore.Key.CatchUpChecked)) + days
+            settings.set(SettingsStore.Key.CatchUpChecked, com.darsh.expensetracker.core.common.CatchUp.encode(checked, today))
+        }
+    }
+
     /** Up to 10 latest entries; Home shows as many as its Latest card is set to (spec 11.2). */
     val recent: StateFlow<List<EntryRow>> = entries.observeRecent(HomeOptions.LATEST_COUNTS.max()).onEach { StartupTimes.mark("Home: recent entries") }
         .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), emptyList())
