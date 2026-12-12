@@ -100,6 +100,8 @@ fun SearchScreen(viewModel: SearchViewModel, onBack: () -> Unit, onOpen: (String
             )
         },
     ) { padding ->
+        // Select all (spec 13.8) picks every result shown.
+        com.darsh.expensetracker.core.designsystem.OfferForSelection(results?.months.orEmpty().flatMap { m -> m.entries.map { it.id } })
         LazyColumn(
             Modifier.padding(padding).fillMaxSize(),
             contentPadding = PaddingValues(start = Spacing.md, end = Spacing.md, bottom = Spacing.xl),

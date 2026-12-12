@@ -32,6 +32,7 @@ dependencies {
     implementation(project(":core:common"))
     implementation(project(":core:designsystem"))
     implementation(project(":core:database"))
+    implementation(libs.room.ktx)
     implementation(project(":feature:splits"))
     implementation(platform(libs.compose.bom))
     implementation(libs.compose.material3)

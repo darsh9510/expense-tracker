@@ -450,6 +450,77 @@ class EntryRepository @Inject constructor(
     fun observeAllAccountNames(): Flow<Map<String, String>> =
         accounts.observeWithBalances().map { list -> list.associate { it.id to it.name } }
 
+    /** What a change to many entries did (spec 13.8): the entries changed, and the kinds left as they were. */
+    data class BulkResult(val changed: List<String>, val skipped: List<com.darsh.expensetracker.feature.transactions.domain.BulkEdit.Kind>)
+
+    /**
+     * Sets the category of many entries (spec 13.8): only entries of the category's kind change. An expense's
+     * refunds follow its new category, as they do when saved. A split bill keeps its split. Run inside one
+     * database transaction (BulkEditor), so either all of it goes through or none of it.
+     */
+    suspend fun bulkCategory(ids: List<String>, categoryId: String, subcategoryId: String?, categoryKind: String, now: Long = System.currentTimeMillis()): BulkResult {
+        val changed = mutableListOf<String>()
+        val skipped = mutableListOf<com.darsh.expensetracker.feature.transactions.domain.BulkEdit.Kind>()
+        for (id in ids) {
+            val t = dao.get(id)?.takeIf { !it.isDeleted } ?: continue
+            if (!com.darsh.expensetracker.feature.transactions.domain.BulkEdit.canSetCategory(t.type, categoryKind)) {
+                skipped += com.darsh.expensetracker.feature.transactions.domain.BulkEdit.kindOf(t.type, t.paidByPersonId != null)
+                continue
+            }
+            val moved = t.copy(categoryId = categoryId, subcategoryId = subcategoryId, updatedAt = now, syncStatus = SyncStatus.PENDING)
+            dao.upsert(moved)
+            record(moved, HistoryAction.EDIT, now)
+            changed += id
+            if (t.type == "EXPENSE") dao.refundsOf(id).forEach { r ->
+                val follows = r.copy(categoryId = categoryId, subcategoryId = subcategoryId, updatedAt = now, syncStatus = SyncStatus.PENDING)
+                dao.upsert(follows)
+                record(follows, HistoryAction.EDIT, now)
+            }
+        }
+        return BulkResult(changed, skipped)
+    }
+
+    /** Sets the account of many entries (spec 13.8): expenses, income and refunds; never transfers, loans or bills someone else paid. */
+    suspend fun bulkAccount(ids: List<String>, accountId: String, now: Long = System.currentTimeMillis()): BulkResult {
+        val changed = mutableListOf<String>()
+        val skipped = mutableListOf<com.darsh.expensetracker.feature.transactions.domain.BulkEdit.Kind>()
+        for (id in ids) {
+            val t = dao.get(id)?.takeIf { !it.isDeleted } ?: continue
+            val paidByOther = t.paidByPersonId != null
+            if (!com.darsh.expensetracker.feature.transactions.domain.BulkEdit.canSetAccount(t.type, paidByOther)) {
+                skipped += com.darsh.expensetracker.feature.transactions.domain.BulkEdit.kindOf(t.type, paidByOther)
+                continue
+            }
+            val moved = t.copy(accountId = accountId, updatedAt = now, syncStatus = SyncStatus.PENDING)
+            dao.upsert(moved)
+            record(moved, HistoryAction.EDIT, now)
+            changed += id
+        }
+        return BulkResult(changed, skipped)
+    }
+
+    /** Adds a tag to, or takes it off, many entries (spec 13.8). An entry that already has it keeps one link. */
+    suspend fun bulkTag(ids: List<String>, tagId: String, add: Boolean, now: Long = System.currentTimeMillis()): BulkResult {
+        val changed = mutableListOf<String>()
+        for (id in ids) {
+            val t = dao.get(id)?.takeIf { !it.isDeleted } ?: continue
+            val has = tagId in tags.tagIdsOf(id)
+            if (add && !has) tags.tagEntry(id, tagId, now)
+            if (!add && has) tags.untagEntry(id, tagId, now)
+            if (add != has) {
+                val touched = t.copy(updatedAt = now, syncStatus = SyncStatus.PENDING)
+                dao.upsert(touched)
+                record(touched, HistoryAction.EDIT, now)
+            }
+            changed += id
+        }
+        return BulkResult(changed, emptyList())
+    }
+
+    /** Moves many entries to Trash (spec 13.8). Each comes back from Trash like any entry. */
+    suspend fun bulkTrash(ids: List<String>, now: Long = System.currentTimeMillis()): BulkResult =
+        BulkResult(ids.filter { moveToTrash(it, now) != null }, emptyList())
+
     /** Writes the next version of an entry's history: a full copy with its tag names. */
     private suspend fun record(t: TransactionEntity, action: HistoryAction, now: Long, automatic: Boolean = false) {
         val tagNames = tags.observe().first().associate { it.id to it.name }
