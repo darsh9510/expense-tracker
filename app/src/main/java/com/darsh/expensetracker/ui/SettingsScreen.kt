@@ -169,6 +169,15 @@ fun SettingsScreen(
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                 )
             }
+            // Spec 12.1: small vibrations, on by default.
+            val haptics by viewModel.haptics.collectAsStateWithLifecycle()
+            SwitchRow(
+                title = "Vibrations",
+                description = "A light tick when you save, turn a wheel or move a card.",
+                checked = haptics,
+                enabled = true,
+                onCheckedChange = viewModel::setHaptics,
+            )
         }
 
         SectionHeading("Your money")
@@ -227,7 +236,7 @@ fun SettingsScreen(
                     horizontalArrangement = androidx.compose.foundation.layout.Arrangement.spacedBy(Spacing.sm),
                 ) {
                     com.darsh.expensetracker.widget.WidgetBackground.entries.forEach { b ->
-                        androidx.compose.material3.FilterChip(
+                        com.darsh.expensetracker.core.designsystem.FilterChip(
                             selected = widgetBackground == b.key,
                             onClick = { viewModel.setWidgetBackground(b.key) },
                             label = { Text(b.label) },
@@ -336,7 +345,12 @@ private fun SwitchRow(
             Text(title, style = MaterialTheme.typography.bodyLarge)
             Text(description, style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
         }
-        Switch(checked = checked, onCheckedChange = onCheckedChange, enabled = enabled)
+        val haptics = com.darsh.expensetracker.core.designsystem.LocalHaptics.current
+        Switch(
+            checked = checked,
+            onCheckedChange = { haptics.perform(com.darsh.expensetracker.core.common.Feel.TAP); onCheckedChange(it) },
+            enabled = enabled,
+        )
     }
 }
 

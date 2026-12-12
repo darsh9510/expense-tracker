@@ -47,7 +47,8 @@ class MainActivity : ComponentActivity() {
                 enableEdgeToEdge(statusBarStyle = bars, navigationBarStyle = bars)
             }
             val accent by viewModel.themeAccent.collectAsStateWithLifecycle()
-            ExpenseTrackerTheme(darkTheme = dark, accent = Accent.of(accent)) {
+            val haptics by viewModel.haptics.collectAsStateWithLifecycle()
+            ExpenseTrackerTheme(darkTheme = dark, accent = Accent.of(accent), haptics = haptics) {
                 AppShell(viewModel = viewModel)
             }
         }

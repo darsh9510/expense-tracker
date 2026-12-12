@@ -1,5 +1,7 @@
 package com.darsh.expensetracker.feature.transactions.ui
 
+import com.darsh.expensetracker.core.common.Feel
+import com.darsh.expensetracker.core.designsystem.LocalHaptics
 import com.darsh.expensetracker.core.common.ClockStyle
 import androidx.activity.compose.BackHandler
 import com.darsh.expensetracker.core.designsystem.BigAmountField
@@ -44,7 +46,7 @@ import androidx.compose.material3.CenterAlignedTopAppBar
 import androidx.compose.material3.DatePicker
 import androidx.compose.material3.DatePickerDialog
 import androidx.compose.material3.ExperimentalMaterial3Api
-import androidx.compose.material3.FilterChip
+import com.darsh.expensetracker.core.designsystem.FilterChip
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.InputChip
 import androidx.compose.material3.MaterialTheme
@@ -134,6 +136,13 @@ fun EntryScreen(
     val loadedId by viewModel.loadedId.collectAsStateWithLifecycle()
     val form by viewModel.form.collectAsStateWithLifecycle()
     val message by viewModel.message.collectAsStateWithLifecycle()
+    // Spec 12.1: a tick when Save works, a double buzz when it can't, and a firmer one for Trash.
+    val haptics = LocalHaptics.current
+    LaunchedEffect(message) { if (message != null) haptics.perform(Feel.REJECT) }
+    val savedFeel: (SavedEntry) -> Unit = { s ->
+        haptics.perform(if (s.action == com.darsh.expensetracker.feature.transactions.domain.HistoryAction.DELETE) Feel.HEAVY else Feel.CONFIRM)
+        onSaved(s)
+    }
     val categories by viewModel.categories.collectAsStateWithLifecycle()
     val accounts by viewModel.accounts.collectAsStateWithLifecycle()
     val allTags by viewModel.allTags.collectAsStateWithLifecycle()
@@ -178,7 +187,7 @@ fun EntryScreen(
                 navigationIcon = { IconButton(onClick = leave) { AppIconView(AppIcon.Close, "Close") } },
                 actions = {
                     if (entryId != null) {
-                        IconButton(onClick = { viewModel.moveToTrash(entryId) { saved -> if (saved != null) onSaved(saved) else onClose() } }) { AppIconView(AppIcon.Delete, "Move to Trash") }
+                        IconButton(onClick = { viewModel.moveToTrash(entryId) { saved -> haptics.perform(Feel.HEAVY); if (saved != null) onSaved(saved) else onClose() } }) { AppIconView(AppIcon.Delete, "Move to Trash") }
                     }
                 },
                 colors = TopAppBarDefaults.centerAlignedTopAppBarColors(containerColor = MaterialTheme.colorScheme.background),
@@ -190,7 +199,7 @@ fun EntryScreen(
                 Surface(color = MaterialTheme.colorScheme.background) {
                     PrimaryButton(
                         text = EntryLayout.saveLabel(form.type),
-                        onClick = { viewModel.save(entryId, onSaved) },
+                        onClick = { viewModel.save(entryId, savedFeel) },
                         modifier = Modifier.fillMaxWidth().navigationBarsPadding().imePadding().padding(horizontal = Spacing.md, vertical = Spacing.sm),
                     )
                 }
@@ -208,7 +217,7 @@ fun EntryScreen(
             if (entryId == null && refundOf == null && templates.isNotEmpty()) {
                 Row(Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(Spacing.sm)) {
                     templates.forEach { t ->
-                        TemplateChip(t.name, onTap = { viewModel.useTemplate(t) }, onLongPress = { viewModel.quickAdd(t, onSaved) })
+                        TemplateChip(t.name, onTap = { viewModel.useTemplate(t) }, onLongPress = { viewModel.quickAdd(t, savedFeel) })
                     }
                 }
                 Text(

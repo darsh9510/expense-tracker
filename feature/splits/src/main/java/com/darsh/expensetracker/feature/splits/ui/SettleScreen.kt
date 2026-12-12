@@ -1,5 +1,7 @@
 package com.darsh.expensetracker.feature.splits.ui
 
+import com.darsh.expensetracker.core.common.Feel
+import com.darsh.expensetracker.core.designsystem.LocalHaptics
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ExperimentalLayoutApi
@@ -14,7 +16,7 @@ import androidx.compose.material3.CenterAlignedTopAppBar
 import androidx.compose.material3.DatePicker
 import androidx.compose.material3.DatePickerDialog
 import androidx.compose.material3.ExperimentalMaterial3Api
-import androidx.compose.material3.FilterChip
+import com.darsh.expensetracker.core.designsystem.FilterChip
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
@@ -72,6 +74,10 @@ fun SettleScreen(
     val balance by viewModel.balance.collectAsStateWithLifecycle()
     val accounts by viewModel.accounts.collectAsStateWithLifecycle()
     val message by viewModel.message.collectAsStateWithLifecycle()
+    // Spec 12.1: a tick when Save works, a double buzz when it can't, and a firmer one for Trash.
+    val haptics = LocalHaptics.current
+    LaunchedEffect(message) { if (message != null) haptics.perform(Feel.REJECT) }
+    val savedFeel: (String) -> Unit = { msg -> haptics.perform(Feel.CONFIRM); onSaved(msg) }
     val warning by viewModel.warning.collectAsStateWithLifecycle()
     val clash by viewModel.openingClash.collectAsStateWithLifecycle()
     val people by viewModel.people.collectAsStateWithLifecycle()
@@ -96,7 +102,7 @@ fun SettleScreen(
                 navigationIcon = { IconButton(onClick = onClose) { AppIconView(AppIcon.Close, "Close") } },
                 actions = {
                     if (settleId != null) {
-                        IconButton(onClick = { viewModel.moveToTrash(onClose) }) { AppIconView(AppIcon.Delete, "Move to Trash") }
+                        IconButton(onClick = { viewModel.moveToTrash { haptics.perform(Feel.HEAVY); onClose() } }) { AppIconView(AppIcon.Delete, "Move to Trash") }
                     }
                 },
             )
@@ -164,7 +170,7 @@ fun SettleScreen(
                 style = MaterialTheme.typography.bodySmall,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
             )
-            PrimaryButton(text = "Save", onClick = { viewModel.save(onSaved = onSaved) }, modifier = Modifier.fillMaxWidth())
+            PrimaryButton(text = "Save", onClick = { viewModel.save(onSaved = savedFeel) }, modifier = Modifier.fillMaxWidth())
             KeyboardSpace()
         }
 
@@ -202,7 +208,7 @@ fun SettleScreen(
             onDismissRequest = viewModel::dismissWarning,
             title = { Text("More than is owed") },
             text = { Text(w) },
-            confirmButton = { TextButton(onClick = { viewModel.save(confirmed = true, onSaved = onSaved) }) { Text("Save anyway") } },
+            confirmButton = { TextButton(onClick = { viewModel.save(confirmed = true, onSaved = savedFeel) }) { Text("Save anyway") } },
             dismissButton = { TextButton(onClick = viewModel::dismissWarning) { Text("Change amount") } },
         )
     }
