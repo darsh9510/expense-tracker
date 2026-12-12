@@ -54,6 +54,8 @@ data class HomeOptions(
     val wherePeriod: HomePeriod = HomePeriod.MONTH,
     val whereShowBars: Boolean = true,
     val whereShowAmounts: Boolean = true,
+    /** One line when a category is running well ahead of its usual (spec 13.5). */
+    val whereShowAhead: Boolean = true,
     // Coming up
     val upcomingDays: Int = 30,
     val upcomingCount: Int = 3,
@@ -153,6 +155,7 @@ data class HomeLayout(val cards: List<HomeCardSetting>, val options: HomeOptions
             "totalsShowSpent" to { it.totalsShowSpent }, "totalsShowEarned" to { it.totalsShowEarned }, "showSalary" to { it.showSalary },
             "totalsShowCompare" to { it.totalsShowCompare },
             "whereShowBars" to { it.whereShowBars }, "whereShowAmounts" to { it.whereShowAmounts },
+            "whereShowAhead" to { it.whereShowAhead },
             "showCardLines" to { it.showCardLines }, "showAccountsTotal" to { it.showAccountsTotal },
             "budgetsOnlyAlerting" to { it.budgetsOnlyAlerting }, "budgetsShowAmounts" to { it.budgetsShowAmounts },
             "peopleShowTotals" to { it.peopleShowTotals }, "peopleShowTop" to { it.peopleShowTop },
@@ -191,6 +194,7 @@ data class HomeLayout(val cards: List<HomeCardSetting>, val options: HomeOptions
                 wherePeriod = period("wherePeriod", d.wherePeriod, HomeOptions.WHERE_PERIODS),
                 whereShowBars = bool("whereShowBars", d.whereShowBars),
                 whereShowAmounts = bool("whereShowAmounts", d.whereShowAmounts),
+                whereShowAhead = bool("whereShowAhead", d.whereShowAhead),
                 upcomingDays = int("upcomingDays", d.upcomingDays, HomeOptions.UPCOMING_DAYS),
                 upcomingCount = int("upcomingCount", d.upcomingCount, HomeOptions.UPCOMING_COUNTS),
                 hiddenAccounts = map["hiddenAccounts"].orEmpty().split('|').map { it.trim() }.filter { it.isNotEmpty() }.toSet(),

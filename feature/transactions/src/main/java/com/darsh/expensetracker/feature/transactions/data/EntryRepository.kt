@@ -143,6 +143,9 @@ class EntryRepository @Inject constructor(
     /** A balance fix that isn't in Trash, or null when [id] is anything else (spec 13.2). */
     suspend fun loadBalanceFix(id: String): TransactionEntity? = dao.get(id)?.takeIf { it.type == FIX_TYPE && !it.isDeleted }
 
+    /** The month of your first entry, or null with none (specs 13.5 and 13.7). */
+    fun observeFirstMonth(): Flow<YearMonth?> = dao.observeFirstDate().map { d -> d?.let { YearMonth.parse(it.take(7)) } }
+
     /** Each month's net change on an account, for its balance line (spec 13.1). */
     fun observeAccountMonthChanges(accountId: String): Flow<Map<YearMonth, Long>> =
         dao.observeMonthChanges(accountId).map { rows ->

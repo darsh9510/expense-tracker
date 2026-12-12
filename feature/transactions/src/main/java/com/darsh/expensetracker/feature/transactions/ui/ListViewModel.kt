@@ -99,6 +99,28 @@ class ListViewModel @Inject constructor(
         }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), null)
     }
 
+    /**
+     * The category running furthest ahead of its usual this month (spec 13.5), or null. Uses the 3 months before
+     * this one and this month so far. A category closed today stays hidden until tomorrow.
+     */
+    val runningAhead: StateFlow<com.darsh.expensetracker.feature.transactions.domain.RunningAhead.Ahead?> = run {
+        val today = LocalDate.now()
+        val from = YearMonth.from(today).minusMonths(3).atDay(1).toString()
+        val to = today.toString()
+        combine(
+            entries.observeBetween(from, to), entries.observeRefundsOfExpensesBetween(from, to), entries.observeFirstMonth(),
+            settings.observeString(SettingsStore.Key.RunningAheadClosed),
+        ) { rows, refunds, first, closed ->
+            val closedToday = closed.split('|').takeIf { it.size == 2 && it[0] == today.toString() }?.get(1)
+            com.darsh.expensetracker.feature.transactions.domain.RunningAhead.find(rows, refunds, today, first, closedToday)
+        }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), null)
+    }
+
+    /** Hides the running-ahead line for [categoryId] until tomorrow (spec 13.5). */
+    fun closeRunningAhead(categoryId: String) {
+        viewModelScope.launch { settings.set(SettingsStore.Key.RunningAheadClosed, LocalDate.now().toString() + "|" + categoryId) }
+    }
+
     /** Up to 10 latest entries; Home shows as many as its Latest card is set to (spec 11.2). */
     val recent: StateFlow<List<EntryRow>> = entries.observeRecent(HomeOptions.LATEST_COUNTS.max()).onEach { StartupTimes.mark("Home: recent entries") }
         .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), emptyList())
