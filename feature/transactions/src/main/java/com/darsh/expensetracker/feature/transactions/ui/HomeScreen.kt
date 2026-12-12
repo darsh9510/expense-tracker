@@ -101,6 +101,8 @@ fun HomeContent(
     scroll: ScrollState? = null,
     /** Opens one account's page, or a credit card's page (spec 13.1). */
     onOpenAccount: (AccountWithBalance) -> Unit = { onOpenAccounts() },
+    /** Opens one category's page (spec 13.3). */
+    onOpenCategory: (String) -> Unit = { onOpenWhereItWent() },
 ) {
     val layout by viewModel.homeLayout.collectAsStateWithLifecycle()
     val editing by viewModel.editingHome.collectAsStateWithLifecycle()
@@ -114,7 +116,7 @@ fun HomeContent(
         val draw: @Composable (HomeCard, HomeOptions) -> Unit = { card, o ->
             when (card) {
                 HomeCard.TOTALS -> TotalsCard(viewModel, o, showIncomeLines)
-                HomeCard.WHERE -> WhereCard(viewModel, o, open(onOpenWhereItWent))
+                HomeCard.WHERE -> WhereCard(viewModel, o, open(onOpenWhereItWent), onOpenCategory = { id -> open { onOpenCategory(id) }() })
                 HomeCard.ACCOUNTS -> AccountsCard(viewModel, o, open(onOpenAccounts), onOpenAccount = { a -> open { onOpenAccount(a) }() })
                 HomeCard.LATEST -> LatestCard(viewModel, o, { id -> if (!viewModel.editingHome.value) onOpenEntry(id) }, open(onSeeAll))
                 else -> otherCards[card]?.invoke(o)
@@ -351,7 +353,7 @@ private fun TotalsCard(viewModel: ListViewModel, o: HomeOptions, showIncomeLines
 }
 
 @Composable
-private fun WhereCard(viewModel: ListViewModel, o: HomeOptions, onOpenWhereItWent: () -> Unit) {
+private fun WhereCard(viewModel: ListViewModel, o: HomeOptions, onOpenWhereItWent: () -> Unit, onOpenCategory: (String) -> Unit = {}) {
     val data by viewModel.whereEntries.collectAsStateWithLifecycle()
     val summary = EntryList.summary(data.first, data.second, top = o.whereCount)
     if (summary.topCategories.isEmpty()) return
@@ -364,7 +366,11 @@ private fun WhereCard(viewModel: ListViewModel, o: HomeOptions, onOpenWhereItWen
             val most = summary.topCategories.maxOf { it.paise }.coerceAtLeast(1)
             summary.topCategories.forEach { c ->
                 val color = hexColor(c.color ?: "#78909C")
-                Row(verticalAlignment = Alignment.CenterVertically) {
+                // Each category opens its own page (spec 13.3).
+                Row(
+                    Modifier.fillMaxWidth().heightIn(min = 48.dp).clickable(onClickLabel = "Open ${c.name}") { onOpenCategory(c.categoryId) },
+                    verticalAlignment = Alignment.CenterVertically,
+                ) {
                     IconBubble(categoryIcon(c.icon ?: "Category"), color, size = 36.dp)
                     Spacer(Modifier.width(12.dp))
                     Column(Modifier.weight(1f)) {

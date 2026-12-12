@@ -228,6 +228,22 @@ abstract class ScreenPictures(private val look: String, private val fontScale: F
         }
     }
 
+    /** Spec 13.3: tapping a category in Home's Where it went opens its page. */
+    @Test fun categoryPage() {
+        withSample()
+        tab("Home")
+        val food = compose.onAllNodes(hasText("Food") and hasClickAction())
+        repeat(10) { if (food.fetchSemanticsNodes().isEmpty()) settle() }
+        if (food.fetchSemanticsNodes().isEmpty()) throw AssertionError("No Food on Home. On screen: " + screenWords())
+        food.onFirst().performClick()
+        settle()
+        val total = compose.onAllNodes(hasTestTag("category-total"))
+        repeat(10) { if (total.fetchSemanticsNodes().isEmpty()) settle() }
+        if (total.fetchSemanticsNodes().isEmpty()) throw AssertionError("No category page. On screen: " + screenWords())
+        compose.onNode(hasTestTag("category-month")).assertExists()
+        picture("18-category")
+    }
+
     /** Spec 13.1: tapping an account in Plan › Accounts opens its page with its balance, line and month. */
     @Test fun accountPage() {
         withSample()

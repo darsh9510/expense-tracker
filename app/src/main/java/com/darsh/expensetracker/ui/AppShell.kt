@@ -1,5 +1,7 @@
 package com.darsh.expensetracker.ui
 
+import com.darsh.expensetracker.feature.transactions.ui.CategoryScreen
+import com.darsh.expensetracker.feature.planning.ui.CategoryBudget
 import com.darsh.expensetracker.feature.transactions.ui.FixBalanceScreen
 import com.darsh.expensetracker.feature.transactions.ui.AccountScreen
 import com.darsh.expensetracker.feature.transactions.ui.AccountButtons
@@ -197,6 +199,7 @@ fun AppShell(viewModel: AppViewModel) {
     val accountsViewModel: AccountsViewModel = hiltViewModel()
     val accountPageViewModel: com.darsh.expensetracker.feature.transactions.ui.AccountPageViewModel = hiltViewModel()
     val fixBalanceViewModel: com.darsh.expensetracker.feature.transactions.ui.FixBalanceViewModel = hiltViewModel()
+    val categoryPageViewModel: com.darsh.expensetracker.feature.transactions.ui.CategoryPageViewModel = hiltViewModel()
     val cloudViewModel: CloudViewModel = hiltViewModel()
     // Kept here, so a review keeps being written when you leave the AI screen (spec 8.4).
     val aiViewModel: AiViewModel = hiltViewModel()
@@ -589,6 +592,7 @@ fun AppShell(viewModel: AppViewModel) {
                 categoryId = r.substringAfter(":").takeIf { it != BudgetRepository.ALL },
                 onBack = { route = null },
                 onOpenEntry = { id -> route = "$ROUTE_OPEN:$id" },
+                onOpenCategory = { id -> route = "$ROUTE_CATEGORY_PAGE:$id" },
             )
             r.startsWith("$ROUTE_RECURRING_RULE:") -> LaunchedEffect(r) {
                 recurringViewModel.startEdit(r.substringAfter(":"))
@@ -684,7 +688,25 @@ fun AppShell(viewModel: AppViewModel) {
                 onRestored = afterSave,
             )
             r == ROUTE_TRASH -> TrashScreen(historyViewModel, onBack = { route = null })
-            r == ROUTE_WHERE_IT_WENT -> WhereItWentScreen(listViewModel, onBack = { route = null }, onOpenEntry = { id -> route = "$ROUTE_OPEN:$id" })
+            r == ROUTE_WHERE_IT_WENT -> WhereItWentScreen(
+                listViewModel, onBack = { route = null }, onOpenEntry = { id -> route = "$ROUTE_OPEN:$id" },
+                onOpenCategory = { id -> route = "$ROUTE_CATEGORY_PAGE:$id" },
+            )
+            // One page per category (spec 13.3).
+            r.startsWith("$ROUTE_CATEGORY_PAGE:") -> {
+                val id = r.substringAfter(":")
+                CategoryScreen(
+                    categoryPageViewModel, categoryId = id, onBack = { back() },
+                    onOpenEntry = { e -> route = "$ROUTE_OPEN:$e" },
+                    budget = { cat ->
+                        CategoryBudget(
+                            planViewModel, cat,
+                            onOpen = { route = "$ROUTE_BUDGET:$cat" },
+                            onSet = { planViewModel.startNew(cat); setTrail(Trail(), true); currentName = Screen.Plan.name },
+                        )
+                    },
+                )
+            }
             r == ROUTE_TEMPLATES -> TemplatesScreen(
                 templatesViewModel, onBack = { route = null },
                 onNew = { route = ROUTE_TEMPLATE_NEW },
@@ -847,6 +869,7 @@ fun AppShell(viewModel: AppViewModel) {
                         onOpenEntry = { id -> route = "$ROUTE_OPEN:$id" },
                         onSeeAll = { currentName = Screen.Transactions.name },
                         onOpenWhereItWent = { route = ROUTE_WHERE_IT_WENT },
+                        onOpenCategory = { id -> route = "$ROUTE_CATEGORY_PAGE:$id" },
                         scroll = homeScroll,
                         otherCards = run {
                             // In the Home editor, taps on cards do nothing (spec 11.2).
@@ -888,6 +911,7 @@ fun AppShell(viewModel: AppViewModel) {
                     reportsViewModel,
                     onOpenEntry = { id -> route = "$ROUTE_OPEN:$id" },
                     top = { AiEntryCard(onOpen = { route = ROUTE_AI }) },
+                    onOpenCategoryPage = { id -> route = "$ROUTE_CATEGORY_PAGE:$id" },
                 )
                 Screen.Plan -> PlanScreen(
                     planViewModel,
@@ -942,6 +966,7 @@ private const val ROUTE_ACCOUNTS = "accounts"
 private const val ROUTE_ACCOUNT_NEW = "account_new"
 private const val ROUTE_ACCOUNT_EDIT = "account_edit"
 private const val ROUTE_ACCOUNT = "account"
+private const val ROUTE_CATEGORY_PAGE = "category_page"
 private const val ROUTE_ACCOUNT_FIX = "account_fix"
 private const val ROUTE_FIX_EDIT = "fix_edit"
 private const val ROUTE_ENTRY_ACCOUNT = "entry_account"

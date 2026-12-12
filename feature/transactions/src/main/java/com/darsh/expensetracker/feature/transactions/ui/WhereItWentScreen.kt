@@ -49,7 +49,13 @@ import java.time.format.DateTimeFormatter
  */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
-fun WhereItWentScreen(viewModel: ListViewModel, onBack: () -> Unit, onOpenEntry: (String) -> Unit) {
+fun WhereItWentScreen(
+    viewModel: ListViewModel,
+    onBack: () -> Unit,
+    onOpenEntry: (String) -> Unit,
+    /** Each category opens its own page (spec 13.3). Null keeps the old fold-out list. */
+    onOpenCategory: ((String) -> Unit)? = null,
+) {
     val thisMonth by viewModel.thisMonth.collectAsStateWithLifecycle()
     val refunds by viewModel.thisMonthRefunds.collectAsStateWithLifecycle()
     val summary = EntryList.summary(thisMonth, refunds, top = Int.MAX_VALUE)
@@ -85,7 +91,7 @@ fun WhereItWentScreen(viewModel: ListViewModel, onBack: () -> Unit, onOpenEntry:
                 AppCard {
                     Column(Modifier.padding(Spacing.md), verticalArrangement = Arrangement.spacedBy(Spacing.sm)) {
                         Row(
-                            Modifier.fillMaxWidth().heightIn(min = 48.dp).clickable { open = if (isOpen) null else c.categoryId },
+                            Modifier.fillMaxWidth().heightIn(min = 48.dp).clickable { if (onOpenCategory != null) onOpenCategory(c.categoryId) else open = if (isOpen) null else c.categoryId },
                             verticalAlignment = Alignment.CenterVertically,
                         ) {
                             IconBubble(categoryIcon(c.icon ?: "Category"), color, size = 36.dp)
@@ -102,7 +108,7 @@ fun WhereItWentScreen(viewModel: ListViewModel, onBack: () -> Unit, onOpenEntry:
                                         color = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.padding(start = Spacing.sm).width(40.dp))
                                 }
                             }
-                            AppIconView(if (isOpen) AppIcon.ExpandLess else AppIcon.ExpandMore, if (isOpen) "Hide ${c.name}" else "Show ${c.name}")
+                            if (onOpenCategory != null) AppIconView(AppIcon.ChevronRight, "Open ${c.name}") else AppIconView(if (isOpen) AppIcon.ExpandLess else AppIcon.ExpandMore, if (isOpen) "Hide ${c.name}" else "Show ${c.name}")
                         }
                         if (isOpen) {
                             val parts = EntryList.categoryParts(thisMonth, refunds, c.categoryId)

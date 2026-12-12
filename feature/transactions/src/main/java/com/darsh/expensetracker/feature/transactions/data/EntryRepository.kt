@@ -160,6 +160,10 @@ class EntryRepository @Inject constructor(
     fun observeRecent(limit: Int, today: String = LocalDate.now().toString()): Flow<List<EntryRow>> =
         dao.observeRecent(today, limit).map { rows -> rows.map { it.toRow() } }
 
+    /** Refunds of expenses dated between two days, whenever they arrived, with the expense's category (spec 13.3). */
+    fun observeRefundsOfExpensesBetween(from: String, to: String): Flow<List<EntryRow>> =
+        dao.observeRefundsOfExpensesBetween(from, to).map { rows -> rows.map { it.toRow() } }
+
     /** Refunds of the month's expenses, whenever they arrived (spec 2.6). */
     fun observeRefundsOfMonth(month: YearMonth): Flow<List<EntryRow>> {
         val (from, to) = EntryList.monthRange(month)

@@ -22,6 +22,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.darsh.expensetracker.core.common.Money
@@ -40,7 +41,14 @@ private val DAY = DateTimeFormatter.ofPattern("EEE d MMM")
 /** This month's spending that counts towards one budget (spec 6.1), newest first. Tap an entry to open it. */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
-fun BudgetDetailScreen(viewModel: PlanViewModel, categoryId: String?, onBack: () -> Unit, onOpenEntry: (String) -> Unit) {
+fun BudgetDetailScreen(
+    viewModel: PlanViewModel,
+    categoryId: String?,
+    onBack: () -> Unit,
+    onOpenEntry: (String) -> Unit,
+    /** The category's own page (spec 13.3). */
+    onOpenCategory: (String) -> Unit = {},
+) {
     val view by viewModel.budgetMonth.collectAsStateWithLifecycle()
     val month = view
     val category = month?.categories?.firstOrNull { it.id == categoryId }
@@ -50,6 +58,13 @@ fun BudgetDetailScreen(viewModel: PlanViewModel, categoryId: String?, onBack: ()
             CenterAlignedTopAppBar(
                 title = { Text("$name budget") },
                 navigationIcon = { IconButton(onClick = onBack) { AppIconView(AppIcon.Back, "Back") } },
+                actions = {
+                    if (categoryId != null) {
+                        IconButton(onClick = { onOpenCategory(categoryId) }, modifier = Modifier.testTag("budget-category-page")) {
+                            AppIconView(AppIcon.Category, "Open $name's page")
+                        }
+                    }
+                },
             )
         },
     ) { padding ->

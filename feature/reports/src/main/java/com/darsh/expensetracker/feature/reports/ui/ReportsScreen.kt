@@ -60,7 +60,13 @@ import java.time.ZoneOffset
 
 /** The Reports tab (v0.5): the period bar, then each report for that period. */
 @Composable
-fun ReportsScreen(viewModel: ReportsViewModel, onOpenEntry: (String) -> Unit, top: (@Composable () -> Unit)? = null) {
+fun ReportsScreen(
+    viewModel: ReportsViewModel,
+    onOpenEntry: (String) -> Unit,
+    top: (@Composable () -> Unit)? = null,
+    /** A category's own page (spec 13.3). */
+    onOpenCategoryPage: (String) -> Unit = {},
+) {
     val period by viewModel.period.collectAsStateWithLifecycle()
     val report by viewModel.report.collectAsStateWithLifecycle()
     val trend by viewModel.trend.collectAsStateWithLifecycle()
@@ -124,6 +130,7 @@ fun ReportsScreen(viewModel: ReportsViewModel, onOpenEntry: (String) -> Unit, to
                     lines = r.lines, slices = r.slices, entries = r.entries, categories = categories,
                     showIncome = showIncome, openCategory = openCategory,
                     onShowIncome = viewModel::showIncome, onOpenCategory = viewModel::openCategory, onOpenEntry = onOpenEntry,
+                    onOpenCategoryPage = onOpenCategoryPage,
                 )
                 trend?.let { t ->
                     TrendSection(

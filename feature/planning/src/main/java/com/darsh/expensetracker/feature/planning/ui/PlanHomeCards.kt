@@ -13,6 +13,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
@@ -85,6 +86,34 @@ fun GoalsHomeCard(viewModel: PlanViewModel, showAmounts: Boolean = true, onOpen:
                     ProgressBar(g.fraction, hexColor(g.color), Modifier.padding(top = 6.dp))
                 }
             }
+        }
+    }
+}
+
+/**
+ * A category's budget on its category page (spec 13.3): the progress line and what's left, tapping through to the
+ * budget page. Without a budget, a quiet "Set a budget" link.
+ */
+@Composable
+fun CategoryBudget(viewModel: PlanViewModel, categoryId: String, onOpen: () -> Unit, onSet: () -> Unit) {
+    val month by viewModel.budgetMonth.collectAsStateWithLifecycle()
+    val m = month ?: return
+    val s = m.statuses.firstOrNull { it.categoryId == categoryId }
+    if (s == null) {
+        androidx.compose.material3.TextButton(onClick = onSet, modifier = Modifier.testTag("category-set-budget")) { Text("Set a budget") }
+        return
+    }
+    val color = levelColor(s.level)
+    AppCard(Modifier.fillMaxWidth().clickable(onClickLabel = "Open the budget", onClick = onOpen).testTag("category-budget")) {
+        Column(Modifier.padding(Spacing.md), verticalArrangement = Arrangement.spacedBy(Spacing.xs)) {
+            Text("Budget", style = MaterialTheme.typography.titleSmall)
+            Text(Money.formatList(s.spentPaise) + " of " + Money.formatList(s.limitPaise) + " · " + s.percent + "%", style = MaterialTheme.typography.bodyLarge)
+            ProgressBar(s.fraction, color)
+            Text(
+                if (s.leftPaise >= 0) Money.formatList(s.leftPaise) + " left" else "Over by " + Money.formatList(-s.leftPaise),
+                style = MaterialTheme.typography.bodySmall,
+                color = if (s.leftPaise < 0) color else MaterialTheme.colorScheme.onSurfaceVariant,
+            )
         }
     }
 }
