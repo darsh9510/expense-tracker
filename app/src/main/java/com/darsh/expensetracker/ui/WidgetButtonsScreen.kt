@@ -1,5 +1,8 @@
 package com.darsh.expensetracker.ui
 
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.semantics.contentDescription
+
 import androidx.compose.foundation.background
 import androidx.compose.foundation.gestures.detectDragGesturesAfterLongPress
 import androidx.compose.foundation.layout.Arrangement
@@ -114,7 +117,7 @@ fun WidgetButtonsScreen(viewModel: TemplatesViewModel, onBack: () -> Unit) {
                     ) {
                         AppIconView(AppIcon.DragHandle, "Hold to move ${t.name}", tint = MaterialTheme.colorScheme.onSurfaceVariant)
                         ButtonRowText(t, Modifier.weight(1f).padding(start = Spacing.sm))
-                        Switch(checked = true, onCheckedChange = { haptics.perform(Feel.TAP); viewModel.setOnWidget(t.id, false) })
+                        Switch(checked = true, onCheckedChange = { haptics.perform(Feel.TAP); viewModel.setOnWidget(t.id, false) }, modifier = Modifier.semantics { contentDescription = "Show ${t.name} on the widget" })
                     }
                 }
             }
@@ -131,7 +134,7 @@ fun WidgetButtonsScreen(viewModel: TemplatesViewModel, onBack: () -> Unit) {
                                     checked = false,
                                     enabled = !full,
                                     onCheckedChange = { haptics.perform(Feel.TAP); viewModel.setOnWidget(t.id, true) },
-                                    modifier = Modifier.testTag("widget-switch-${t.id}"),
+                                    modifier = Modifier.testTag("widget-switch-${t.id}").semantics { contentDescription = "Show ${t.name} on the widget" },
                                 )
                             }
                         }
