@@ -85,7 +85,8 @@ fun BudgetDetailScreen(
                     AppCard(Modifier.fillMaxWidth().padding(bottom = Spacing.sm)) {
                         Column(Modifier.padding(Spacing.md), verticalArrangement = Arrangement.spacedBy(Spacing.xs)) {
                             Text(Money.formatList(status.spentPaise) + " of " + Money.formatList(status.limitPaise), style = MaterialTheme.typography.headlineSmall)
-                            ProgressBar(status.fraction, levelColor(status.level))
+                            BudgetBar(status, viewModel.today())
+                            PaceText(status, viewModel.today(), MaterialTheme.typography.bodyMedium)
                             Text(Budgets.perDayText(status, viewModel.today()), style = MaterialTheme.typography.bodyMedium)
                         }
                     }

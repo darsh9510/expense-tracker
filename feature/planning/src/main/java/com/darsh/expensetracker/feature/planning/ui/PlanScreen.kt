@@ -191,7 +191,8 @@ private fun BudgetCard(s: BudgetStatus, category: ReportCategoryRow?, viewModel:
                 Money.formatList(s.spentPaise) + " of " + Money.formatList(s.limitPaise) + " · " + s.percent + "%",
                 style = MaterialTheme.typography.bodyLarge,
             )
-            ProgressBar(s.fraction, color)
+            BudgetBar(s, viewModel.today())
+            PaceText(s, viewModel.today())
             Text(
                 Budgets.perDayText(s, viewModel.today()),
                 style = MaterialTheme.typography.bodySmall,
