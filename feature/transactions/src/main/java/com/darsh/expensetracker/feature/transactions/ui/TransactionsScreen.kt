@@ -113,6 +113,8 @@ fun TransactionsScreen(
             return@Box
         }
         val summary = EntryList.summary(list, refunds)
+        // Select all (spec 13.8) picks what the month shows, with the filter on.
+        com.darsh.expensetracker.core.designsystem.OfferForSelection(EntryList.filtered(list, filter).map { it.id })
         val listState = androidx.compose.foundation.lazy.rememberLazyListState()
         LaunchedEffect(list, filter) {
             // A saved entry further down: scroll to it first, then it glows (spec 12.10).

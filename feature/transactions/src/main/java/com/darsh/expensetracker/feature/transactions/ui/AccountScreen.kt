@@ -188,6 +188,7 @@ fun ColumnScope.AccountPageBody(viewModel: AccountPageViewModel, accountId: Stri
             )
         }
         val today = LocalDate.now()
+        com.darsh.expensetracker.core.designsystem.OfferForSelection(list.map { it.row.id })
         list.groupBy { it.row.date }.forEach { (date, day) ->
             SectionHeading(EntryList.dayLabel(date, today))
             day.forEach { e -> EntryRowView(e.row, onClick = { onOpenEntry(e.row.id) }) }

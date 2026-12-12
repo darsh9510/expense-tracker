@@ -171,6 +171,7 @@ fun CategoryScreen(
                     )
                 }
                 val today = LocalDate.now()
+                com.darsh.expensetracker.core.designsystem.OfferForSelection(v.entries.map { it.id })
                 v.entries.groupBy { it.date }.forEach { (date, day) ->
                     SectionHeading(EntryList.dayLabel(date, today))
                     day.forEach { e -> EntryRowView(e, onClick = { onOpenEntry(e.id) }) }

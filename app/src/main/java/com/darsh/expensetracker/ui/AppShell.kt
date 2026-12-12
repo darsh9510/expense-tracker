@@ -198,6 +198,7 @@ fun AppShell(viewModel: AppViewModel) {
     val tabState = androidx.compose.runtime.saveable.rememberSaveableStateHolder()
     val accountsViewModel: AccountsViewModel = hiltViewModel()
     val accountPageViewModel: com.darsh.expensetracker.feature.transactions.ui.AccountPageViewModel = hiltViewModel()
+    val selectManyViewModel: com.darsh.expensetracker.feature.transactions.ui.SelectManyViewModel = hiltViewModel()
     val fixBalanceViewModel: com.darsh.expensetracker.feature.transactions.ui.FixBalanceViewModel = hiltViewModel()
     val categoryPageViewModel: com.darsh.expensetracker.feature.transactions.ui.CategoryPageViewModel = hiltViewModel()
     val cloudViewModel: CloudViewModel = hiltViewModel()
@@ -337,7 +338,18 @@ fun AppShell(viewModel: AppViewModel) {
             moveToTrash = { id -> entryViewModel.moveToTrash(id) { } },
         )
     }
-    CompositionLocalProvider(com.darsh.expensetracker.core.designsystem.LocalEntryActions provides entryActions) {
+    // Choosing many entries works on Entries, search, an account's page and a category's page (spec 13.8).
+    val selection = remember { com.darsh.expensetracker.core.designsystem.EntrySelection() }
+    val selectable = (route == null && current == Screen.Transactions) || route == ROUTE_SEARCH ||
+        route?.startsWith("$ROUTE_ACCOUNT:") == true || route?.startsWith("$ROUTE_CARD:") == true || route?.startsWith("$ROUTE_CATEGORY_PAGE:") == true
+    androidx.compose.runtime.SideEffect { selection.allowed = selectable }
+    // Leaving the screen stops choosing, without changing anything.
+    LaunchedEffect(route, currentName) { selection.stop(); selectManyViewModel.clearLine() }
+    CompositionLocalProvider(
+        com.darsh.expensetracker.core.designsystem.LocalEntryActions provides entryActions,
+        com.darsh.expensetracker.core.designsystem.LocalEntrySelection provides selection,
+    ) {
+    androidx.compose.foundation.layout.Box(androidx.compose.ui.Modifier.fillMaxSize()) {
     AnimatedContent(
         targetState = route,
         transitionSpec = { ScreenMotion.between(initialState, targetState, wentBack) },
@@ -966,7 +978,14 @@ fun AppShell(viewModel: AppViewModel) {
     }
     }
     }
+        // Choosing many entries (spec 13.8): the bars sit over the screen.
+    if (selection.selecting) {
+        // Back stops choosing first, without changing anything.
+        BackHandler { selection.stop(); selectManyViewModel.clearLine() }
+        com.darsh.expensetracker.feature.transactions.ui.SelectManyBars(selectManyViewModel, selection)
     }
+    }
+}
 }
 
 /** How one screen gives way to the next (spec 9.6). */

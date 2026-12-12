@@ -228,6 +228,24 @@ abstract class ScreenPictures(private val look: String, private val fontScale: F
         }
     }
 
+    /** Spec 13.8: hold an entry, Select, then Select all: the bars show how many are chosen. */
+    @Test fun selectMany() {
+        withSample()
+        tab("Entries")
+        val rows = compose.onAllNodes(hasText("Lunch", substring = true) and hasClickAction())
+        repeat(10) { if (rows.fetchSemanticsNodes().isEmpty()) settle() }
+        if (rows.fetchSemanticsNodes().isEmpty()) throw AssertionError("No Lunch on Entries. On screen: " + screenWords())
+        rows.onFirst().performSemanticsAction(SemanticsActions.OnLongClick)
+        settle()
+        compose.onNode(hasTestTag("entry-select")).performClick()
+        settle()
+        compose.onNode(hasTestTag("select-count") and hasText("1 chosen")).assertExists()
+        compose.onNode(hasTestTag("select-all")).performClick()
+        settle()
+        compose.onNode(hasTestTag("select-count") and hasText("1 chosen")).assertDoesNotExist()
+        picture("19-select-many")
+    }
+
     /** Spec 13.3: tapping a category in Home's Where it went opens its page. */
     @Test fun categoryPage() {
         withSample()
