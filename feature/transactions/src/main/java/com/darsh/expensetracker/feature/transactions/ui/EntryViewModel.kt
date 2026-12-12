@@ -1,6 +1,7 @@
 package com.darsh.expensetracker.feature.transactions.ui
 
 import com.darsh.expensetracker.feature.transactions.domain.AddAgain
+import com.darsh.expensetracker.feature.transactions.domain.AddAnother
 
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
@@ -176,6 +177,8 @@ class EntryViewModel @Inject constructor(
     ) {
         fromRuleId = null
         _message.value = null
+        _addedLine.value = null
+        addedCount = 0
         _loadedId.value = LOADING
         _refundInfo.value = null
         viewModelScope.launch {
@@ -266,6 +269,31 @@ class EntryViewModel @Inject constructor(
     /** The "Can't save yet" pop-up was closed. */
     fun clearMessage() { _message.value = null }
 
+    private val _addedLine = MutableStateFlow<String?>(null)
+    /** "Saved Lunch ₹220 · 3 added" after Save and add another (spec 12.8): a line on the form, not a pop-up. */
+    val addedLine: StateFlow<String?> = _addedLine.asStateFlow()
+    private var addedCount = 0
+
+    /**
+     * Save and add another (spec 12.8): saves a new entry, then clears the form for the next one, keeping the type,
+     * date and account. With details missing it says "Can't save yet" like Save, and nothing is cleared.
+     */
+    fun saveAndAddAnother(onSaved: (SavedEntry) -> Unit) = viewModelScope.launch {
+        val f = _form.value
+        entries.save(null, f, recurringRuleId = fromRuleId)
+            .onSuccess { saved ->
+                addedCount++
+                val name = AddAnother.name(f, categories.value.associate { it.id to it.name })
+                _addedLine.value = AddAnother.line(name, com.darsh.expensetracker.core.common.AmountSum.paise(f.amountText) ?: 0, addedCount)
+                val next = AddAnother.next(f, LocalTime.now().format(TIME))
+                fromRuleId = null
+                opened = next
+                _form.value = next
+                onSaved(saved)
+            }
+            .onFailure { _message.value = it.message }
+    }
+
     fun save(id: String?, onSaved: (SavedEntry) -> Unit) = viewModelScope.launch {
         entries.save(id, _form.value, recurringRuleId = if (id == null) fromRuleId else null)
             .onSuccess { opened = _form.value; onSaved(it) }
@@ -324,6 +352,8 @@ class EntryViewModel @Inject constructor(
     fun startTemplate(id: String?) {
         fromRuleId = null
         _message.value = null
+        _addedLine.value = null
+        addedCount = 0
         _loadedId.value = LOADING
         _refundInfo.value = null
         viewModelScope.launch {

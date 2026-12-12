@@ -133,7 +133,7 @@ fun SettleScreen(
                     label = { Text(if (loan) "Lend" else "You paid $who") },
                 )
             }
-            AmountField(value = f.amountText, onValueChange = { v -> viewModel.update { it.copy(amountText = v) } }, label = "Amount")
+            AmountField(value = f.amountText, onValueChange = { v -> viewModel.update { it.copy(amountText = v) } }, label = "Amount", sums = true)
             val after = Settle.after(balance, f)
             Text(
                 "After this: " + PersonHistory.headline(name, after).let { if (after == 0L) "all settled" else it },

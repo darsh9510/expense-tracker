@@ -137,6 +137,7 @@ fun QuickAddScreen(
                     value = f.amountText,
                     onValueChange = { v -> viewModel.update { it.copy(amountText = v) } },
                     modifier = Modifier.focusRequester(amountFocus),
+                    sums = true,
                 )
 
                 // Your eight most used categories; "All categories" opens the rest.

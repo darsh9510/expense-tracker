@@ -48,7 +48,7 @@ data class EntryForm(
      * or for a transfer two different accounts (spec 2.5).
      */
     fun validate(): Result {
-        val paise = Money.parse(amountText.trim())
+        val paise = com.darsh.expensetracker.core.common.AmountSum.paise(amountText)
         return when {
             amountText.isBlank() -> Result.Invalid("Enter an amount.")
             paise == null -> Result.Invalid("That amount doesn't look right.")
