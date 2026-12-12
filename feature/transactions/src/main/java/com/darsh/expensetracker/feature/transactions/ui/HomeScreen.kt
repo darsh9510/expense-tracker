@@ -77,6 +77,8 @@ import androidx.compose.ui.layout.positionInRoot
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalWindowInfo
 import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.zIndex
 import java.time.format.DateTimeFormatter
 
@@ -106,6 +108,8 @@ fun HomeContent(
     onOpenCategory: (String) -> Unit = { onOpenWhereItWent() },
     /** Opens Reports, from the "compared with last month" line (spec 13.4). */
     onOpenReports: () -> Unit = {},
+    /** Opens Add entry dated on a missed day, "yyyy-MM-dd" (spec 13.7). */
+    onAddForDay: (String) -> Unit = {},
 ) {
     val layout by viewModel.homeLayout.collectAsStateWithLifecycle()
     val editing by viewModel.editingHome.collectAsStateWithLifecycle()
@@ -129,6 +133,7 @@ fun HomeContent(
             HomeEditor(viewModel, home, scroll, draw)
         } else {
             val cards = home.visible()
+            if (home.options.showCatchUp) CatchUpLine(viewModel, onAddForDay)
             if (cards.isEmpty()) {
                 AppCard {
                     Column(Modifier.fillMaxWidth().padding(Spacing.lg), horizontalAlignment = Alignment.CenterHorizontally) {
@@ -295,6 +300,7 @@ private fun CardFields(card: HomeCard, home: HomeLayout, viewModel: ListViewMode
                 chip("Earned", o.totalsShowEarned) { save { it.copy(totalsShowEarned = !it.totalsShowEarned) } }
                 chip("Salary", o.showSalary) { save { it.copy(showSalary = !it.showSalary) } }
                 chip("Vs last month", o.totalsShowCompare) { save { it.copy(totalsShowCompare = !it.totalsShowCompare) } }
+                chip("Missed days", o.showCatchUp) { save { it.copy(showCatchUp = !it.showCatchUp) } }
             }
             HomeCard.WHERE -> {
                 HomeOptions.WHERE_COUNTS.forEach { n -> chip("Top $n", o.whereCount == n) { save { it.copy(whereCount = n) } } }
@@ -502,5 +508,38 @@ private fun RunningAheadLine(viewModel: ListViewModel, onOpenCategory: (String) 
     ) {
         Text(a.text, style = MaterialTheme.typography.bodySmall, modifier = Modifier.weight(1f).padding(vertical = Spacing.sm))
         IconButton(onClick = { viewModel.closeRunningAhead(a.categoryId) }) { AppIconView(AppIcon.Close, "Hide for today") }
+    }
+}
+
+/**
+ * "Nothing added on Tue and Wed." with a chip per day that opens Add entry dated that day, and "All done"
+ * to mark them checked (spec 13.7). Shown at the top of Home; nothing when no day was missed.
+ */
+@OptIn(ExperimentalLayoutApi::class)
+@Composable
+private fun CatchUpLine(viewModel: ListViewModel, onAddForDay: (String) -> Unit) {
+    val missed by viewModel.missedDays.collectAsStateWithLifecycle()
+    val text = com.darsh.expensetracker.core.common.CatchUp.line(missed) ?: return
+    Column(
+        Modifier.fillMaxWidth().clip(MaterialTheme.shapes.medium)
+            .background(MaterialTheme.colorScheme.primary.copy(alpha = 0.10f))
+            .padding(start = Spacing.md, end = Spacing.sm, top = Spacing.sm, bottom = Spacing.xs)
+            .testTag("catch-up"),
+    ) {
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            Text(text, style = MaterialTheme.typography.bodyMedium, modifier = Modifier.weight(1f))
+            TextButton(onClick = { viewModel.catchUpDone(missed) }, modifier = Modifier.testTag("catch-up-done")) { Text("All done") }
+        }
+        FlowRow(horizontalArrangement = Arrangement.spacedBy(Spacing.sm)) {
+            missed.forEach { day ->
+                val name = com.darsh.expensetracker.core.common.CatchUp.chip(day)
+                androidx.compose.material3.AssistChip(
+                    onClick = { onAddForDay(day.toString()) },
+                    label = { Text(name) },
+                    leadingIcon = { AppIconView(AppIcon.Add, null, modifier = Modifier.size(16.dp)) },
+                    modifier = Modifier.semantics { contentDescription = "Add for $name" }.testTag("catch-up-$day"),
+                )
+            }
+        }
     }
 }

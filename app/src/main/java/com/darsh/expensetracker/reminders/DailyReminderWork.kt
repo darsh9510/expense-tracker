@@ -73,7 +73,13 @@ class DailyReminderEngine @Inject constructor(
     }
 
     /** "Nothing to add": logged up to now. */
-    suspend fun nothingToAdd(now: Long = System.currentTimeMillis()) = settings.set(Key.DailyReminderLoggedUntil, now.toString())
+    suspend fun nothingToAdd(now: Long = System.currentTimeMillis()) {
+        settings.set(Key.DailyReminderLoggedUntil, now.toString())
+        // Today isn't a missed day any more (spec 13.7).
+        val today = LocalDate.now()
+        val checked = com.darsh.expensetracker.core.common.CatchUp.decode(settings.getString(Key.CatchUpChecked)) + today
+        settings.set(Key.CatchUpChecked, com.darsh.expensetracker.core.common.CatchUp.encode(checked, today))
+    }
 
     companion object {
         fun parseTime(text: String, fallback: LocalTime): LocalTime = runCatching { LocalTime.parse(text) }.getOrDefault(fallback)

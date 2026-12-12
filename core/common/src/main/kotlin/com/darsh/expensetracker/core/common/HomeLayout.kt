@@ -49,6 +49,8 @@ data class HomeOptions(
     val showSalary: Boolean = true,
     /** "₹1,800 less than this time last month" under Spent (spec 13.4). */
     val totalsShowCompare: Boolean = true,
+    /** "Nothing added on Tue and Wed" at the top of Home (spec 13.7). */
+    val showCatchUp: Boolean = true,
     // Where it went
     val whereCount: Int = 3,
     val wherePeriod: HomePeriod = HomePeriod.MONTH,
@@ -153,7 +155,7 @@ data class HomeLayout(val cards: List<HomeCardSetting>, val options: HomeOptions
         private val BOOLS: List<Pair<String, (HomeOptions) -> Boolean>> = listOf(
             "safeShowPerDay" to { it.safeShowPerDay }, "safeShowTiles" to { it.safeShowTiles }, "safeShowHint" to { it.safeShowHint },
             "totalsShowSpent" to { it.totalsShowSpent }, "totalsShowEarned" to { it.totalsShowEarned }, "showSalary" to { it.showSalary },
-            "totalsShowCompare" to { it.totalsShowCompare },
+            "totalsShowCompare" to { it.totalsShowCompare }, "showCatchUp" to { it.showCatchUp },
             "whereShowBars" to { it.whereShowBars }, "whereShowAmounts" to { it.whereShowAmounts },
             "whereShowAhead" to { it.whereShowAhead },
             "showCardLines" to { it.showCardLines }, "showAccountsTotal" to { it.showAccountsTotal },
@@ -190,6 +192,7 @@ data class HomeLayout(val cards: List<HomeCardSetting>, val options: HomeOptions
                 totalsShowEarned = bool("totalsShowEarned", d.totalsShowEarned),
                 showSalary = bool("showSalary", d.showSalary),
                 totalsShowCompare = bool("totalsShowCompare", d.totalsShowCompare),
+                showCatchUp = bool("showCatchUp", d.showCatchUp),
                 whereCount = int("whereCount", d.whereCount, HomeOptions.WHERE_COUNTS),
                 wherePeriod = period("wherePeriod", d.wherePeriod, HomeOptions.WHERE_PERIODS),
                 whereShowBars = bool("whereShowBars", d.whereShowBars),
