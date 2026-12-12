@@ -22,6 +22,11 @@ The requirements are in `docs/README.md`. Darsh also keeps copies of these docs 
 6. New ideas go to the Backlog in `docs/PLAN.md`, never into the feature being built.
 7. Every decision gets a new dated entry in `docs/DECISIONS.md`. Old entries are never edited.
 
+## Patterns
+- Navigation (`app/.../ui/AppShell.kt`): `route = X` opens a page on the trail, `back()` returns to the page you came from, `replaceWith(X)` swaps a finished form for a new page, `startAt(X)` begins a fresh trail from a notification (spec 12.5).
+- Entry rows in lists go through `EntryHold` in `core:designsystem`: tap opens, press and hold shows Add again, Edit, Move to Trash, and a just-saved entry glows (`SavedGlow`, specs 12.7 and 12.10).
+- Feedback is a vibration through `LocalHaptics` (respects the Settings switch, spec 12.1), never a pop-up.
+
 ## Hard rules
 - Money is always `Long` paise. Never `Float` or `Double` for money.
 - Layers: UI -> ViewModel -> domain -> data. The domain layer has no Android imports.
