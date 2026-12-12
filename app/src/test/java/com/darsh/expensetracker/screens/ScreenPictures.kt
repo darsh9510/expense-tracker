@@ -8,6 +8,7 @@ import androidx.compose.ui.test.isRoot
 import androidx.compose.ui.test.hasContentDescription
 import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.printToString
+import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.hasTestTag
 import androidx.compose.ui.test.junit4.createAndroidComposeRule
 import androidx.compose.ui.test.onFirst
@@ -213,6 +214,14 @@ abstract class ScreenPictures(private val look: String, private val fontScale: F
         compose.runOnUiThread { compose.activity.onBackPressedDispatcher.onBackPressed() }
         settle()
         compose.onNode(hasTestTag("shortcut-Subscriptions")).assertExists()
+    }
+
+    /** D-62: all six money buttons on Plan are in view without scrolling sideways (Templates was off the edge). */
+    @Test fun everyMoneyShortcutIsInView() {
+        tab("Plan")
+        for (name in listOf("Accounts", "Subscriptions", "Income", "Investments", "Recurring", "Templates")) {
+            compose.onNode(hasTestTag("shortcut-$name")).assertIsDisplayed()
+        }
     }
 
     /** Spec 12.6: the search button is in the top bar on all five tabs, and Settings no longer lists the six. */

@@ -151,6 +151,8 @@ import com.darsh.expensetracker.core.common.ShellNavigation
 import com.darsh.expensetracker.core.designsystem.AppIcon
 import com.darsh.expensetracker.core.designsystem.AppIconView
 import com.darsh.expensetracker.core.designsystem.NavLabel
+import com.darsh.expensetracker.core.common.Feel
+import com.darsh.expensetracker.core.designsystem.LocalHaptics
 import com.darsh.expensetracker.core.designsystem.Spacing
 
 /**
@@ -733,12 +735,14 @@ fun AppShell(viewModel: AppViewModel) {
                     ),
                 ) {
                     Spacer(Modifier.height(20.dp))
+                    val haptics = LocalHaptics.current
                     NavigationBar(containerColor = Color.Transparent, tonalElevation = 0.dp) {
                         Screen.tabs.forEach { tab ->
                             val chosen = tab == current
                             NavigationBarItem(
                                 selected = chosen,
-                                onClick = { currentName = tab.name },
+                                // A small tick when you change tab (D-62).
+                                onClick = { if (!chosen) haptics.perform(Feel.TICK); currentName = tab.name },
                                 icon = { AppIconView(iconOf(tab, chosen), contentDescription = null) },
                                 label = { NavLabel(titleOf(tab), bold = chosen) },
                                 colors = NavigationBarItemDefaults.colors(

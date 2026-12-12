@@ -9,6 +9,20 @@ Every important decision, newest first. Each entry says what was decided, why, a
 
 ---
 
+## D-62: Changes from Darsh's check of the v1.2 test build
+**Date:** 12 December 2026 · **Status:** Active
+
+**Decision:** After trying test build 453, Darsh asked for three changes:
+- Changing tab gives a small tick vibration (spec 12.1). It follows the Vibrations switch.
+- The "Your money" buttons on Plan sit three to a row, so all six are in view. Templates was the sixth and sat off the right edge, so it looked missing (spec 12.6).
+- The press-and-hold menu on an entry has rounder corners, and its Move to Trash row is a soft red (spec 12.7).
+
+**Why:** Darsh's feedback on the phone.
+
+**Affects:** specs 12.1, 12.6 and 12.7.
+
+---
+
 ## D-61: How some v1.2 details were built
 **Date:** 12 December 2026 · **Status:** Active (waiting for Darsh's check on the v1.2 test APK)
 
