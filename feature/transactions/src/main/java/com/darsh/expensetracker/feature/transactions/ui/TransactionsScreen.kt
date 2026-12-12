@@ -25,6 +25,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.material3.TextButton
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.material3.AlertDialog
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.clickable
@@ -86,6 +87,14 @@ fun TransactionsScreen(
     Column(Modifier.fillMaxSize().padding(top = LocalTopBarSpace.current)) {
         // Search moved up to the top bar, the same place on every tab (spec 12.6).
         MonthPicker(month, onPick = viewModel::setMonth)
+        // Saved into another month (spec 12.10): "Saved in October 2026 · Show". Gone when you leave Entries.
+        var elsewhere by remember { mutableStateOf(com.darsh.expensetracker.core.designsystem.SavedGlow.savedElsewhere(month)) }
+        elsewhere?.takeIf { it != month }?.let { m ->
+            Row(Modifier.fillMaxWidth().padding(horizontal = Spacing.md).testTag("saved-elsewhere"), verticalAlignment = Alignment.CenterVertically) {
+                Text("Saved in ${m.format(MONTH)}", style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.primary, modifier = Modifier.weight(1f))
+                TextButton(onClick = { viewModel.setMonth(m); elsewhere = null }) { Text("Show") }
+            }
+        }
         // Swipe the list sideways for the month before or after (spec 12.9). The Spent or Income filter stays on.
         val haptics = com.darsh.expensetracker.core.designsystem.LocalHaptics.current
         val drag = remember { Animatable(0f) }
@@ -102,7 +111,18 @@ fun TransactionsScreen(
             return@Box
         }
         val summary = EntryList.summary(list, refunds)
-        LazyColumn(contentPadding = PaddingValues(start = Spacing.md, end = Spacing.md, bottom = LocalBottomBarSpace.current + 96.dp)) {
+        val listState = androidx.compose.foundation.lazy.rememberLazyListState()
+        LaunchedEffect(list, filter) {
+            // A saved entry further down: scroll to it first, then it glows (spec 12.10).
+            val keys = buildList {
+                add("totals")
+                if (filter != null) add("filter")
+                EntryList.byDay(EntryList.filtered(list, filter)).forEach { day -> add("d-${day.date}"); day.entries.forEach { add(it.id) } }
+            }
+            val at = keys.indexOfFirst { com.darsh.expensetracker.core.designsystem.SavedGlow.isGlowing(it) }
+            if (at > 0 && listState.layoutInfo.visibleItemsInfo.none { it.index == at }) listState.animateScrollToItem((at - 1).coerceAtLeast(0))
+        }
+        LazyColumn(state = listState, contentPadding = PaddingValues(start = Spacing.md, end = Spacing.md, bottom = LocalBottomBarSpace.current + 96.dp)) {
             item(key = "totals") {
                 Row(Modifier.fillMaxWidth().padding(vertical = Spacing.sm)) {
                     Total(

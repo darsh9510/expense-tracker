@@ -1,5 +1,11 @@
 package com.darsh.expensetracker.feature.transactions.ui
 
+import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.staticCompositionLocalOf
+import com.darsh.expensetracker.core.designsystem.SavedGlow
+import com.darsh.expensetracker.core.designsystem.savedGlow
+
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
@@ -101,6 +107,9 @@ private fun Summary(
     onOpenHistory: (String) -> Unit,
     onAddAgain: (String) -> Unit,
 ) {
+    // After an edit, the values that changed glow (spec 12.10).
+    val changed = remember(s) { SavedGlow.changedOnSummary(s.id, summaryValues(s)) }
+    CompositionLocalProvider(LocalChanged provides changed) {
     Column(
         modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(Spacing.md).testTag("entry-summary"),
         verticalArrangement = Arrangement.spacedBy(Spacing.sm),
@@ -119,7 +128,7 @@ private fun Summary(
             Text(
                 (if (moneyIn) "+" else "") + Money.formatList(s.amountPaise),
                 style = MaterialTheme.typography.displaySmall, fontWeight = FontWeight.SemiBold, color = amountColor,
-                modifier = Modifier.semantics { contentDescription = (if (moneyIn) "in, " else "") + Money.spoken(s.amountPaise) },
+                modifier = Modifier.savedGlow(s.id + ":amount", glowing = "Amount" in changed).padding(horizontal = Spacing.sm).semantics { contentDescription = (if (moneyIn) "in, " else "") + Money.spoken(s.amountPaise) },
             )
             val what = listOfNotNull(s.categoryName, s.subcategoryName).joinToString(" · ").ifEmpty { typeTitle(s.type) }
             Text(what, style = MaterialTheme.typography.titleMedium, textAlign = TextAlign.Center)
@@ -193,11 +202,27 @@ private fun Summary(
             PrimaryButton(text = "Edit", onClick = { onEdit(s.id) }, modifier = Modifier.fillMaxWidth().padding(top = Spacing.sm).testTag("summary-edit"))
         }
     }
+    }
+}
+
+/** Which summary lines changed in the last edit (spec 12.10), by label. */
+private val LocalChanged = staticCompositionLocalOf { emptySet<String>() }
+
+/** What the summary shows, by label, to tell which values an edit changed. */
+private fun summaryValues(s: EntrySummary): Map<String, String> = buildMap {
+    put("Amount", s.amountPaise.toString())
+    put("When", s.date + " " + s.time.orEmpty())
+    put("From", s.accountName.orEmpty()); put("To", s.toAccountName.orEmpty())
+    put("Paid by", s.paidByName.orEmpty())
+    put("Into", s.accountName.orEmpty()); put("Paid from", s.accountName.orEmpty())
+    put("Note", s.note.orEmpty())
+    put("Tags", s.tags.joinToString(","))
+    put("Made by", s.source.orEmpty())
 }
 
 @Composable
 private fun Line(icon: AppIcon, label: String, value: String) {
-    Row(verticalAlignment = Alignment.CenterVertically) {
+    Row(Modifier.savedGlow(label, glowing = label in LocalChanged.current), verticalAlignment = Alignment.CenterVertically) {
         AppIconView(icon, null, size = 18.dp, tint = MaterialTheme.colorScheme.onSurfaceVariant)
         Text(label, style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant,
             modifier = Modifier.padding(start = Spacing.sm).width(84.dp))
