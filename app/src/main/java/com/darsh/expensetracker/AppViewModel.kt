@@ -133,6 +133,12 @@ class AppViewModel @Inject constructor(
 
     fun setThemeLook(choice: String) = viewModelScope.launch { settings.set(Key.ThemeLook, choice) }
 
+    /** Settings > Look > Vibrations (spec 12.1), on by default. */
+    val haptics: StateFlow<Boolean> =
+        settings.observeBoolean(Key.Haptics).stateIn(viewModelScope, SharingStarted.Eagerly, true)
+
+    fun setHaptics(on: Boolean) = viewModelScope.launch { settings.set(Key.Haptics, on.toString()) }
+
     /** Settings > Look > Colour (D-31). */
     val themeAccent: StateFlow<String> =
         settings.observeString(Key.ThemeAccent).stateIn(viewModelScope, SharingStarted.Eagerly, Key.ThemeAccent.default)

@@ -38,4 +38,5 @@ dependencies {
     testImplementation(libs.compose.ui.test.manifest)
     testImplementation(libs.robolectric)
     testImplementation(libs.androidx.test.ext.junit)
+    testImplementation(libs.androidx.test.core)
 }

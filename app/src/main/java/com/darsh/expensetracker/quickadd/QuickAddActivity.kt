@@ -53,7 +53,8 @@ class QuickAddActivity : ComponentActivity() {
         setContent {
             val look by app.themeLook.collectAsStateWithLifecycle()
             val accent by app.themeAccent.collectAsStateWithLifecycle()
-            ExpenseTrackerTheme(darkTheme = ThemeChoice.isDark(look, isSystemInDarkTheme()), accent = Accent.of(accent)) {
+            val haptics by app.haptics.collectAsStateWithLifecycle()
+            ExpenseTrackerTheme(darkTheme = ThemeChoice.isDark(look, isSystemInDarkTheme()), accent = Accent.of(accent), haptics = haptics) {
                 QuickAddScreen(
                     viewModel = quick,
                     type = type,

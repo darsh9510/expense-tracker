@@ -1,5 +1,7 @@
 package com.darsh.expensetracker.feature.transactions.ui
 
+import com.darsh.expensetracker.core.common.Feel
+import com.darsh.expensetracker.core.designsystem.LocalHaptics
 import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
@@ -85,6 +87,9 @@ fun QuickAddScreen(
     val accounts by viewModel.accounts.collectAsStateWithLifecycle()
     val uses by viewModel.uses.collectAsStateWithLifecycle()
     val message by viewModel.message.collectAsStateWithLifecycle()
+    // Spec 12.1: a tick when Save works, a double buzz when it can't.
+    val haptics = LocalHaptics.current
+    LaunchedEffect(message) { if (message != null) haptics.perform(Feel.REJECT) }
     val clash by viewModel.openingClash.collectAsStateWithLifecycle()
 
     var askDiscard by remember { mutableStateOf(false) }
@@ -185,7 +190,7 @@ fun QuickAddScreen(
                     }
                     PrimaryButton(
                         text = EntryLayout.saveLabel(f.type),
-                        onClick = { viewModel.save(onSaved) },
+                        onClick = { viewModel.save { id -> haptics.perform(Feel.CONFIRM); onSaved(id) } },
                         enabled = QuickAdd.canSave(f),
                         modifier = Modifier.weight(1f),
                     )
