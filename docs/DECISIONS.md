@@ -9,6 +9,35 @@ Every important decision, newest first. Each entry says what was decided, why, a
 
 ---
 
+## D-67: Account page buttons two to a row
+**Date:** 12 December 2026 · **Status:** Active
+
+**Decision:** On an account's page, Add entry and Transfer share the first row and Fix balance gets its own row below. Asked by Darsh on test build 495: with three buttons in one row, "Transfer" broke onto two lines.
+
+**Why:** every button label should fit on one line, even with large text.
+
+**Affects:** spec 13.1.
+
+---
+
+## D-66: How some v1.3 details were built
+**Date:** 12 December 2026 · **Status:** Active
+
+**Decision:** Small choices made while building v1.3, inside the approved specs:
+- **Credit cards** keep their card page (bill, due date); the account page's parts (balance line, months, entries, Fix balance) sit under it. Tapping a card on Home or Accounts opens the card page.
+- **Reports** keeps its own category drill-down; an "Its page" button opens the new category page. On Home, each Where it went row opens its category page and "See all" opens the list; the card itself is no longer a button.
+- **Set a budget** on a category page opens Plan with a new budget for that category.
+- **Changing an expense's category** for many entries also moves its refunds to the new category, as saving one entry does.
+- **Weekly recap:** the comparison with last week starts once your first entry is on or before last week's Monday. No-spend days count only finished days, so Sunday itself is never counted. A tap opens Reports on this week.
+- **Catch up missed days** sits at the top of Home. Its switch is "Missed days" on the Spent and earned card in the Home editor. A day counts by the date on its entries. "Nothing to add" on a daily reminder marks that day as checked.
+- **Choosing many:** after a change, the entries stay chosen and the "Changed 5..." line stays on the bar, so you can make another change; Close or Back ends it. Move to Trash ends it.
+
+**Why:** each keeps what already worked and avoids a second way of doing the same thing.
+
+**Affects:** specs 13.1, 13.3, 13.6, 13.7, 13.8.
+
+---
+
 ## D-65: What v1.3 builds
 **Date:** 12 December 2026 · **Status:** Active
 

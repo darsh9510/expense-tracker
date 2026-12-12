@@ -28,12 +28,15 @@ This file is the reference for the app's functional requirements. Requirements w
 - **Transaction types:** expense, income, transfer, and refund or cashback.
   - A refund reduces the original expense.
 - **Fields:** amount, date, time, category with subcategory, account, note and tags.
-- **Categories:** editable, with subcategories, an icon and a colour.
-- **Accounts:** editable, with an icon and a colour.
+- **Categories:** editable, with subcategories, an icon and a colour. Each category has its own page: this month against last month and its usual, six months of bars, its subcategories, its budget and its entries.
+- **Accounts:** editable, with an icon and a colour. Each account has its own page: its balance, a balance line over the months, money in and out for each month, and its entries, with Add entry and Transfer from there.
+- **Fix a wrong balance:** type an account's real balance and the app adds one balance fix entry for the difference. It changes the balance only, never spending or income.
   - Types: cash, bank, credit card, UPI wallet and investment.
   - Each account has an opening balance and a live balance.
 - **Recurring entries** and **quick templates**. Templates can be made from scratch or from an entry.
-- **Add again:** a new entry filled in like an existing one, dated now. Press and hold any entry in a list for Add again, Edit and Move to Trash.
+- **Add again:** a new entry filled in like an existing one, dated now. Press and hold any entry in a list for Add again, Edit, Select and Move to Trash.
+- **Change many at once:** Select several entries and change their category, account or tags, or move them to Trash, together.
+- **Catch up missed days:** Home says "Nothing added on Tue and Wed" with a tap to add for that day.
 - **Faster typing:** sums in the amount box (120 + 45 + 30), and Save and add another for catching up on several spends.
 - After saving, the entry glows softly where it lands, instead of a pop-up.
 - **Edit history**. Deleted entries can be brought back from Trash. No pop-up messages (removed 11 December 2026).
@@ -87,6 +90,8 @@ This file is the reference for the app's functional requirements. Requirements w
 - **Savings goals.**
 - **Safe to spend:** the amount left to spend for the rest of the month.
 - **Upcoming bills:** a timeline of the next 30 days.
+- **How this month compares:** under Spent on Home, "₹1,800 less than this time last month".
+- **Running ahead:** a line on Home when a category is well ahead of what you usually spend on it by this day.
 
 ## 9. Reports and views
 
@@ -116,6 +121,7 @@ This file is the reference for the app's functional requirements. Requirements w
 - Dark mode.
 - Indian rupee (₹) as the default currency.
 - Daily reminder to log expenses, showing today's spent and received and the time of your last entry.
+- A calm weekly recap on Sunday evening: what you spent, against last week, your top category and your no-spend days. It can be turned off or moved to another time.
 
 ---
 
