@@ -1,5 +1,7 @@
 package com.darsh.expensetracker.feature.reports.ui
 
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.ui.platform.testTag
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
@@ -56,6 +58,8 @@ internal fun CalendarView(
     onBack: () -> Unit,
     onStep: (Long) -> Unit,
     onOpenEntry: (String) -> Unit,
+    /** The filter's name for the no-spend line, or null with no filters (spec 12.2). */
+    without: String? = null,
 ) {
     var picked by remember(month.month) { mutableStateOf<LocalDate?>(null) }
     val today = LocalDate.now()
@@ -67,6 +71,16 @@ internal fun CalendarView(
             IconButton(onClick = { onStep(1) }, enabled = month.month.isBefore(YearMonth.from(today))) {
                 AppIconView(AppIcon.Back, "Next month", modifier = Modifier.graphicsLayer(rotationZ = 180f))
             }
+        }
+        // Spec 12.2: how many no-spend days, above the calendar.
+        com.darsh.expensetracker.feature.reports.domain.NoSpend.line(month, today, without)?.let { line ->
+            Text(
+                line,
+                style = MaterialTheme.typography.bodyMedium,
+                color = MaterialTheme.colorScheme.primary,
+                modifier = Modifier.fillMaxWidth().padding(bottom = Spacing.sm).testTag("no-spend-line"),
+                textAlign = TextAlign.Center,
+            )
         }
         Row(Modifier.fillMaxWidth()) {
             WEEKDAYS.forEach { Text(it, style = MaterialTheme.typography.labelSmall, textAlign = TextAlign.Center, modifier = Modifier.weight(1f), color = MaterialTheme.colorScheme.onSurfaceVariant) }
@@ -98,7 +112,9 @@ internal fun CalendarView(
                 style = MaterialTheme.typography.bodyMedium,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
             )
-            if (mine.isEmpty()) Text("Nothing on this day", style = MaterialTheme.typography.bodyMedium, modifier = Modifier.padding(vertical = Spacing.sm))
+            val noSpend = month.weeks.flatten().firstOrNull { it?.date == date }?.noSpend == true
+            if (noSpend && mine.isEmpty()) Text("Nothing spent on this day", style = MaterialTheme.typography.bodyMedium, modifier = Modifier.padding(vertical = Spacing.sm))
+            else if (mine.isEmpty()) Text("Nothing on this day", style = MaterialTheme.typography.bodyMedium, modifier = Modifier.padding(vertical = Spacing.sm))
             mine.forEach { e -> EntryRow(e, categories, onClick = { onOpenEntry(e.id) }) }
         }
         androidx.compose.foundation.layout.Spacer(Modifier.padding(bottom = Spacing.lg))
@@ -114,15 +130,20 @@ private fun DayCell(day: CalendarDay, selected: Boolean, onClick: () -> Unit) {
         Modifier.fillMaxSize()
             .background(bg, shape)
             .then(if (selected) Modifier.border(2.dp, MaterialTheme.colorScheme.primary, shape) else Modifier)
+            .testTag(if (day.noSpend) "no-spend-${day.date}" else "day-${day.date}")
             .clickable(enabled = !day.isFuture, onClick = onClick)
             .padding(2.dp),
         horizontalAlignment = Alignment.CenterHorizontally,
         verticalArrangement = Arrangement.SpaceBetween,
     ) {
+        // A no-spend day gets a ring in the accent colour around its date (spec 12.2).
         Text(
             day.date.dayOfMonth.toString(),
             style = MaterialTheme.typography.labelMedium,
             color = if (day.isFuture) MaterialTheme.colorScheme.outline else MaterialTheme.colorScheme.onSurface,
+            textAlign = TextAlign.Center,
+            modifier = if (day.noSpend) Modifier.border(1.5.dp, MaterialTheme.colorScheme.primary, CircleShape).padding(horizontal = 5.dp, vertical = 1.dp)
+            else Modifier,
         )
         if (day.spentPaise > 0) Text(ReportFormat.compact(day.spentPaise), fontSize = 10.sp, maxLines = 1, color = MaterialTheme.colorScheme.onSurface)
     }

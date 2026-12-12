@@ -82,7 +82,14 @@ fun ReportsScreen(viewModel: ReportsViewModel, onOpenEntry: (String) -> Unit, to
     if (calendarMonth != null) {
         androidx.activity.compose.BackHandler(onBack = viewModel::closeCalendar)
         androidx.compose.foundation.layout.Box(Modifier.padding(top = LocalTopBarSpace.current, bottom = LocalBottomBarSpace.current)) {
-            calendar?.let { (m, list) -> CalendarView(m, list, categories, viewModel::closeCalendar, viewModel::calendarStep, onOpenEntry) }
+            // Spec 12.2: with one category picked, the line names it; with other filters, it says so.
+            val without = when {
+                filter.isEmpty -> null
+                filter.categories.size == 1 && filter.accounts.isEmpty() && filter.tags.isEmpty() && filter.people.isEmpty() ->
+                    categories[filter.categories.first()]?.name ?: "the filtered spending"
+                else -> "the filtered spending"
+            }
+            calendar?.let { (m, list) -> CalendarView(m, list, categories, viewModel::closeCalendar, viewModel::calendarStep, onOpenEntry, without = without) }
         }
         return
     }
