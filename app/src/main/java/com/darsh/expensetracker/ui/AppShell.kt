@@ -1,5 +1,6 @@
 package com.darsh.expensetracker.ui
 
+import com.darsh.expensetracker.feature.transactions.ui.FixBalanceScreen
 import com.darsh.expensetracker.feature.transactions.ui.AccountScreen
 import com.darsh.expensetracker.feature.transactions.ui.AccountButtons
 import com.darsh.expensetracker.feature.transactions.ui.AccountPageBody
@@ -195,6 +196,7 @@ fun AppShell(viewModel: AppViewModel) {
     val tabState = androidx.compose.runtime.saveable.rememberSaveableStateHolder()
     val accountsViewModel: AccountsViewModel = hiltViewModel()
     val accountPageViewModel: com.darsh.expensetracker.feature.transactions.ui.AccountPageViewModel = hiltViewModel()
+    val fixBalanceViewModel: com.darsh.expensetracker.feature.transactions.ui.FixBalanceViewModel = hiltViewModel()
     val cloudViewModel: CloudViewModel = hiltViewModel()
     // Kept here, so a review keeps being written when you leave the AI screen (spec 8.4).
     val aiViewModel: AiViewModel = hiltViewModel()
@@ -308,7 +310,15 @@ fun AppShell(viewModel: AppViewModel) {
         com.darsh.expensetracker.core.designsystem.EntryActions(
             addAgain = { id -> route = "$ROUTE_ENTRY_AGAIN:$id" },
             // Loans and settle ups open their own screen, as a tap does.
-            edit = { id -> holdScope.launch { route = if (settleViewModel.opensHere(id)) "$ROUTE_SETTLE_EDIT:$id" else "$ROUTE_ENTRY_EDIT:$id" } },
+            edit = { id ->
+                holdScope.launch {
+                    route = when {
+                        fixBalanceViewModel.opensHere(id) -> "$ROUTE_FIX_EDIT:$id"
+                        settleViewModel.opensHere(id) -> "$ROUTE_SETTLE_EDIT:$id"
+                        else -> "$ROUTE_ENTRY_EDIT:$id"
+                    }
+                }
+            },
             moveToTrash = { id -> entryViewModel.moveToTrash(id) { } },
         )
     }
@@ -342,8 +352,12 @@ fun AppShell(viewModel: AppViewModel) {
                     onTransfer = { route = "$ROUTE_ENTRY_TRANSFER:$id" },
                     onOpenEntry = { e -> route = "$ROUTE_OPEN:$e" },
                     onCard = { replaceWith("$ROUTE_CARD:$id") },
+                    onFixBalance = { route = "$ROUTE_ACCOUNT_FIX:$id" },
                 )
             }
+            // Fix a wrong balance (spec 13.2), or change a fix you made.
+            r.startsWith("$ROUTE_ACCOUNT_FIX:") -> FixBalanceScreen(fixBalanceViewModel, accountId = r.substringAfter(":"), entryId = null, onDone = { back() })
+            r.startsWith("$ROUTE_FIX_EDIT:") -> FixBalanceScreen(fixBalanceViewModel, accountId = null, entryId = r.substringAfter(":"), onDone = { back() })
             // Add entry or Transfer from an account's page, with that account chosen (spec 13.1).
             r.startsWith("$ROUTE_ENTRY_ACCOUNT:") || r.startsWith("$ROUTE_ENTRY_TRANSFER:") -> {
                 val transfer = r.startsWith("$ROUTE_ENTRY_TRANSFER:")
@@ -371,7 +385,7 @@ fun AppShell(viewModel: AppViewModel) {
                     below = {
                         val card by accountPageViewModel.account.collectAsStateWithLifecycle()
                         card?.takeIf { it.id == id }?.let { a ->
-                            AccountButtons(a, onAddEntry = { route = "$ROUTE_ENTRY_ACCOUNT:$id" }, onTransfer = { route = "$ROUTE_ENTRY_TRANSFER:$id" }, onFixBalance = null)
+                            AccountButtons(a, onAddEntry = { route = "$ROUTE_ENTRY_ACCOUNT:$id" }, onTransfer = { route = "$ROUTE_ENTRY_TRANSFER:$id" }, onFixBalance = { route = "$ROUTE_ACCOUNT_FIX:$id" })
                         }
                         AccountPageBody(accountPageViewModel, id, onOpenEntry = { e -> route = "$ROUTE_OPEN:$e" })
                     },
@@ -560,7 +574,14 @@ fun AppShell(viewModel: AppViewModel) {
                 LaunchedEffect(entryId) {
                     // Other entries open to their summary page first (spec 10.4 item 2).
                     // Swapped, not added, so Back doesn't land on this step and open the entry again.
-                    replaceWith(if (settleViewModel.opensHere(entryId)) "$ROUTE_SETTLE_EDIT:$entryId" else "$ROUTE_ENTRY_VIEW:$entryId")
+                    // A balance fix opens its own small page (spec 13.2).
+                    replaceWith(
+                        when {
+                            fixBalanceViewModel.opensHere(entryId) -> "$ROUTE_FIX_EDIT:$entryId"
+                            settleViewModel.opensHere(entryId) -> "$ROUTE_SETTLE_EDIT:$entryId"
+                            else -> "$ROUTE_ENTRY_VIEW:$entryId"
+                        },
+                    )
                 }
             }
             r.startsWith("$ROUTE_BUDGET:") -> BudgetDetailScreen(
@@ -921,6 +942,8 @@ private const val ROUTE_ACCOUNTS = "accounts"
 private const val ROUTE_ACCOUNT_NEW = "account_new"
 private const val ROUTE_ACCOUNT_EDIT = "account_edit"
 private const val ROUTE_ACCOUNT = "account"
+private const val ROUTE_ACCOUNT_FIX = "account_fix"
+private const val ROUTE_FIX_EDIT = "fix_edit"
 private const val ROUTE_ENTRY_ACCOUNT = "entry_account"
 private const val ROUTE_ENTRY_TRANSFER = "entry_transfer"
 private const val ROUTE_CARD = "card"
@@ -994,7 +1017,7 @@ private const val ROUTE_AI_CHAT = "ai_chat"
 private fun parentOf(route: String): String? = when {
     route == ROUTE_ACCOUNTS -> null
     route == ROUTE_ACCOUNT_NEW || route.startsWith("$ROUTE_ACCOUNT_EDIT:") || route.startsWith("$ROUTE_CARD:") || route.startsWith("$ROUTE_ACCOUNT:") -> ROUTE_ACCOUNTS
-    route.startsWith("$ROUTE_ENTRY_ACCOUNT:") || route.startsWith("$ROUTE_ENTRY_TRANSFER:") -> "$ROUTE_ACCOUNT:${route.substringAfter(":")}"
+    route.startsWith("$ROUTE_ENTRY_ACCOUNT:") || route.startsWith("$ROUTE_ENTRY_TRANSFER:") || route.startsWith("$ROUTE_ACCOUNT_FIX:") -> "$ROUTE_ACCOUNT:${route.substringAfter(":")}"
     route == ROUTE_INCOME_SALARY -> ROUTE_INCOME
     route == ROUTE_FUND_NEW || route.startsWith("$ROUTE_FUND:") || route == ROUTE_SIP_NEW -> ROUTE_INVESTMENTS
     route.startsWith("$ROUTE_SIP_EDIT:") -> "$ROUTE_SIP:${route.substringAfter(":")}"

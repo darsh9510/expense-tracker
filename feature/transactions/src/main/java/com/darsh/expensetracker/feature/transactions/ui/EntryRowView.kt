@@ -43,7 +43,7 @@ fun EntryRowView(e: EntryRow, onClick: () -> Unit, modifier: Modifier = Modifier
         EntryRowContent(e, modifier.clickable(onClick = onClick))
         return
     }
-    EntryHold(e.id, canAddAgain = !e.isRefund && !e.isDebt, onClick = onClick) { taps -> EntryRowContent(e, modifier.then(taps)) }
+    EntryHold(e.id, canAddAgain = !e.isRefund && !e.isDebt && !e.isFix, onClick = onClick) { taps -> EntryRowContent(e, modifier.then(taps)) }
 }
 
 @Composable
@@ -54,11 +54,12 @@ private fun EntryRowContent(e: EntryRow, taps: Modifier) {
             .padding(vertical = Spacing.sm, horizontal = Spacing.sm),
         verticalAlignment = Alignment.CenterVertically,
     ) {
-        val plain = e.isTransfer || e.isDebt
+        val plain = e.isTransfer || e.isDebt || e.isFix
         IconBubble(
             when {
                 e.isTransfer -> AppIcon.Transactions
                 e.isDebt -> AppIcon.People
+                e.isFix -> AppIcon.Edit
                 else -> categoryIcon(e.categoryIcon ?: "Category")
             },
             if (plain) grey else hexColor(e.categoryColor ?: "#78909C"),
@@ -68,6 +69,7 @@ private fun EntryRowContent(e: EntryRow, taps: Modifier) {
             val title = when {
                 e.isTransfer -> "Transfer"
                 e.isDebt -> e.debtTitle
+                e.isFix -> "Balance fix"
                 e.isRefund && e.refundOfId != null -> "Refund · ${e.categoryName ?: "expense"}"
                 e.subcategoryName != null -> "${e.categoryName} · ${e.subcategoryName}"
                 else -> e.categoryName ?: "No category"
@@ -100,9 +102,9 @@ private fun EntryRowContent(e: EntryRow, taps: Modifier) {
         Column(horizontalAlignment = Alignment.End) {
             Text(
                 // Loans and settle ups show money in or out in grey: never spending or income.
-                text = (if (e.isIncome || (e.isDebt && e.direction == "IN")) "+" else if (e.isDebt) "−" else "") + Money.formatList(e.mySharePaise),
+                text = (if (e.isIncome || ((e.isDebt || e.isFix) && e.direction == "IN")) "+" else if (e.isDebt || e.isFix) "−" else "") + Money.formatList(e.mySharePaise),
                 color = when {
-                    e.isTransfer || e.isDebt -> grey
+                    e.isTransfer || e.isDebt || e.isFix -> grey
                     e.isIncome -> AppTheme.money.income
                     else -> AppTheme.money.expense
                 },

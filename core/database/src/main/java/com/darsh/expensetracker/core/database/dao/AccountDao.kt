@@ -35,8 +35,8 @@ private const val BALANCES_OF = """
                SELECT SUM(CASE
                    WHEN t.type IN ('INCOME', 'REFUND') THEN t.amount_paise
                    WHEN t.type IN ('EXPENSE', 'TRANSFER') THEN -t.amount_paise
-                   WHEN t.type = 'DEBT' AND t.direction = 'IN' THEN t.amount_paise
-                   WHEN t.type = 'DEBT' AND t.direction = 'OUT' THEN -t.amount_paise
+                   WHEN t.type IN ('DEBT', 'ADJUSTMENT') AND t.direction = 'IN' THEN t.amount_paise
+                   WHEN t.type IN ('DEBT', 'ADJUSTMENT') AND t.direction = 'OUT' THEN -t.amount_paise
                    ELSE 0 END)
                FROM transactions t
                WHERE t.account_id = a.id AND t.date >= a.opening_date AND t.is_deleted = 0
