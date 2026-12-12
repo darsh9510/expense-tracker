@@ -250,7 +250,10 @@ abstract class ScreenPictures(private val look: String, private val fontScale: F
         tab("Home")
         compose.onNode(hasContentDescription("Add entry")).performClick()
         settle()
-        compose.onNode(hasTestTag("template-picker")).assertExists()
+        // Templates load from the database a moment after the form opens.
+        val picker = compose.onAllNodes(hasTestTag("template-picker"))
+        repeat(10) { if (picker.fetchSemanticsNodes().isEmpty()) settle() }
+        if (picker.fetchSemanticsNodes().isEmpty()) throw AssertionError("No template picker. On screen: " + screenWords())
         compose.onNode(hasText("Flat rent share")).assertDoesNotExist()
         compose.onNode(hasTestTag("template-picker")).performSemanticsAction(SemanticsActions.OnClick)
         settle()
