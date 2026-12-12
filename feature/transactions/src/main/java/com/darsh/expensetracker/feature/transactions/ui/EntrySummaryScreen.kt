@@ -95,7 +95,7 @@ fun EntrySummaryScreen(
                 modifier = Modifier.padding(padding).padding(Spacing.md),
             )
             shown == null -> LoadingRows(Modifier.padding(padding))
-            else -> Summary(shown, Modifier.padding(padding), onEdit, onOpenEntry, onOpenHistory, onAddAgain)
+            else -> Summary(shown, Modifier.padding(padding), onEdit, onOpenEntry, onOpenHistory, onAddAgain, onOpenAccount)
         }
     }
 }
@@ -108,6 +108,7 @@ private fun Summary(
     onOpenEntry: (String) -> Unit,
     onOpenHistory: (String) -> Unit,
     onAddAgain: (String) -> Unit,
+    onOpenAccount: (String) -> Unit,
 ) {
     // After an edit, the values that changed glow (spec 12.10).
     val changed = remember(s) { SavedGlow.changedOnSummary(s.id, summaryValues(s)) }
