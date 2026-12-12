@@ -20,6 +20,9 @@ data class EntrySummary(
     /** Only for transfers. */
     val toAccountName: String?,
     val note: String?,
+    /** The accounts' ids, so their names open their pages (spec 13.1). */
+    val accountId: String? = null,
+    val toAccountId: String? = null,
     val tags: List<String>,
     /** Who was in a split and each share, you first. Empty when it's not split. */
     val shares: List<ShareLine>,
@@ -97,6 +100,8 @@ object EntrySummaries {
             subcategoryName = sub?.name,
             accountName = rows.accountId?.let { accountNames[it] },
             toAccountName = rows.toAccountId?.let { accountNames[it] },
+            accountId = rows.accountId,
+            toAccountId = rows.toAccountId,
             note = rows.note?.takeIf { it.isNotBlank() },
             tags = rows.tags,
             shares = shares,

@@ -73,6 +73,8 @@ fun EntrySummaryScreen(
     onOpenHistory: (String) -> Unit,
     /** Add again (spec 12.7). */
     onAddAgain: (String) -> Unit = {},
+    /** Tapping an account's name opens its page (spec 13.1). */
+    onOpenAccount: (String) -> Unit = {},
 ) {
     LaunchedEffect(entryId) { viewModel.show(entryId) }
     val state by viewModel.state.collectAsStateWithLifecycle()
@@ -145,11 +147,11 @@ private fun Summary(
                 Line(AppIcon.Calendar, "When", day + time)
                 when {
                     s.type == EntryType.TRANSFER -> {
-                        Line(AppIcon.Wallet, "From", s.accountName ?: "-")
-                        Line(AppIcon.Wallet, "To", s.toAccountName ?: "-")
+                        Line(AppIcon.Wallet, "From", s.accountName ?: "-", onClick = s.accountId?.let { id -> { onOpenAccount(id) } })
+                        Line(AppIcon.Wallet, "To", s.toAccountName ?: "-", onClick = s.toAccountId?.let { id -> { onOpenAccount(id) } })
                     }
                     s.paidByName != null -> Line(AppIcon.People, "Paid by", s.paidByName)
-                    s.accountName != null -> Line(AppIcon.Wallet, if (moneyIn) "Into" else "Paid from", s.accountName)
+                    s.accountName != null -> Line(AppIcon.Wallet, if (moneyIn) "Into" else "Paid from", s.accountName, onClick = s.accountId?.let { id -> { onOpenAccount(id) } })
                 }
                 s.note?.let { Line(AppIcon.Edit, "Note", it) }
                 if (s.tags.isNotEmpty()) Line(AppIcon.Tag, "Tags", s.tags.joinToString(", "))
@@ -221,12 +223,17 @@ private fun summaryValues(s: EntrySummary): Map<String, String> = buildMap {
 }
 
 @Composable
-private fun Line(icon: AppIcon, label: String, value: String) {
-    Row(Modifier.savedGlow(label, glowing = label in LocalChanged.current), verticalAlignment = Alignment.CenterVertically) {
+private fun Line(icon: AppIcon, label: String, value: String, onClick: (() -> Unit)? = null) {
+    Row(
+        Modifier.savedGlow(label, glowing = label in LocalChanged.current)
+            .then(if (onClick != null) Modifier.heightIn(min = 48.dp).clickable(onClickLabel = "Open $value", onClick = onClick) else Modifier),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
         AppIconView(icon, null, size = 18.dp, tint = MaterialTheme.colorScheme.onSurfaceVariant)
         Text(label, style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant,
             modifier = Modifier.padding(start = Spacing.sm).width(84.dp))
         Text(value, style = MaterialTheme.typography.bodyLarge, modifier = Modifier.weight(1f))
+        if (onClick != null) AppIconView(AppIcon.ChevronRight, null, size = 18.dp, tint = MaterialTheme.colorScheme.onSurfaceVariant)
     }
 }
 

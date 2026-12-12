@@ -5,6 +5,8 @@ import com.darsh.expensetracker.core.designsystem.BottomBarSpace
 import com.darsh.expensetracker.feature.transactions.domain.Income
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.heightIn
+import com.darsh.expensetracker.core.database.dao.AccountWithBalance
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -97,6 +99,8 @@ fun HomeContent(
     otherCards: Map<HomeCard, @Composable (HomeOptions) -> Unit> = emptyMap(),
     /** The scroll of the column Home sits in, so a dragged card can scroll the page (spec 11.2). */
     scroll: ScrollState? = null,
+    /** Opens one account's page, or a credit card's page (spec 13.1). */
+    onOpenAccount: (AccountWithBalance) -> Unit = { onOpenAccounts() },
 ) {
     val layout by viewModel.homeLayout.collectAsStateWithLifecycle()
     val editing by viewModel.editingHome.collectAsStateWithLifecycle()
@@ -111,7 +115,7 @@ fun HomeContent(
             when (card) {
                 HomeCard.TOTALS -> TotalsCard(viewModel, o, showIncomeLines)
                 HomeCard.WHERE -> WhereCard(viewModel, o, open(onOpenWhereItWent))
-                HomeCard.ACCOUNTS -> AccountsCard(viewModel, o, open(onOpenAccounts))
+                HomeCard.ACCOUNTS -> AccountsCard(viewModel, o, open(onOpenAccounts), onOpenAccount = { a -> open { onOpenAccount(a) }() })
                 HomeCard.LATEST -> LatestCard(viewModel, o, { id -> if (!viewModel.editingHome.value) onOpenEntry(id) }, open(onSeeAll))
                 else -> otherCards[card]?.invoke(o)
             }
@@ -378,7 +382,7 @@ private fun WhereCard(viewModel: ListViewModel, o: HomeOptions, onOpenWhereItWen
 }
 
 @Composable
-private fun AccountsCard(viewModel: ListViewModel, o: HomeOptions, onOpenAccounts: () -> Unit) {
+private fun AccountsCard(viewModel: ListViewModel, o: HomeOptions, onOpenAccounts: () -> Unit, onOpenAccount: (AccountWithBalance) -> Unit = {}) {
     val all by viewModel.accounts.collectAsStateWithLifecycle()
     val cardLines by viewModel.cardLines.collectAsStateWithLifecycle()
     val grey = MaterialTheme.colorScheme.onSurfaceVariant
@@ -395,7 +399,11 @@ private fun AccountsCard(viewModel: ListViewModel, o: HomeOptions, onOpenAccount
     AppCard(Modifier.clickable(onClick = onOpenAccounts)) {
         Column(Modifier.padding(Spacing.md), verticalArrangement = Arrangement.spacedBy(Spacing.sm)) {
             accounts.forEach { a ->
-                Row(verticalAlignment = Alignment.CenterVertically) {
+                // Each account opens its own page (spec 13.1).
+                Row(
+                    Modifier.fillMaxWidth().heightIn(min = 48.dp).clickable(onClickLabel = "Open ${a.name}") { onOpenAccount(a) },
+                    verticalAlignment = Alignment.CenterVertically,
+                ) {
                     Column(Modifier.weight(1f)) {
                         Text(a.name, style = MaterialTheme.typography.bodyLarge)
                         if (o.showCardLines) cardLines[a.id]?.let { Text(it, style = MaterialTheme.typography.bodySmall, color = grey) }

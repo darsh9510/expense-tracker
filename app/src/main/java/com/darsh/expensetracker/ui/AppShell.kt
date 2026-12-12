@@ -1,6 +1,9 @@
 package com.darsh.expensetracker.ui
 
-import androidx.compose.ui.unit.IntOffset
+import com.darsh.expensetracker.feature.transactions.ui.AccountScreen
+import com.darsh.expensetracker.feature.transactions.ui.AccountButtons
+import com.darsh.expensetracker.feature.transactions.ui.AccountPageBody
+androidx.compose.ui.unit.IntOffset
 import androidx.compose.animation.togetherWith
 import androidx.compose.animation.slideOutHorizontally
 import androidx.compose.animation.slideInHorizontally
@@ -191,6 +194,7 @@ fun AppShell(viewModel: AppViewModel) {
     // Each tab keeps its scroll position while a screen is open on top of it, and when you switch tabs (Darsh, 11 Dec 2026).
     val tabState = androidx.compose.runtime.saveable.rememberSaveableStateHolder()
     val accountsViewModel: AccountsViewModel = hiltViewModel()
+    val accountPageViewModel: com.darsh.expensetracker.feature.transactions.ui.AccountPageViewModel = hiltViewModel()
     val cloudViewModel: CloudViewModel = hiltViewModel()
     // Kept here, so a review keeps being written when you leave the AI screen (spec 8.4).
     val aiViewModel: AiViewModel = hiltViewModel()
@@ -324,9 +328,37 @@ fun AppShell(viewModel: AppViewModel) {
                 viewModel = accountsViewModel,
                 onBack = { route = null },
                 onAdd = { route = ROUTE_ACCOUNT_NEW },
-                onEdit = { id -> route = "$ROUTE_ACCOUNT_EDIT:$id" },
+                // Tapping an account opens its page (spec 13.1); a card keeps its card page.
+                onEdit = { id -> route = "$ROUTE_ACCOUNT:$id" },
                 onOpenCard = { id -> route = "$ROUTE_CARD:$id" },
             )
+            // One account's page (spec 13.1).
+            r.startsWith("$ROUTE_ACCOUNT:") -> {
+                val id = r.substringAfter(":")
+                AccountScreen(
+                    accountPageViewModel, accountId = id, onBack = { back() },
+                    onEdit = { route = "$ROUTE_ACCOUNT_EDIT:$id" },
+                    onAddEntry = { route = "$ROUTE_ENTRY_ACCOUNT:$id" },
+                    onTransfer = { route = "$ROUTE_ENTRY_TRANSFER:$id" },
+                    onOpenEntry = { e -> route = "$ROUTE_OPEN:$e" },
+                    onCard = { replaceWith("$ROUTE_CARD:$id") },
+                )
+            }
+            // Add entry or Transfer from an account's page, with that account chosen (spec 13.1).
+            r.startsWith("$ROUTE_ENTRY_ACCOUNT:") || r.startsWith("$ROUTE_ENTRY_TRANSFER:") -> {
+                val transfer = r.startsWith("$ROUTE_ENTRY_TRANSFER:")
+                val id = r.substringAfter(":")
+                EntryScreen(
+                    entryViewModel, entryId = null, onSaved = afterSave, onClose = { back() },
+                    prefill = com.darsh.expensetracker.feature.transactions.domain.EntryPrefill(
+                        type = if (transfer) com.darsh.expensetracker.feature.transactions.domain.EntryType.TRANSFER
+                            else com.darsh.expensetracker.feature.transactions.domain.EntryType.EXPENSE,
+                        amountPaise = 0, accountId = id, categoryId = null, subcategoryId = null, note = "",
+                        date = java.time.LocalDate.now().toString(),
+                    ),
+                    addAnother = !transfer,
+                )
+            }
             // A credit card's bill (spec 4.2).
             r.startsWith("$ROUTE_CARD:") -> {
                 val id = r.substringAfter(":")
@@ -335,6 +367,14 @@ fun AppShell(viewModel: AppViewModel) {
                     onPay = { paise -> route = "$ROUTE_PAY_CARD:$id:$paise" },
                     notificationsAllowed = notificationsAllowed,
                     onAllowNotifications = askForNotifications,
+                    // The account page's parts under the bill (spec 13.1).
+                    below = {
+                        val card by accountPageViewModel.account.collectAsStateWithLifecycle()
+                        card?.takeIf { it.id == id }?.let { a ->
+                            AccountButtons(a, onAddEntry = { route = "$ROUTE_ENTRY_ACCOUNT:$id" }, onTransfer = { route = "$ROUTE_ENTRY_TRANSFER:$id" }, onFixBalance = null)
+                        }
+                        AccountPageBody(accountPageViewModel, id, onOpenEntry = { e -> route = "$ROUTE_OPEN:$e" })
+                    },
                 )
             }
             // Paying a card's bill: a transfer into the card (spec 4.3).
@@ -597,6 +637,7 @@ fun AppShell(viewModel: AppViewModel) {
                 onOpenEntry = { id -> route = "$ROUTE_OPEN:$id" },
                 onOpenHistory = { id -> route = "$ROUTE_ENTRY_HISTORY:$id" },
                 onAddAgain = { id -> route = "$ROUTE_ENTRY_AGAIN:$id" },
+                onOpenAccount = { id -> route = "$ROUTE_ACCOUNT:$id" },
             )
             // Add again (spec 12.7): a new entry filled from this one, dated now. Saving goes back to where you were.
             r.startsWith("$ROUTE_ENTRY_AGAIN:") -> EntryScreen(
@@ -781,6 +822,7 @@ fun AppShell(viewModel: AppViewModel) {
                     HomeContent(
                         viewModel = listViewModel,
                         onOpenAccounts = { route = ROUTE_ACCOUNTS },
+                        onOpenAccount = { a -> route = if (a.type == "CREDIT_CARD") "$ROUTE_CARD:${a.id}" else "$ROUTE_ACCOUNT:${a.id}" },
                         onOpenEntry = { id -> route = "$ROUTE_OPEN:$id" },
                         onSeeAll = { currentName = Screen.Transactions.name },
                         onOpenWhereItWent = { route = ROUTE_WHERE_IT_WENT },
@@ -878,6 +920,9 @@ private object ScreenMotion {
 private const val ROUTE_ACCOUNTS = "accounts"
 private const val ROUTE_ACCOUNT_NEW = "account_new"
 private const val ROUTE_ACCOUNT_EDIT = "account_edit"
+private const val ROUTE_ACCOUNT = "account"
+private const val ROUTE_ENTRY_ACCOUNT = "entry_account"
+private const val ROUTE_ENTRY_TRANSFER = "entry_transfer"
 private const val ROUTE_CARD = "card"
 private const val ROUTE_PAY_CARD = "pay_card"
 private const val ROUTE_CATEGORIES = "categories"
@@ -948,7 +993,8 @@ private const val ROUTE_AI_CHAT = "ai_chat"
 /** Where the back button goes from a screen opened on top of the tabs. */
 private fun parentOf(route: String): String? = when {
     route == ROUTE_ACCOUNTS -> null
-    route == ROUTE_ACCOUNT_NEW || route.startsWith("$ROUTE_ACCOUNT_EDIT:") || route.startsWith("$ROUTE_CARD:") -> ROUTE_ACCOUNTS
+    route == ROUTE_ACCOUNT_NEW || route.startsWith("$ROUTE_ACCOUNT_EDIT:") || route.startsWith("$ROUTE_CARD:") || route.startsWith("$ROUTE_ACCOUNT:") -> ROUTE_ACCOUNTS
+    route.startsWith("$ROUTE_ENTRY_ACCOUNT:") || route.startsWith("$ROUTE_ENTRY_TRANSFER:") -> "$ROUTE_ACCOUNT:${route.substringAfter(":")}"
     route == ROUTE_INCOME_SALARY -> ROUTE_INCOME
     route == ROUTE_FUND_NEW || route.startsWith("$ROUTE_FUND:") || route == ROUTE_SIP_NEW -> ROUTE_INVESTMENTS
     route.startsWith("$ROUTE_SIP_EDIT:") -> "$ROUTE_SIP:${route.substringAfter(":")}"

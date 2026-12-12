@@ -228,6 +228,23 @@ abstract class ScreenPictures(private val look: String, private val fontScale: F
         }
     }
 
+    /** Spec 13.1: tapping an account in Plan › Accounts opens its page with its balance, line and month. */
+    @Test fun accountPage() {
+        withSample()
+        tab("Plan")
+        compose.onNode(hasTestTag("shortcut-Accounts")).performSemanticsAction(SemanticsActions.OnClick)
+        settle()
+        compose.onAllNodes(hasText("HDFC Savings") and hasClickAction()).onFirst().performClick()
+        settle()
+        val balance = compose.onAllNodes(hasTestTag("account-balance"))
+        repeat(10) { if (balance.fetchSemanticsNodes().isEmpty()) settle() }
+        if (balance.fetchSemanticsNodes().isEmpty()) throw AssertionError("No account page. On screen: " + screenWords())
+        compose.onNode(hasTestTag("account-in")).assertExists()
+        compose.onNode(hasTestTag("account-add")).assertExists()
+        compose.onNode(hasTestTag("balance-line")).assertExists()
+        picture("17-account")
+    }
+
     /** D-63: Templates has an "Add to widget" row, and Add entry shows one "Use a template" button that opens a list. */
     @Test fun templatesPageAndPicker() {
         runBlocking {

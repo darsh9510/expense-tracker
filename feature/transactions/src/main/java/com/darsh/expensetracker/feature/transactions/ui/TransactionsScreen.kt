@@ -189,7 +189,7 @@ fun TransactionsScreen(
  * past 96 dp) and [onMonth] gets the month before or after. A drag that is mostly up and down is left to the list,
  * so scrolling never changes the month. Past this month or the oldest, the list only stretches and bounces back.
  */
-private fun Modifier.monthSwipe(month: YearMonth, drag: Animatable<Float, AnimationVector1D>, onMonth: (YearMonth) -> Unit): Modifier =
+internal fun Modifier.monthSwipe(month: YearMonth, drag: Animatable<Float, AnimationVector1D>, onMonth: (YearMonth) -> Unit): Modifier =
     composed {
         val scope = rememberCoroutineScope()
         val now = YearMonth.now()
