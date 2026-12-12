@@ -35,6 +35,8 @@ data class EntryRow(
     val isTransfer: Boolean get() = type == "TRANSFER"
     /** A loan or settle up: money between you and a person, never spending or income. */
     val isDebt: Boolean get() = type == "DEBT"
+    /** A balance fix (spec 13.2): moves an account, never spending or income. */
+    val isFix: Boolean get() = type == "ADJUSTMENT"
 
     /** A loan or settle up's title: "Rahul paid you", "You paid Priya", "Lent to Amit", "Borrowed from Amit". */
     val debtTitle: String get() {

@@ -59,6 +59,9 @@ data class SavedEntry(
 
 /** An entry in Trash with when it was deleted (spec 2.11). */
 /** An entry on an account's page with what it did to that account's balance: + in, - out (spec 13.1). */
+/** The entry type of a balance fix (spec 13.2). */
+const val FIX_TYPE = "ADJUSTMENT"
+
 data class AccountEntry(val row: EntryRow, val changePaise: Long)
 
 data class TrashItem(
@@ -114,6 +117,31 @@ class EntryRepository @Inject constructor(
             all.sortedWith(compareByDescending<AccountEntry> { it.row.date }.thenBy { it.row.time == null }.thenByDescending { it.row.time ?: "" })
         }
     }
+
+    /**
+     * Adds or changes a balance fix (spec 13.2): one ADJUSTMENT entry on [accountId], [direction] IN or OUT, for
+     * [amountPaise]. It moves the balance and net worth only. Saved in the entry's edit history. Returns its id.
+     */
+    suspend fun saveBalanceFix(
+        id: String?, accountId: String, direction: String, amountPaise: Long, date: String, note: String?,
+        now: Long = System.currentTimeMillis(),
+    ): String {
+        require(amountPaise > 0 && (direction == "IN" || direction == "OUT"))
+        val before = id?.let { dao.get(it) }
+        val row = TransactionEntity(
+            id = before?.id ?: UUID.randomUUID().toString(), createdAt = before?.createdAt ?: now, updatedAt = now,
+            type = FIX_TYPE, amountPaise = amountPaise, mySharePaise = amountPaise, date = date, time = before?.time,
+            accountId = accountId, toAccountId = null, categoryId = null, subcategoryId = null,
+            note = note?.trim()?.takeIf { it.isNotEmpty() }, direction = direction, personId = null, paidByPersonId = null,
+            refundOfId = null, recurringRuleId = null, subscriptionId = null, incomeSourceId = null, sipId = null,
+        )
+        dao.upsert(row)
+        record(row, if (before == null) HistoryAction.CREATE else HistoryAction.EDIT, now)
+        return row.id
+    }
+
+    /** A balance fix that isn't in Trash, or null when [id] is anything else (spec 13.2). */
+    suspend fun loadBalanceFix(id: String): TransactionEntity? = dao.get(id)?.takeIf { it.type == FIX_TYPE && !it.isDeleted }
 
     /** Each month's net change on an account, for its balance line (spec 13.1). */
     fun observeAccountMonthChanges(accountId: String): Flow<Map<YearMonth, Long>> =

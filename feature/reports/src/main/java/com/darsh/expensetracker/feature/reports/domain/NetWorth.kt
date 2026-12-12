@@ -36,8 +36,9 @@ object NetWorthMath {
     private fun effect(m: NwMove, accountId: String): Long = when {
         m.accountId == accountId && (m.type == "INCOME" || m.type == "REFUND") -> m.amountPaise
         m.accountId == accountId && (m.type == "EXPENSE" || m.type == "TRANSFER") -> -m.amountPaise
-        m.accountId == accountId && m.type == "DEBT" && m.direction == "IN" -> m.amountPaise
-        m.accountId == accountId && m.type == "DEBT" && m.direction == "OUT" -> -m.amountPaise
+        // Loans and balance fixes (spec 13.2) follow their direction.
+        m.accountId == accountId && (m.type == "DEBT" || m.type == "ADJUSTMENT") && m.direction == "IN" -> m.amountPaise
+        m.accountId == accountId && (m.type == "DEBT" || m.type == "ADJUSTMENT") && m.direction == "OUT" -> -m.amountPaise
         m.toAccountId == accountId && m.type == "TRANSFER" -> m.amountPaise
         else -> 0L
     }

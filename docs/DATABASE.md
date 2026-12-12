@@ -188,7 +188,7 @@ The heart of the app. Every movement of money is one row.
 
 | Column | Type | Meaning |
 |---|---|---|
-| `type` | text | `EXPENSE`, `INCOME`, `TRANSFER`, `REFUND` or `DEBT` (see below). |
+| `type` | text | `EXPENSE`, `INCOME`, `TRANSFER`, `REFUND`, `DEBT` or `ADJUSTMENT` (see below). |
 | `amount_paise` | integer | The full amount, always positive. |
 | `my_share_paise` | integer | The part that counts as **your** spending or income. Same as `amount_paise` unless the bill is split. Reports use this column. |
 | `date` | date | The day it happened. |
@@ -198,7 +198,7 @@ The heart of the app. Every movement of money is one row.
 | `category_id` | link to `categories`, optional | Main category. Empty for transfers and debts. |
 | `subcategory_id` | link to `categories`, optional | Subcategory, if chosen. |
 | `note` | text, optional | Your description. Never sent to the AI. |
-| `direction` | text, optional | Debts only: `OUT` (you paid a person) or `IN` (a person paid you). |
+| `direction` | text, optional | Debts: `OUT` (you paid a person) or `IN` (a person paid you). Balance fixes: `OUT` lowers the account, `IN` raises it. |
 | `person_id` | link to `people`, optional | Debts only: who the money went to or came from. |
 | `paid_by_person_id` | link to `people`, optional | Set when **someone else** paid the bill (README section 4). Empty means you paid. |
 | `refund_of_id` | link to `transactions`, optional | Refunds only: the original expense this reduces. Empty for standalone cashback. |
@@ -207,13 +207,14 @@ The heart of the app. Every movement of money is one row.
 | `income_source_id` | link to `income_sources`, optional | Set for salary or allowance. |
 | `sip_id` | link to `sips`, optional | Set for a SIP instalment. |
 
-**The five types in plain English:**
+**The six types in plain English:**
 
 - `EXPENSE`: money spent. Lowers the account and counts as spending (your share only).
 - `INCOME`: money received. Raises the account and counts as income.
 - `TRANSFER`: money moved between two of your own accounts, such as paying a card bill or a SIP going from bank to an investment account. Not spending, not income.
 - `REFUND`: money back. Raises the account. If linked to an expense, it reduces that expense in reports. If not linked, it is cashback.
 - `DEBT`: money that moves between you and a person: lending, borrowing and settle ups. It changes your account balance but is not spending or income. This is a fifth type the README didn't name, because a loan is neither an expense nor income. You will never pick it directly: it is created by the Loan and Settle up screens.
+- `ADJUSTMENT`: a **balance fix** (spec 13.2, added in v1.3). When the app's balance for an account doesn't match the real one, you type the real balance and the app adds one of these for the difference, with `direction` `IN` or `OUT`. It changes the account balance and net worth, but is never spending or income. No migration was needed: `type` is plain text in both the phone and cloud tables.
 
 ### `transaction_tags`
 Which tags are on which transaction. One row per pair.

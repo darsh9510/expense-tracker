@@ -77,8 +77,8 @@ class CreditCardStore @Inject constructor(private val cards: CreditCardDao, priv
                     r.incoming && r.type == "TRANSFER" -> CardMove.Kind.PAYMENT
                     r.incoming -> null
                     r.type == "EXPENSE" || r.type == "TRANSFER" -> CardMove.Kind.CHARGE
-                    r.type == "DEBT" && r.direction == "OUT" -> CardMove.Kind.CHARGE
-                    r.type == "DEBT" -> CardMove.Kind.CREDIT
+                    (r.type == "DEBT" || r.type == "ADJUSTMENT") && r.direction == "OUT" -> CardMove.Kind.CHARGE
+                    r.type == "DEBT" || r.type == "ADJUSTMENT" -> CardMove.Kind.CREDIT
                     r.type == "INCOME" || r.type == "REFUND" -> CardMove.Kind.CREDIT
                     else -> null
                 } ?: return@mapNotNull null
