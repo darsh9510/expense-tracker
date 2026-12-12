@@ -56,7 +56,7 @@ import androidx.compose.foundation.gestures.waitForUpOrCancellation
 import androidx.compose.foundation.layout.ExperimentalLayoutApi
 import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.material3.Button
-import androidx.compose.material3.FilterChip
+import com.darsh.expensetracker.core.designsystem.FilterChip
 import androidx.compose.material3.AlertDialog
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.mutableFloatStateOf
@@ -210,6 +210,7 @@ private fun HomeEditor(viewModel: ListViewModel, home: HomeLayout, scroll: Scrol
             index in target until from -> draggedHeight
             else -> 0f
         }
+        val haptics = com.darsh.expensetracker.core.designsystem.LocalHaptics.current
         Column(
             Modifier
                 .onGloballyPositioned { heights[card] = it.size.height; if (!isDragged) tops[card] = it.positionInRoot().y }
@@ -219,9 +220,10 @@ private fun HomeEditor(viewModel: ListViewModel, home: HomeLayout, scroll: Scrol
                 .background(MaterialTheme.colorScheme.surfaceContainerHigh, MaterialTheme.shapes.large)
                 .pointerInput(card, home) {
                     detectDragGesturesAfterLongPress(
-                        onDragStart = { at -> dragging = card; dragY = 0f; fingerY = (tops[card] ?: 0f) + at.y },
+                        onDragStart = { at -> haptics.perform(com.darsh.expensetracker.core.common.Feel.LONG_PRESS); dragging = card; dragY = 0f; fingerY = (tops[card] ?: 0f) + at.y },
                         onDrag = { change, amount -> change.consume(); dragY += amount.y; fingerY += amount.y },
                         onDragEnd = {
+                            haptics.perform(com.darsh.expensetracker.core.common.Feel.DROP)
                             val start = order.indexOf(card)
                             val to = HomeLayout.dropIndex(heightsList(), start, dragY)
                             if (to != start) viewModel.saveHomeLayout(home.move(card, to))
@@ -241,7 +243,7 @@ private fun HomeEditor(viewModel: ListViewModel, home: HomeLayout, scroll: Scrol
                     color = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.padding(end = Spacing.sm))
                 androidx.compose.material3.Switch(
                     checked = setting.shown,
-                    onCheckedChange = { viewModel.saveHomeLayout(home.withShown(card, it)) },
+                    onCheckedChange = { haptics.perform(com.darsh.expensetracker.core.common.Feel.TAP); viewModel.saveHomeLayout(home.withShown(card, it)) },
                     modifier = Modifier.testTag("home-show-${card.key}"),
                 )
             }

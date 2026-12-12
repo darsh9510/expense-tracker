@@ -152,6 +152,13 @@ fun WheelPicker(
     LaunchedEffect(centre, state.isScrollInProgress) {
         if (!state.isScrollInProgress) pick(WheelTime.wrap(centre, count))
     }
+    // A light tick for each step the wheel turns (spec 12.1), not for the first layout.
+    val haptics = LocalHaptics.current
+    var lastCentre by remember { mutableIntStateOf(-1) }
+    LaunchedEffect(centre) {
+        if (lastCentre != -1 && lastCentre != centre) haptics.perform(com.darsh.expensetracker.core.common.Feel.TICK)
+        lastCentre = centre
+    }
     val rowPx = with(LocalDensity.current) { row.toPx() }
     LazyColumn(
         state = state,

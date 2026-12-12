@@ -1,5 +1,8 @@
 package com.darsh.expensetracker.ui
 
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.foundation.selection.toggleable
 import androidx.compose.foundation.layout.requiredSize
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.platform.LocalContext
@@ -169,6 +172,15 @@ fun SettingsScreen(
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                 )
             }
+            // Spec 12.1: small vibrations, on by default.
+            val haptics by viewModel.haptics.collectAsStateWithLifecycle()
+            SwitchRow(
+                title = "Vibrations",
+                description = "A light tick when you save, turn a wheel or move a card.",
+                checked = haptics,
+                enabled = true,
+                onCheckedChange = viewModel::setHaptics,
+            )
         }
 
         SectionHeading("Your money")
@@ -227,7 +239,7 @@ fun SettingsScreen(
                     horizontalArrangement = androidx.compose.foundation.layout.Arrangement.spacedBy(Spacing.sm),
                 ) {
                     com.darsh.expensetracker.widget.WidgetBackground.entries.forEach { b ->
-                        androidx.compose.material3.FilterChip(
+                        com.darsh.expensetracker.core.designsystem.FilterChip(
                             selected = widgetBackground == b.key,
                             onClick = { viewModel.setWidgetBackground(b.key) },
                             label = { Text(b.label) },
@@ -331,12 +343,25 @@ private fun SwitchRow(
     enabled: Boolean,
     onCheckedChange: (Boolean) -> Unit,
 ) {
-    Row(modifier = Modifier.fillMaxWidth().padding(Spacing.sm), verticalAlignment = Alignment.CenterVertically) {
+    val haptics = com.darsh.expensetracker.core.designsystem.LocalHaptics.current
+    // The whole row is the switch, so its name is the title and it is easy to tap.
+    Row(
+        modifier = Modifier
+            .fillMaxWidth()
+            .toggleable(
+                value = checked,
+                enabled = enabled,
+                role = androidx.compose.ui.semantics.Role.Switch,
+                onValueChange = { haptics.perform(com.darsh.expensetracker.core.common.Feel.TAP); onCheckedChange(it) },
+            )
+            .padding(Spacing.sm),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
         Column(modifier = Modifier.weight(1f).padding(end = Spacing.md)) {
             Text(title, style = MaterialTheme.typography.bodyLarge)
             Text(description, style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
         }
-        Switch(checked = checked, onCheckedChange = onCheckedChange, enabled = enabled)
+        Switch(checked = checked, onCheckedChange = null, enabled = enabled)
     }
 }
 
@@ -522,6 +547,7 @@ private fun DailyRemindersCard(viewModel: AppViewModel, notificationsAllowed: Bo
                     }
                 }
                 androidx.compose.material3.Switch(
+                    modifier = Modifier.semantics { contentDescription = "${s.name} reminder" },
                     checked = s.enabled,
                     onCheckedChange = { on ->
                         if (on && !notificationsAllowed) onAllowNotifications()

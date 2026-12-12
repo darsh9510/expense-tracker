@@ -65,11 +65,14 @@ fun ExpenseTrackerTheme(
     choice: String = ThemeChoice.DARK,
     darkTheme: Boolean = ThemeChoice.isDark(choice, isSystemInDarkTheme()),
     accent: Accent = Accent.OCEAN,
+    /** Settings > Look > Vibrations (spec 12.1). */
+    haptics: Boolean = true,
     content: @Composable () -> Unit,
 ) {
     CompositionLocalProvider(
         LocalMoneyColors provides if (darkTheme) DarkMoneyColors else LightMoneyColors,
         LocalLookColors provides lookColors(accent, darkTheme),
+        LocalHaptics provides rememberHaptics(haptics),
     ) {
         MaterialTheme(
             colorScheme = if (darkTheme) darkColors(accent) else lightColors(accent),
