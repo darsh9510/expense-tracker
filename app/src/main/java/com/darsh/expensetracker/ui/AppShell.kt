@@ -4,7 +4,7 @@ import com.darsh.expensetracker.feature.transactions.ui.FixBalanceScreen
 import com.darsh.expensetracker.feature.transactions.ui.AccountScreen
 import com.darsh.expensetracker.feature.transactions.ui.AccountButtons
 import com.darsh.expensetracker.feature.transactions.ui.AccountPageBody
-androidx.compose.ui.unit.IntOffset
+import androidx.compose.ui.unit.IntOffset
 import androidx.compose.animation.togetherWith
 import androidx.compose.animation.slideOutHorizontally
 import androidx.compose.animation.slideInHorizontally
