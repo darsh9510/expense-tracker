@@ -1,5 +1,6 @@
 package com.darsh.expensetracker.feature.transactions.ui
 
+import androidx.compose.ui.platform.testTag
 import com.darsh.expensetracker.core.common.Feel
 import com.darsh.expensetracker.core.designsystem.LocalHaptics
 import com.darsh.expensetracker.core.common.ClockStyle
@@ -129,8 +130,16 @@ fun EntryScreen(
     payCard: Pair<String, Long>? = null,
     /** A new entry filled in from elsewhere, such as a subscription renewal (spec 4.4). */
     prefill: com.darsh.expensetracker.feature.transactions.domain.EntryPrefill? = null,
+    /** The form is a template made or changed on its own (spec 12.4): Save keeps only the template. */
+    template: TemplateEdit? = null,
+    onTemplateSaved: () -> Unit = {},
+    /** A new entry filled from this template (spec 12.4: a widget button that needs details). */
+    fromTemplate: String? = null,
 ) {
-    LaunchedEffect(entryId, refundOf, fromRule, payCard, prefill) { viewModel.start(entryId, refundOf, fromRule, payCard, prefill) }
+    LaunchedEffect(entryId, refundOf, fromRule, payCard, prefill, template, fromTemplate) {
+        if (template != null) viewModel.startTemplate(template.id) else viewModel.start(entryId, refundOf, fromRule, payCard, prefill, fromTemplate)
+    }
+    val templateNameText by viewModel.templateName.collectAsStateWithLifecycle()
     val recentExpenses by viewModel.recentExpenses.collectAsStateWithLifecycle()
     val refundInfo by viewModel.refundInfo.collectAsStateWithLifecycle()
     val loadedId by viewModel.loadedId.collectAsStateWithLifecycle()
@@ -198,8 +207,11 @@ fun EntryScreen(
             if (ready) {
                 Surface(color = MaterialTheme.colorScheme.background) {
                     PrimaryButton(
-                        text = EntryLayout.saveLabel(form.type),
-                        onClick = { viewModel.save(entryId, savedFeel) },
+                        text = if (template != null) "Save template" else EntryLayout.saveLabel(form.type),
+                        onClick = {
+                            if (template != null) viewModel.saveTemplate(template.id) { haptics.perform(Feel.CONFIRM); onTemplateSaved() }
+                            else viewModel.save(entryId, savedFeel)
+                        },
                         modifier = Modifier.fillMaxWidth().navigationBarsPadding().imePadding().padding(horizontal = Spacing.md, vertical = Spacing.sm),
                     )
                 }
@@ -213,8 +225,24 @@ fun EntryScreen(
             Modifier.padding(padding).fillMaxSize().verticalScroll(rememberScrollState()).padding(horizontal = Spacing.md),
             verticalArrangement = Arrangement.spacedBy(Spacing.sm),
         ) {
+            // A template's name comes first (spec 12.4).
+            if (template != null) {
+                OutlinedTextField(
+                    value = templateNameText,
+                    onValueChange = viewModel::setTemplateName,
+                    label = { Text("Name") },
+                    placeholder = { Text("For example Chai ₹20") },
+                    singleLine = true,
+                    modifier = Modifier.fillMaxWidth().padding(top = Spacing.sm).testTag("template-name"),
+                )
+                Text(
+                    "Leave the amount empty if it changes each time.",
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                )
+            }
             // Quick templates for a new entry: tap fills the form, long press saves it for today (spec 2.8).
-            if (entryId == null && refundOf == null && templates.isNotEmpty()) {
+            if (template == null && entryId == null && refundOf == null && templates.isNotEmpty()) {
                 Row(Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(Spacing.sm)) {
                     templates.forEach { t ->
                         TemplateChip(t.name, onTap = { viewModel.useTemplate(t) }, onLongPress = { viewModel.quickAdd(t, savedFeel) })
@@ -311,22 +339,25 @@ fun EntryScreen(
                         RowDivider()
                     }
                 }
-                val day = LocalDate.parse(form.date)
-                PickRowCard(
-                    icon = AppIcon.Calendar,
-                    tint = tints.date,
-                    label = if (EntryForm.isUpcoming(form.date, EntryViewModel.today())) "When · Upcoming" else "When",
-                    value = EntryLayout.whenText(day, todayDate, form.time?.let { ClockStyle.time(LocalTime.parse(it)) }),
-                    placeholder = "",
-                    onClick = { sheet = Sheet.WHEN },
-                )
-                RowDivider()
+                // A template has no date: it's dated when it's used (spec 12.4).
+                if (template == null) {
+                    val day = LocalDate.parse(form.date)
+                    PickRowCard(
+                        icon = AppIcon.Calendar,
+                        tint = tints.date,
+                        label = if (EntryForm.isUpcoming(form.date, EntryViewModel.today())) "When · Upcoming" else "When",
+                        value = EntryLayout.whenText(day, todayDate, form.time?.let { ClockStyle.time(LocalTime.parse(it)) }),
+                        placeholder = "",
+                        onClick = { sheet = Sheet.WHEN },
+                    )
+                    RowDivider()
+                }
                 NoteRow(form.note, tints.note) { v -> viewModel.update { it.copy(note = v) } }
             }
 
             // Dated before an account's opening date: say so, and offer both fixes (spec 10.1).
             val clash by viewModel.openingClash.collectAsStateWithLifecycle()
-            clash?.let { c -> OpeningDateNote(c, onUse = viewModel::useOpeningDate, onCountFrom = { viewModel.countFromEntryDate() }) }
+            if (template == null) clash?.let { c -> OpeningDateNote(c, onUse = viewModel::useOpeningDate, onCountFrom = { viewModel.countFromEntryDate() }) }
 
             if (form.type == EntryType.REFUND) {
                 AppCard { Column(Modifier.padding(Spacing.md)) { RefundOfPicker(recentExpenses, categories, form.refundOfId, onPick = { viewModel.pickRefundOf(it) }) } }
@@ -408,7 +439,7 @@ fun EntryScreen(
                             }
                         }
 
-                        if (refundOf == null) {
+                        if (refundOf == null && template == null) {
                             TextButton(
                                 onClick = { templateError = null; templateSaved = false; templateName = viewModel.suggestedTemplateName() },
                                 modifier = Modifier.fillMaxWidth(),
@@ -686,3 +717,6 @@ private fun TemplateChip(name: String, onTap: () -> Unit, onLongPress: () -> Uni
         Text(name, style = MaterialTheme.typography.labelLarge, maxLines = 1, modifier = Modifier.padding(horizontal = 12.dp, vertical = 8.dp))
     }
 }
+
+/** Add entry opened as a template (spec 12.4): [id] to change one, null for a new one. */
+data class TemplateEdit(val id: String?)

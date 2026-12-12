@@ -38,6 +38,19 @@ class TemplateRepository @Inject constructor(private val dao: TemplateDao) {
         return Result.success(id)
     }
 
+    /** One template, or null if it's gone. */
+    suspend fun get(id: String): TemplateItem? = dao.get(id)?.takeIf { !it.isDeleted }?.let {
+        TemplateItem(it.id, it.name, DraftCodec.decode(it.entry), it.useCount, it.sortOrder)
+    }
+
+    /** Changes a template's name and what it fills in (spec 12.4). Fails with the reason when the name isn't allowed. */
+    suspend fun update(id: String, name: String, draft: EntryDraft, now: Long = System.currentTimeMillis()): Result<Unit> {
+        nameError(name, exceptId = id)?.let { return Result.failure(IllegalArgumentException(it)) }
+        val t = dao.get(id) ?: return Result.failure(IllegalArgumentException("This template was deleted."))
+        dao.upsert(t.copy(name = name.trim(), entry = DraftCodec.encode(draft), updatedAt = now, syncStatus = SyncStatus.PENDING))
+        return Result.success(Unit)
+    }
+
     suspend fun rename(id: String, name: String, now: Long = System.currentTimeMillis()): Result<Unit> {
         nameError(name, exceptId = id)?.let { return Result.failure(IllegalArgumentException(it)) }
         val t = dao.get(id) ?: return Result.success(Unit)

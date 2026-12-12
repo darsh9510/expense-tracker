@@ -30,6 +30,7 @@ class QuickAddViewModel @Inject constructor(
     private val entries: EntryRepository,
     private val categoryRepo: CategoryRepository,
     private val defaultAccount: DefaultAccount,
+    private val templates: com.darsh.expensetracker.feature.transactions.data.TemplateRepository,
 ) : ViewModel() {
 
     val categories: StateFlow<List<CategoryItem>> =
@@ -76,6 +77,21 @@ class QuickAddViewModel @Inject constructor(
             val account = defaultAccount.pick(entries.observeAccounts().first())
             _form.value = QuickAdd.blank(type, account, EntryViewModel.today()).copy(time = LocalTime.now().format(EntryViewModel.TIME))
         }
+    }
+
+    /**
+     * A widget button whose template has no amount (spec 12.4): the card opens filled from it, dated now,
+     * with the amount box ready. An archived account or category is left empty to pick again.
+     */
+    fun startFromTemplate(id: String) = viewModelScope.launch {
+        _uses.value = QuickAdd.types.associateWith { entries.categoryUse(it) }
+        val t = templates.get(id) ?: return@launch
+        val liveAccounts = entries.observeAccounts().first().map { it.id }.toSet()
+        val liveCategories = categoryRepo.observe().first().filter { !it.isArchived }.map { it.id }.toSet()
+        _form.value = com.darsh.expensetracker.feature.transactions.domain.Templates.fill(
+            t.draft, EntryViewModel.today(), LocalTime.now().format(EntryViewModel.TIME), liveAccounts, liveCategories,
+        )
+        templates.countUse(id)
     }
 
     fun update(change: (EntryForm) -> EntryForm) {

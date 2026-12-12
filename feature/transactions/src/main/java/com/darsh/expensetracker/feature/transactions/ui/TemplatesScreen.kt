@@ -1,5 +1,7 @@
 package com.darsh.expensetracker.feature.transactions.ui
 
+import androidx.compose.foundation.clickable
+import androidx.compose.ui.platform.testTag
 import com.darsh.expensetracker.core.designsystem.LoadingRows
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -34,11 +36,12 @@ import com.darsh.expensetracker.core.designsystem.AppIconView
 import com.darsh.expensetracker.core.designsystem.Spacing
 import com.darsh.expensetracker.feature.transactions.domain.TemplateItem
 
-/** Settings › Templates: rename or delete quick templates (spec 2.8). */
+/** Settings › Templates: make, change, rename or delete quick templates (specs 2.8, 12.4). */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
-fun TemplatesScreen(viewModel: TemplatesViewModel, onBack: () -> Unit) {
+fun TemplatesScreen(viewModel: TemplatesViewModel, onBack: () -> Unit, onNew: () -> Unit = {}, onEdit: (String) -> Unit = {}) {
     val templates by viewModel.templates.collectAsStateWithLifecycle()
+    val onWidget by viewModel.onWidget.collectAsStateWithLifecycle()
     var renaming by remember { mutableStateOf<Pair<TemplateItem, String>?>(null) }
     var renameError by remember { mutableStateOf<String?>(null) }
     var deleting by remember { mutableStateOf<TemplateItem?>(null) }
@@ -48,16 +51,20 @@ fun TemplatesScreen(viewModel: TemplatesViewModel, onBack: () -> Unit) {
             CenterAlignedTopAppBar(
                 title = { Text("Templates") },
                 navigationIcon = { IconButton(onClick = onBack) { AppIconView(AppIcon.Back, "Back") } },
+                actions = { IconButton(onClick = onNew, modifier = Modifier.testTag("template-new")) { AppIconView(AppIcon.Add, "New template") } },
             )
         },
     ) { padding ->
         val list = templates ?: run { LoadingRows(Modifier.padding(padding)); return@Scaffold }
         if (list.isEmpty()) {
             Box(Modifier.padding(padding).fillMaxSize().padding(Spacing.lg), contentAlignment = Alignment.Center) {
-                Text(
-                    "No templates yet. On any entry, tap \"Save as template\" to add one.",
-                    style = MaterialTheme.typography.bodyLarge,
-                )
+                Column(horizontalAlignment = Alignment.CenterHorizontally) {
+                    Text(
+                        "No templates yet. Tap New template, or on any entry tap \"Save as template\".",
+                        style = MaterialTheme.typography.bodyLarge,
+                    )
+                    TextButton(onClick = onNew) { Text("New template") }
+                }
             }
             return@Scaffold
         }
@@ -68,11 +75,12 @@ fun TemplatesScreen(viewModel: TemplatesViewModel, onBack: () -> Unit) {
         ) {
             items(list, key = { it.id }) { t ->
                 AppCard {
-                    Row(Modifier.fillMaxWidth().padding(start = Spacing.md), verticalAlignment = Alignment.CenterVertically) {
+                    // Tap a template to change what it fills in (spec 12.4).
+                    Row(Modifier.fillMaxWidth().clickable { onEdit(t.id) }.padding(start = Spacing.md), verticalAlignment = Alignment.CenterVertically) {
                         Column(Modifier.weight(1f)) {
                             Text(t.name, style = MaterialTheme.typography.bodyLarge)
                             Text(
-                                if (t.useCount == 1) "Used once" else "Used ${t.useCount} times",
+                                (if (t.useCount == 1) "Used once" else "Used ${t.useCount} times") + if (t.id in onWidget) " · On widget" else "",
                                 style = MaterialTheme.typography.labelMedium,
                                 color = MaterialTheme.colorScheme.onSurfaceVariant,
                             )

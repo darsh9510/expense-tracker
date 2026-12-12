@@ -24,6 +24,8 @@ class WidgetData @Inject constructor(
     private val upcoming: UpcomingRepository,
     private val goals: GoalRepository,
     private val settings: SettingsStore,
+    private val templates: com.darsh.expensetracker.feature.transactions.data.TemplateRepository,
+    private val quickAdd: com.darsh.expensetracker.feature.transactions.data.TemplateQuickAdd,
 ) {
     suspend fun load(today: LocalDate = LocalDate.now()): WidgetNumbers {
         val month = YearMonth.from(today)
@@ -39,7 +41,24 @@ class WidgetData @Inject constructor(
             entries.observeMonth(month).first(), entries.observeRefundsOfMonth(month).first(),
             today.toString(), safe, hasAccounts = accounts.isNotEmpty(),
             accounts = accounts.sortedBy { it.sortOrder }.map { WidgetAccount(it.name, it.balancePaise, it.type == "CREDIT_CARD") },
-        )
+        ).copy(buttons = buttons(), added = quickAdd.lastAdded(today.toString())?.let { (route, text) -> WidgetAdded(text, route) })
+    }
+
+    /** The chosen templates as buttons (spec 12.4). Deleted ones drop off. */
+    suspend fun buttons(): List<WidgetButton> {
+        val hide = hideAmounts()
+        val ids = com.darsh.expensetracker.feature.transactions.domain.WidgetTemplates.decode(settings.getString(SettingsStore.Key.WidgetTemplates))
+        return com.darsh.expensetracker.feature.transactions.domain.WidgetTemplates.pick(ids, templates.observe().first()) { it.id }.map { t ->
+            val d = t.draft
+            val simple = d.type in com.darsh.expensetracker.feature.transactions.domain.QuickAdd.types && d.split == null
+            WidgetButton(
+                id = t.id,
+                label = com.darsh.expensetracker.feature.transactions.domain.WidgetTemplates.label(t.name, d.amountPaise, hide),
+                type = d.type.name,
+                opensCard = d.amountPaise == null && simple,
+                opensApp = d.amountPaise == null && !simple,
+            )
+        }
     }
 
     suspend fun hideAmounts(): Boolean = settings.getBoolean(SettingsStore.Key.WidgetHideAmounts)
@@ -48,15 +67,25 @@ class WidgetData @Inject constructor(
 
     /** Changes whenever anything the widget shows could have changed. */
     fun changes(month: YearMonth = YearMonth.now()): Flow<Any> = combine(
-        entries.observeMonth(month), entries.observeRefundsOfMonth(month), entries.observeAccounts(),
-        settings.observeBoolean(SettingsStore.Key.WidgetHideAmounts),
-        settings.observeString(SettingsStore.Key.WidgetBackground),
-    ) { a, b, c, d, e -> listOf(a, b, c, d, e) }
+        listOf(
+            entries.observeMonth(month), entries.observeRefundsOfMonth(month), entries.observeAccounts(),
+            settings.observeBoolean(SettingsStore.Key.WidgetHideAmounts),
+            settings.observeString(SettingsStore.Key.WidgetBackground),
+            // Spec 12.4: the buttons and the "Added" line.
+            settings.observeString(SettingsStore.Key.WidgetTemplates),
+            settings.observeString(SettingsStore.Key.WidgetLastAdded),
+            templates.observe(),
+        ),
+    ) { it.toList() }
 }
 
 /** Lets the widget, which Hilt can't build, reach its data. */
 @EntryPoint
 @InstallIn(SingletonComponent::class)
 interface WidgetEntryPoint {
+    /** A template button tapped (spec 12.4). */
+    fun templateQuickAdd(): com.darsh.expensetracker.feature.transactions.data.TemplateQuickAdd
+    fun settingsStore(): SettingsStore
+
     fun widgetData(): WidgetData
 }

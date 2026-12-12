@@ -48,6 +48,10 @@ class SettingsStore @Inject constructor(private val dao: SettingsDao) {
         ThemeAccent("theme_accent", "ocean", DEVICE),
         /** Small vibrations on save, wheels, dragging and chips (spec 12.1). A feeling on this phone, so not synced. */
         Haptics("haptics", "true", DEVICE),
+        /** Templates shown as widget buttons, in order (spec 12.4). Widgets belong to this phone. */
+        WidgetTemplates("widget_templates", "", DEVICE),
+        /** The widget's "Added Chai ₹20 at 4:15 PM" line: "entry id|date|text" (spec 12.4). */
+        WidgetLastAdded("widget_last_added", "", DEVICE),
         /** The widget shows "₹ •••••" instead of amounts (spec 9.2). */
         WidgetHideAmounts("widget_hide_amounts", "false", DEVICE),
         /** Days an entry waits in Trash before it is deleted for good (spec 9.4): 30, 90, 180 or "never". */
