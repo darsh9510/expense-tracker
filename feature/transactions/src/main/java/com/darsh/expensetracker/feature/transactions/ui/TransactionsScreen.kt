@@ -1,5 +1,18 @@
 package com.darsh.expensetracker.feature.transactions.ui
 
+import androidx.compose.animation.core.Animatable
+import androidx.compose.animation.core.AnimationVector1D
+import androidx.compose.animation.core.tween
+import androidx.compose.foundation.gestures.awaitEachGesture
+import androidx.compose.foundation.gestures.awaitFirstDown
+import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.ui.composed
+import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.ui.input.pointer.positionChange
+import com.darsh.expensetracker.core.common.MonthSwipe
+import kotlinx.coroutines.launch
+
 import com.darsh.expensetracker.core.designsystem.LoadingRows
 import com.darsh.expensetracker.core.designsystem.EmptyState
 import com.darsh.expensetracker.core.designsystem.LocalTopBarSpace
@@ -33,7 +46,6 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
@@ -74,11 +86,20 @@ fun TransactionsScreen(
     Column(Modifier.fillMaxSize().padding(top = LocalTopBarSpace.current)) {
         // Search moved up to the top bar, the same place on every tab (spec 12.6).
         MonthPicker(month, onPick = viewModel::setMonth)
-        val list = entries ?: run { LoadingRows(); return@Column }
+        // Swipe the list sideways for the month before or after (spec 12.9). The Spent or Income filter stays on.
+        val haptics = com.darsh.expensetracker.core.designsystem.LocalHaptics.current
+        val drag = remember { Animatable(0f) }
+        Box(
+            Modifier.fillMaxSize()
+                .monthSwipe(month, drag) { m -> haptics.perform(com.darsh.expensetracker.core.common.Feel.TICK); viewModel.setMonth(m) }
+                .graphicsLayer { translationX = drag.value }
+                .testTag("month-swipe"),
+        ) {
+        val list = entries ?: run { LoadingRows(); return@Box }
         if (list.isEmpty()) {
             EmptyState(AppIcon.NavEntries, "Nothing in ${month.format(MONTH)} yet. Every expense, income and transfer you add shows here.",
                 actionLabel = "Add entry", onAction = onAdd)
-            return@Column
+            return@Box
         }
         val summary = EntryList.summary(list, refunds)
         LazyColumn(contentPadding = PaddingValues(start = Spacing.md, end = Spacing.md, bottom = LocalBottomBarSpace.current + 96.dp)) {
@@ -139,8 +160,64 @@ fun TransactionsScreen(
                 items(day.entries, key = { it.id }) { e -> Box(Modifier.animateItem()) { EntryRowView(e, onClick = { onOpen(e.id) }) } }
             }
         }
+        }
     }
 }
+
+/**
+ * Spec 12.9: a sideways drag moves the list with the finger; let go past a third of the screen (or a quick flick
+ * past 96 dp) and [onMonth] gets the month before or after. A drag that is mostly up and down is left to the list,
+ * so scrolling never changes the month. Past this month or the oldest, the list only stretches and bounces back.
+ */
+private fun Modifier.monthSwipe(month: YearMonth, drag: Animatable<Float, AnimationVector1D>, onMonth: (YearMonth) -> Unit): Modifier =
+    composed {
+        val scope = rememberCoroutineScope()
+        val now = YearMonth.now()
+        pointerInput(month) {
+            val slop = viewConfiguration.touchSlop
+            val threshold = minOf(size.width / 3f, 96.dp.toPx())
+            awaitEachGesture {
+                val down = awaitFirstDown(requireUnconsumed = false)
+                var dx = 0f
+                var dy = 0f
+                var sideways = false
+                var moved = 0f
+                while (true) {
+                    val event = awaitPointerEvent()
+                    val change = event.changes.firstOrNull { it.id == down.id } ?: break
+                    if (!change.pressed) break
+                    val delta = change.positionChange()
+                    if (!sideways) {
+                        if (change.isConsumed) break
+                        dx += delta.x
+                        dy += delta.y
+                        if (MonthSwipe.isSideways(dx, dy, slop)) { sideways = true; moved = dx }
+                        else if (kotlin.math.abs(dy) > slop) break
+                    } else {
+                        moved += delta.x
+                    }
+                    if (sideways) {
+                        change.consume()
+                        // No month that way: the list only stretches a little.
+                        val canGo = MonthSwipe.canGo(month, back = moved > 0, now = now)
+                        val shown = if (canGo) moved else moved / 4
+                        scope.launch { drag.snapTo(shown) }
+                    }
+                }
+                if (sideways) {
+                    val to = MonthSwipe.target(month, moved, threshold, now)
+                    scope.launch {
+                        if (to != null) {
+                            onMonth(to)
+                            // The new month slides in from the side the finger came from.
+                            drag.snapTo(if (moved > 0) -size.width / 4f else size.width / 4f)
+                        }
+                        drag.animateTo(0f, tween(220))
+                    }
+                }
+            }
+        }
+    }
 
 private val MONTH: DateTimeFormatter = DateTimeFormatter.ofPattern("MMMM yyyy")
 
