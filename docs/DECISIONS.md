@@ -9,6 +9,17 @@ Every important decision, newest first. Each entry says what was decided, why, a
 
 ---
 
+## D-60: What v1.2 builds
+**Date:** 12 December 2026 · **Status:** Active
+
+**Decision:** Darsh approved the v1.2 specs 12.1 to 12.11 as written (PR 121): vibrations with a switch in Settings > Look (on by default), no-spend days on the Reports calendar, a livelier daily reminder (today's spent and received, last entry time, amounts hidden on the lock screen), templates on the widget (made from scratch too, up to 4 on the large widget and 2 on the medium, a repeat tap within 3 seconds ignored), Back that follows the trail of pages, money shortcuts on Plan in place of Settings and search on every tab, Add again with a press-and-hold menu, sums in the amount box with Save and add another, swiping between months on Entries, a glow on the saved entry, and the docs and release. No database change; two new phone-only settings, `haptics` and `widget_templates`.
+
+**Why:** part 1 of the release plan in D-59.
+
+**Affects:** specs/v1.2/, the features named above, DATABASE.md settings list.
+
+---
+
 ## D-59: Release plan for v1.2, v1.3 and v1.4
 **Date:** 12 December 2026 · **Status:** Active
 
