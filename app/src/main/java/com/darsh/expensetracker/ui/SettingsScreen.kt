@@ -63,23 +63,17 @@ import com.darsh.expensetracker.core.designsystem.AppIconView
 import com.darsh.expensetracker.core.designsystem.SectionHeading
 import com.darsh.expensetracker.core.designsystem.Spacing
 
-/** Settings: your money's lists, backup and Trash, the version and (test build only) the developer switch. */
+/** Settings: categories and tags, the look, reminders, backup and Trash, the version and (test build only) the developer switch. */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun SettingsScreen(
     viewModel: AppViewModel,
-    onOpenAccounts: () -> Unit = {},
     onOpenCategories: () -> Unit = {},
     onOpenTags: () -> Unit = {},
     onOpenTrash: () -> Unit = {},
-    onOpenTemplates: () -> Unit = {},
-    onOpenRecurring: () -> Unit = {},
     onOpenBackup: () -> Unit = {},
     onOpenGlance: () -> Unit = {},
     onOpenCloud: () -> Unit = {},
-    onOpenSubscriptions: () -> Unit = {},
-    onOpenIncome: () -> Unit = {},
-    onOpenInvestments: () -> Unit = {},
     /** Customize Home (spec 11.2). */
     onOpenHomeLayout: () -> Unit = {},
     onOpenWidgetButtons: () -> Unit = {},
@@ -184,18 +178,13 @@ fun SettingsScreen(
             )
         }
 
-        SectionHeading("Your money")
+        // Accounts, Templates, Recurring, Subscriptions, Income and Investments moved to the top of Plan (spec 12.6).
+        SectionHeading("Entries")
         SettingsGroup {
-            SettingsLink("Accounts", AppIcon.Bank, onOpenAccounts)
             val (defaultId, usable) = viewModel.defaultAccount.collectAsStateWithLifecycle().value
             DefaultAccountRow(defaultId, usable, viewModel::setDefaultAccount)
             SettingsLink("Categories", AppIcon.Category, onOpenCategories)
             SettingsLink("Tags", AppIcon.Tag, onOpenTags)
-            SettingsLink("Templates", AppIcon.Template, onOpenTemplates)
-            SettingsLink("Recurring entries", AppIcon.Repeat, onOpenRecurring)
-            SettingsLink("Subscriptions", AppIcon.Subscription, onOpenSubscriptions)
-            SettingsLink("Income", AppIcon.Income, onOpenIncome)
-            SettingsLink("Investments", AppIcon.Investment, onOpenInvestments)
         }
 
         val aiMonthly by viewModel.aiMonthlyReview.collectAsStateWithLifecycle()

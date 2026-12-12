@@ -203,6 +203,29 @@ abstract class ScreenPictures(private val look: String, private val fontScale: F
         compose.onNode(hasContentDescription("Settings")).performClick()
         picture("12-settings")
     }
+
+    /** Spec 12.6 with 12.5: a "Your money" shortcut on Plan opens its page, and Back returns to Plan. */
+    @Test fun planShortcutOpensItsPageAndBackReturnsToPlan() {
+        tab("Plan")
+        compose.onNode(hasTestTag("shortcut-Subscriptions")).performSemanticsAction(SemanticsActions.OnClick)
+        settle()
+        compose.onNode(hasTestTag("shortcut-Subscriptions")).assertDoesNotExist()
+        compose.runOnUiThread { compose.activity.onBackPressedDispatcher.onBackPressed() }
+        settle()
+        compose.onNode(hasTestTag("shortcut-Subscriptions")).assertExists()
+    }
+
+    /** Spec 12.6: the search button is in the top bar on all five tabs, and Settings no longer lists the six. */
+    @Test fun searchIsOnEveryTab() {
+        for (t in listOf("Entries", "People", "Plan", "Reports", "Home")) {
+            tab(t)
+            compose.onNode(hasTestTag("top-search")).assertExists()
+        }
+        compose.onNode(hasContentDescription("Settings")).performClick()
+        settle()
+        compose.onNode(hasTestTag("top-search")).assertDoesNotExist()
+        for (gone in listOf("Investments", "Subscriptions", "Recurring entries")) compose.onNode(hasText(gone)).assertDoesNotExist()
+    }
 }
 
 

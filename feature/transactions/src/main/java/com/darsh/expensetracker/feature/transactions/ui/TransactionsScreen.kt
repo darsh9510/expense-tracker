@@ -61,7 +61,6 @@ fun TransactionsScreen(
     viewModel: ListViewModel,
     onAdd: () -> Unit,
     onOpen: (String) -> Unit,
-    onSearch: () -> Unit,
     /** Safe to spend this month, the same figure as Home (spec 10.4 item 1). Null while loading. */
     safeToSpendPaise: Long? = null,
 ) {
@@ -73,7 +72,8 @@ fun TransactionsScreen(
     var filter by rememberSaveable { mutableStateOf<TotalFilter?>(null) }
 
     Column(Modifier.fillMaxSize().padding(top = LocalTopBarSpace.current)) {
-        MonthPicker(month, onPick = viewModel::setMonth, onSearch = onSearch)
+        // Search moved up to the top bar, the same place on every tab (spec 12.6).
+        MonthPicker(month, onPick = viewModel::setMonth)
         val list = entries ?: run { LoadingRows(); return@Column }
         if (list.isEmpty()) {
             EmptyState(AppIcon.NavEntries, "Nothing in ${month.format(MONTH)} yet. Every expense, income and transfer you add shows here.",

@@ -105,7 +105,7 @@ fun AddFundScreen(viewModel: InvestmentsViewModel, onDone: () -> Unit) {
                 }
                 Text("Investment account it sits in", style = MaterialTheme.typography.labelLarge)
                 if (investAccounts.isEmpty()) {
-                    Text("You have no investment account yet. Add one under Settings > Accounts, for example Groww or Zerodha, then come back.", color = MaterialTheme.colorScheme.error)
+                    Text("You have no investment account yet. Add one under Plan > Accounts, for example Groww or Zerodha, then come back.", color = MaterialTheme.colorScheme.error)
                 } else {
                     AccountChips(investAccounts, form.accountId) { id -> viewModel.editFundForm { it.copy(accountId = id) } }
                 }

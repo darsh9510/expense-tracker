@@ -79,7 +79,7 @@ fun WidgetButtonsScreen(viewModel: TemplatesViewModel, onBack: () -> Unit) {
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
             )
             if (list.isEmpty()) {
-                Text("No templates yet. Make one in Settings > Templates, or on any entry tap \"Save as template\".", style = MaterialTheme.typography.bodyLarge)
+                Text("No templates yet. Make one in Plan > Templates, or on any entry tap \"Save as template\".", style = MaterialTheme.typography.bodyLarge)
                 return@Column
             }
             val onWidget = WidgetTemplates.pick(chosen, list) { it.id }

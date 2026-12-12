@@ -145,6 +145,7 @@ import androidx.compose.ui.unit.dp
 import com.darsh.expensetracker.AppViewModel
 import com.darsh.expensetracker.core.common.Screen
 import com.darsh.expensetracker.core.common.Trail
+import androidx.compose.ui.platform.testTag
 import com.darsh.expensetracker.core.common.ShellNavigation
 import com.darsh.expensetracker.core.designsystem.AppIcon
 import com.darsh.expensetracker.core.designsystem.AppIconView
@@ -660,7 +661,15 @@ fun AppShell(viewModel: AppViewModel) {
                 CenterAlignedTopAppBar(
                     title = { Text(titleOf(current)) },
                     actions = {
-                        if (current == Screen.Home) {
+                        // Search on every tab (spec 12.6), hidden like the gear while the Home editor is open.
+                        val editingHomeNow by listViewModel.editingHome.collectAsStateWithLifecycle()
+                        val editing = current == Screen.Home && editingHomeNow
+                        if (current != Screen.Settings && !editing) {
+                            IconButton(onClick = { route = ROUTE_SEARCH }, modifier = androidx.compose.ui.Modifier.testTag("top-search")) {
+                                AppIconView(AppIcon.Search, contentDescription = "Search")
+                            }
+                        }
+                        if (current == Screen.Home && !editing) {
                             IconButton(onClick = { previousName = currentName; currentName = Screen.Settings.name }) {
                                 AppIconView(AppIcon.Settings, contentDescription = "Settings")
                             }
@@ -736,7 +745,7 @@ fun AppShell(viewModel: AppViewModel) {
           Crossfade(current, animationSpec = tween(ScreenMotion.TAB_MS), label = "tabs") { tab ->
           tabState.SaveableStateProvider(tab.name) {
             when (tab) {
-                Screen.Settings -> SettingsScreen(viewModel, onOpenAccounts = { route = ROUTE_ACCOUNTS }, onOpenCategories = { route = ROUTE_CATEGORIES }, onOpenTags = { route = ROUTE_TAGS }, onOpenTrash = { route = ROUTE_TRASH }, onOpenTemplates = { route = ROUTE_TEMPLATES }, onOpenRecurring = { route = ROUTE_RECURRING }, onOpenBackup = { route = ROUTE_BACKUP }, onOpenGlance = { route = ROUTE_GLANCE }, onOpenCloud = { route = ROUTE_CLOUD }, onOpenSubscriptions = { route = ROUTE_SUBSCRIPTIONS }, onOpenIncome = { route = ROUTE_INCOME }, onOpenInvestments = { route = ROUTE_INVESTMENTS }, onOpenHomeLayout = { listViewModel.setEditingHome(true); currentName = Screen.Home.name }, onOpenWidgetButtons = { route = ROUTE_WIDGET_BUTTONS }, notificationsAllowed = notificationsAllowed, onAllowNotifications = askForNotifications)
+                Screen.Settings -> SettingsScreen(viewModel, onOpenCategories = { route = ROUTE_CATEGORIES }, onOpenTags = { route = ROUTE_TAGS }, onOpenTrash = { route = ROUTE_TRASH }, onOpenBackup = { route = ROUTE_BACKUP }, onOpenGlance = { route = ROUTE_GLANCE }, onOpenCloud = { route = ROUTE_CLOUD }, onOpenHomeLayout = { listViewModel.setEditingHome(true); currentName = Screen.Home.name }, onOpenWidgetButtons = { route = ROUTE_WIDGET_BUTTONS }, notificationsAllowed = notificationsAllowed, onAllowNotifications = askForNotifications)
                 Screen.Home -> {
                   val homeScroll = rememberScrollState()
                   val editingHome by listViewModel.editingHome.collectAsStateWithLifecycle()
@@ -782,7 +791,6 @@ fun AppShell(viewModel: AppViewModel) {
                         viewModel = listViewModel,
                         onAdd = { route = ROUTE_ENTRY_NEW },
                         onOpen = { id -> route = "$ROUTE_OPEN:$id" },
-                        onSearch = { route = ROUTE_SEARCH },
                         safeToSpendPaise = safe?.totalPaise,
                     )
                 }
@@ -798,6 +806,19 @@ fun AppShell(viewModel: AppViewModel) {
                     onAddGoal = { route = ROUTE_GOAL_NEW },
                     onOpenGoal = { id -> route = "$ROUTE_GOAL:$id" },
                     onOpenRoute = { r -> route = r },
+                    // Things you use, moved out of Settings (spec 12.6).
+                    top = {
+                        MoneyShortcuts(
+                            listOf(
+                                MoneyShortcut("Accounts", AppIcon.Bank) { route = ROUTE_ACCOUNTS },
+                                MoneyShortcut("Subscriptions", AppIcon.Subscription) { route = ROUTE_SUBSCRIPTIONS },
+                                MoneyShortcut("Income", AppIcon.Income) { route = ROUTE_INCOME },
+                                MoneyShortcut("Investments", AppIcon.Investment) { route = ROUTE_INVESTMENTS },
+                                MoneyShortcut("Recurring", AppIcon.Repeat) { route = ROUTE_RECURRING },
+                                MoneyShortcut("Templates", AppIcon.Template) { route = ROUTE_TEMPLATES },
+                            ),
+                        )
+                    },
                 )
             }
           }
