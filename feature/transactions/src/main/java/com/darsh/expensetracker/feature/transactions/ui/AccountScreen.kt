@@ -117,13 +117,16 @@ private fun AccountTop(a: AccountWithBalance) {
 @Composable
 fun AccountButtons(a: AccountWithBalance, onAddEntry: () -> Unit, onTransfer: () -> Unit, onFixBalance: (() -> Unit)?) {
     val haptics = LocalHaptics.current
-    Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(Spacing.sm)) {
+    // Two buttons a row, so each label fits on one line (Darsh, build 495: "Transfer" broke onto two lines).
+    Column(Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(Spacing.sm)) {
         if (!a.isArchived) {
-            PrimaryButton("Add entry", onClick = { haptics.perform(Feel.TAP); onAddEntry() }, modifier = Modifier.weight(1f).testTag("account-add"))
-            SecondaryButton("Transfer", onClick = { haptics.perform(Feel.TAP); onTransfer() }, modifier = Modifier.weight(1f).testTag("account-transfer"))
+            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(Spacing.sm)) {
+                PrimaryButton("Add entry", onClick = { haptics.perform(Feel.TAP); onAddEntry() }, modifier = Modifier.weight(1f).testTag("account-add"))
+                SecondaryButton("Transfer", onClick = { haptics.perform(Feel.TAP); onTransfer() }, modifier = Modifier.weight(1f).testTag("account-transfer"))
+            }
         }
         onFixBalance?.let { fix ->
-            SecondaryButton("Fix balance", onClick = { haptics.perform(Feel.TAP); fix() }, modifier = Modifier.weight(1f).testTag("account-fix"))
+            SecondaryButton("Fix balance", onClick = { haptics.perform(Feel.TAP); fix() }, modifier = Modifier.fillMaxWidth().testTag("account-fix"))
         }
     }
 }
