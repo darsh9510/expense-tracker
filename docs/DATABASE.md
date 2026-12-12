@@ -1,6 +1,6 @@
 # Expense Tracker: Database
 
-**Status:** Approved by Darsh on 4 December 2026 (D-08). Now at **database version 4** (v1.0, December 2026): version 2 added the notes search index (D-14), version 3 `funds.account_id` (D-21), version 4 `budgets.alert_points` (D-52). v1.1 and v1.2 add no database change. Cloud changes are in `supabase/migrations/` (0001 to 0003).
+**Status:** Approved by Darsh on 4 December 2026 (D-08). Now at **database version 4** (v1.0, December 2026): version 2 added the notes search index (D-14), version 3 `funds.account_id` (D-21), version 4 `budgets.alert_points` (D-52). v1.1, v1.2 and v1.3 add no database change (v1.3 adds the `ADJUSTMENT` entry type, which needs no new column). Cloud changes are in `supabase/migrations/` (0001 to 0003).
 **Companion files:** `README.md` (what the app does), `ARCHITECTURE.md` (how it is built), `PLAN.md` (build order), `DECISIONS.md` (decision log).
 
 This file describes every table the app will ever need, for every feature in the README. All phone tables are created in v0.1, even though most stay empty until their feature arrives. The matching cloud tables in Supabase are designed here too and created in v0.7.
@@ -533,6 +533,16 @@ Added in v1.2, all on this phone only (`DEVICE`), with no new table or column, s
 | `haptics` | `true` | Small vibrations on save, wheels, dragging and chips (spec 12.1). |
 | `widget_templates` | empty | The templates shown as widget buttons, in order, at most 4 (spec 12.4). |
 | `widget_last_added` | empty | The widget's "Added Chai ₹20 at 4:15 PM" line and the entry it opens (spec 12.4). |
+
+Added in v1.3, also on this phone only (`DEVICE`):
+
+| Setting | Default | Meaning |
+|---|---|---|
+| `running_ahead_closed` | empty | The day and category whose "running ahead" line you closed, so it stays away until tomorrow (spec 13.5). |
+| `weekly_recap_on` | `true` | The Sunday evening recap (spec 13.6). |
+| `weekly_recap_time` | `19:00` | When it comes on Sunday. |
+| `weekly_recap_last_day` | empty | The Sunday it last showed, so it shows once. |
+| `catch_up_checked` | empty | Recent days marked "All done" or answered "Nothing to add" on a daily reminder, so they aren't shown as missed (spec 13.7). Only the last 7 days are kept. |
 
 | Column | Type | Meaning |
 |---|---|---|

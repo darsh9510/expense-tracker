@@ -30,7 +30,7 @@ This is the working plan for both of us. Claude builds, Darsh installs, tests an
 12. [v1.0 First complete release](#v10-first-complete-release)
 13. [v1.1 Improvements](#v11-improvements)
 14. [v1.2 Quicker every day](#v12-quicker-every-day)
-15. [v1.3 Know where you stand (planned)](#v13-know-where-you-stand-planned)
+15. [v1.3 Know where you stand](#v13-know-where-you-stand)
 16. [v1.4 Plan and people (planned)](#v14-plan-and-people-planned)
 17. [Done when, checked again](#done-when-checked-again)
 18. [Backlog](#backlog)
@@ -107,7 +107,7 @@ Each numbered feature in a release goes through these steps on its own. A releas
 | v1.0 | Complete | Use the finished app every day with confidence. Released 11 Dec 2026. |
 | v1.1 | Improvements | Pick your own budget alert points and arrange Home your way. |
 | v1.2 | Quicker every day | Add entries faster, find things easily, and feel the app respond (D-59). |
-| v1.3 | Know where you stand | Account and category pages, how this month compares, a weekly recap (planned, D-59). |
+| v1.3 | Know where you stand | Account and category pages, fix a balance, how this month compares, a weekly recap, catch up missed days, change many entries (D-59, D-65). |
 | v1.4 | Plan and people | Budget pace and carry-over, Paid from Coming up, chasing and sharing splits (planned, D-59). |
 
 ---
@@ -643,7 +643,7 @@ Also in v1.2: Accounts, Subscriptions, Income, Investments, Recurring and Templa
 
 ---
 
-## v1.3 Know where you stand (planned)
+## v1.3 Know where you stand
 
 **Goal:** part 2 of the ideas Darsh picked on 12 Dec 2026 (D-59): new pages that show where your money stands. Specs in `specs/v1.3/` (13.1 to 13.9), approved by Darsh on 12 Dec 2026 (D-65).
 
@@ -657,6 +657,43 @@ Also in v1.2: Accounts, Subscriptions, Income, Investments, Recurring and Templa
 | E3 | A calm weekly recap notification on Sunday evening |
 | B5 | Catch up missed days: "Nothing added on Tue and Wed", with a tap to add for that day |
 | C3 | Choose many entries and change their category, account or tag, or move them to Trash, together |
+
+| Spec | Feature | Outcome |
+|---|---|---|
+| 13.1 | A page for each account | Balance, balance line, money in and out by month, entries, Add entry and Transfer |
+| 13.2 | Fix a wrong balance | One balance fix entry, never spending or income |
+| 13.3 | One page per category | The same page from Home, Where it went, budgets and Reports |
+| 13.4 | Compared with last month | "₹1,800 less than this time last month" under Spent |
+| 13.5 | Running ahead | One line when a category is well ahead of its usual |
+| 13.6 | Weekly recap | A Sunday evening notification about your week |
+| 13.7 | Catch up missed days | "Nothing added on Tue and Wed", tap a day to add for it |
+| 13.8 | Change many entries at once | Category, account, tags or Trash for many entries together |
+| 13.9 | Docs and release | Every doc matches the app; release v1.3 |
+
+Build choices are in D-66.
+
+### Done when
+
+- [ ] Standard checks pass (see [How we work](#how-we-work)).
+- [x] An account page's month in and out add up to its change in balance (`AccountPageTest`).
+- [x] A balance fix moves the balance and never spending (`BalanceFixTest`, `AccountPageTest`).
+- [x] A category page's totals match Where it went, refunds in their expense's month (`CategoryPageTest`).
+- [x] Compared with last month uses the same day of last month (`VsLastMonthTest`).
+- [x] Running ahead only shows a clear, real lead (`RunningAheadTest`).
+- [x] The weekly recap's numbers, first week and Hide amounts (`WeeklyRecapTest`).
+- [x] Missed days skip automatic entries, checked days and days before your first entry (`CatchUpTest`, `CatchUpDaysTest`).
+- [x] Changing many entries leaves the right ones alone, records history and adds a tag once (`BulkEditTest`, `SelectManyTest`).
+
+### Your phone, on the v1.3 test APK
+
+- [ ] Tap an account on Home: its page, line and months; Add entry from there picks that account.
+- [ ] Fix balance on an account: the balance matches, Spent doesn't change.
+- [ ] Tap Food in Where it went: its page; tap a subcategory to filter.
+- [ ] The "compared with last month" line under Spent; tap it for Reports.
+- [ ] Settings › Reminders › Weekly recap: set it a few minutes ahead on a Sunday and see it arrive.
+- [ ] Skip a day: the next morning Home names it; tap the day and save.
+- [ ] Hold an entry › Select, pick three, change the category, and check Where it went.
+- [ ] Earlier phone checks still hold on the v1.3 APK.
 
 ## v1.4 Plan and people (planned)
 
@@ -720,6 +757,12 @@ Every earlier *Done when* line (v0.2 to v0.9), sorted into what an automatic tes
 | v1.2 | Sums and Save and add another | `AmountSumTest`, `SumsAndAddAnotherTest` |
 | v1.2 | Swipe months | `MonthSwipeTest` and **your phone** (the gesture) |
 | v1.2 | Saved glow | `SavedGlowTest` and **your phone** (the look) |
+| v1.3 | Account page and balance fix | `AccountMoneyTest`, `BalanceFixTest`, `AccountPageTest`, screen test "account page" |
+| v1.3 | Category page | `CategoryPageTest`, screen test "category page" |
+| v1.3 | Compared with last month, running ahead | `VsLastMonthTest`, `RunningAheadTest` |
+| v1.3 | Weekly recap | `WeeklyRecapTest` and **your phone** (the notification) |
+| v1.3 | Catch up missed days | `CatchUpTest`, `CatchUpDaysTest` |
+| v1.3 | Change many entries | `BulkEditTest`, `SelectManyTest`, screen test "select many" |
 | v0.9 | Fast with ten years of data | `SpeedTest` |
 
 **Your phone, once on the v1.1 APK:** a recurring entry appears on its day without opening the app; Copy on a WhatsApp reminder; billed and unbilled against a real card statement; a reminder after restarting the phone; a PDF export looks clean; a fund's NAV matches a fund app; the widget and quick add from the home screen.
@@ -800,6 +843,10 @@ Every requirement in `README.md`, and the release that delivers it.
 | 1 Transactions | Add again, press-and-hold menu, sums, Save and add another | v1.2 (12.7, 12.8) | Yes |
 | 9 Reports | No-spend days on the calendar | v1.2 (12.2) | Yes |
 | 11 Basics | Livelier daily reminder | v1.2 (12.3) | Yes |
+| 1 Transactions | Account pages, fix a balance, category pages | v1.3 (13.1, 13.2, 13.3) | Yes |
+| 1 Transactions | Change many entries at once, catch up missed days | v1.3 (13.8, 13.7) | Yes |
+| 8 Planning | Compared with last month, running ahead | v1.3 (13.4, 13.5) | Yes |
+| 11 Basics | Weekly recap | v1.3 (13.6) | Yes |
 
 ---
 
