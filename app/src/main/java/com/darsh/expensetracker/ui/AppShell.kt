@@ -55,6 +55,7 @@ import com.darsh.expensetracker.feature.planning.ui.PlanScreen
 import com.darsh.expensetracker.feature.planning.ui.PlanViewModel
 import com.darsh.expensetracker.feature.planning.ui.SafeToSpendCard
 import com.darsh.expensetracker.feature.planning.ui.UpcomingPreview
+import com.darsh.expensetracker.feature.splits.ui.EventShareScreen
 import com.darsh.expensetracker.feature.planning.ui.BudgetsHomeCard
 import com.darsh.expensetracker.feature.planning.ui.GoalsHomeCard
 import com.darsh.expensetracker.feature.splits.ui.PeopleHomeCard
@@ -596,8 +597,11 @@ fun AppShell(viewModel: AppViewModel) {
                     onOpenBill = { billId -> route = "$ROUTE_OPEN:$billId" },
                     onRemind = { personId -> route = "$ROUTE_REMIND:$personId:$id" },
                     onAddBill = { route = "$ROUTE_EVENT_BILL:$id" },
+                    onShare = { route = "$ROUTE_EVENT_SHARE:$id" },
                 )
             }
+            // The whole event as one message for the group (spec 14.5).
+            r.startsWith("$ROUTE_EVENT_SHARE:") -> EventShareScreen(eventsViewModel, eventId = r.substringAfter(":"), onBack = { back() })
             // A new bill from inside an event (D-34): a split expense already in that event.
             r.startsWith("$ROUTE_EVENT_BILL:") -> {
                 val id = r.substringAfter(":")
@@ -1080,6 +1084,7 @@ private const val ROUTE_EVENT_NEW = "event_new"
 private const val ROUTE_EVENT_BILL = "event_bill"
 private const val ROUTE_EVENT_EDIT = "event_edit"
 private const val ROUTE_EVENT = "event"
+private const val ROUTE_EVENT_SHARE = "event_share"
 private const val ROUTE_SETTLE_EVENT = "settle_event"
 private const val ROUTE_REMIND = "remind"
 private const val ROUTE_SUBSCRIPTIONS = "subscriptions"
@@ -1129,7 +1134,7 @@ private fun parentOf(route: String): String? = when {
     route.startsWith("$ROUTE_PERSON_EDIT:") -> "$ROUTE_PERSON:${route.substringAfter(":")}"
     route.startsWith("$ROUTE_AI_REVIEW:") || route == ROUTE_AI_SEES || route == ROUTE_AI_CHAT -> ROUTE_AI
     route.startsWith("$ROUTE_SETTLE_NEW:") -> "$ROUTE_PERSON:${route.substringAfter(":")}"
-    route.startsWith("$ROUTE_EVENT_EDIT:") || route.startsWith("$ROUTE_EVENT_BILL:") -> "$ROUTE_EVENT:${route.substringAfter(":")}"
+    route.startsWith("$ROUTE_EVENT_EDIT:") || route.startsWith("$ROUTE_EVENT_BILL:") || route.startsWith("$ROUTE_EVENT_SHARE:") -> "$ROUTE_EVENT:${route.substringAfter(":")}"
     route.startsWith("$ROUTE_SETTLE_EVENT:") -> "$ROUTE_EVENT:${route.substringAfter(":").substringAfter(":")}"
     route.startsWith("$ROUTE_EVENT:") || route == ROUTE_EVENT_NEW -> ROUTE_EVENTS
     route.startsWith("$ROUTE_REMIND:") -> route.substringAfter(":").split(":").let { (p, e) -> if (e.isNotEmpty()) "$ROUTE_EVENT:$e" else "$ROUTE_PERSON:$p" }

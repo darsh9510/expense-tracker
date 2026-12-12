@@ -41,6 +41,7 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
@@ -144,6 +145,8 @@ fun EventScreen(
     onRemind: (personId: String) -> Unit = {},
     /** A new split bill already in this event (D-34). */
     onAddBill: () -> Unit = {},
+    /** The whole event as one message for the group (spec 14.5). */
+    onShare: () -> Unit = {},
 ) {
     LaunchedEffect(eventId) { viewModel.open(eventId) }
     val events by viewModel.events.collectAsStateWithLifecycle()
@@ -185,6 +188,18 @@ fun EventScreen(
                             Text("Your share", style = MaterialTheme.typography.labelLarge, color = MaterialTheme.colorScheme.onSurfaceVariant)
                             Text(Money.formatList(s?.mySharePaise ?: 0), style = MaterialTheme.typography.headlineSmall, fontWeight = FontWeight.SemiBold)
                         }
+                    }
+                    // One message for the group with every bill, share and who owes whom (spec 14.5).
+                    androidx.compose.material3.OutlinedButton(
+                        onClick = onShare,
+                        enabled = bills.isNotEmpty(),
+                        modifier = Modifier.fillMaxWidth().padding(top = Spacing.sm).testTag("event-share"),
+                    ) {
+                        AppIconView(AppIcon.Share, null, size = 18.dp)
+                        Text("Share summary", modifier = Modifier.padding(start = Spacing.xs))
+                    }
+                    if (bills.isEmpty()) {
+                        Text("Add a bill first", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
                     }
                   }
                 }
