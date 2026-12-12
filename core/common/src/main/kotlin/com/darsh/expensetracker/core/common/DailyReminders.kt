@@ -77,4 +77,50 @@ object DailyReminders {
             ?: return "Anything to log today?"
         return "Anything to log since ${ClockStyle.time(previous.time, h24)}?"
     }
+
+    /** What a reminder says (spec 12.3). [locked] is all that shows on the lock screen. */
+    data class Note(val title: String, val text: String, val locked: String = LOCKED)
+
+    const val LOCKED = "Anything new to log?"
+    const val HIDDEN = "₹ •••••"
+
+    /** The question changes a little, so reminders don't all read the same (spec 12.3). */
+    val QUESTIONS = listOf("Anything new since then?", "Missed anything since then?", "Anything else to add since then?")
+
+    /** Picked by the day and the reminder, so two reminders on the same day never match. */
+    fun question(slot: Slot, day: LocalDate): String = QUESTIONS[(day.dayOfYear + slot.number) % QUESTIONS.size]
+
+    /**
+     * The reminder's words (spec 12.3): today's [spentPaise] and [receivedPaise], and when you last added
+     * something by hand ([lastAdded], null if never). [hide] follows the widget's Hide amounts.
+     */
+    fun note(
+        slot: Slot,
+        slots: List<Slot>,
+        spentPaise: Long,
+        receivedPaise: Long,
+        lastAdded: LocalDateTime?,
+        now: LocalDateTime,
+        hide: Boolean = false,
+        h24: Boolean = ClockStyle.is24Hour,
+    ): Note {
+        if (lastAdded == null) return Note("Log your spending", "Add your first expense to start.")
+        val today = now.toLocalDate()
+        val last = slots.filter { it.enabled }.maxByOrNull { it.time }?.number == slot.number
+        if (last && spentPaise <= 0L) return Note("No spending logged today", "A no-spend day, or something to add?")
+        val whenText = "Last entry " + lastEntry(lastAdded, today, h24) + "."
+        if (lastAdded.toLocalDate().isBefore(today)) return Note("Nothing logged today yet", "$whenText Spent anything today?")
+        val money = { p: Long -> if (hide) HIDDEN else Money.formatList(p) }
+        return Note("Today: spent ${money(spentPaise)} · received ${money(receivedPaise)}", "$whenText ${question(slot, today)}")
+    }
+
+    /** "at 4:15 PM", "yesterday at 9:12 PM" or "on 9 Dec at 8:30 PM". */
+    fun lastEntry(at: LocalDateTime, today: LocalDate, h24: Boolean = ClockStyle.is24Hour): String {
+        val time = ClockStyle.time(at.toLocalTime(), h24)
+        return when (at.toLocalDate()) {
+            today -> "at $time"
+            today.minusDays(1) -> "yesterday at $time"
+            else -> "on ${at.dayOfMonth} ${at.month.getDisplayName(java.time.format.TextStyle.SHORT, java.util.Locale.ENGLISH)} at $time"
+        }
+    }
 }

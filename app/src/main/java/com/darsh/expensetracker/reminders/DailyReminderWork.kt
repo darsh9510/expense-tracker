@@ -26,6 +26,7 @@ import dagger.hilt.android.EntryPointAccessors
 import dagger.hilt.components.SingletonComponent
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
 import java.time.Duration
 import java.time.LocalDate
@@ -40,6 +41,7 @@ import com.darsh.expensetracker.core.designsystem.R as DesignR
 class DailyReminderEngine @Inject constructor(
     private val settings: SettingsStore,
     private val transactions: TransactionDao,
+    private val entries: com.darsh.expensetracker.feature.transactions.data.EntryRepository,
 ) {
     private val timeKeys = listOf(Key.DailyReminder1Time, Key.DailyReminder2Time, Key.DailyReminder3Time)
     private val onKeys = listOf(Key.DailyReminder1Enabled, Key.DailyReminder2Enabled, Key.DailyReminder3Enabled)
@@ -50,12 +52,24 @@ class DailyReminderEngine @Inject constructor(
     }
 
     /** Works out what to show now and remembers which reminders came round today. */
-    suspend fun runDue(now: LocalDateTime = LocalDateTime.now(), zone: ZoneId = ZoneId.systemDefault()): Pair<DailyReminders.Slot, String>? {
+    suspend fun runDue(now: LocalDateTime = LocalDateTime.now(), zone: ZoneId = ZoneId.systemDefault()): Pair<DailyReminders.Slot, DailyReminders.Note>? {
         val slots = slots()
         val lastDays = (0..2).associate { i -> (i + 1) to settings.getString(dayKeys[i]).takeIf { it.isNotBlank() }?.let(LocalDate::parse) }
-        val d = DailyReminders.decide(now, slots, lastDays, settings.getLong(Key.DailyReminderLoggedUntil), transactions.lastAddedByHandAt(), zone)
+        val lastAdded = transactions.lastAddedByHandAt()
+        val d = DailyReminders.decide(now, slots, lastDays, settings.getLong(Key.DailyReminderLoggedUntil), lastAdded, zone)
         d.doneToday.forEach { n -> settings.set(dayKeys[n - 1], now.toLocalDate().toString()) }
-        return d.show?.let { it to DailyReminders.message(it, slots) }
+        val slot = d.show ?: return null
+        // Spec 12.3: today's spent and received, and when you last added something.
+        val month = java.time.YearMonth.from(now)
+        val today = com.darsh.expensetracker.widget.WidgetNumbers.today(
+            entries.observeMonth(month).first(), entries.observeRefundsOfMonth(month).first(), now.toLocalDate().toString(),
+        )
+        val note = DailyReminders.note(
+            slot, slots, today.spentPaise, today.incomePaise,
+            lastAdded?.let { LocalDateTime.ofInstant(java.time.Instant.ofEpochMilli(it), zone) }, now,
+            hide = settings.getBoolean(Key.WidgetHideAmounts),
+        )
+        return slot to note
     }
 
     /** "Nothing to add": logged up to now. */
@@ -81,7 +95,7 @@ class DailyReminderWorker(context: Context, params: WorkerParameters) : Coroutin
     override suspend fun doWork(): Result {
         ClockStyle.is24Hour = android.text.format.DateFormat.is24HourFormat(applicationContext)
         val engine = engineOf(applicationContext)
-        engine.runDue()?.let { (_, text) -> DailyReminderNotifier.show(applicationContext, text) }
+        engine.runDue()?.let { (_, note) -> DailyReminderNotifier.show(applicationContext, note) }
         DailyReminderScheduler.book(applicationContext, engine.slots())
         return Result.success()
     }
@@ -113,7 +127,7 @@ object DailyReminderNotifier {
     const val ID = 9301
     const val EXTRA_FROM_REMINDER = "from_daily_reminder"
 
-    fun show(context: Context, text: String) {
+    fun show(context: Context, note: DailyReminders.Note) {
         if (!ReminderNotifier.canNotify(context)) return
         val manager = context.getSystemService(NotificationManager::class.java)
         manager.createNotificationChannel(NotificationChannel(CHANNEL, "Daily reminders", NotificationManager.IMPORTANCE_DEFAULT))
@@ -123,8 +137,16 @@ object DailyReminderNotifier {
         val nothing = Intent(context, NothingToAddReceiver::class.java)
         val notification = NotificationCompat.Builder(context, CHANNEL)
             .setSmallIcon(DesignR.drawable.ic_notifications)
-            .setContentTitle("Log your spending")
-            .setContentText(text)
+            .setContentTitle(note.title)
+            .setContentText(note.text)
+            // Amounts stay hidden on the lock screen (spec 12.3).
+            .setVisibility(NotificationCompat.VISIBILITY_PRIVATE)
+            .setPublicVersion(
+                NotificationCompat.Builder(context, CHANNEL)
+                    .setSmallIcon(DesignR.drawable.ic_notifications)
+                    .setContentTitle(note.locked)
+                    .build(),
+            )
             .setContentIntent(PendingIntent.getActivity(context, ID, home, flags))
             .addAction(0, "Add expense", PendingIntent.getActivity(context, ID + 1, add, flags))
             .addAction(0, "Nothing to add", PendingIntent.getBroadcast(context, ID + 2, nothing, flags))
