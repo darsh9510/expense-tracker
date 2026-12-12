@@ -7,6 +7,7 @@ import androidx.lifecycle.viewModelScope
 import com.darsh.expensetracker.core.database.dao.AccountWithBalance
 import com.darsh.expensetracker.feature.transactions.data.EntryRepository
 import com.darsh.expensetracker.feature.transactions.domain.EntryRow
+import com.darsh.expensetracker.feature.transactions.domain.EntryList
 import dagger.hilt.android.lifecycle.HiltViewModel
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -78,6 +79,25 @@ class ListViewModel @Inject constructor(
     /** Home always shows the current month. */
     val thisMonth: StateFlow<List<EntryRow>> = entries.observeMonth(YearMonth.now()).onEach { StartupTimes.mark("Home: this month's entries") }
         .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), emptyList())
+
+    /**
+     * Spent so far this month and at this time last month (spec 13.4), or null when last month had no entries.
+     * Refunds come off the month of their expense, as everywhere else.
+     */
+    val vsLastMonth: StateFlow<Pair<Long, Long>?> = run {
+        val today = LocalDate.now()
+        val (from, to) = com.darsh.expensetracker.core.common.VsLastMonth.lastMonthRange(today)
+        val last = YearMonth.from(from)
+        combine(thisMonth, thisMonthRefunds, entries.observeMonth(last), entries.observeRefundsOfMonth(last)) { now, nowRefunds, before, beforeRefunds ->
+            if (before.isEmpty()) return@combine null
+            fun spent(rows: List<EntryRow>, refunds: List<EntryRow>, until: String): Long {
+                val kept = rows.filter { it.date <= until }
+                val ids = kept.map { it.id }.toSet()
+                return EntryList.summary(kept, refunds.filter { it.refundOfId in ids }).spentPaise
+            }
+            spent(now, nowRefunds, today.toString()) to spent(before, beforeRefunds, to.toString())
+        }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), null)
+    }
 
     /** Up to 10 latest entries; Home shows as many as its Latest card is set to (spec 11.2). */
     val recent: StateFlow<List<EntryRow>> = entries.observeRecent(HomeOptions.LATEST_COUNTS.max()).onEach { StartupTimes.mark("Home: recent entries") }

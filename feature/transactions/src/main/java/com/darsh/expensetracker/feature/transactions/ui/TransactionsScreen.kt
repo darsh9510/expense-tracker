@@ -76,6 +76,8 @@ fun TransactionsScreen(
     onOpen: (String) -> Unit,
     /** Safe to spend this month, the same figure as Home (spec 10.4 item 1). Null while loading. */
     safeToSpendPaise: Long? = null,
+    /** Opens Reports, from the "compared with last month" line (spec 13.4). */
+    onOpenReports: () -> Unit = {},
 ) {
     val month by viewModel.month.collectAsStateWithLifecycle()
     val entries by viewModel.monthEntries.collectAsStateWithLifecycle()
@@ -141,6 +143,8 @@ fun TransactionsScreen(
                         Total(t.label, Money.formatList(t.paise), color, Modifier.weight(1f).testTag("third-total"))
                     }
                 }
+                // This month only: how it compares with this time last month (spec 13.4).
+                if (month == YearMonth.now()) VsLastMonthLine(viewModel, onOpenReports)
             }
             val shown = EntryList.filtered(list, filter)
             filter?.let { f ->

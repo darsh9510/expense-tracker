@@ -870,6 +870,7 @@ fun AppShell(viewModel: AppViewModel) {
                         onSeeAll = { currentName = Screen.Transactions.name },
                         onOpenWhereItWent = { route = ROUTE_WHERE_IT_WENT },
                         onOpenCategory = { id -> route = "$ROUTE_CATEGORY_PAGE:$id" },
+                        onOpenReports = { if (!listViewModel.editingHome.value) currentName = Screen.Reports.name },
                         scroll = homeScroll,
                         otherCards = run {
                             // In the Home editor, taps on cards do nothing (spec 11.2).
@@ -904,6 +905,7 @@ fun AppShell(viewModel: AppViewModel) {
                         onAdd = { route = ROUTE_ENTRY_NEW },
                         onOpen = { id -> route = "$ROUTE_OPEN:$id" },
                         safeToSpendPaise = safe?.totalPaise,
+                        onOpenReports = { currentName = Screen.Reports.name },
                     )
                 }
                 Screen.People -> PeopleContent(peopleViewModel, onOpen = { id -> route = "$ROUTE_PERSON:$id" }, onOpenEvents = { route = ROUTE_EVENTS }, onAdd = { route = ROUTE_PERSON_NEW })

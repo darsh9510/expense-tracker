@@ -103,6 +103,8 @@ fun HomeContent(
     onOpenAccount: (AccountWithBalance) -> Unit = { onOpenAccounts() },
     /** Opens one category's page (spec 13.3). */
     onOpenCategory: (String) -> Unit = { onOpenWhereItWent() },
+    /** Opens Reports, from the "compared with last month" line (spec 13.4). */
+    onOpenReports: () -> Unit = {},
 ) {
     val layout by viewModel.homeLayout.collectAsStateWithLifecycle()
     val editing by viewModel.editingHome.collectAsStateWithLifecycle()
@@ -115,7 +117,7 @@ fun HomeContent(
         val open: (() -> Unit) -> () -> Unit = { action -> { if (!viewModel.editingHome.value) action() } }
         val draw: @Composable (HomeCard, HomeOptions) -> Unit = { card, o ->
             when (card) {
-                HomeCard.TOTALS -> TotalsCard(viewModel, o, showIncomeLines)
+                HomeCard.TOTALS -> TotalsCard(viewModel, o, showIncomeLines, open(onOpenReports))
                 HomeCard.WHERE -> WhereCard(viewModel, o, open(onOpenWhereItWent), onOpenCategory = { id -> open { onOpenCategory(id) }() })
                 HomeCard.ACCOUNTS -> AccountsCard(viewModel, o, open(onOpenAccounts), onOpenAccount = { a -> open { onOpenAccount(a) }() })
                 HomeCard.LATEST -> LatestCard(viewModel, o, { id -> if (!viewModel.editingHome.value) onOpenEntry(id) }, open(onSeeAll))
@@ -291,6 +293,7 @@ private fun CardFields(card: HomeCard, home: HomeLayout, viewModel: ListViewMode
                 chip("Spent", o.totalsShowSpent) { save { it.copy(totalsShowSpent = !it.totalsShowSpent) } }
                 chip("Earned", o.totalsShowEarned) { save { it.copy(totalsShowEarned = !it.totalsShowEarned) } }
                 chip("Salary", o.showSalary) { save { it.copy(showSalary = !it.showSalary) } }
+                chip("Vs last month", o.totalsShowCompare) { save { it.copy(totalsShowCompare = !it.totalsShowCompare) } }
             }
             HomeCard.WHERE -> {
                 HomeOptions.WHERE_COUNTS.forEach { n -> chip("Top $n", o.whereCount == n) { save { it.copy(whereCount = n) } } }
@@ -332,7 +335,7 @@ private fun periodWord(p: HomePeriod): String = when (p) {
 }
 
 @Composable
-private fun TotalsCard(viewModel: ListViewModel, o: HomeOptions, showIncomeLines: Boolean) {
+private fun TotalsCard(viewModel: ListViewModel, o: HomeOptions, showIncomeLines: Boolean, onOpenReports: () -> Unit = {}) {
     val data by viewModel.totalsEntries.collectAsStateWithLifecycle()
     val (entries, refunds) = data
     val summary = EntryList.summary(entries, refunds)
@@ -343,6 +346,8 @@ private fun TotalsCard(viewModel: ListViewModel, o: HomeOptions, showIncomeLines
             if (o.totalsShowEarned) StatTile("Earned $word", Money.formatList(summary.incomePaise), AppTheme.money.income, Modifier.weight(1f))
         }
     }
+    // Compared with this time last month (spec 13.4), for the month view only.
+    if (o.totalsShowSpent && o.totalsShowCompare && o.totalsPeriod == HomePeriod.MONTH) VsLastMonthLine(viewModel, onOpenReports)
     if (showIncomeLines && o.showSalary) {
         val salary = entries.filter { it.type == "INCOME" && it.categoryId == Income.SALARY_CATEGORY }.sumOf { it.amountPaise }
         if (salary > 0) {
@@ -457,4 +462,23 @@ private fun LatestCard(viewModel: ListViewModel, o: HomeOptions, onOpenEntry: (S
             }
         }
     }
+}
+
+/** "₹1,800 less than this time last month" (spec 13.4). Tapping it opens Reports. Hidden with no entries last month. */
+@Composable
+internal fun VsLastMonthLine(viewModel: ListViewModel, onOpen: () -> Unit) {
+    val pair by viewModel.vsLastMonth.collectAsStateWithLifecycle()
+    val (now, last) = pair ?: return
+    val line = com.darsh.expensetracker.core.common.VsLastMonth.line(now, last)
+    Text(
+        line.text,
+        style = MaterialTheme.typography.bodySmall,
+        color = when (line.way) {
+            com.darsh.expensetracker.core.common.VsLastMonth.Way.LESS -> AppTheme.money.income
+            com.darsh.expensetracker.core.common.VsLastMonth.Way.MORE -> AppTheme.money.expense
+            com.darsh.expensetracker.core.common.VsLastMonth.Way.SAME -> MaterialTheme.colorScheme.onSurfaceVariant
+        },
+        modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp).clickable(onClickLabel = "Open Reports", onClick = onOpen)
+            .padding(horizontal = Spacing.xs, vertical = Spacing.sm).testTag("vs-last-month"),
+    )
 }
