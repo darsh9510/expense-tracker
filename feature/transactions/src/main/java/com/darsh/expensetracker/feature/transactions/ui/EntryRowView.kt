@@ -24,6 +24,7 @@ import androidx.compose.ui.unit.dp
 import com.darsh.expensetracker.core.common.Money
 import com.darsh.expensetracker.core.designsystem.AppIcon
 import com.darsh.expensetracker.core.designsystem.AppTheme
+import com.darsh.expensetracker.core.designsystem.EntryHold
 import com.darsh.expensetracker.core.designsystem.IconBubble
 import com.darsh.expensetracker.core.designsystem.AppIconView
 import com.darsh.expensetracker.core.designsystem.Spacing
@@ -36,10 +37,20 @@ import java.time.LocalDate
  * (red for spending, green for income, grey for transfers between your own accounts).
  */
 @Composable
-fun EntryRowView(e: EntryRow, onClick: () -> Unit, modifier: Modifier = Modifier) {
+fun EntryRowView(e: EntryRow, onClick: () -> Unit, modifier: Modifier = Modifier, hold: Boolean = true) {
+    // Press and hold opens Add again, Edit and Move to Trash (spec 12.7); not in Trash itself.
+    if (!hold) {
+        EntryRowContent(e, modifier.clickable(onClick = onClick))
+        return
+    }
+    EntryHold(e.id, canAddAgain = !e.isRefund && !e.isDebt, onClick = onClick) { taps -> EntryRowContent(e, modifier.then(taps)) }
+}
+
+@Composable
+private fun EntryRowContent(e: EntryRow, taps: Modifier) {
     val grey = MaterialTheme.colorScheme.onSurfaceVariant
     Row(
-        modifier.fillMaxWidth().clip(MaterialTheme.shapes.medium).clickable(onClick = onClick)
+        Modifier.fillMaxWidth().clip(MaterialTheme.shapes.medium).then(taps)
             .padding(vertical = Spacing.sm, horizontal = Spacing.sm),
         verticalAlignment = Alignment.CenterVertically,
     ) {

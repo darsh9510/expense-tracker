@@ -41,6 +41,7 @@ import com.darsh.expensetracker.core.designsystem.AppTheme
 import com.darsh.expensetracker.core.designsystem.IconBubble
 import com.darsh.expensetracker.core.designsystem.LoadingRows
 import com.darsh.expensetracker.core.designsystem.PrimaryButton
+import com.darsh.expensetracker.core.designsystem.SecondaryButton
 import com.darsh.expensetracker.core.designsystem.SectionHeading
 import com.darsh.expensetracker.core.designsystem.Spacing
 import com.darsh.expensetracker.feature.transactions.domain.EntrySummaries
@@ -64,6 +65,8 @@ fun EntrySummaryScreen(
     onEdit: (String) -> Unit,
     onOpenEntry: (String) -> Unit,
     onOpenHistory: (String) -> Unit,
+    /** Add again (spec 12.7). */
+    onAddAgain: (String) -> Unit = {},
 ) {
     LaunchedEffect(entryId) { viewModel.show(entryId) }
     val state by viewModel.state.collectAsStateWithLifecycle()
@@ -84,7 +87,7 @@ fun EntrySummaryScreen(
                 modifier = Modifier.padding(padding).padding(Spacing.md),
             )
             shown == null -> LoadingRows(Modifier.padding(padding))
-            else -> Summary(shown, Modifier.padding(padding), onEdit, onOpenEntry, onOpenHistory)
+            else -> Summary(shown, Modifier.padding(padding), onEdit, onOpenEntry, onOpenHistory, onAddAgain)
         }
     }
 }
@@ -96,6 +99,7 @@ private fun Summary(
     onEdit: (String) -> Unit,
     onOpenEntry: (String) -> Unit,
     onOpenHistory: (String) -> Unit,
+    onAddAgain: (String) -> Unit,
 ) {
     Column(
         modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(Spacing.md).testTag("entry-summary"),
@@ -179,7 +183,15 @@ private fun Summary(
             }
         }
 
-        PrimaryButton(text = "Edit", onClick = { onEdit(s.id) }, modifier = Modifier.fillMaxWidth().padding(top = Spacing.sm).testTag("summary-edit"))
+        // Add again sits next to Edit (spec 12.7); refunds can't be added again.
+        if (com.darsh.expensetracker.feature.transactions.domain.AddAgain.allowed(s.type, inTrash = false)) {
+            Row(Modifier.fillMaxWidth().padding(top = Spacing.sm), horizontalArrangement = Arrangement.spacedBy(Spacing.sm)) {
+                SecondaryButton(text = "Add again", onClick = { onAddAgain(s.id) }, modifier = Modifier.weight(1f).testTag("summary-add-again"))
+                PrimaryButton(text = "Edit", onClick = { onEdit(s.id) }, modifier = Modifier.weight(1f).testTag("summary-edit"))
+            }
+        } else {
+            PrimaryButton(text = "Edit", onClick = { onEdit(s.id) }, modifier = Modifier.fillMaxWidth().padding(top = Spacing.sm).testTag("summary-edit"))
+        }
     }
 }
 
