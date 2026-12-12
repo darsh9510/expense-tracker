@@ -27,11 +27,15 @@ data class WidgetNumbers(
             accounts: List<WidgetAccount> = emptyList(),
         ): WidgetNumbers {
             val month = EntryList.summary(monthEntries, refundsOfMonth).spentPaise
+            val day = today(monthEntries, refundsOfMonth, today).spentPaise
+            return WidgetNumbers(day, month, safePaise, hasAccounts, accounts)
+        }
+
+        /** Today's spent and income, by the same rules: the widget's "Spent today" and the daily reminder (spec 12.3). */
+        fun today(monthEntries: List<EntryRow>, refundsOfMonth: List<EntryRow>, today: String) = run {
             val todays = monthEntries.filter { it.date == today }
             val todayIds = todays.filter { it.type == "EXPENSE" }.map { it.id }.toSet()
-            val todayRefunds = refundsOfMonth.filter { it.refundOfId in todayIds }
-            val day = EntryList.summary(todays, todayRefunds).spentPaise
-            return WidgetNumbers(day, month, safePaise, hasAccounts, accounts)
+            EntryList.summary(todays, refundsOfMonth.filter { it.refundOfId in todayIds })
         }
     }
 }
