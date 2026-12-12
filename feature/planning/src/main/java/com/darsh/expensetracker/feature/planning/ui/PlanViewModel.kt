@@ -46,6 +46,8 @@ data class BudgetForm(
     val alertPoints: List<Int> = Budgets.DEFAULT_POINTS,
     /** Points typed in for this budget (spec 11.1). One turned off stays as a chip until you save. */
     val typedPoints: List<Int> = alertPoints - Budgets.CHOICES.toSet(),
+    /** What's left this month is added to next month, and an overspend taken off (spec 14.2). */
+    val carryOver: Boolean = false,
 )
 
 /** The goal being added or changed (spec 6.2). */
@@ -207,9 +209,13 @@ class PlanViewModel @Inject constructor(
 
     fun startNew(categoryId: String?) { _form.value = BudgetForm(isNew = true, categoryId = categoryId, amountText = "") }
 
-    fun startEdit(categoryId: String?, limitPaise: Long, alertPoints: List<Int> = Budgets.DEFAULT_POINTS) {
-        _form.value = BudgetForm(isNew = false, categoryId = categoryId, amountText = amountText(limitPaise), alertPoints = alertPoints)
+    /** Opens a budget to change. [plainPaise] is its own amount, without any carry (spec 14.2). */
+    fun startEdit(categoryId: String?, plainPaise: Long, alertPoints: List<Int> = Budgets.DEFAULT_POINTS, carryOver: Boolean = false) {
+        _form.value = BudgetForm(isNew = false, categoryId = categoryId, amountText = amountText(plainPaise), alertPoints = alertPoints, carryOver = carryOver)
     }
+
+    /** The Carry over switch (spec 14.2). */
+    fun setCarryOver(on: Boolean) { _form.value = _form.value?.copy(carryOver = on) }
 
     /** Turns one alert point on or off (spec 10.6). */
     fun togglePoint(point: Int) {
@@ -242,8 +248,8 @@ class PlanViewModel @Inject constructor(
         val paise = Budgets.parseLimit(f.amountText)
         if (paise == null) { _form.value = f.copy(error = "Enter a monthly limit above ₹0"); return }
         viewModelScope.launch {
-            if (!f.isNew && f.categoryId != f.startedAs) budgets.move(f.startedAs, f.categoryId, paise, month, alertPoints = f.alertPoints)
-            else budgets.save(f.categoryId, paise, month, alertPoints = f.alertPoints)
+            if (!f.isNew && f.categoryId != f.startedAs) budgets.move(f.startedAs, f.categoryId, paise, month, alertPoints = f.alertPoints, carryOver = f.carryOver)
+            else budgets.save(f.categoryId, paise, month, alertPoints = f.alertPoints, carryOver = f.carryOver)
             _form.value = null
         }
     }

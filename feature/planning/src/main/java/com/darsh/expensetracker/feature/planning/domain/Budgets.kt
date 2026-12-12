@@ -12,6 +12,8 @@ data class BudgetLimit(
     val effectiveFrom: String,
     /** The percents this budget warns at (spec 10.6). Empty means no alerts. */
     val alertPoints: List<Int> = Budgets.DEFAULT_POINTS,
+    /** Whether what's left carries into next month (spec 14.2). */
+    val carryOver: Boolean = false,
 )
 
 /** An entry as budgets see it. [categoryId] is the top-level category (a linked refund carries its expense's). */
@@ -28,6 +30,12 @@ data class BudgetStatus(
     val spentPaise: Long,
     /** The percents this budget warns at (spec 10.6). Empty means no alerts. */
     val alertPoints: List<Int> = Budgets.DEFAULT_POINTS,
+    /** The budget's own amount, before any carry (spec 14.2). [limitPaise] is this plus [carryPaise], never below 0. */
+    val plainPaise: Long = limitPaise,
+    /** What came in from last month: positive when underspent, negative when overspent (spec 14.2). */
+    val carryPaise: Long = 0,
+    /** Whether carry-over is on this month (spec 14.2). */
+    val carryOver: Boolean = false,
 ) {
     val leftPaise: Long get() = limitPaise - spentPaise
 
@@ -124,13 +132,87 @@ object Budgets {
             }
         }.groupBy({ it.first }, { it.second }).mapValues { (_, v) -> v.sum() }
 
-    /** Every budget for [month], with what was spent. The overall budget (null category) counts all spending. */
-    fun statuses(month: YearMonth, rows: List<BudgetLimit>, entries: List<SpendEntry>): List<BudgetStatus> {
+    /**
+     * Every budget for [month], with what was spent. The overall budget (null category) counts all spending.
+     * [earlier] holds the entries of past months, by month, for carry-over (spec 14.2); only the months a carry
+     * reaches back to are needed.
+     */
+    fun statuses(
+        month: YearMonth,
+        rows: List<BudgetLimit>,
+        entries: List<SpendEntry>,
+        earlier: Map<YearMonth, List<SpendEntry>> = emptyMap(),
+    ): List<BudgetStatus> {
         val spent = spentByCategory(entries)
         val all = spent.values.sum()
+        val pastSpent = earlier.mapValues { (_, list) -> spentByCategory(list) }
         return limitsFor(month, rows).map { b ->
-            BudgetStatus(b.id, b.categoryId, b.amountPaise, if (b.categoryId == null) all else spent[b.categoryId] ?: 0L, b.alertPoints)
+            val own = rows.filter { it.categoryId == b.categoryId }
+            val carry = carryInto(month, own) { m ->
+                val byCat = pastSpent[m].orEmpty()
+                if (b.categoryId == null) byCat.values.sum() else byCat[b.categoryId] ?: 0L
+            }
+            BudgetStatus(
+                b.id, b.categoryId, withCarry(b.amountPaise, carry), if (b.categoryId == null) all else spent[b.categoryId] ?: 0L,
+                b.alertPoints, plainPaise = b.amountPaise, carryPaise = carry, carryOver = b.carryOver,
+            )
         }
+    }
+
+    /** At most this many months back for a carry (ten years), so a long chain stays quick. */
+    const val CARRY_MONTHS_BACK = 120
+
+    /** A month's amount with its carry: never below ₹0 (spec 14.2). */
+    fun withCarry(plainPaise: Long, carryPaise: Long): Long = (plainPaise + carryPaise).coerceAtLeast(0)
+
+    private fun carryOn(month: YearMonth, rows: List<BudgetLimit>): BudgetLimit? =
+        limitsFor(month, rows).firstOrNull()?.takeIf { it.carryOver }
+
+    /**
+     * What one budget ([rows] are its rows) carries into [month] (spec 14.2): last month's amount, with its own carry,
+     * minus what was spent then. It builds up month after month while carry-over stays on; a month whose previous
+     * month had it off (or no budget) starts again from nothing. [spentIn] gives a past month's spending.
+     */
+    fun carryInto(month: YearMonth, rows: List<BudgetLimit>, spentIn: (YearMonth) -> Long): Long {
+        if (carryOn(month, rows) == null) return 0
+        var start = month
+        var steps = 0
+        while (steps < CARRY_MONTHS_BACK && carryOn(start.minusMonths(1), rows) != null) {
+            start = start.minusMonths(1)
+            steps++
+        }
+        var carry = 0L
+        var m = start
+        while (m < month) {
+            val plain = carryOn(m, rows)!!.amountPaise
+            carry = withCarry(plain, carry) - spentIn(m)
+            m = m.plusMonths(1)
+        }
+        return carry
+    }
+
+    /** The first month whose spending any carry this [month] could need (spec 14.2), or [month] itself when none. */
+    fun carryStart(month: YearMonth, rows: List<BudgetLimit>): YearMonth =
+        rows.groupBy { it.categoryId }.values.minOfOrNull { own ->
+            var start = month
+            var steps = 0
+            if (carryOn(month, own) != null) {
+                while (steps < CARRY_MONTHS_BACK && carryOn(start.minusMonths(1), own) != null) {
+                    start = start.minusMonths(1)
+                    steps++
+                }
+            }
+            start
+        } ?: month
+
+    /**
+     * "₹5,000 + ₹1,200 carried = ₹6,200" or "₹5,000 − ₹800 carried = ₹4,200" (spec 14.2). Null when nothing carried.
+     */
+    fun carryText(s: BudgetStatus): String? {
+        if (s.carryPaise == 0L) return null
+        val sign = if (s.carryPaise > 0) " + " else " − "
+        val carry = if (s.carryPaise > 0) s.carryPaise else -s.carryPaise
+        return Money.formatList(s.plainPaise) + sign + Money.formatList(carry) + " carried = " + Money.formatList(s.limitPaise)
     }
 
     /**

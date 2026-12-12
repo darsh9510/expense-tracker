@@ -4,6 +4,8 @@ import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.material3.Switch
+import androidx.compose.ui.semantics.Role
+import androidx.compose.foundation.selection.toggleable
 import androidx.compose.ui.text.style.TextOverflow
 import com.darsh.expensetracker.core.designsystem.LoadingRows
 import com.darsh.expensetracker.core.designsystem.GridChoice
@@ -185,7 +187,7 @@ private fun BudgetCard(s: BudgetStatus, category: ReportCategoryRow?, viewModel:
                     tint = category?.let { hexColor(it.color) } ?: MaterialTheme.colorScheme.primary,
                 )
                 Text(name, Modifier.weight(1f).padding(start = Spacing.sm), style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Medium, maxLines = 1, overflow = TextOverflow.Ellipsis)
-                TextButton(onClick = { viewModel.startEdit(s.categoryId, s.limitPaise, s.alertPoints) }) { Text("Edit") }
+                TextButton(onClick = { viewModel.startEdit(s.categoryId, s.plainPaise, s.alertPoints, s.carryOver) }) { Text("Edit") }
             }
             Text(
                 Money.formatList(s.spentPaise) + " of " + Money.formatList(s.limitPaise) + " · " + s.percent + "%",
@@ -193,6 +195,7 @@ private fun BudgetCard(s: BudgetStatus, category: ReportCategoryRow?, viewModel:
             )
             BudgetBar(s, viewModel.today())
             PaceText(s, viewModel.today())
+            CarryText(s)
             Text(
                 Budgets.perDayText(s, viewModel.today()),
                 style = MaterialTheme.typography.bodySmall,
@@ -298,6 +301,25 @@ private fun BudgetDialog(form: BudgetForm, month: BudgetMonth, viewModel: PlanVi
                                 )
                             }
                             Text(Budgets.pointsText(form.alertPoints), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                        }
+                    }
+                    // Carry what's left into next month (spec 14.2).
+                    AppCard {
+                        Row(
+                            Modifier.fillMaxWidth()
+                                .toggleable(value = form.carryOver, role = Role.Switch, onValueChange = viewModel::setCarryOver)
+                                .testTag("budget-carry-over")
+                                .padding(Spacing.md),
+                            verticalAlignment = Alignment.CenterVertically,
+                        ) {
+                            Column(Modifier.weight(1f).padding(end = Spacing.sm), verticalArrangement = Arrangement.spacedBy(Spacing.xs)) {
+                                Text("Carry over", style = MaterialTheme.typography.titleSmall)
+                                Text(
+                                    "What's left this month is added to next month. An overspend is taken off.",
+                                    style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                )
+                            }
+                            Switch(checked = form.carryOver, onCheckedChange = null)
                         }
                     }
                     if (!form.isNew) {

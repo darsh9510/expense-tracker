@@ -571,6 +571,8 @@ data class BudgetEntity(
     @ColumnInfo(name = "effective_from") val effectiveFrom: String,
     /** When this budget warns you, as percents such as "80,100"; empty text means no alerts (spec 10.6). */
     @ColumnInfo(name = "alert_points", defaultValue = "'80,100'") val alertPoints: String = "80,100",
+    /** 1 when what's left this month carries into next month, 0 when not (spec 14.2). */
+    @ColumnInfo(name = "carry_over", defaultValue = "0") val carryOver: Int = 0,
 )
 
 /** Table `budget_alerts`. See docs/DATABASE.md. */
