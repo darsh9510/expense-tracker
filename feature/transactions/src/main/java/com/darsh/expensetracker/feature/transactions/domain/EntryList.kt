@@ -96,7 +96,7 @@ object EntryList {
      */
     fun thirdTotal(month: YearMonth, thisMonth: YearMonth, summary: MonthSummary, safeToSpendPaise: Long?): ThirdTotal? =
         if (month == thisMonth) {
-            safeToSpendPaise?.let { if (it < 0) ThirdTotal("Over by", -it) else ThirdTotal("Safe to spend", it) }
+            safeToSpendPaise?.let { if (it < 0) ThirdTotal("Over by", -it) else ThirdTotal("Available", it) }
         } else {
             ThirdTotal("Left over", summary.incomePaise - summary.spentPaise)
         }

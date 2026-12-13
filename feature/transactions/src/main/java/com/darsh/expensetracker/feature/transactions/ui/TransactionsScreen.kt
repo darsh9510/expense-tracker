@@ -147,11 +147,12 @@ fun TransactionsScreen(
                             t.label == "Over by" || t.paise < 0 -> AppTheme.money.expense
                             else -> MaterialTheme.colorScheme.primary
                         }
-                        // This month: tap for the same sheet as Home, each account on its own (D-72).
+                        // This month: "Available" (safe to spend, short enough for a third of the row, D-74); tap for
+                        // the same sheet as Home (D-72). The accounts counted show on a small line under it (spec 15.1).
                         Total(
-                            if (month == YearMonth.now() && safeNames != null) "${t.label} · $safeNames" else t.label,
-                            Money.formatList(t.paise), color, Modifier.weight(1f).testTag("third-total"),
+                            t.label, Money.formatList(t.paise), color, Modifier.weight(1f).testTag("third-total"),
                             onClick = if (month == YearMonth.now()) onSafeToSpend else null,
+                            note = if (month == YearMonth.now()) safeNames else null,
                         )
                     }
                 }
@@ -308,6 +309,8 @@ internal fun Total(
     modifier: Modifier = Modifier,
     selected: Boolean = false,
     onClick: (() -> Unit)? = null,
+    /** A small line under the value, e.g. the accounts counted (spec 15.1). */
+    note: String? = null,
 ) {
     val tappable = if (onClick == null) modifier else modifier
         .padding(end = Spacing.xs)
@@ -319,6 +322,7 @@ internal fun Total(
     Column(tappable) {
         Text(label, style = MaterialTheme.typography.labelLarge, color = MaterialTheme.colorScheme.onSurfaceVariant, maxLines = 1, overflow = TextOverflow.Ellipsis)
         Text(value, style = MaterialTheme.typography.titleMedium, color = color, maxLines = 1)
+        note?.let { Text(it, style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant, maxLines = 1, overflow = TextOverflow.Ellipsis) }
     }
 }
 
