@@ -83,6 +83,8 @@ class SettingsStore @Inject constructor(private val dao: SettingsDao) {
         WeeklyRecapLastDay("weekly_recap_last_day", "", DEVICE),
         /** Recent days marked "All done" or "Nothing to add" (spec 13.7), as CatchUp text. */
         CatchUpChecked("catch_up_checked", "", DEVICE),
+        /** "Remind me to chase" days (spec 14.4), as ChaseReminders text. Follows you to a new phone. */
+        ChaseReminders("chase_reminders", "", SYNCED),
     }
 
     fun observeString(key: Key): Flow<String> = dao.observe(key.key).map { it?.value ?: key.default }

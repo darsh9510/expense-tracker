@@ -24,6 +24,7 @@ import dagger.hilt.InstallIn
 import dagger.hilt.android.EntryPointAccessors
 import dagger.hilt.components.SingletonComponent
 import java.time.ZoneId
+import kotlinx.coroutines.launch
 import java.util.concurrent.TimeUnit
 import com.darsh.expensetracker.core.designsystem.R as DesignR
 
@@ -82,6 +83,7 @@ object ReminderScheduler {
 /** Shows reminders as notifications. A tap opens the app on the screen the reminder is about. */
 object ReminderNotifier {
     const val EXTRA_ROUTE = "open_route"
+    const val EXTRA_NOTIFICATION = "notification_id"
 
     fun canNotify(context: Context): Boolean =
         Build.VERSION.SDK_INT < Build.VERSION_CODES.TIRAMISU ||
@@ -100,16 +102,67 @@ object ReminderNotifier {
                 flags = Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TOP or Intent.FLAG_ACTIVITY_SINGLE_TOP
                 n.openRoute?.let { putExtra(EXTRA_ROUTE, it) }
             }
-            val pending = PendingIntent.getActivity(context, key, intent, PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT)
-            val notification = NotificationCompat.Builder(context, n.channel.id)
+            val pi = PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT
+            val pending = PendingIntent.getActivity(context, key, intent, pi)
+            val builder = NotificationCompat.Builder(context, n.channel.id)
                 .setSmallIcon(DesignR.drawable.ic_notifications)
                 .setContentTitle(n.title)
                 .setContentText(n.text)
                 .setStyle(NotificationCompat.BigTextStyle().bigText(n.text))
                 .setContentIntent(pending)
                 .setAutoCancel(true)
-                .build()
-            runCatching { NotificationManagerCompat.from(context).notify(key, notification) }
+            // Buttons, such as WhatsApp and Later on a chase reminder (spec 14.4).
+            n.actions.forEachIndexed { i, a ->
+                val code = key + i + 1
+                val action = if (a.inBackground) {
+                    PendingIntent.getBroadcast(
+                        context, code,
+                        Intent(context, NoticeActionReceiver::class.java).putExtra(EXTRA_ROUTE, a.route).putExtra(EXTRA_NOTIFICATION, key),
+                        pi,
+                    )
+                } else {
+                    PendingIntent.getActivity(
+                        context, code,
+                        Intent(launch).apply {
+                            flags = Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TOP or Intent.FLAG_ACTIVITY_SINGLE_TOP
+                            putExtra(EXTRA_ROUTE, a.route)
+                        },
+                        pi,
+                    )
+                }
+                builder.addAction(0, a.label, action)
+            }
+            runCatching { NotificationManagerCompat.from(context).notify(key, builder.build()) }
+        }
+    }
+}
+
+/** Lets a notification button reach the chase reminders (spec 14.4). */
+@EntryPoint
+@InstallIn(SingletonComponent::class)
+interface NoticeActionEntryPoint {
+    fun chase(): com.darsh.expensetracker.feature.splits.data.ChaseRepository
+}
+
+/**
+ * A notification button that works without opening the app. "Later" on a chase reminder moves it 3 days on and
+ * closes the notification (spec 14.4).
+ */
+class NoticeActionReceiver : android.content.BroadcastReceiver() {
+    override fun onReceive(context: Context, intent: Intent) {
+        val route = intent.getStringExtra(ReminderNotifier.EXTRA_ROUTE) ?: return
+        val id = intent.getIntExtra(ReminderNotifier.EXTRA_NOTIFICATION, 0)
+        NotificationManagerCompat.from(context).cancel(id)
+        val done = goAsync()
+        kotlinx.coroutines.CoroutineScope(kotlinx.coroutines.Dispatchers.IO).launch {
+            try {
+                if (route.startsWith(com.darsh.expensetracker.core.common.ChaseReminders.ROUTE_LATER + ":")) {
+                    EntryPointAccessors.fromApplication(context.applicationContext, NoticeActionEntryPoint::class.java)
+                        .chase().later(route.substringAfter(":"))
+                }
+            } finally {
+                done.finish()
+            }
         }
     }
 }
