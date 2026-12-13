@@ -24,6 +24,7 @@ import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.flatMapLatest
 import kotlinx.coroutines.flow.flowOf
+import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
@@ -77,6 +78,7 @@ class PlanViewModel @Inject constructor(
     private val goalRepo: GoalRepository,
     upcomingRepo: UpcomingRepository,
     taxRepo: TaxRepository,
+    private val settings: com.darsh.expensetracker.core.database.SettingsStore,
 ) : ViewModel() {
     private val month: YearMonth = YearMonth.now()
 
@@ -92,6 +94,22 @@ class PlanViewModel @Inject constructor(
     ) { accounts, upcoming, goals ->
         Planner.safeToSpend(LocalDate.now(), accounts, upcoming, goals.sumOf { Goals.planLeftThisMonth(it) })
     }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), null)
+
+    /** The accounts Safe to spend counts, the same on Home and Entries (spec 15.1). Empty = All accounts. */
+    val safePicked: StateFlow<Set<String>> = settings.observeString(com.darsh.expensetracker.core.database.SettingsStore.Key.SafeToSpendAccounts)
+        .map { com.darsh.expensetracker.feature.planning.domain.SafeChoice.decode(it) }
+        .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), emptySet())
+
+    /** Tick or untick one account; null goes back to All accounts. */
+    fun pickSafeAccount(id: String?) {
+        val s = safeToSpend.value
+        val now = if (s == null) safePicked.value else com.darsh.expensetracker.feature.planning.domain.SafeChoice.inForce(s, safePicked.value)
+        val next = if (id == null) emptySet() else com.darsh.expensetracker.feature.planning.domain.SafeChoice.toggle(now, id)
+        viewModelScope.launch {
+            settings.set(com.darsh.expensetracker.core.database.SettingsStore.Key.SafeToSpendAccounts,
+                com.darsh.expensetracker.feature.planning.domain.SafeChoice.encode(next))
+        }
+    }
 
     /** Account names, for the upcoming list. */
     val accountNames: StateFlow<Map<String, String>> = budgets.observeAccountNames().stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), emptyMap())

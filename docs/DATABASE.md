@@ -551,6 +551,8 @@ Added in v1.3, also on this phone only (`DEVICE`):
 | `weekly_recap_last_day` | empty | The Sunday it last showed, so it shows once. |
 | `catch_up_checked` | empty | Recent days marked "All done" or answered "Nothing to add" on a daily reminder, so they aren't shown as missed (spec 13.7). Only the last 7 days are kept. |
 
+Added in v1.5, on this phone only (`DEVICE`): `safe_to_spend_accounts` (default empty = All accounts), the ids of the accounts Safe to spend counts on Home and Entries, comma separated (spec 15.1, D-73).
+
 | Column | Type | Meaning |
 |---|---|---|
 | `key` | text | The setting's name. Unique. |

@@ -11,7 +11,10 @@ import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.selection.toggleable
+import androidx.compose.material3.Checkbox
 import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.ui.semantics.Role
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.ModalBottomSheet
@@ -39,7 +42,8 @@ import com.darsh.expensetracker.core.designsystem.HeroCard
 import com.darsh.expensetracker.core.designsystem.Spacing
 import com.darsh.expensetracker.core.designsystem.StatTile
 import com.darsh.expensetracker.feature.planning.domain.AccountSafe
-import com.darsh.expensetracker.feature.planning.domain.Planner
+import com.darsh.expensetracker.feature.planning.domain.ChosenSafe
+import com.darsh.expensetracker.feature.planning.domain.SafeChoice
 import com.darsh.expensetracker.feature.planning.domain.SafeToSpend
 import java.time.format.DateTimeFormatter
 
@@ -61,41 +65,55 @@ fun SafeToSpendCard(
     canOpen: () -> Boolean = { true },
 ) {
     val value by viewModel.safeToSpend.collectAsStateWithLifecycle()
+    val picked by viewModel.safePicked.collectAsStateWithLifecycle()
     val s = value ?: return
     var open by remember { mutableStateOf(false) }
     val look = AppTheme.look
+    // All accounts, or only the ones picked in the sheet (spec 15.1).
+    val c = SafeChoice.chosen(s, picked)
     HeroCard(onClick = { if (canOpen()) open = true }) {
-        val over = s.totalPaise < 0
-        Text(if (over) "Over this month by" else "Safe to spend this month", style = MaterialTheme.typography.labelLarge, color = look.onHeroSoft)
+        val over = c.totalPaise < 0
         Text(
-            Money.formatList(if (over) -s.totalPaise else s.totalPaise),
+            (if (over) "Over this month by" else "Safe to spend this month") + (SafeChoice.names(c)?.let { " · $it" } ?: ""),
+            style = MaterialTheme.typography.labelLarge, color = look.onHeroSoft, maxLines = 1, overflow = TextOverflow.Ellipsis,
+            modifier = Modifier.testTag("safe-label"),
+        )
+        Text(
+            Money.formatList(if (over) -c.totalPaise else c.totalPaise),
             style = MaterialTheme.typography.displaySmall,
-            color = if (s.totalPaise < 0) look.heroSpend else look.onHero,
+            color = if (over) look.heroSpend else look.onHero,
             modifier = Modifier.padding(top = Spacing.xs),
         )
-        if (showPerDay) Planner.perDayText(s)?.let {
+        if (showPerDay) perDayText(c)?.let {
             Text(it, style = MaterialTheme.typography.bodyMedium, color = look.onHeroSoft, modifier = Modifier.padding(top = Spacing.xs))
         }
         if (showTiles) Row(Modifier.padding(top = Spacing.md), horizontalArrangement = Arrangement.spacedBy(Spacing.sm)) {
-            StatTile("Cash, bank and UPI", Money.formatList(s.moneyPaise), look.onHero, Modifier.weight(1f), onDark = true)
-            StatTile("Cards and bills", Money.formatList(s.cardOwedPaise + s.billsPaise), look.onHero, Modifier.weight(1f), onDark = true)
+            StatTile("Cash, bank and UPI", Money.formatList(c.moneyPaise), look.onHero, Modifier.weight(1f), onDark = true)
+            StatTile(if (c.all) "Cards and bills" else "Bills", Money.formatList(c.cardsAndBillsPaise), look.onHero, Modifier.weight(1f), onDark = true)
         }
         if (showHint) {
-            Text("Tap for each account", style = MaterialTheme.typography.labelMedium, color = look.heroAccent,
+            Text("Tap to see or choose accounts", style = MaterialTheme.typography.labelMedium, color = look.heroAccent,
                 modifier = Modifier.padding(top = Spacing.md))
         }
     }
-    if (open) SafeToSpendSheet(s, onClose = { open = false })
+    if (open) SafeToSpendSheet(s, picked, onPick = viewModel::pickSafeAccount, onClose = { open = false })
+}
+
+private fun perDayText(c: ChosenSafe): String? = c.perDayPaise?.let {
+    Money.formatList(it) + " a day for " + c.daysLeft + if (c.daysLeft == 1) " day" else " days"
 }
 
 /**
  * The Safe to spend sheet (D-72), opened from Home and from the Entries tile. Two views on one switch:
- * **By account** (the default): one quiet row per cash, bank and UPI account, its own amount, never added up;
- * **How it's worked out**: the lines of the total. Long lists scroll inside the sheet, so the page behind stays as it is.
+ * **By account** (the default): All accounts, then one row per cash, bank and UPI account with its own amount and a
+ * tick box to count only the ones you choose (spec 15.1); **How it's worked out**: the lines of the figure shown.
+ * Long lists scroll inside the sheet, so the page behind stays as it is. [onPick] with null means All accounts.
  */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
-fun SafeToSpendSheet(s: SafeToSpend, onClose: () -> Unit) {
+fun SafeToSpendSheet(s: SafeToSpend, picked: Set<String>, onPick: (String?) -> Unit, onClose: () -> Unit) {
+    val c = SafeChoice.chosen(s, picked)
+    val ticked = SafeChoice.inForce(s, picked)
     var tab by rememberSaveable { mutableStateOf(0) }
     ModalBottomSheet(
         onDismissRequest = onClose,
@@ -118,36 +136,95 @@ fun SafeToSpendSheet(s: SafeToSpend, onClose: () -> Unit) {
                     ) { Text(label, maxLines = 1) }
                 }
             }
-            if (tab == 0) AccountRows(s) else WorkedOut(s)
+            if (tab == 0) AccountRows(s, ticked, onPick) else if (c.all) WorkedOut(s) else WorkedOutChosen(c)
             Spacer(Modifier.height(Spacing.lg))
         }
     }
 }
 
 @Composable
-private fun AccountRows(s: SafeToSpend) {
+private fun AccountRows(s: SafeToSpend, ticked: Set<String>, onPick: (String?) -> Unit) {
     if (s.accounts.isEmpty()) {
         Text("No cash, bank or UPI accounts yet.", style = MaterialTheme.typography.bodyLarge, color = MaterialTheme.colorScheme.onSurfaceVariant)
         return
     }
+    val divider = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.5f)
     LazyColumn(Modifier.heightIn(max = 420.dp).testTag("safe-accounts")) {
+        item(key = "all") {
+            // All accounts: every account combined, card dues and goal plans taken off (spec 15.1).
+            TickRow(ticked.isEmpty(), onTick = { onPick(null) }, tag = "safe-all") {
+                Column(Modifier.weight(1f)) {
+                    Text("All accounts", style = MaterialTheme.typography.bodyLarge, fontWeight = FontWeight.SemiBold)
+                    Text("Combined, less card dues and goal plans", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                }
+                Amount(s.totalPaise)
+            }
+            HorizontalDivider(color = divider)
+        }
         items(s.accounts, key = { it.id }) { a ->
-            AccountRow(a)
-            HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.5f))
+            TickRow(a.id in ticked, onTick = { onPick(a.id) }, tag = "safe-pick-${a.id}") { AccountCells(a) }
+            HorizontalDivider(color = divider)
         }
     }
-    if (s.sharedPaise < 0) {
-        Text(
-            Money.formatList(-s.sharedPaise) + " more is due that isn't tied to one account: card dues, goal plans and bills paid by card.",
-            style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant,
-            modifier = Modifier.padding(top = Spacing.sm),
-        )
+    Text(
+        if (ticked.isEmpty()) "Tick accounts to count only those."
+        else "Card dues, goal plans and bills not tied to one account count only in All accounts.",
+        style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant,
+        modifier = Modifier.padding(top = Spacing.sm),
+    )
+}
+
+/** A whole row that ticks, so the tap target is big and named (the box itself takes no taps). */
+@Composable
+private fun TickRow(on: Boolean, onTick: () -> Unit, tag: String, content: @Composable androidx.compose.foundation.layout.RowScope.() -> Unit) {
+    Row(
+        Modifier.fillMaxWidth().heightIn(min = 56.dp)
+            .toggleable(value = on, role = Role.Checkbox, onValueChange = { onTick() })
+            .padding(vertical = Spacing.sm).testTag(tag),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        Checkbox(checked = on, onCheckedChange = null, modifier = Modifier.padding(end = Spacing.md))
+        content()
     }
 }
 
 @Composable
-private fun AccountRow(a: AccountSafe) {
-    Row(Modifier.fillMaxWidth().heightIn(min = 56.dp).padding(vertical = Spacing.sm), verticalAlignment = Alignment.CenterVertically) {
+private fun Amount(paise: Long) {
+    Text(
+        if (paise < 0) "Over by " + Money.formatList(-paise) else Money.formatList(paise),
+        style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.SemiBold,
+        color = if (paise < 0) AppTheme.money.expense else MaterialTheme.colorScheme.onSurface,
+    )
+}
+
+/** With some accounts chosen: each one's money less its bills, then the figure shown (spec 15.1). */
+@Composable
+private fun WorkedOutChosen(c: ChosenSafe) {
+    LazyColumn(Modifier.heightIn(max = 420.dp), verticalArrangement = Arrangement.spacedBy(Spacing.xs)) {
+        items(c.accounts, key = { it.id }) { a ->
+            Column {
+                Line(a.name, a.balancePaise, minus = false)
+                if (a.billsPaise > 0) Line("Bills due from ${a.name}", a.billsPaise, minus = true)
+            }
+        }
+        item { HorizontalDivider() }
+        item {
+            Row {
+                Text("Safe to spend", Modifier.weight(1f), fontWeight = FontWeight.SemiBold)
+                Text(Money.formatList(c.totalPaise), fontWeight = FontWeight.SemiBold, color = if (c.totalPaise < 0) AppTheme.money.expense else MaterialTheme.colorScheme.onSurface)
+            }
+        }
+        item {
+            Text(
+                "Only the accounts you ticked. Card dues and goal plans count only in All accounts.",
+                style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant,
+            )
+        }
+    }
+}
+
+@Composable
+private fun androidx.compose.foundation.layout.RowScope.AccountCells(a: AccountSafe) {
         Column(Modifier.weight(1f)) {
             Text(a.name, style = MaterialTheme.typography.bodyLarge, maxLines = 1, overflow = TextOverflow.Ellipsis)
             if (a.billsPaise > 0) {
@@ -157,12 +234,7 @@ private fun AccountRow(a: AccountSafe) {
                 )
             }
         }
-        Text(
-            if (a.totalPaise < 0) "Over by " + Money.formatList(-a.totalPaise) else Money.formatList(a.totalPaise),
-            style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.SemiBold,
-            color = if (a.totalPaise < 0) AppTheme.money.expense else MaterialTheme.colorScheme.onSurface,
-        )
-    }
+        Amount(a.totalPaise)
 }
 
 @Composable

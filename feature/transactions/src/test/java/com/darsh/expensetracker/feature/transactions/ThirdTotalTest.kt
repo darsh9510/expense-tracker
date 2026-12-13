@@ -14,7 +14,7 @@ class ThirdTotalTest {
     private val summary = MonthSummary(spentPaise = 30_000_00, incomePaise = 50_000_00, topCategories = emptyList())
 
     @Test fun `this month shows safe to spend, the same figure as Home`() {
-        assertEquals(ThirdTotal("Safe to spend", 12_345_00), EntryList.thirdTotal(now, now, summary, 12_345_00))
+        assertEquals(ThirdTotal("Available", 12_345_00), EntryList.thirdTotal(now, now, summary, 12_345_00))
     }
 
     @Test fun `this month below zero shows over by`() {

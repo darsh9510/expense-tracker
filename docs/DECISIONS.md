@@ -9,6 +9,17 @@ Every important decision, newest first. Each entry says what was decided, why, a
 
 ---
 
+## D-74: "Available" on the Entries tile
+**Date:** 13 December 2026 · **Status:** Active
+
+**Decision:** Darsh on test build 541: "Safe to spend" was cut off to "Safe to spe..." in the Entries tile, a third of the row wide. The tile now says **Available** (or "Over by"), and when only some accounts count (spec 15.1), their names go on a small line under the amount instead of in the label. Home keeps "Safe to spend", where there is room.
+
+**Why:** a cut-off label is hard to read; one short word fits on every phone and font size.
+
+**Affects:** spec 10.4 item 1 (the Entries tile), spec 15.1.
+
+---
+
 ## D-73: Safe to spend for the accounts you choose
 **Date:** 13 December 2026 · **Status:** Active
 

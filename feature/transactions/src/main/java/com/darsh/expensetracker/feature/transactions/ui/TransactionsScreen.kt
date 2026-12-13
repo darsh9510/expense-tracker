@@ -48,6 +48,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.darsh.expensetracker.core.common.Money
@@ -80,6 +81,8 @@ fun TransactionsScreen(
     onOpenReports: () -> Unit = {},
     /** Opens the Safe to spend sheet, with each account's own amount (D-72). Null leaves the tile plain. */
     onSafeToSpend: (() -> Unit)? = null,
+    /** The accounts counted when not all of them, e.g. "HDFC, Cash" (spec 15.1). Null for All accounts. */
+    safeNames: String? = null,
 ) {
     val month by viewModel.month.collectAsStateWithLifecycle()
     val entries by viewModel.monthEntries.collectAsStateWithLifecycle()
@@ -144,10 +147,12 @@ fun TransactionsScreen(
                             t.label == "Over by" || t.paise < 0 -> AppTheme.money.expense
                             else -> MaterialTheme.colorScheme.primary
                         }
-                        // This month: tap for the same sheet as Home, each account on its own (D-72).
+                        // This month: "Available" (safe to spend, short enough for a third of the row, D-74); tap for
+                        // the same sheet as Home (D-72). The accounts counted show on a small line under it (spec 15.1).
                         Total(
                             t.label, Money.formatList(t.paise), color, Modifier.weight(1f).testTag("third-total"),
                             onClick = if (month == YearMonth.now()) onSafeToSpend else null,
+                            note = if (month == YearMonth.now()) safeNames else null,
                         )
                     }
                 }
@@ -304,6 +309,8 @@ internal fun Total(
     modifier: Modifier = Modifier,
     selected: Boolean = false,
     onClick: (() -> Unit)? = null,
+    /** A small line under the value, e.g. the accounts counted (spec 15.1). */
+    note: String? = null,
 ) {
     val tappable = if (onClick == null) modifier else modifier
         .padding(end = Spacing.xs)
@@ -313,8 +320,9 @@ internal fun Total(
         .heightIn(min = 48.dp)
         .padding(horizontal = Spacing.xs, vertical = 2.dp)
     Column(tappable) {
-        Text(label, style = MaterialTheme.typography.labelLarge, color = MaterialTheme.colorScheme.onSurfaceVariant)
+        Text(label, style = MaterialTheme.typography.labelLarge, color = MaterialTheme.colorScheme.onSurfaceVariant, maxLines = 1, overflow = TextOverflow.Ellipsis)
         Text(value, style = MaterialTheme.typography.titleMedium, color = color, maxLines = 1)
+        note?.let { Text(it, style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant, maxLines = 1, overflow = TextOverflow.Ellipsis) }
     }
 }
 

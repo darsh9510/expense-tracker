@@ -85,6 +85,8 @@ class SettingsStore @Inject constructor(private val dao: SettingsDao) {
         CatchUpChecked("catch_up_checked", "", DEVICE),
         /** "Remind me to chase" days (spec 14.4), as ChaseReminders text. Follows you to a new phone. */
         ChaseReminders("chase_reminders", "", SYNCED),
+        /** The accounts Safe to spend counts on Home and Entries (spec 15.1), as ids; empty = All accounts. */
+        SafeToSpendAccounts("safe_to_spend_accounts", "", DEVICE),
     }
 
     fun observeString(key: Key): Flow<String> = dao.observe(key.key).map { it?.value ?: key.default }
