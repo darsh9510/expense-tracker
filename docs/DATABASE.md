@@ -541,6 +541,8 @@ Added in v1.4, the same on every phone (`SYNCED`):
 |---|---|---|
 | `chase_reminders` | empty | The day to remind you to chase each person who owes you, as `personId=2026-12-19;…`, one per person (spec 14.4). Dropped when they settle up, are archived or removed. |
 
+And on this phone only (`DEVICE`): `safe_to_spend_by_account` (default `false`), whether Safe to spend on Home and Entries shows each account instead of the total (D-71).
+
 Added in v1.3, also on this phone only (`DEVICE`):
 
 | Setting | Default | Meaning |

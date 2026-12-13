@@ -740,7 +740,7 @@ Build choices are in D-69.
 - [ ] Coming up: tap Paid on a subscription and see it move to its next renewal; Paid on a card opens Pay card with the amount due.
 - [ ] Someone who owes you: Remind me to chase › Pick a day › tomorrow. At 9 AM the notification comes; try Later and WhatsApp.
 - [ ] An event: Share summary › Open WhatsApp › pick a chat, and the message looks right.
-- [ ] Tap Safe to spend › Each account: one line per account, and they add up to the total (D-70).
+- [ ] Home: Safe to spend › Each account shows one amount per account, not added up; Entries: tap the Safe to spend tile for the same list (D-70, D-71).
 - [ ] Earlier phone checks still hold on the v1.4 APK.
 
 ---

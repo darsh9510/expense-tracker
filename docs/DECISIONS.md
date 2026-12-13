@@ -9,6 +9,17 @@ Every important decision, newest first. Each entry says what was decided, why, a
 
 ---
 
+## D-71: Safe to spend by account on Home and Entries
+**Date:** 13 December 2026 · **Status:** Active
+
+**Decision:** Adds to D-70, asked by Darsh on test build 528. The Safe to spend card on Home has **Total** and **Each account** at its top. Each account replaces the big number with one line per cash, bank and UPI account (its balance less the bills due from it this month), and the lines are **not added up**. What isn't tied to one account (card dues, goal plans, bills paid by card or with no account) is named on a small line of its own. On Entries, tapping the Safe to spend tile switches the same way and lists each account under the totals. The choice is remembered on this phone and is the same on Home, Entries and the "how it's worked out" sum.
+
+**Why:** Darsh wants to see what each account can spend, not one total.
+
+**Affects:** spec 6.3, spec 10.4 item 1 (the Entries tile), README section 8.
+
+---
+
 ## D-70: Safe to spend for each account
 **Date:** 13 December 2026 · **Status:** Active
 

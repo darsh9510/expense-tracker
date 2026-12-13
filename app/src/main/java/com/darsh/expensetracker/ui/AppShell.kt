@@ -963,7 +963,11 @@ fun AppShell(viewModel: AppViewModel) {
                 }
                 Screen.Transactions -> {
                     val safe by planViewModel.safeToSpend.collectAsStateWithLifecycle()
+                    val safeByAccount by planViewModel.safeByAccount.collectAsStateWithLifecycle()
                     TransactionsScreen(
+                        safeAccounts = safe?.accounts?.map { it.name to it.totalPaise },
+                        safeByAccount = safeByAccount,
+                        onSafeByAccount = planViewModel::setSafeByAccount,
                         viewModel = listViewModel,
                         onAdd = { route = ROUTE_ENTRY_NEW },
                         onOpen = { id -> route = "$ROUTE_OPEN:$id" },

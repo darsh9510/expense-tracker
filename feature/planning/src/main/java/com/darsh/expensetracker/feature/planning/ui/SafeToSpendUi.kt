@@ -48,12 +48,28 @@ fun SafeToSpendCard(
     canOpen: () -> Boolean = { true },
 ) {
     val value by viewModel.safeToSpend.collectAsStateWithLifecycle()
+    val byAccount by viewModel.safeByAccount.collectAsStateWithLifecycle()
     val s = value ?: return
     var open by remember { mutableStateOf(false) }
     val look = AppTheme.look
     HeroCard(onClick = { if (canOpen()) open = true }) {
         val over = s.totalPaise < 0
-        Text(if (over) "Over this month by" else "Safe to spend this month", style = MaterialTheme.typography.labelLarge, color = look.onHeroSoft)
+        Row(verticalAlignment = androidx.compose.ui.Alignment.CenterVertically) {
+            Text(
+                if (byAccount) "Safe to spend in each account" else if (over) "Over this month by" else "Safe to spend this month",
+                style = MaterialTheme.typography.labelLarge, color = look.onHeroSoft, modifier = Modifier.weight(1f),
+            )
+            // Total or each account (D-71). Remembered, and the same on Entries.
+            SafeViewSwitch(byAccount, onChange = { if (canOpen()) viewModel.setSafeByAccount(it) }, onDark = true)
+        }
+        if (byAccount) {
+            SafeAccountLines(s, onDark = true)
+            if (showHint) {
+                Text("Tap to see how it's worked out", style = MaterialTheme.typography.labelMedium, color = look.heroAccent,
+                    modifier = Modifier.padding(top = Spacing.md))
+            }
+            return@HeroCard
+        }
         Text(
             Money.formatList(if (over) -s.totalPaise else s.totalPaise),
             style = MaterialTheme.typography.displaySmall,
@@ -72,21 +88,71 @@ fun SafeToSpendCard(
                 modifier = Modifier.padding(top = Spacing.md))
         }
     }
-    if (open) SafeToSpendBreakdown(s, onClose = { open = false })
+    if (open) SafeToSpendBreakdown(s, byAccount, onSwitch = viewModel::setSafeByAccount, onClose = { open = false })
+}
+
+/** "Total" and "Each account": which way Safe to spend shows (D-71). */
+@Composable
+fun SafeViewSwitch(byAccount: Boolean, onChange: (Boolean) -> Unit, onDark: Boolean = false) {
+    val look = AppTheme.look
+    val on = if (onDark) look.onHero else MaterialTheme.colorScheme.primary
+    val off = if (onDark) look.onHeroSoft else MaterialTheme.colorScheme.onSurfaceVariant
+    Row {
+        TextButton(onClick = { onChange(false) }, modifier = Modifier.testTag("safe-total")) {
+            Text("Total", color = if (!byAccount) on else off, fontWeight = if (!byAccount) FontWeight.SemiBold else FontWeight.Normal)
+        }
+        TextButton(onClick = { onChange(true) }, modifier = Modifier.testTag("safe-each-account")) {
+            Text("Each account", color = if (byAccount) on else off, fontWeight = if (byAccount) FontWeight.SemiBold else FontWeight.Normal)
+        }
+    }
+}
+
+/**
+ * One line per cash, bank and UPI account: what it can still spend this month (its balance less the bills due from
+ * it). Not added up (Darsh, 13 Dec 2026, D-71). Card dues, goal plans and other bills are named on their own line.
+ */
+@Composable
+fun SafeAccountLines(s: SafeToSpend, onDark: Boolean = false) {
+    val look = AppTheme.look
+    val main = if (onDark) look.onHero else MaterialTheme.colorScheme.onSurface
+    val soft = if (onDark) look.onHeroSoft else MaterialTheme.colorScheme.onSurfaceVariant
+    val red = if (onDark) look.heroSpend else AppTheme.money.expense
+    Column(Modifier.padding(top = Spacing.xs).testTag("safe-accounts"), verticalArrangement = Arrangement.spacedBy(Spacing.xs)) {
+        if (s.accounts.isEmpty()) Text("No cash, bank or UPI accounts yet.", style = MaterialTheme.typography.bodyMedium, color = soft)
+        s.accounts.forEach { a ->
+            Row(verticalAlignment = androidx.compose.ui.Alignment.CenterVertically) {
+                Column(Modifier.weight(1f)) {
+                    Text(a.name, style = MaterialTheme.typography.titleMedium, color = main, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                    if (a.billsPaise > 0) {
+                        Text("After " + Money.formatList(a.billsPaise) + " of bills due", style = MaterialTheme.typography.bodySmall, color = soft)
+                    }
+                }
+                Text(
+                    if (a.totalPaise < 0) "Over by " + Money.formatList(-a.totalPaise) else Money.formatList(a.totalPaise),
+                    style = MaterialTheme.typography.titleLarge, color = if (a.totalPaise < 0) red else main,
+                )
+            }
+        }
+        if (s.sharedPaise < 0) {
+            Text(
+                "Also due, not from one account: " + Money.formatList(-s.sharedPaise) + " (card dues, goal plans and other bills)",
+                style = MaterialTheme.typography.bodySmall, color = soft,
+            )
+        }
+    }
 }
 
 @Composable
-private fun SafeToSpendBreakdown(s: SafeToSpend, onClose: () -> Unit) {
-    // Total, or each account on its own (Darsh, 13 Dec 2026, D-70).
-    var byAccount by remember { mutableStateOf(false) }
+private fun SafeToSpendBreakdown(s: SafeToSpend, byAccount: Boolean, onSwitch: (Boolean) -> Unit, onClose: () -> Unit) {
+    // Total, or each account on its own (D-70, D-71): the same choice as the card.
     AlertDialog(
         onDismissRequest = onClose,
         title = { Text("How it's worked out") },
         text = {
             Column(Modifier.verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(Spacing.xs)) {
                 Row(horizontalArrangement = Arrangement.spacedBy(Spacing.sm)) {
-                    FilterChip(selected = !byAccount, onClick = { byAccount = false }, label = { Text("Total") }, modifier = Modifier.testTag("safe-total"))
-                    FilterChip(selected = byAccount, onClick = { byAccount = true }, label = { Text("Each account") }, modifier = Modifier.testTag("safe-each-account"))
+                    FilterChip(selected = !byAccount, onClick = { onSwitch(false) }, label = { Text("Total") })
+                    FilterChip(selected = byAccount, onClick = { onSwitch(true) }, label = { Text("Each account") })
                 }
                 if (byAccount) {
                     s.accounts.forEach { a ->
@@ -104,9 +170,9 @@ private fun SafeToSpendBreakdown(s: SafeToSpend, onClose: () -> Unit) {
                         }
                     }
                     if (s.sharedPaise != 0L) {
-                        Line("Cards, goals and other bills", -s.sharedPaise, minus = true)
+                        Line("Also due, not from one account", -s.sharedPaise, minus = true)
                         Text(
-                            "Owed on cards, goal plans, and bills with no account or paid by card aren't tied to one account, so they come off the total only.",
+                            "Owed on cards, goal plans, and bills with no account or paid by card aren't tied to one account.",
                             style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant,
                         )
                     }
@@ -117,10 +183,13 @@ private fun SafeToSpendBreakdown(s: SafeToSpend, onClose: () -> Unit) {
                     s.bills.forEach { b -> Line(b.name + " · " + b.date.format(DAY_MONTH), b.amountPaise, minus = true) }
                     Line("Goal plans not yet set aside", s.goalsPaise, minus = true)
                 }
-                HorizontalDivider()
-                Row {
-                    Text("Safe to spend", Modifier.weight(1f), fontWeight = FontWeight.SemiBold)
-                    Text(Money.formatList(s.totalPaise), fontWeight = FontWeight.SemiBold, color = if (s.totalPaise < 0) AppTheme.money.expense else MaterialTheme.colorScheme.onSurface)
+                // Each account is shown on its own, never added up (D-71).
+                if (!byAccount) {
+                    HorizontalDivider()
+                    Row {
+                        Text("Safe to spend", Modifier.weight(1f), fontWeight = FontWeight.SemiBold)
+                        Text(Money.formatList(s.totalPaise), fontWeight = FontWeight.SemiBold, color = if (s.totalPaise < 0) AppTheme.money.expense else MaterialTheme.colorScheme.onSurface)
+                    }
                 }
                 Text(
                     "Only accounts that count in net worth are used. Salary still to come isn't added: this is what you can spend from the money you have now.",
