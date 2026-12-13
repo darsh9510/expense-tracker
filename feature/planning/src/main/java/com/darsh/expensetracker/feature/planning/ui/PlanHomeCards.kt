@@ -53,7 +53,8 @@ fun BudgetsHomeCard(viewModel: PlanViewModel, onlyAlerting: Boolean, showAmounts
                             style = MaterialTheme.typography.titleSmall,
                         )
                     }
-                    ProgressBar(s.fraction, levelColor(s.level), Modifier.padding(top = 6.dp))
+                    BudgetBar(s, viewModel.today(), Modifier.padding(top = 6.dp))
+                    if (showAmounts) PaceText(s, viewModel.today())
                 }
             }
         }
@@ -108,7 +109,8 @@ fun CategoryBudget(viewModel: PlanViewModel, categoryId: String, onOpen: () -> U
         Column(Modifier.padding(Spacing.md), verticalArrangement = Arrangement.spacedBy(Spacing.xs)) {
             Text("Budget", style = MaterialTheme.typography.titleSmall)
             Text(Money.formatList(s.spentPaise) + " of " + Money.formatList(s.limitPaise) + " · " + s.percent + "%", style = MaterialTheme.typography.bodyLarge)
-            ProgressBar(s.fraction, color)
+            BudgetBar(s, viewModel.today())
+            PaceText(s, viewModel.today())
             Text(
                 if (s.leftPaise >= 0) Money.formatList(s.leftPaise) + " left" else "Over by " + Money.formatList(-s.leftPaise),
                 style = MaterialTheme.typography.bodySmall,
