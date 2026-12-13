@@ -964,16 +964,20 @@ fun AppShell(viewModel: AppViewModel) {
                 Screen.Transactions -> {
                     val safe by planViewModel.safeToSpend.collectAsStateWithLifecycle()
                     var showSafeSheet by remember { mutableStateOf(false) }
+                    // The same accounts as Home: all combined, or only the ones picked (spec 15.1).
+                    val safePicked by planViewModel.safePicked.collectAsStateWithLifecycle()
+                    val chosen = safe?.let { com.darsh.expensetracker.feature.planning.domain.SafeChoice.chosen(it, safePicked) }
                     TransactionsScreen(
                         viewModel = listViewModel,
                         onAdd = { route = ROUTE_ENTRY_NEW },
                         onOpen = { id -> route = "$ROUTE_OPEN:$id" },
-                        safeToSpendPaise = safe?.totalPaise,
+                        safeToSpendPaise = chosen?.totalPaise,
                         onOpenReports = { currentName = Screen.Reports.name },
                         onSafeToSpend = { showSafeSheet = true },
+                        safeNames = chosen?.let { com.darsh.expensetracker.feature.planning.domain.SafeChoice.names(it) },
                     )
                     // Safe to spend from the Entries tile: the same sheet as Home (D-72).
-                    if (showSafeSheet) safe?.let { com.darsh.expensetracker.feature.planning.ui.SafeToSpendSheet(it, onClose = { showSafeSheet = false }) }
+                    if (showSafeSheet) safe?.let { com.darsh.expensetracker.feature.planning.ui.SafeToSpendSheet(it, safePicked, onPick = planViewModel::pickSafeAccount, onClose = { showSafeSheet = false }) }
                 }
                 Screen.People -> PeopleContent(peopleViewModel, onOpen = { id -> route = "$ROUTE_PERSON:$id" }, onOpenEvents = { route = ROUTE_EVENTS }, onAdd = { route = ROUTE_PERSON_NEW })
                 Screen.Reports -> ReportsScreen(

@@ -48,6 +48,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.darsh.expensetracker.core.common.Money
@@ -80,6 +81,8 @@ fun TransactionsScreen(
     onOpenReports: () -> Unit = {},
     /** Opens the Safe to spend sheet, with each account's own amount (D-72). Null leaves the tile plain. */
     onSafeToSpend: (() -> Unit)? = null,
+    /** The accounts counted when not all of them, e.g. "HDFC, Cash" (spec 15.1). Null for All accounts. */
+    safeNames: String? = null,
 ) {
     val month by viewModel.month.collectAsStateWithLifecycle()
     val entries by viewModel.monthEntries.collectAsStateWithLifecycle()
@@ -146,7 +149,8 @@ fun TransactionsScreen(
                         }
                         // This month: tap for the same sheet as Home, each account on its own (D-72).
                         Total(
-                            t.label, Money.formatList(t.paise), color, Modifier.weight(1f).testTag("third-total"),
+                            if (month == YearMonth.now() && safeNames != null) "${t.label} · $safeNames" else t.label,
+                            Money.formatList(t.paise), color, Modifier.weight(1f).testTag("third-total"),
                             onClick = if (month == YearMonth.now()) onSafeToSpend else null,
                         )
                     }
@@ -313,7 +317,7 @@ internal fun Total(
         .heightIn(min = 48.dp)
         .padding(horizontal = Spacing.xs, vertical = 2.dp)
     Column(tappable) {
-        Text(label, style = MaterialTheme.typography.labelLarge, color = MaterialTheme.colorScheme.onSurfaceVariant)
+        Text(label, style = MaterialTheme.typography.labelLarge, color = MaterialTheme.colorScheme.onSurfaceVariant, maxLines = 1, overflow = TextOverflow.Ellipsis)
         Text(value, style = MaterialTheme.typography.titleMedium, color = color, maxLines = 1)
     }
 }
