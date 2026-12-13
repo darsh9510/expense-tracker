@@ -9,6 +9,17 @@ Every important decision, newest first. Each entry says what was decided, why, a
 
 ---
 
+## D-73: Safe to spend for the accounts you choose
+**Date:** 13 December 2026 · **Status:** Active
+
+**Decision:** Spec 15.1 approved by Darsh ("Ok", 13 December 2026), adding to D-72. In the Safe to spend sheet you tick **All accounts** (the default, as before) or only the accounts you want. With some ticked, the figure on Home and the Entries tile is the sum of only those accounts' own amounts, and the label names them ("Safe to spend · HDFC, Cash"). The choice is the same on both pages and kept on this phone only. Card dues, goal plans and bills not tied to one account count only in All accounts. No database change.
+
+**Why:** Darsh keeps some money aside in accounts he doesn't spend from, and wants Safe to spend to show only the accounts he spends from.
+
+**Affects:** spec 6.3, spec 15.1, README section 8, DATABASE.md (phone-only setting).
+
+---
+
 ## D-72: Safe to spend in a bottom sheet
 **Date:** 13 December 2026 · **Status:** Active
 
