@@ -139,7 +139,7 @@ class SubscriptionRepository @Inject constructor(private val db: AppDatabase) {
         val out = mutableListOf<Upcoming>()
         var d = LocalDate.parse(s.nextDueDate)
         while (d <= to && out.size < 60) {
-            if (d >= from) out += Upcoming(UpcomingKind.SUBSCRIPTION, s.id, s.name, d, s.amountPaise, MoneyFlow.OUT, s.accountId, "Subscription", "$ROUTE:${s.id}")
+            if (d >= from) out += Upcoming(UpcomingKind.SUBSCRIPTION, s.id, s.name, d, s.amountPaise, MoneyFlow.OUT, s.accountId, "Subscription", "$ROUTE:${s.id}", payRoute = "$ROUTE_PAY:${s.id}")
             d = Subscriptions.nextAfter(d, cycle, origin)
         }
         out

@@ -256,4 +256,7 @@ class InvestmentsViewModel @Inject constructor(
     fun setStatus(sipId: String, status: String) = viewModelScope.launch { repo.setStatus(sipId, status, today()) }
 
     private fun rupees(paise: Long): String = (paise / 100).toString() + if (paise % 100 != 0L) "." + (paise % 100).toString().padStart(2, '0') else ""
+    /** Paid on Coming up (spec 14.3): records that instalment. Returns the new entry's id, or null if it was already paid. */
+    suspend fun payDue(sipId: String, due: java.time.LocalDate): String? = repo.payDue(sipId, due, java.time.LocalDate.now())
+
 }

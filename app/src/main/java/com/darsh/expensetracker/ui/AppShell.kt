@@ -454,6 +454,27 @@ fun AppShell(viewModel: AppViewModel) {
                 entryViewModel, entryId = null, onSaved = afterSave, onClose = { route = null }, onMakeRecurring = makeRecurring, addAnother = true,
                 onLendOrBorrow = { route = "$ROUTE_LOAN_NEW::lend" },
             )
+            // Paid on Coming up for a "Remind me" rule (spec 14.3): the entry filled from the rule, then the rule moves on.
+            r.startsWith("$ROUTE_RULE_PAY:") -> {
+                val (ruleId, due) = r.substringAfter(":").split(":", limit = 2).let { it[0] to java.time.LocalDate.parse(it[1]) }
+                val on = com.darsh.expensetracker.core.common.UpcomingPay.paidOn(due, java.time.LocalDate.now()).toString()
+                EntryScreen(
+                    entryViewModel, entryId = null, onClose = { back() }, fromRule = ruleId to on,
+                    onSaved = { saved -> recurringViewModel.markPaid(ruleId, due); afterSave(saved) },
+                )
+            }
+            // Paid on Coming up for a SIP (spec 14.3): records the instalment straight away, glows it and vibrates once.
+            r.startsWith("$ROUTE_SIP_PAY:") -> {
+                val payHaptics = LocalHaptics.current
+                LaunchedEffect(r) {
+                    val (sipId, due) = r.substringAfter(":").split(":", limit = 2).let { it[0] to java.time.LocalDate.parse(it[1]) }
+                    investmentsViewModel.payDue(sipId, due)?.let { id ->
+                        payHaptics.perform(Feel.CONFIRM)
+                        com.darsh.expensetracker.core.designsystem.SavedGlow.mark(id, com.darsh.expensetracker.core.common.UpcomingPay.paidOn(due, java.time.LocalDate.now()).toString())
+                    }
+                    back()
+                }
+            }
             r.startsWith("$ROUTE_ENTRY_RULE:") -> {
                 val (ruleId, date) = r.substringAfter(":").split(":", limit = 2).let { it[0] to it[1] }
                 EntryScreen(entryViewModel, entryId = null, onSaved = afterSave, onClose = { route = null }, fromRule = ruleId to date)
@@ -532,7 +553,9 @@ fun AppShell(viewModel: AppViewModel) {
                     val prefill = remember(s) {
                         EntryPrefill(
                             type = EntryType.EXPENSE, amountPaise = s.amountPaise, accountId = s.accountId,
-                            categoryId = s.categoryId, subcategoryId = s.subcategoryId, note = s.name, date = s.nextDueDate,
+                            categoryId = s.categoryId, subcategoryId = s.subcategoryId, note = s.name,
+                            // Paying early is dated today (spec 14.3); the renewal paid is still the one due.
+                            date = com.darsh.expensetracker.core.common.UpcomingPay.paidOn(java.time.LocalDate.parse(s.nextDueDate), java.time.LocalDate.now()).toString(),
                         )
                     }
                     EntryScreen(
@@ -1066,6 +1089,9 @@ private const val ROUTE_SUBSCRIPTION_NEW = "subscription_new"
 // These two match SubscriptionRepository.ROUTE and ROUTE_PAY, which notifications open.
 private const val ROUTE_SUBSCRIPTION = "subscription"
 private const val ROUTE_SUB_PAY = "sub_pay"
+// Match RecurringUpcoming.ROUTE_PAY and InvestmentRepository.ROUTE_PAY: the Paid button on Coming up (spec 14.3).
+private const val ROUTE_RULE_PAY = "rule_pay"
+private const val ROUTE_SIP_PAY = "sip_pay"
 // Matches BudgetRepository.ROUTE, which budget alerts open.
 private const val ROUTE_BUDGET = "budget"
 private const val ROUTE_GOAL_NEW = "goal_new"

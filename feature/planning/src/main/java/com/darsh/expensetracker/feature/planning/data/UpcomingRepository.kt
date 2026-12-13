@@ -1,6 +1,7 @@
 package com.darsh.expensetracker.feature.planning.data
 
 import com.darsh.expensetracker.core.common.Upcoming
+import com.darsh.expensetracker.core.common.UpcomingPay
 import com.darsh.expensetracker.core.common.UpcomingSource
 import com.darsh.expensetracker.core.database.AppDatabase
 import com.darsh.expensetracker.feature.planning.domain.Planner
@@ -21,7 +22,7 @@ class UpcomingRepository @Inject constructor(
 ) {
     suspend fun list(today: LocalDate): List<Upcoming> {
         val (from, to) = Planner.window(today)
-        return Planner.sorted(sources.flatMap { it.upcoming(from, to) })
+        return UpcomingPay.firstOnly(Planner.sorted(sources.flatMap { it.upcoming(from, to) }))
     }
 
     fun observe(today: () -> LocalDate = { LocalDate.now() }): Flow<List<Upcoming>> =

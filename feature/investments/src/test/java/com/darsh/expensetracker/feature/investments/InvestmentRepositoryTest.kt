@@ -127,4 +127,20 @@ class InvestmentRepositoryTest {
         repo.setStatus(id, Sips.PAUSED, d("2026-12-01"))
         assertTrue(repo.upcoming(d("2026-12-01"), d("2026-12-31")).isEmpty())
     }
+
+    /** Spec 14.3: Paid on a SIP records one instalment, dated today when early, and never two for the same month. */
+    @Test fun paidOnASipRecordsOneInstalment() = runTest {
+        val (a, b) = twoFunds()
+        val id = repo.saveSip(null, input(a, b, mode = Sips.REMIND), d("2026-12-01"))
+        val row = repo.upcoming(d("2026-12-02"), d("2027-01-01")).first()
+        assertEquals("sip_pay:$id:2026-12-05", row.payRoute)
+        val tx = repo.payDue(id, d("2026-12-05"), today = d("2026-12-02"))
+        assertTrue(tx != null)
+        assertEquals(1, count("SELECT COUNT(*) FROM transactions WHERE sip_id = '$id' AND date = '2026-12-02'"))
+        assertEquals("2027-01-05", db.investmentDao().sip(id)!!.nextDate)
+        // A second tap, and the 5th itself, make nothing more.
+        assertEquals(null, repo.payDue(id, d("2026-12-05"), today = d("2026-12-02")))
+        repo.runDue(d("2026-12-05"))
+        assertEquals(1, count("SELECT COUNT(*) FROM transactions WHERE sip_id = '$id'"))
+    }
 }

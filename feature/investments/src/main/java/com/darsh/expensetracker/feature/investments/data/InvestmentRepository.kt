@@ -227,6 +227,35 @@ class InvestmentRepository @Inject constructor(private val db: AppDatabase) {
         dao.upsertSip(s.copy(status = status, nextDate = next, updatedAt = now, syncStatus = "PENDING"))
     }
 
+    /**
+     * Paid on Coming up (spec 14.3): records the instalment due on [due], dated [due] or today when paying early, and
+     * moves the SIP on to next month's. Never two for the same month. Returns the new entry's id, or null if none.
+     */
+    suspend fun payDue(sipId: String, due: LocalDate, today: LocalDate, now: Long = System.currentTimeMillis()): String? = db.withTransaction {
+        val s = dao.sip(sipId) ?: return@withTransaction null
+        if (LocalDate.parse(s.nextDate) > due) return@withTransaction null // already paid
+        val date = com.darsh.expensetracker.core.common.UpcomingPay.paidOn(due, today)
+        // The SIP moves on after paying, so a second tap finds it already paid; a date with an instalment is never paid twice.
+        if (dao.instalmentCount(sipId, date.toString()) > 0 || dao.instalmentCount(sipId, due.toString()) > 0) return@withTransaction null
+        val id = makeInstalment(s, date, now) ?: return@withTransaction null
+        val next = Sips.next(due, s.dayOfMonth)
+        val ended = s.endDate?.let { next > LocalDate.parse(it) } == true
+        val fresh = dao.sip(sipId) ?: return@withTransaction id
+        if (LocalDate.parse(fresh.nextDate) <= due) {
+            dao.upsertSip(fresh.copy(nextDate = next.toString(), status = if (ended) Sips.STOPPED else fresh.status, updatedAt = now, syncStatus = "PENDING"))
+        }
+        id
+    }
+
+    /** The transfer and units bought for one instalment on [date]. Returns the entry's id, or null without a plan for that date. */
+    private suspend fun makeInstalment(s: SipEntity, date: LocalDate, now: Long): String? {
+        val version = Sips.versionOn(date, dao.versions(s.id).map { it.toDomain(dao.versionFunds(it.id)) }) ?: return null
+        val tx = transfer(s.accountId, s.investmentAccountId, version.totalPaise, date, s.name, sipId = s.id, now = now)
+        db.transactionDao().upsert(tx)
+        version.split.forEach { purchase(it.fundId, tx.id, s.id, it.amountPaise, date, now) }
+        return tx.id
+    }
+
     /** Makes the instalment due on [date]: a transfer, and the units bought per fund. Never twice for one date. */
     suspend fun recordInstalment(sipId: String, date: LocalDate, now: Long = System.currentTimeMillis()): Boolean = db.withTransaction {
         val s = dao.sip(sipId) ?: return@withTransaction false
@@ -288,7 +317,7 @@ class InvestmentRepository @Inject constructor(private val db: AppDatabase) {
         val versions = dao.versions(s.id).map { it.toDomain(dao.versionFunds(it.id)) }
         Sips.dueDates(LocalDate.parse(s.nextDate), s.dayOfMonth, s.endDate?.let(LocalDate::parse), to).filter { it >= from }.mapNotNull { d ->
             val amount = Sips.versionOn(d, versions)?.totalPaise ?: return@mapNotNull null
-            Upcoming(UpcomingKind.SIP, s.id, s.name, d, amount, MoneyFlow.OUT, s.accountId, "Investment", "$ROUTE:${s.id}")
+            Upcoming(UpcomingKind.SIP, s.id, s.name, d, amount, MoneyFlow.OUT, s.accountId, "Investment", "$ROUTE:${s.id}", payRoute = "$ROUTE_PAY:${s.id}:$d")
         }
     }
 
@@ -317,6 +346,8 @@ class InvestmentRepository @Inject constructor(private val db: AppDatabase) {
         const val BUY = "BUY"
         /** Notifications open the SIP: "sip:<id>". */
         const val ROUTE = "sip"
+        /** Paid on Coming up (spec 14.3): "sip_pay:<id>:<date due>". */
+        const val ROUTE_PAY = "sip_pay"
     }
 }
 

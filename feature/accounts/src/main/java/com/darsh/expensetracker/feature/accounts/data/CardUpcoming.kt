@@ -22,7 +22,9 @@ class CardUpcoming @Inject constructor(private val cards: CreditCardStore) : Upc
         cards.current(from).values.filter { !it.account.isArchived }.mapNotNull { v ->
             val due = v.status.dueDate ?: return@mapNotNull null
             if (v.status.lastStatement == null || v.status.billedLeft <= 0 || due < from || due > to) return@mapNotNull null
-            Upcoming(UpcomingKind.CARD, v.account.id, v.account.name + " bill", due, v.status.billedLeft, MoneyFlow.OUT, null, "CreditCard", "card:${v.account.id}")
+            Upcoming(UpcomingKind.CARD, v.account.id, v.account.name + " bill", due, v.status.billedLeft, MoneyFlow.OUT, null, "CreditCard", "card:${v.account.id}",
+                // Paid opens Pay card with the amount due (spec 14.3).
+                payRoute = "pay_card:${v.account.id}:${v.status.billedLeft}")
         }
 }
 

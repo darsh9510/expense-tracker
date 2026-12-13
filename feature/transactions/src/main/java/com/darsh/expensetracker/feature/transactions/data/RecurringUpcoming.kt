@@ -6,6 +6,7 @@ import com.darsh.expensetracker.core.common.UpcomingKind
 import com.darsh.expensetracker.core.common.UpcomingSource
 import com.darsh.expensetracker.feature.transactions.domain.EntryType
 import com.darsh.expensetracker.feature.transactions.domain.Recurring
+import com.darsh.expensetracker.feature.transactions.domain.RecurringMode
 import dagger.Binds
 import dagger.Module
 import dagger.hilt.InstallIn
@@ -29,6 +30,8 @@ class RecurringUpcoming @Inject constructor(private val repo: RecurringRepositor
             Upcoming(
                 UpcomingKind.RECURRING, rule.id, rule.name, d, amount, flow, rule.draft.accountId,
                 if (flow == MoneyFlow.IN) "Salary" else "Repeat", "$ROUTE:${rule.id}",
+                // A rule that adds itself has no Paid button (spec 14.3).
+                payRoute = if (rule.mode == RecurringMode.REMIND) "$ROUTE_PAY:${rule.id}:$d" else null,
             )
         }
     }
@@ -36,6 +39,8 @@ class RecurringUpcoming @Inject constructor(private val repo: RecurringRepositor
     companion object {
         /** Opens the rule: "recurring_rule:<id>". */
         const val ROUTE = "recurring_rule"
+        /** Paid on a "Remind me" rule (spec 14.3): "rule_pay:<id>:<date due>". */
+        const val ROUTE_PAY = "rule_pay"
     }
 }
 

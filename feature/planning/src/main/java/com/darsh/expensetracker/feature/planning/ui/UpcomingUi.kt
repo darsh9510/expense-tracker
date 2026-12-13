@@ -13,6 +13,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.darsh.expensetracker.core.common.Money
@@ -30,7 +31,7 @@ import java.time.LocalDate
 @Composable
 internal fun UpcomingRow(item: Upcoming, accountName: String?, onOpen: (String) -> Unit, showDate: LocalDate? = null) {
     Row(
-        Modifier.fillMaxWidth().clickable(enabled = item.openRoute != null) { item.openRoute?.let(onOpen) }.padding(vertical = Spacing.xs),
+        Modifier.fillMaxWidth().clickable(enabled = item.openRoute != null, onClickLabel = "Open") { item.openRoute?.let(onOpen) }.padding(vertical = Spacing.xs),
         verticalAlignment = Alignment.CenterVertically,
     ) {
         AppIconView(iconByName(item.icon), null, tint = MaterialTheme.colorScheme.primary)
@@ -47,6 +48,12 @@ internal fun UpcomingRow(item: Upcoming, accountName: String?, onOpen: (String) 
                 MoneyFlow.MOVE -> MaterialTheme.colorScheme.onSurface
             },
         )
+        // Records the payment the right way for this kind of bill (spec 14.3).
+        item.payRoute?.let { pay ->
+            TextButton(onClick = { onOpen(pay) }, modifier = Modifier.padding(start = Spacing.xs).testTag("upcoming-paid-${item.refId}")) {
+                Text("Paid")
+            }
+        }
     }
 }
 
