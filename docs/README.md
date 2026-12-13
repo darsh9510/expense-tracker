@@ -92,7 +92,7 @@ This file is the reference for the app's functional requirements. Requirements w
   - **Pace:** a tick on each budget bar shows where even spending would be today, with "₹1,200 under pace", "₹800 ahead of pace" or "On pace" under it.
   - **Carry over:** chosen per budget. What's left at the end of a month is added to the next, and an overspend is taken off ("₹5,000 + ₹1,200 carried = ₹6,200"). It builds up month after month and never goes below ₹0.
 - **Savings goals.**
-- **Safe to spend:** the amount left to spend for the rest of the month. Switch between the total and each account's own amount (not added up), on Home and on Entries.
+- **Safe to spend:** the amount left to spend for the rest of the month. Tap it on Home or Entries for a sheet that slides up with each account's own amount (not added up) and how the total is worked out.
 - **Upcoming bills:** a timeline of the next 30 days. Each bill has a Paid button that records it the right way (Pay card, the subscription's entry, the SIP instalment or the recurring entry) and moves it to its next date.
 - **How this month compares:** under Spent on Home, "₹1,800 less than this time last month".
 - **Running ahead:** a line on Home when a category is well ahead of what you usually spend on it by this day.

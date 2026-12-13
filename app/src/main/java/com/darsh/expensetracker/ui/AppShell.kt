@@ -963,17 +963,17 @@ fun AppShell(viewModel: AppViewModel) {
                 }
                 Screen.Transactions -> {
                     val safe by planViewModel.safeToSpend.collectAsStateWithLifecycle()
-                    val safeByAccount by planViewModel.safeByAccount.collectAsStateWithLifecycle()
+                    var showSafeSheet by remember { mutableStateOf(false) }
                     TransactionsScreen(
-                        safeAccounts = safe?.accounts?.map { it.name to it.totalPaise },
-                        safeByAccount = safeByAccount,
-                        onSafeByAccount = planViewModel::setSafeByAccount,
                         viewModel = listViewModel,
                         onAdd = { route = ROUTE_ENTRY_NEW },
                         onOpen = { id -> route = "$ROUTE_OPEN:$id" },
                         safeToSpendPaise = safe?.totalPaise,
                         onOpenReports = { currentName = Screen.Reports.name },
+                        onSafeToSpend = { showSafeSheet = true },
                     )
+                    // Safe to spend from the Entries tile: the same sheet as Home (D-72).
+                    if (showSafeSheet) safe?.let { com.darsh.expensetracker.feature.planning.ui.SafeToSpendSheet(it, onClose = { showSafeSheet = false }) }
                 }
                 Screen.People -> PeopleContent(peopleViewModel, onOpen = { id -> route = "$ROUTE_PERSON:$id" }, onOpenEvents = { route = ROUTE_EVENTS }, onAdd = { route = ROUTE_PERSON_NEW })
                 Screen.Reports -> ReportsScreen(

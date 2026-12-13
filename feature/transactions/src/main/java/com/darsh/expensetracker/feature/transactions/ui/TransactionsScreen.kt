@@ -48,7 +48,6 @@ import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.style.TextAlign
-import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.darsh.expensetracker.core.common.Money
@@ -79,11 +78,8 @@ fun TransactionsScreen(
     safeToSpendPaise: Long? = null,
     /** Opens Reports, from the "compared with last month" line (spec 13.4). */
     onOpenReports: () -> Unit = {},
-    /** Each account's own safe to spend, as name and amount, never added up (D-71). Null while loading. */
-    safeAccounts: List<Pair<String, Long>>? = null,
-    /** Whether Safe to spend shows each account; the same choice as on Home (D-71). */
-    safeByAccount: Boolean = false,
-    onSafeByAccount: (Boolean) -> Unit = {},
+    /** Opens the Safe to spend sheet, with each account's own amount (D-72). Null leaves the tile plain. */
+    onSafeToSpend: (() -> Unit)? = null,
 ) {
     val month by viewModel.month.collectAsStateWithLifecycle()
     val entries by viewModel.monthEntries.collectAsStateWithLifecycle()
@@ -148,34 +144,11 @@ fun TransactionsScreen(
                             t.label == "Over by" || t.paise < 0 -> AppTheme.money.expense
                             else -> MaterialTheme.colorScheme.primary
                         }
-                        if (month == YearMonth.now()) {
-                            // Tap to switch between the total and each account (D-71).
-                            Total(
-                                if (safeByAccount) "Safe to spend" else t.label,
-                                if (safeByAccount) "By account" else Money.formatList(t.paise),
-                                if (safeByAccount) MaterialTheme.colorScheme.primary else color,
-                                Modifier.weight(1f).testTag("third-total"),
-                                selected = safeByAccount, onClick = { onSafeByAccount(!safeByAccount) },
-                            )
-                        } else {
-                            Total(t.label, Money.formatList(t.paise), color, Modifier.weight(1f).testTag("third-total"))
-                        }
-                    }
-                }
-                if (month == YearMonth.now() && safeByAccount) {
-                    Column(Modifier.fillMaxWidth().padding(bottom = Spacing.sm).testTag("safe-accounts"), verticalArrangement = Arrangement.spacedBy(2.dp)) {
-                        val list = safeAccounts.orEmpty()
-                        if (list.isEmpty()) Text("No cash, bank or UPI accounts yet.", style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
-                        list.forEach { (name, paise) ->
-                            Row(verticalAlignment = Alignment.CenterVertically) {
-                                Text(name, style = MaterialTheme.typography.bodyLarge, modifier = Modifier.weight(1f), maxLines = 1, overflow = TextOverflow.Ellipsis)
-                                Text(
-                                    if (paise < 0) "Over by " + Money.formatList(-paise) else Money.formatList(paise),
-                                    style = MaterialTheme.typography.titleSmall,
-                                    color = if (paise < 0) AppTheme.money.expense else MaterialTheme.colorScheme.primary,
-                                )
-                            }
-                        }
+                        // This month: tap for the same sheet as Home, each account on its own (D-72).
+                        Total(
+                            t.label, Money.formatList(t.paise), color, Modifier.weight(1f).testTag("third-total"),
+                            onClick = if (month == YearMonth.now()) onSafeToSpend else null,
+                        )
                     }
                 }
                 // This month only: how it compares with this time last month (spec 13.4).

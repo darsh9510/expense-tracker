@@ -77,16 +77,7 @@ class PlanViewModel @Inject constructor(
     private val goalRepo: GoalRepository,
     upcomingRepo: UpcomingRepository,
     taxRepo: TaxRepository,
-    private val settings: com.darsh.expensetracker.core.database.SettingsStore,
 ) : ViewModel() {
-    /** Safe to spend shows each account instead of the total, on Home and Entries alike (D-71). */
-    val safeByAccount: StateFlow<Boolean> = settings.observeBoolean(com.darsh.expensetracker.core.database.SettingsStore.Key.SafeToSpendByAccount)
-        .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), false)
-
-    fun setSafeByAccount(on: Boolean) {
-        viewModelScope.launch { settings.set(com.darsh.expensetracker.core.database.SettingsStore.Key.SafeToSpendByAccount, on.toString()) }
-    }
-
     private val month: YearMonth = YearMonth.now()
 
     /** This financial year's 80C items (spec 6.8). */

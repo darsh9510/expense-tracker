@@ -9,8 +9,19 @@ Every important decision, newest first. Each entry says what was decided, why, a
 
 ---
 
-## D-71: Safe to spend by account on Home and Entries
+## D-72: Safe to spend in a bottom sheet
 **Date:** 13 December 2026 · **Status:** Active
+
+**Decision:** Replaces D-70 and D-71, after Darsh found the lists on Home and Entries cluttered (test build 529). Home and Entries go back to one clean Safe to spend figure, with no switch and no lists on the page. Tapping the Home card or the Entries tile (this month) opens the same **bottom sheet** that slides up from the bottom of the screen. At its top, two choices: **By account** (shown first: one row per cash, bank and UPI account with its own amount on the right, not added up, and a small line for what isn't tied to one account) and **How it's worked out** (the old sum with the total). A long list of accounts scrolls inside the sheet. Swipe it down or tap outside to close. Nothing is saved, so the "remember Each account" setting from D-71 is gone.
+
+**Why:** the main pages stay calm and show one number; the detail is one tap away and goes away again. This is the Material 3 bottom sheet pattern, and open-source money apps keep summary cards simple and put the detail behind a tap in the same way.
+
+**Affects:** spec 6.3, spec 10.4 item 1 (the Entries tile), README section 8.
+
+---
+
+## D-71: Safe to spend by account on Home and Entries
+**Date:** 13 December 2026 · **Status:** *Replaced by D-72*
 
 **Decision:** Adds to D-70, asked by Darsh on test build 528. The Safe to spend card on Home has **Total** and **Each account** at its top. Each account replaces the big number with one line per cash, bank and UPI account (its balance less the bills due from it this month), and the lines are **not added up**. What isn't tied to one account (card dues, goal plans, bills paid by card or with no account) is named on a small line of its own. On Entries, tapping the Safe to spend tile switches the same way and lists each account under the totals. The choice is remembered on this phone and is the same on Home, Entries and the "how it's worked out" sum.
 
@@ -21,7 +32,7 @@ Every important decision, newest first. Each entry says what was decided, why, a
 ---
 
 ## D-70: Safe to spend for each account
-**Date:** 13 December 2026 · **Status:** Active
+**Date:** 13 December 2026 · **Status:** *Replaced by D-72*
 
 **Decision:** Tapping Safe to spend opens its sum with two choices at the top: **Total** (as before) and **Each account**. Each account shows one line per cash, bank and UPI account that counts in net worth: its balance less the bills still to come from it this month. One more line, "Cards, goals and other bills", holds what no single account carries (owed on cards, goal plans, and bills with no account or paid by card), so the lines still add up to the total. Asked by Darsh on test build 527.
 
