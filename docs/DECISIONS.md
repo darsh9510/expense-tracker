@@ -9,6 +9,17 @@ Every important decision, newest first. Each entry says what was decided, why, a
 
 ---
 
+## D-70: Safe to spend for each account
+**Date:** 13 December 2026 · **Status:** Active
+
+**Decision:** Tapping Safe to spend opens its sum with two choices at the top: **Total** (as before) and **Each account**. Each account shows one line per cash, bank and UPI account that counts in net worth: its balance less the bills still to come from it this month. One more line, "Cards, goals and other bills", holds what no single account carries (owed on cards, goal plans, and bills with no account or paid by card), so the lines still add up to the total. Asked by Darsh on test build 527.
+
+**Why:** he wants to see what each account can spend, not only the total.
+
+**Affects:** spec 6.3 (the breakdown), README section 8.
+
+---
+
 ## D-69: How some v1.4 details were built
 **Date:** 12 December 2026 · **Status:** Active
 

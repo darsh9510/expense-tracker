@@ -70,4 +70,26 @@ class PlannerTest {
         assertEquals("Tomorrow", Planner.dayLabel(today.plusDays(1), today))
         assertEquals("Mon 14 Dec", Planner.dayLabel(LocalDate.of(2026, 12, 14), today))
     }
+
+    /** D-70: each account's own safe to spend, and the part no one account carries, add up to the total. */
+    @Test fun eachAccountAddsUpToTheTotal() {
+        val accounts = listOf(
+            SpendAccount("hdfc", "BANK", 40_000_00, true, "HDFC"),
+            SpendAccount("cash", "CASH", 1_000_00, true, "Cash"),
+            SpendAccount("card", "CREDIT_CARD", -8_000_00, true, "Card"),
+            SpendAccount("dad", "BANK", 90_000_00, false, "Dad"),
+        )
+        val upcoming = listOf(
+            item(UpcomingKind.SUBSCRIPTION, 649_00, "2026-12-20"),
+            item(UpcomingKind.SIP, 5_000_00, "2026-12-25"),
+            item(UpcomingKind.SUBSCRIPTION, 199_00, "2026-12-22", account = "card"),
+        )
+        val s = Planner.safeToSpend(today, accounts, upcoming, goalPlansLeftPaise = 2_000_00)
+        assertEquals(listOf("HDFC", "Cash"), s.accounts.map { it.name })
+        assertEquals(40_000_00L - 649_00L - 5_000_00L, s.accounts[0].totalPaise)
+        assertEquals(1_000_00L, s.accounts[1].totalPaise)
+        // Owed on the card, goals, and the bill paid by card come off the total only.
+        assertEquals(-(8_000_00L + 2_000_00L + 199_00L), s.sharedPaise)
+        assertEquals(s.totalPaise, s.accounts.sumOf { it.totalPaise } + s.sharedPaise)
+    }
 }

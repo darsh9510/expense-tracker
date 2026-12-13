@@ -10,7 +10,12 @@ import java.time.format.DateTimeFormatter
 import java.util.Locale
 
 /** An account for safe to spend: its type, live balance and whether it counts in net worth. */
-data class SpendAccount(val id: String, val type: String, val balancePaise: Long, val included: Boolean)
+data class SpendAccount(val id: String, val type: String, val balancePaise: Long, val included: Boolean, val name: String = "")
+
+/** One cash, bank or UPI account's own safe to spend: its balance less the bills still to come from it this month. */
+data class AccountSafe(val id: String, val name: String, val balancePaise: Long, val billsPaise: Long) {
+    val totalPaise: Long get() = balancePaise - billsPaise
+}
 
 /** The parts of safe to spend (spec 6.3), each shown in its breakdown so the sum can be checked by hand. */
 data class SafeToSpend(
@@ -19,9 +24,17 @@ data class SafeToSpend(
     val bills: List<Upcoming>,
     val goalsPaise: Long,
     val daysLeft: Int,
+    /** Each cash, bank and UPI account on its own (Darsh, 13 Dec 2026, D-70). */
+    val accounts: List<AccountSafe> = emptyList(),
 ) {
     val billsPaise: Long get() = bills.sumOf { it.amountPaise }
     val totalPaise: Long get() = moneyPaise - cardOwedPaise - billsPaise - goalsPaise
+
+    /**
+     * What no one account carries: owed on cards, goal plans, and bills with no account or paid by card. With the
+     * accounts' own figures it adds up to [totalPaise].
+     */
+    val sharedPaise: Long get() = totalPaise - accounts.sumOf { it.totalPaise }
 
     /** Per day for the days left, counting today, rounded down to the rupee. Null when over. */
     val perDayPaise: Long? get() = if (totalPaise < 0) null else totalPaise / daysLeft / 100 * 100
@@ -59,7 +72,10 @@ object Planner {
         val monthEnd = YearMonth.from(today).atEndOfMonth()
         val bills = upcoming.filter { it.flow == MoneyFlow.OUT && it.kind != UpcomingKind.CARD && it.date in today..monthEnd }
         val daysLeft = (monthEnd.dayOfMonth - today.dayOfMonth + 1)
-        return SafeToSpend(money, owed, sorted(bills), goalPlansLeftPaise, daysLeft)
+        val each = live.filter { it.type == "CASH" || it.type == "BANK" || it.type == "UPI_WALLET" }.map { a ->
+            AccountSafe(a.id, a.name, a.balancePaise, bills.filter { it.accountId == a.id }.sumOf { it.amountPaise })
+        }.sortedByDescending { it.totalPaise }
+        return SafeToSpend(money, owed, sorted(bills), goalPlansLeftPaise, daysLeft, each)
     }
 
     /** "₹25,351 safe to spend" and "₹938 a day for 27 days", or "₹3,200 over". */

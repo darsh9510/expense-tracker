@@ -9,6 +9,7 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.AlertDialog
+import androidx.compose.material3.FilterChip
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
@@ -19,6 +20,7 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
@@ -75,16 +77,46 @@ fun SafeToSpendCard(
 
 @Composable
 private fun SafeToSpendBreakdown(s: SafeToSpend, onClose: () -> Unit) {
+    // Total, or each account on its own (Darsh, 13 Dec 2026, D-70).
+    var byAccount by remember { mutableStateOf(false) }
     AlertDialog(
         onDismissRequest = onClose,
         title = { Text("How it's worked out") },
         text = {
             Column(Modifier.verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(Spacing.xs)) {
-                Line("Cash, bank and UPI", s.moneyPaise, minus = false)
-                Line("Owed on cards", s.cardOwedPaise, minus = true)
-                if (s.bills.isEmpty()) Line("Bills still to come this month", 0, minus = true)
-                s.bills.forEach { b -> Line(b.name + " · " + b.date.format(DAY_MONTH), b.amountPaise, minus = true) }
-                Line("Goal plans not yet set aside", s.goalsPaise, minus = true)
+                Row(horizontalArrangement = Arrangement.spacedBy(Spacing.sm)) {
+                    FilterChip(selected = !byAccount, onClick = { byAccount = false }, label = { Text("Total") }, modifier = Modifier.testTag("safe-total"))
+                    FilterChip(selected = byAccount, onClick = { byAccount = true }, label = { Text("Each account") }, modifier = Modifier.testTag("safe-each-account"))
+                }
+                if (byAccount) {
+                    s.accounts.forEach { a ->
+                        Column {
+                            Row {
+                                Text(a.name, Modifier.weight(1f), maxLines = 1, overflow = TextOverflow.Ellipsis)
+                                Text(Money.formatList(a.totalPaise), color = if (a.totalPaise < 0) AppTheme.money.expense else MaterialTheme.colorScheme.onSurface)
+                            }
+                            if (a.billsPaise > 0) {
+                                Text(
+                                    Money.formatList(a.balancePaise) + " less " + Money.formatList(a.billsPaise) + " of bills to come",
+                                    style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                )
+                            }
+                        }
+                    }
+                    if (s.sharedPaise != 0L) {
+                        Line("Cards, goals and other bills", -s.sharedPaise, minus = true)
+                        Text(
+                            "Owed on cards, goal plans, and bills with no account or paid by card aren't tied to one account, so they come off the total only.",
+                            style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        )
+                    }
+                } else {
+                    Line("Cash, bank and UPI", s.moneyPaise, minus = false)
+                    Line("Owed on cards", s.cardOwedPaise, minus = true)
+                    if (s.bills.isEmpty()) Line("Bills still to come this month", 0, minus = true)
+                    s.bills.forEach { b -> Line(b.name + " · " + b.date.format(DAY_MONTH), b.amountPaise, minus = true) }
+                    Line("Goal plans not yet set aside", s.goalsPaise, minus = true)
+                }
                 HorizontalDivider()
                 Row {
                     Text("Safe to spend", Modifier.weight(1f), fontWeight = FontWeight.SemiBold)

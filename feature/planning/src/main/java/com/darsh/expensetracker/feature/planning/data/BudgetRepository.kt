@@ -86,7 +86,7 @@ class BudgetRepository @Inject constructor(private val db: AppDatabase) {
 
     private fun spendAccounts(balances: List<AccountWithBalance>, nw: List<NwAccountRow>): List<SpendAccount> {
         val included = nw.associate { it.id to it.includeInNetWorth }
-        return balances.filter { !it.isArchived || it.balancePaise != 0L }.map { SpendAccount(it.id, it.type, it.balancePaise, included[it.id] ?: true) }
+        return balances.filter { !it.isArchived || it.balancePaise != 0L }.map { SpendAccount(it.id, it.type, it.balancePaise, included[it.id] ?: true, it.name) }
     }
 
     fun observeAccountNames(): Flow<Map<String, String>> = db.accountDao().observeWithBalances().map { list -> list.associate { it.id to it.name } }
