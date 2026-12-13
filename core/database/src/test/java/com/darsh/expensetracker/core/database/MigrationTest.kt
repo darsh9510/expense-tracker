@@ -106,6 +106,33 @@ class MigrationTest {
         db.close()
     }
 
+    /** Spec 14.2: upgrading from version 4 to 5 keeps every budget, with carry-over off. */
+    @Test
+    fun upgradingFrom4To5KeepsBudgetsWithCarryOverOff() {
+        val context = ApplicationProvider.getApplicationContext<Context>()
+        val file = context.getDatabasePath("migration_4_5_data.db")
+        file.parentFile?.mkdirs()
+        file.delete()
+        createFromSchema(file, 4)
+        SQLiteDatabase.openDatabase(file.path, null, SQLiteDatabase.OPEN_READWRITE).use { old ->
+            old.execSQL(
+                "INSERT INTO budgets (id, user_id, created_at, updated_at, is_deleted, sync_status, category_id, amount_paise, effective_from, alert_points) " +
+                    "VALUES ('b1', 'local', 1, 1, 0, 'SYNCED', 'cat_food', 500000, '2026-12', '50,100')",
+            )
+        }
+        val db = Room.databaseBuilder(context, AppDatabase::class.java, file.absolutePath)
+            .addMigrations(*Migrations.ALL)
+            .allowMainThreadQueries()
+            .build()
+        db.openHelper.writableDatabase.query("SELECT amount_paise, alert_points, carry_over FROM budgets WHERE id = 'b1'").use { c ->
+            assertTrue(c.moveToFirst())
+            assertEquals(500000L, c.getLong(0))
+            assertEquals("50,100", c.getString(1))
+            assertEquals(0L, c.getLong(2))
+        }
+        db.close()
+    }
+
     /** Spec 6.5: upgrading from version 2 to 3 keeps every fund, with no investment account set yet. */
     @Test
     fun upgradingFrom2To3KeepsFundsAndAddsTheirAccount() {

@@ -111,6 +111,7 @@ fun CategoryBudget(viewModel: PlanViewModel, categoryId: String, onOpen: () -> U
             Text(Money.formatList(s.spentPaise) + " of " + Money.formatList(s.limitPaise) + " · " + s.percent + "%", style = MaterialTheme.typography.bodyLarge)
             BudgetBar(s, viewModel.today())
             PaceText(s, viewModel.today())
+            CarryText(s)
             Text(
                 if (s.leftPaise >= 0) Money.formatList(s.leftPaise) + " left" else "Over by " + Money.formatList(-s.leftPaise),
                 style = MaterialTheme.typography.bodySmall,

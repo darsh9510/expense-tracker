@@ -87,6 +87,7 @@ fun BudgetDetailScreen(
                             Text(Money.formatList(status.spentPaise) + " of " + Money.formatList(status.limitPaise), style = MaterialTheme.typography.headlineSmall)
                             BudgetBar(status, viewModel.today())
                             PaceText(status, viewModel.today(), MaterialTheme.typography.bodyMedium)
+                            CarryText(status, MaterialTheme.typography.bodyMedium)
                             Text(Budgets.perDayText(status, viewModel.today()), style = MaterialTheme.typography.bodyMedium)
                         }
                     }

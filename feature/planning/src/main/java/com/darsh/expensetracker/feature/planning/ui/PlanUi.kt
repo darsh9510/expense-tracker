@@ -89,3 +89,10 @@ internal fun PaceText(s: BudgetStatus, today: LocalDate, style: TextStyle = Mate
         modifier = Modifier.testTag("budget-pace"),
     )
 }
+
+/** "₹5,000 + ₹1,200 carried = ₹6,200" under a budget with carry-over (spec 14.2). Nothing when nothing carried. */
+@Composable
+internal fun CarryText(s: BudgetStatus, style: TextStyle = MaterialTheme.typography.bodySmall) {
+    val text = com.darsh.expensetracker.feature.planning.domain.Budgets.carryText(s) ?: return
+    Text(text, style = style, color = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.testTag("budget-carry"))
+}

@@ -85,6 +85,7 @@ object EveryTable {
         c.name == "month" -> "2026-1$n".take(7)
         c.name == "effective_from" -> "2026-0$n"
         c.name == "alert_points" -> listOf("80,100", "", "50,75,90")[n - 1]
+        c.name == "carry_over" -> listOf(1L, 0L, 1L)[n - 1]
         c.type.contains("INT") -> n.toLong() + (if (c.primaryKey) 0 else 10)
         c.type.contains("REAL") -> n * 1.5
         c.type.contains("BLOB") -> byteArrayOf(n.toByte(), 0, -1)

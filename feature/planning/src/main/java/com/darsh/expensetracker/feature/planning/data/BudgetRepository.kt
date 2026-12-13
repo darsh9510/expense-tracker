@@ -21,7 +21,9 @@ import dagger.Module
 import dagger.hilt.InstallIn
 import dagger.hilt.components.SingletonComponent
 import dagger.multibindings.IntoSet
+import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.flatMapLatest
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.first
@@ -50,11 +52,23 @@ class BudgetRepository @Inject constructor(private val db: AppDatabase) {
 
     private fun entriesIn(month: YearMonth) = reports.observeBetween(month.atDay(1).toString(), month.atEndOfMonth().toString())
 
+    /**
+     * One month's budgets. With carry-over (spec 14.2) it also reads the past months the carry reaches back to,
+     * so a later refund for last month's spending changes this month's carry too.
+     */
+    @OptIn(ExperimentalCoroutinesApi::class)
     fun observeMonth(month: YearMonth): Flow<BudgetMonth> =
-        combine(dao.observeBudgets(), entriesIn(month), reports.observeCategories()) { rows, entries, cats ->
-            val live = cats.filter { !it.isDeleted }.map { it.id }.toSet()
-            val limits = rows.filter { it.categoryId == null || it.categoryId in live }.map { it.toLimit() }
-            BudgetMonth(month, Budgets.statuses(month, limits, entries.map { it.toSpend() }), cats, entries)
+        dao.observeBudgets().flatMapLatest { rows ->
+            val start = Budgets.carryStart(month, rows.map { it.toLimit() })
+            val from = start.atDay(1).toString()
+            combine(reports.observeBetween(from, month.atEndOfMonth().toString()), reports.observeCategories()) { all, cats ->
+                val live = cats.filter { !it.isDeleted }.map { it.id }.toSet()
+                val limits = rows.filter { it.categoryId == null || it.categoryId in live }.map { it.toLimit() }
+                val byMonth = all.groupBy { YearMonth.parse(it.reportDate.take(7)) }
+                val entries = byMonth[month].orEmpty()
+                val earlier = byMonth.filterKeys { it < month }.mapValues { (_, list) -> list.map { e -> e.toSpend() } }
+                BudgetMonth(month, Budgets.statuses(month, limits, entries.map { it.toSpend() }, earlier), cats, entries)
+            }
         }
 
     /** Accounts with their live balance and whether they count in net worth, for safe to spend (spec 6.3). */
@@ -84,7 +98,8 @@ class BudgetRepository @Inject constructor(private val db: AppDatabase) {
     /**
      * Sets a budget's limit from [month] on. A limit already set for this month is changed in place; otherwise a new
      * row starts this month, so past months keep their old limit. [alertPoints] null keeps the budget's points
-     * (80% and 100% for a new budget); a list replaces them on every row of the budget (spec 10.6).
+     * (80% and 100% for a new budget); a list replaces them on every row of the budget (spec 10.6). [carryOver] null
+     * keeps the budget's carry-over setting; true or false sets it from [month] on, so past months aren't changed (spec 14.2).
      */
     suspend fun save(
         categoryId: String?,
@@ -92,22 +107,26 @@ class BudgetRepository @Inject constructor(private val db: AppDatabase) {
         month: YearMonth,
         now: Long = System.currentTimeMillis(),
         alertPoints: List<Int>? = null,
+        carryOver: Boolean? = null,
     ) {
         val exists = dao.budgets().any { it.categoryId == categoryId }
         val before = if (exists) alertPoints(categoryId) else alertPoints.orEmpty()
-        db.withTransaction { saveRows(categoryId, amountPaise, month, now, alertPoints) }
+        db.withTransaction { saveRows(categoryId, amountPaise, month, now, alertPoints, carryOver) }
         val added = alertPoints.orEmpty() - before.toSet()
         if (added.isNotEmpty()) markPassedPoints(categoryId, month, now, added)
     }
 
-    private suspend fun saveRows(categoryId: String?, amountPaise: Long, month: YearMonth, now: Long, alertPoints: List<Int>?) {
+    private suspend fun saveRows(categoryId: String?, amountPaise: Long, month: YearMonth, now: Long, alertPoints: List<Int>?, carryOver: Boolean? = null) {
         val key = Budgets.monthKey(month)
         val rows = dao.budgets().filter { it.categoryId == categoryId }
         val points = alertPoints?.let(Budgets::encodePoints) ?: rows.maxByOrNull { it.effectiveFrom }?.alertPoints ?: Budgets.encodePoints(Budgets.DEFAULT_POINTS)
+        // Carry-over follows the row in force this month unless it's being set (spec 14.2).
+        val current = rows.filter { it.effectiveFrom <= key }.maxByOrNull { it.effectiveFrom }
+        val carry = carryOver?.let { if (it) 1 else 0 } ?: current?.carryOver ?: 0
         val same = rows.firstOrNull { it.effectiveFrom == key }
         dao.upsertBudget(
-            same?.copy(amountPaise = amountPaise, alertPoints = points, updatedAt = now, syncStatus = "PENDING")
-                ?: BudgetEntity(UUID.randomUUID().toString(), createdAt = now, updatedAt = now, categoryId = categoryId, amountPaise = amountPaise, effectiveFrom = key, alertPoints = points),
+            same?.copy(amountPaise = amountPaise, alertPoints = points, carryOver = carry, updatedAt = now, syncStatus = "PENDING")
+                ?: BudgetEntity(UUID.randomUUID().toString(), createdAt = now, updatedAt = now, categoryId = categoryId, amountPaise = amountPaise, effectiveFrom = key, alertPoints = points, carryOver = carry),
         )
         // Every row of the budget carries the same points, so an older month's row never disagrees.
         rows.filter { it.effectiveFrom != key && it.alertPoints != points }
@@ -138,11 +157,19 @@ class BudgetRepository @Inject constructor(private val db: AppDatabase) {
      * Moves a budget to another category (Darsh, 11 Dec 2026): the new one gets the limit, the old one is removed.
      * Its alert points go with it (spec 10.6).
      */
-    suspend fun move(from: String?, to: String?, amountPaise: Long, month: YearMonth, now: Long = System.currentTimeMillis(), alertPoints: List<Int>? = null) {
+    suspend fun move(
+        from: String?,
+        to: String?,
+        amountPaise: Long,
+        month: YearMonth,
+        now: Long = System.currentTimeMillis(),
+        alertPoints: List<Int>? = null,
+        carryOver: Boolean? = null,
+    ) {
         val points = alertPoints ?: alertPoints(from)
         db.withTransaction {
             dao.deleteBudget(from, now)
-            saveRows(to, amountPaise, month, now, points)
+            saveRows(to, amountPaise, month, now, points, carryOver)
         }
     }
 
@@ -175,7 +202,7 @@ class BudgetRepository @Inject constructor(private val db: AppDatabase) {
     }
 }
 
-private fun BudgetEntity.toLimit() = BudgetLimit(id, categoryId, amountPaise, effectiveFrom, Budgets.decodePoints(alertPoints))
+private fun BudgetEntity.toLimit() = BudgetLimit(id, categoryId, amountPaise, effectiveFrom, Budgets.decodePoints(alertPoints), carryOver == 1)
 
 internal fun ReportEntryRow.toSpend() = SpendEntry(type, mySharePaise, refundOfId, categoryId)
 
