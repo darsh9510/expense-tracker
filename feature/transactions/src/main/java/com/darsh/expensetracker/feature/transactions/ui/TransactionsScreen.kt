@@ -78,6 +78,8 @@ fun TransactionsScreen(
     safeToSpendPaise: Long? = null,
     /** Opens Reports, from the "compared with last month" line (spec 13.4). */
     onOpenReports: () -> Unit = {},
+    /** Opens the Safe to spend sheet, with each account's own amount (D-72). Null leaves the tile plain. */
+    onSafeToSpend: (() -> Unit)? = null,
 ) {
     val month by viewModel.month.collectAsStateWithLifecycle()
     val entries by viewModel.monthEntries.collectAsStateWithLifecycle()
@@ -142,7 +144,11 @@ fun TransactionsScreen(
                             t.label == "Over by" || t.paise < 0 -> AppTheme.money.expense
                             else -> MaterialTheme.colorScheme.primary
                         }
-                        Total(t.label, Money.formatList(t.paise), color, Modifier.weight(1f).testTag("third-total"))
+                        // This month: tap for the same sheet as Home, each account on its own (D-72).
+                        Total(
+                            t.label, Money.formatList(t.paise), color, Modifier.weight(1f).testTag("third-total"),
+                            onClick = if (month == YearMonth.now()) onSafeToSpend else null,
+                        )
                     }
                 }
                 // This month only: how it compares with this time last month (spec 13.4).

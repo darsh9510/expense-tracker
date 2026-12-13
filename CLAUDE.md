@@ -26,6 +26,8 @@ The requirements are in `docs/README.md`. Darsh also keeps copies of these docs 
 - Navigation (`app/.../ui/AppShell.kt`): `route = X` opens a page on the trail, `back()` returns to the page you came from, `replaceWith(X)` swaps a finished form for a new page, `startAt(X)` begins a fresh trail from a notification (spec 12.5).
 - Entry rows in lists go through `EntryHold` in `core:designsystem`: tap opens, press and hold shows Add again, Edit, Move to Trash, and a just-saved entry glows (`SavedGlow`, specs 12.7 and 12.10).
 - Choosing many entries (spec 13.8): `EntrySelection` in `core:designsystem` is turned on only for Entries, search, the account page and the category page; each of those calls `OfferForSelection(ids)` for Select all. Changes run through `BulkEditor` (one database transaction).
+- Coming up rows (spec 14.3): each feature's `UpcomingSource` sets `payRoute` for the Paid button; `UpcomingPay.firstOnly` keeps it on the soonest date of each bill.
+- Notification buttons (spec 14.4): `Notice.actions`; a button with `inBackground` goes to `NoticeActionReceiver` in `app/reminders` instead of opening the app.
 - Feedback is a vibration through `LocalHaptics` (respects the Settings switch, spec 12.1), never a pop-up.
 
 ## Hard rules

@@ -66,6 +66,8 @@ This file is the reference for the app's functional requirements. Requirements w
 - **Per person balance:** net balance with each person.
 - **Settle up:** supports partial payments.
 - **WhatsApp reminder:** a message with a breakdown of what is owed.
+- **Remind me to chase:** on someone who owes you, a reminder in 3, 7 or 14 days (or a day you pick). On the day, a notification with WhatsApp and Later.
+- **Share an event:** one message for the group with the total, each bill, everyone's share and who owes whom, to paste in the group chat.
 
 ## 5. Income
 
@@ -87,9 +89,11 @@ This file is the reference for the app's functional requirements. Requirements w
 ## 8. Planning
 
 - **Category budgets** with alerts. Each budget picks its own alert points: 50, 75, 80, 90 or 100%, or any whole percent typed in (1 to 500%), or none. New budgets warn at 80% and 100%.
+  - **Pace:** a tick on each budget bar shows where even spending would be today, with "₹1,200 under pace", "₹800 ahead of pace" or "On pace" under it.
+  - **Carry over:** chosen per budget. What's left at the end of a month is added to the next, and an overspend is taken off ("₹5,000 + ₹1,200 carried = ₹6,200"). It builds up month after month and never goes below ₹0.
 - **Savings goals.**
-- **Safe to spend:** the amount left to spend for the rest of the month.
-- **Upcoming bills:** a timeline of the next 30 days.
+- **Safe to spend:** the amount left to spend for the rest of the month. Tap it on Home or Entries for a sheet that slides up with each account's own amount (not added up) and how the total is worked out.
+- **Upcoming bills:** a timeline of the next 30 days. Each bill has a Paid button that records it the right way (Pay card, the subscription's entry, the SIP instalment or the recurring entry) and moves it to its next date.
 - **How this month compares:** under Spent on Home, "₹1,800 less than this time last month".
 - **Running ahead:** a line on Home when a category is well ahead of what you usually spend on it by this day.
 

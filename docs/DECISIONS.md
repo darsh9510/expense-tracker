@@ -9,6 +9,56 @@ Every important decision, newest first. Each entry says what was decided, why, a
 
 ---
 
+## D-72: Safe to spend in a bottom sheet
+**Date:** 13 December 2026 · **Status:** Active
+
+**Decision:** Replaces D-70 and D-71, after Darsh found the lists on Home and Entries cluttered (test build 529). Home and Entries go back to one clean Safe to spend figure, with no switch and no lists on the page. Tapping the Home card or the Entries tile (this month) opens the same **bottom sheet** that slides up from the bottom of the screen. At its top, two choices: **By account** (shown first: one row per cash, bank and UPI account with its own amount on the right, not added up, and a small line for what isn't tied to one account) and **How it's worked out** (the old sum with the total). A long list of accounts scrolls inside the sheet. Swipe it down or tap outside to close. Nothing is saved, so the "remember Each account" setting from D-71 is gone.
+
+**Why:** the main pages stay calm and show one number; the detail is one tap away and goes away again. This is the Material 3 bottom sheet pattern, and open-source money apps keep summary cards simple and put the detail behind a tap in the same way.
+
+**Affects:** spec 6.3, spec 10.4 item 1 (the Entries tile), README section 8.
+
+---
+
+## D-71: Safe to spend by account on Home and Entries
+**Date:** 13 December 2026 · **Status:** *Replaced by D-72*
+
+**Decision:** Adds to D-70, asked by Darsh on test build 528. The Safe to spend card on Home has **Total** and **Each account** at its top. Each account replaces the big number with one line per cash, bank and UPI account (its balance less the bills due from it this month), and the lines are **not added up**. What isn't tied to one account (card dues, goal plans, bills paid by card or with no account) is named on a small line of its own. On Entries, tapping the Safe to spend tile switches the same way and lists each account under the totals. The choice is remembered on this phone and is the same on Home, Entries and the "how it's worked out" sum.
+
+**Why:** Darsh wants to see what each account can spend, not one total.
+
+**Affects:** spec 6.3, spec 10.4 item 1 (the Entries tile), README section 8.
+
+---
+
+## D-70: Safe to spend for each account
+**Date:** 13 December 2026 · **Status:** *Replaced by D-72*
+
+**Decision:** Tapping Safe to spend opens its sum with two choices at the top: **Total** (as before) and **Each account**. Each account shows one line per cash, bank and UPI account that counts in net worth: its balance less the bills still to come from it this month. One more line, "Cards, goals and other bills", holds what no single account carries (owed on cards, goal plans, and bills with no account or paid by card), so the lines still add up to the total. Asked by Darsh on test build 527.
+
+**Why:** he wants to see what each account can spend, not only the total.
+
+**Affects:** spec 6.3 (the breakdown), README section 8.
+
+---
+
+## D-69: How some v1.4 details were built
+**Date:** 12 December 2026 · **Status:** Active
+
+**Decision:** Small choices made while building v1.4, inside the approved specs:
+- **Pace and carry** show on Plan, the budget's page, the category page and the Home Budgets card. On Home the pace line hides when the card hides amounts. Editing a budget shows its own amount, not the amount with the carry.
+- **Carry-over switch** is saved on the budget's row for the month you change it, like a new amount, so turning it off leaves past months alone. Changing only the amount keeps the switch as it was.
+- **Paid** shows only on the soonest date of each bill (paying always settles the next one due), and on Home as well as Plan. Paying early is dated today; an overdue bill keeps its due date. A SIP is recorded straight away (no form), glows in Entries and vibrates once. A "Remind me" recurring entry opens its form and, once saved, the rule moves past that date so no reminder comes for it.
+- **Paid by mistake:** moving the entry to Trash takes the money back, but the subscription or SIP stays moved on. A subscription's next renewal can be set back on its page; a SIP can't yet.
+- **Chase reminders** use a new notification channel "People", so they can be muted on their own. A date picked in the past counts as today. A reminder that has shown stays saved, but the person's page offers the chips again.
+- **Share summary** sits under an event's totals and opens its own page with the message, Open WhatsApp (WhatsApp's share list, or the phone's share sheet without WhatsApp) and Copy. Bills are listed oldest first.
+
+**Why:** each follows the spec's intent with the least new screen, and keeps the money rules where they already are.
+
+**Affects:** specs 14.1 to 14.5.
+
+---
+
 ## D-68: What v1.4 builds
 **Date:** 12 December 2026 · **Status:** Active
 

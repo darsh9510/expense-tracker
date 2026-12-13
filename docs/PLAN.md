@@ -31,7 +31,7 @@ This is the working plan for both of us. Claude builds, Darsh installs, tests an
 13. [v1.1 Improvements](#v11-improvements)
 14. [v1.2 Quicker every day](#v12-quicker-every-day)
 15. [v1.3 Know where you stand](#v13-know-where-you-stand)
-16. [v1.4 Plan and people (planned)](#v14-plan-and-people-planned)
+16. [v1.4 Plan and people](#v14-plan-and-people)
 17. [Done when, checked again](#done-when-checked-again)
 18. [Backlog](#backlog)
 19. [Requirement map](#requirement-map)
@@ -108,7 +108,7 @@ Each numbered feature in a release goes through these steps on its own. A releas
 | v1.1 | Improvements | Pick your own budget alert points and arrange Home your way. |
 | v1.2 | Quicker every day | Add entries faster, find things easily, and feel the app respond (D-59). |
 | v1.3 | Know where you stand | Account and category pages, fix a balance, how this month compares, a weekly recap, catch up missed days, change many entries (D-59, D-65). |
-| v1.4 | Plan and people | Budget pace and carry-over, Paid from Coming up, chasing and sharing splits (planned, D-59). |
+| v1.4 | Plan and people | Budget pace and carry-over (database version 5), Paid from Coming up, chasing and sharing splits (D-59, D-68). |
 
 ---
 
@@ -695,7 +695,7 @@ Build choices are in D-66.
 - [ ] Hold an entry › Select, pick three, change the category, and check Where it went.
 - [ ] Earlier phone checks still hold on the v1.3 APK.
 
-## v1.4 Plan and people (planned)
+## v1.4 Plan and people
 
 **Goal:** part 3 of the ideas Darsh picked on 12 Dec 2026 (D-59). Budget carry-over needs a database change, so it gets a release of its own. Specs in `specs/v1.4/` (14.1 to 14.6), approved by Darsh on 12 Dec 2026 (D-68).
 
@@ -706,6 +706,42 @@ Build choices are in D-66.
 | F3 | A Paid button on each Coming up row |
 | G1 | Remind me to chase someone in 3, 7 or 14 days |
 | G2 | Share a whole event on WhatsApp: the total, each share, who owes whom |
+
+| Spec | Feature | Outcome |
+|---|---|---|
+| 14.1 | Budget pace | A tick on each budget bar and "under pace", "ahead of pace" or "On pace" |
+| 14.2 | Budget carry-over | A Carry over switch per budget; "₹5,000 + ₹1,200 carried = ₹6,200" |
+| 14.3 | Paid on Coming up | One tap records the bill the right way and moves it on |
+| 14.4 | Remind me to chase | A 9 AM nudge with WhatsApp and Later |
+| 14.5 | Share an event | One message for the group, with Copy and Open WhatsApp |
+| 14.6 | Docs and release | Every doc matches the app; release v1.4 |
+
+Build choices are in D-69.
+
+### Done when
+
+- [ ] Standard checks pass (see [How we work](#how-we-work)).
+- [x] Pace is today's share of the month; under, ahead and on pace read right; no line before the 3rd or once over (`BudgetPaceTest`).
+- [x] The carry builds up, takes overspends off, never goes below ₹0, and follows a later refund (`CarryOverTest`, `CarryOverRepositoryTest`).
+- [x] Old phones upgrade from database version 4 to 5 with carry-over off (`MigrationTest`); backup, restore and sync keep it (`RoundTripTest`, `CloudRoundTripTest`).
+- [x] Paid records one instalment or entry and moves the bill on; rules that add themselves have no button (`UpcomingPayTest`, `InvestmentRepositoryTest`, `RecurringRepositoryTest`).
+- [x] A chase reminder shows once on its day, Later moves it 3 days, a new one replaces the old, settling up drops it (`ChaseRemindersTest`, `ChaseRepositoryTest`).
+- [x] An event's message adds up, says "is settled", and groups over 30 bills by category (`EventShareTest`).
+
+### Before installing the v1.4 test APK
+
+- [ ] Run `supabase/migrations/0004_budget_carry_over.sql` in Supabase's SQL Editor (as with 0003).
+- [ ] Back up first (Settings › Backup › Back up now): the database version goes up.
+
+### Your phone, on the v1.4 test APK
+
+- [ ] Plan: each budget bar has a tick about where today falls in the month, and a pace line under it.
+- [ ] Edit a budget, turn on Carry over, save. On the 1st, next month's amount shows "+ … carried".
+- [ ] Coming up: tap Paid on a subscription and see it move to its next renewal; Paid on a card opens Pay card with the amount due.
+- [ ] Someone who owes you: Remind me to chase › Pick a day › tomorrow. At 9 AM the notification comes; try Later and WhatsApp.
+- [ ] An event: Share summary › Open WhatsApp › pick a chat, and the message looks right.
+- [ ] Tap Safe to spend on Home, and the Safe to spend tile on Entries: a sheet slides up with one amount per account (not added up) and "How it's worked out"; Home and Entries stay one clean number (D-72).
+- [ ] Earlier phone checks still hold on the v1.4 APK.
 
 ---
 
@@ -763,6 +799,11 @@ Every earlier *Done when* line (v0.2 to v0.9), sorted into what an automatic tes
 | v1.3 | Weekly recap | `WeeklyRecapTest` and **your phone** (the notification) |
 | v1.3 | Catch up missed days | `CatchUpTest`, `CatchUpDaysTest` |
 | v1.3 | Change many entries | `BulkEditTest`, `SelectManyTest`, screen test "select many" |
+| v1.4 | Budget pace | `BudgetPaceTest` and **your phone** (where the tick sits) |
+| v1.4 | Budget carry-over | `CarryOverTest`, `CarryOverRepositoryTest`, `MigrationTest`, `RoundTripTest`, `CloudRoundTripTest` |
+| v1.4 | Paid on Coming up | `UpcomingPayTest`, `InvestmentRepositoryTest`, `RecurringRepositoryTest` and **your phone** (a subscription leaves Coming up) |
+| v1.4 | Remind me to chase | `ChaseRemindersTest`, `ChaseRepositoryTest` and **your phone** (the notification) |
+| v1.4 | Share an event | `EventShareTest` and **your phone** (WhatsApp) |
 | v0.9 | Fast with ten years of data | `SpeedTest` |
 
 **Your phone, once on the v1.1 APK:** a recurring entry appears on its day without opening the app; Copy on a WhatsApp reminder; billed and unbilled against a real card statement; a reminder after restarting the phone; a PDF export looks clean; a fund's NAV matches a fund app; the widget and quick add from the home screen.
@@ -847,6 +888,8 @@ Every requirement in `README.md`, and the release that delivers it.
 | 1 Transactions | Change many entries at once, catch up missed days | v1.3 (13.8, 13.7) | Yes |
 | 8 Planning | Compared with last month, running ahead | v1.3 (13.4, 13.5) | Yes |
 | 11 Basics | Weekly recap | v1.3 (13.6) | Yes |
+| 8 Planning | Budget pace, budget carry-over, Paid on upcoming bills | v1.4 (14.1, 14.2, 14.3) | Yes |
+| 4 Splits | Remind me to chase, share an event | v1.4 (14.4, 14.5) | Yes |
 
 ---
 

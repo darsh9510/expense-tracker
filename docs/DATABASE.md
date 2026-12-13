@@ -1,6 +1,6 @@
 # Expense Tracker: Database
 
-**Status:** Approved by Darsh on 4 December 2026 (D-08). Now at **database version 4** (v1.0, December 2026): version 2 added the notes search index (D-14), version 3 `funds.account_id` (D-21), version 4 `budgets.alert_points` (D-52). v1.1, v1.2 and v1.3 add no database change (v1.3 adds the `ADJUSTMENT` entry type, which needs no new column). Cloud changes are in `supabase/migrations/` (0001 to 0003).
+**Status:** Approved by Darsh on 4 December 2026 (D-08). Now at **database version 5** (v1.4, December 2026): version 2 added the notes search index (D-14), version 3 `funds.account_id` (D-21), version 4 `budgets.alert_points` (D-52), version 5 `budgets.carry_over` (D-68). v1.1, v1.2 and v1.3 add no database change (v1.3 adds the `ADJUSTMENT` entry type, which needs no new column). Cloud changes are in `supabase/migrations/` (0001 to 0004).
 **Companion files:** `README.md` (what the app does), `ARCHITECTURE.md` (how it is built), `PLAN.md` (build order), `DECISIONS.md` (decision log).
 
 This file describes every table the app will ever need, for every feature in the README. All phone tables are created in v0.1, even though most stay empty until their feature arrives. The matching cloud tables in Supabase are designed here too and created in v0.7.
@@ -448,6 +448,7 @@ Units you actually bought (or sold). Current value is units × latest NAV.
 | `amount_paise` | integer | Monthly limit. |
 | `effective_from` | month (`2026-12`) | First month this limit applies. A new limit adds a new row, so past months keep their old limit. |
 | `alert_points` | text | When it warns you, as percents such as `80,100` (the default) or `50,75,90`. Empty means no alerts. Added in database version 4 (v1.0, D-52). From v1.1 any whole percent from 1 to 500 is allowed, up to 10 per budget (spec 11.1). |
+| `carry_over` | integer | `1` when what's left this month carries into next month, and an overspend is taken off; `0` (the default) when not. Saved per row, so turning it off changes this month on and leaves past months alone. The carry itself is never stored: it is worked out from past months. Added in database version 5 (v1.4, D-68). |
 
 ### `budget_alerts`
 Remembers which alerts were already sent, so each fires only once a month.
@@ -534,6 +535,12 @@ Added in v1.2, all on this phone only (`DEVICE`), with no new table or column, s
 | `widget_templates` | empty | The templates shown as widget buttons, in order, at most 4 (spec 12.4). |
 | `widget_last_added` | empty | The widget's "Added Chai ₹20 at 4:15 PM" line and the entry it opens (spec 12.4). |
 
+Added in v1.4, the same on every phone (`SYNCED`):
+
+| Setting | Default | Meaning |
+|---|---|---|
+| `chase_reminders` | empty | The day to remind you to chase each person who owes you, as `personId=2026-12-19;…`, one per person (spec 14.4). Dropped when they settle up, are archived or removed. |
+
 Added in v1.3, also on this phone only (`DEVICE`):
 
 | Setting | Default | Meaning |
@@ -555,7 +562,7 @@ Every scheduled notification: card dues, subscriptions, SIPs, recurring entries 
 
 | Column | Type | Meaning |
 |---|---|---|
-| `kind` | text | `CARD_DUE`, `SUBSCRIPTION`, `SIP`, `RECURRING`, `DAILY_LOG` or `BUDGET`. |
+| `kind` | text | `CARD_DUE`, `SUBSCRIPTION`, `SIP`, `RECURRING`, `DAILY_LOG`, `BUDGET` or `PERSON_CHASE` (v1.4: "chase Rahul" on its day, spec 14.4). |
 | `ref_id` | text, optional | The card, subscription, SIP or rule it is about. |
 | `next_fire_at` | integer | When it will next notify. |
 | `last_fired_at` | integer, optional | When it last notified. |
@@ -689,6 +696,7 @@ All tables are **created** in v0.1. This is when each one starts being **used**.
 | v0.7 | `sync_state`, and the cloud tables are created |
 | v0.8 | `ai_reports`, `ai_chat_messages` |
 | v1.0 | `budgets.alert_points` (database version 4) |
+| v1.4 | `budgets.carry_over` (database version 5) |
 
 ---
 
