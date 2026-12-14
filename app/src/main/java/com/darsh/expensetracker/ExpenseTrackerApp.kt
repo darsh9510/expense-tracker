@@ -34,8 +34,11 @@ class ExpenseTrackerApp : Application() {
             val context = this@ExpenseTrackerApp
             if (com.darsh.expensetracker.widget.Widgets.any(context)) com.darsh.expensetracker.widget.WidgetMidnight.book(context)
             val data = dagger.hilt.android.EntryPointAccessors.fromApplication(context, com.darsh.expensetracker.widget.WidgetEntryPoint::class.java).widgetData()
+            runCatching { com.darsh.expensetracker.widget.TemplateShortcut.refresh(context) }
             com.darsh.expensetracker.widget.WidgetRefresher(data.changes()) {
                 if (com.darsh.expensetracker.widget.Widgets.any(context)) com.darsh.expensetracker.widget.Widgets.updateAll(context)
+                // The first widget template on the app icon follows the widget's buttons (spec 15.3).
+                runCatching { com.darsh.expensetracker.widget.TemplateShortcut.refresh(context) }
             }.run()
         }
     }

@@ -61,6 +61,9 @@ class WidgetData @Inject constructor(
         }
     }
 
+    /** Every template's id, so a shortcut can tell a deleted template from one taken off the widget (spec 15.3). */
+    suspend fun allTemplateIds(): Set<String> = templates.observe().first().map { it.id }.toSet()
+
     suspend fun hideAmounts(): Boolean = settings.getBoolean(SettingsStore.Key.WidgetHideAmounts)
 
     suspend fun background(): WidgetBackground = WidgetBackground.of(settings.getString(SettingsStore.Key.WidgetBackground))
