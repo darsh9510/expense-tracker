@@ -87,6 +87,7 @@ fun QuickAddScreen(
     val accounts by viewModel.accounts.collectAsStateWithLifecycle()
     val uses by viewModel.uses.collectAsStateWithLifecycle()
     val message by viewModel.message.collectAsStateWithLifecycle()
+    val line by viewModel.line.collectAsStateWithLifecycle()
     // Spec 12.1: a tick when Save works, a double buzz when it can't.
     val haptics = LocalHaptics.current
     LaunchedEffect(message) { if (message != null) haptics.perform(Feel.REJECT) }
@@ -132,6 +133,18 @@ fun QuickAddScreen(
                     )
                     IconButton(onClick = leave) { AppIconView(AppIcon.Close, "Close") }
                 }
+
+                // Type it (spec 15.2): "120 chai cash" fills in the fields below. The keyboard's mic works too.
+                androidx.compose.material3.OutlinedTextField(
+                    value = line,
+                    onValueChange = viewModel::typeLine,
+                    modifier = Modifier.fillMaxWidth().testTag("one-line"),
+                    singleLine = true,
+                    label = { Text("Type it") },
+                    placeholder = { Text("120 chai cash") },
+                    leadingIcon = { AppIconView(AppIcon.Edit, null) },
+                    shape = MaterialTheme.shapes.large,
+                )
 
                 BigAmountField(
                     value = f.amountText,

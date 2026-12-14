@@ -94,6 +94,25 @@ class QuickAddViewModel @Inject constructor(
         templates.countUse(id)
     }
 
+    private val _line = MutableStateFlow("")
+    /** What's typed in "Type it" (spec 15.2). */
+    val line: StateFlow<String> = _line.asStateFlow()
+    /** The form as it was before the first letter of the line, so each change of the line starts from it again. */
+    private var beforeLine: EntryForm? = null
+
+    /** One line, such as "120 chai cash", fills in the card live (spec 15.2). Nothing is saved until Save. */
+    fun typeLine(text: String) {
+        val base = beforeLine ?: _form.value ?: return
+        if (beforeLine == null) beforeLine = base
+        _line.value = text
+        if (text.isBlank()) { _form.value = base; beforeLine = null; return }
+        val read = com.darsh.expensetracker.feature.transactions.domain.OneLine.read(
+            text, categories.value, accounts.value.filter { !it.isArchived }.map { it.id to it.name },
+        )
+        _form.value = com.darsh.expensetracker.feature.transactions.domain.OneLine.apply(base, read)
+        _message.value = null
+    }
+
     fun update(change: (EntryForm) -> EntryForm) {
         _form.value = _form.value?.let(change)
         _message.value = null
