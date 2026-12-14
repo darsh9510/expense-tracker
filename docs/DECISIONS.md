@@ -9,6 +9,22 @@ Every important decision, newest first. Each entry says what was decided, why, a
 
 ---
 
+## D-77: How some v1.5 details were built
+**Date:** 14 December 2026 · **Status:** Active
+
+**Decision:** Small choices made while building v1.5, inside the approved specs:
+- **One-line add** sits in the quick add card as a "Type it" box above the amount. Each change to the line starts again from the card as it was before the first letter, so deleting a word undoes what it filled in. Names of up to three words are matched ("credit card").
+- **The template shortcut** adds the entry and opens Entries, where it glows. A template that can't be added as it is (an archived account or category) opens Add entry filled from it instead.
+- **The Quick Settings tile** is explained under Settings > Home screen. The "Add the tile for me" button shows only on Android 13 and later.
+- **Saved twice?** The line can be tapped to open the earlier entry only from the main Add entry page and only when there's one match. In the quick add card it's a plain line, because the card can open over other apps.
+- **Swipe an entry** has no "Move to Trash?" question. The 5-second Undo row replaces it, and leaving the page before then moves the entry to Trash at once. Rows that can't be added again (refunds, loans, balance fixes) only swipe left.
+
+**Why:** keep each feature light and in line with the rest of the app.
+
+**Affects:** specs 15.2 to 15.6.
+
+---
+
 ## D-76: v1.5 specs approved
 **Date:** 14 December 2026 · **Status:** Active
 

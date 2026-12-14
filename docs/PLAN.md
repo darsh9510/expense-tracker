@@ -763,7 +763,23 @@ Build choices are in D-69.
 | 15.6 | Swipe an entry | Left for Trash (with Undo), right for Add again |
 | 15.7 | Docs and release | Every doc matches the app; release v1.5 |
 
-Ideas U6 (fewer taps on Add entry) is already in the app: the amount is ready with the keyboard up, the last account is picked, and Save sits above the keyboard (specs 9.1, 9.8). So it has no spec.
+Build choices are in D-77.
+
+### Done when
+- [ ] Every v1.5 spec's checks pass on CI, and Darsh has tried each one on his phone.
+- [ ] The docs match the app (spec 15.7).
+
+### Your phone, on the v1.5 test APK
+
+- [ ] Safe to spend: tick two accounts in the sheet; Home and the Entries tile ("Available") show just those.
+- [ ] Quick add: type "120 chai cash" (use your own category and account names) and see the fields fill in; try the keyboard mic.
+- [ ] Hold the app icon: Transfer opens a Transfer form; your first widget template adds its entry.
+- [ ] Settings > Home screen > Add the tile for me; pull down the panel from WhatsApp and tap Add expense.
+- [ ] Add the same amount from the same account twice today: the second shows "Same as …".
+- [ ] Entries: swipe a row left (Undo brings it back), and right (Add again opens filled in). Swiping the month header still changes month.
+- [ ] Earlier phone checks still hold on the v1.5 APK.
+
+Idea U6 (fewer taps on Add entry) is already in the app: the amount is ready with the keyboard up, the last account is picked, and Save sits above the keyboard (specs 9.1, 9.8). So it has no spec.
 
 ---
 
