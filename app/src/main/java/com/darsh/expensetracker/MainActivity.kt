@@ -22,6 +22,8 @@ import com.darsh.expensetracker.feature.transactions.work.RecurringNotifier
 import com.darsh.expensetracker.reminders.ReminderNotifier
 import com.darsh.expensetracker.ui.AppShell
 import dagger.hilt.android.AndroidEntryPoint
+import androidx.lifecycle.lifecycleScope
+import kotlinx.coroutines.launch
 
 /** The app's only activity. It opens straight to the app shell (spec 7.8: no fingerprint lock). */
 @AndroidEntryPoint
@@ -80,6 +82,14 @@ class MainActivity : ComponentActivity() {
             )
             viewModel.openPrefill(prefill)
             intent.removeExtra(EXTRA_ENTRY_TYPE)
+            return
+        }
+        // The first widget template on the app icon (spec 15.3): adds it, then opens Entries where it glows.
+        intent?.getStringExtra(com.darsh.expensetracker.widget.TemplateShortcut.EXTRA_TEMPLATE)?.let { id ->
+            intent.removeExtra(com.darsh.expensetracker.widget.TemplateShortcut.EXTRA_TEMPLATE)
+            lifecycleScope.launch {
+                com.darsh.expensetracker.widget.TemplateShortcut.run(this@MainActivity, id)?.let { viewModel.openRoute(it) }
+            }
             return
         }
         // A reminder (spec 4.1) opens the screen it is about.

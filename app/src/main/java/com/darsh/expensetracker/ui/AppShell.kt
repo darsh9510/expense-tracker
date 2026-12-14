@@ -400,7 +400,8 @@ fun AppShell(viewModel: AppViewModel) {
             // Add entry or Transfer from an account's page, with that account chosen (spec 13.1).
             r.startsWith("$ROUTE_ENTRY_ACCOUNT:") || r.startsWith("$ROUTE_ENTRY_TRANSFER:") -> {
                 val transfer = r.startsWith("$ROUTE_ENTRY_TRANSFER:")
-                val id = r.substringAfter(":")
+                // From the app icon's Transfer shortcut (spec 15.3) there's no account: the last one used is picked.
+                val id = r.substringAfter(":").ifEmpty { null }
                 EntryScreen(
                     entryViewModel, entryId = null, onSaved = afterSave, onClose = { back() },
                     prefill = com.darsh.expensetracker.feature.transactions.domain.EntryPrefill(
