@@ -28,6 +28,18 @@
             android:excludeFromRecents="true"
             android:windowSoftInputMode="adjustResize" />
 
+        <!-- "Add expense" in the Quick Settings panel (spec 15.4). -->
+        <service
+            android:name=".quickadd.AddExpenseTile"
+            android:exported="true"
+            android:icon="@drawable/ic_tile_add"
+            android:label="@string/tile_add_expense"
+            android:permission="android.permission.BIND_QUICK_SETTINGS_TILE">
+            <intent-filter>
+                <action android:name="android.service.quicksettings.action.QS_TILE" />
+            </intent-filter>
+        </service>
+
         <!-- The app icons (D-36, D-58). Exactly one is turned on; Settings > Look > App icon switches them.
              android:enabled must match LauncherIcon.onByDefault. -->
         <activity-alias

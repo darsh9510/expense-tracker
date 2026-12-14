@@ -206,6 +206,7 @@ fun SettingsScreen(
         SectionHeading("Home screen")
         SettingsGroup {
             SettingsLink("Customize Home", AppIcon.Home, onOpenHomeLayout)
+            QuickTileRow()
         }
 
         val hideWidget by viewModel.widgetHideAmounts.collectAsStateWithLifecycle()
@@ -306,6 +307,29 @@ private fun StartupTimesRow() {
                 modifier = Modifier.padding(top = Spacing.xs),
             )
             com.darsh.expensetracker.core.common.StartupTimes.lines().forEach { Text(it, style = MaterialTheme.typography.bodyMedium) }
+        }
+    }
+}
+
+/**
+ * "Add expense" in the Quick Settings panel (spec 15.4): how to add the tile, and on Android 13 and later a button
+ * that asks Android to add it.
+ */
+@Composable
+private fun QuickTileRow() {
+    val context = androidx.compose.ui.platform.LocalContext.current
+    Column(Modifier.fillMaxWidth().padding(horizontal = Spacing.sm, vertical = Spacing.sm)) {
+        Text("Add expense in Quick Settings", style = MaterialTheme.typography.bodyLarge)
+        Text(
+            "Pull down from the top of the screen, tap the pencil, and drag Add expense into your tiles. Then you can add an entry from any app.",
+            style = MaterialTheme.typography.bodySmall,
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
+        )
+        if (com.darsh.expensetracker.quickadd.AddExpenseTile.canAsk) {
+            androidx.compose.material3.OutlinedButton(
+                onClick = { com.darsh.expensetracker.quickadd.AddExpenseTile.ask(context) },
+                modifier = Modifier.padding(top = Spacing.sm).testTag("add-quick-tile"),
+            ) { Text("Add the tile for me") }
         }
     }
 }
