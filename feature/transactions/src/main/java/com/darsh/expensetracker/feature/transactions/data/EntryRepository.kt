@@ -81,6 +81,10 @@ class EntryRepository @Inject constructor(
     private val history: HistoryDao,
     private val splits: SplitRepository,
 ) {
+    /** Entries already there that a new one would repeat (spec 15.5). Times as "13:10", or null. */
+    suspend fun sameAs(key: com.darsh.expensetracker.feature.transactions.domain.SavedTwice.Key): List<com.darsh.expensetracker.core.database.dao.EntryListRow> =
+        dao.sameAs(key.type, key.amountPaise, key.accountId, key.date)
+
     /** How often each category was used by [type] entries in the last 90 days (spec 9.8: most used first). */
     suspend fun categoryUse(type: EntryType, today: LocalDate = LocalDate.now()): Map<String, Int> =
         dao.categoryUse(today.minusDays(90).toString(), type.name).associate { it.categoryId to it.uses }

@@ -120,6 +120,8 @@ fun EntryScreen(
     refundOf: String? = null,
     onAddRefund: (expenseId: String) -> Unit = {},
     onOpenHistory: (entryId: String) -> Unit = {},
+    /** Opens an earlier entry from the "Saved twice?" line (spec 15.5). Null leaves the line plain. */
+    onOpenEntry: ((String) -> Unit)? = null,
     onMakeRecurring: ((RecurringStart) -> Unit)? = null,
     /** Opened from a "Remind me" notification: (rule id, date) to fill the entry from (spec 2.7). */
     fromRule: Pair<String, String>? = null,
@@ -290,6 +292,14 @@ fun EntryScreen(
                 modifier = Modifier.padding(vertical = Spacing.lg).focusRequester(amountFocus),
                 sums = template == null,
             )
+            // Saved twice? (spec 15.5): never stops Save.
+            val twice by viewModel.savedTwice.collectAsStateWithLifecycle()
+            if (template == null) twice?.let { (text, id) ->
+                com.darsh.expensetracker.core.designsystem.SavedTwiceNote(
+                    text, onOpen = if (id != null && onOpenEntry != null) ({ onOpenEntry(id) }) else null,
+                    modifier = Modifier.padding(bottom = Spacing.sm),
+                )
+            }
 
             // 2. Category: one row saying what's chosen, the four most used right under it, all of them in a sheet.
             val kind = form.type.categoryKind

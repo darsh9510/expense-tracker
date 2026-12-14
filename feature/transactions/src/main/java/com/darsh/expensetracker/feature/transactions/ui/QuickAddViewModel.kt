@@ -19,6 +19,9 @@ import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.flow.distinctUntilChanged
+import kotlinx.coroutines.flow.map
+import kotlinx.coroutines.flow.mapLatest
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
 import java.time.LocalTime
@@ -49,6 +52,23 @@ class QuickAddViewModel @Inject constructor(
     /** Set when the date is before the account's opening date (spec 10.1). */
     val openingClash: StateFlow<OpeningDates.Clash?> =
         combine(_form, accounts) { f, list -> f?.let { openingClash(it, list) } }
+            .stateIn(viewModelScope, SharingStarted.Eagerly, null)
+
+    /** Saved twice? (spec 15.5): the line, when this new entry repeats one already there. */
+    @OptIn(kotlinx.coroutines.ExperimentalCoroutinesApi::class)
+    val savedTwice: StateFlow<String?> =
+        _form.map { f -> f?.let { com.darsh.expensetracker.feature.transactions.domain.SavedTwice.keyOf(it, editing = false) } }
+            .distinctUntilChanged()
+            .mapLatest { key ->
+                if (key == null) return@mapLatest null
+                val earlier = entries.sameAs(key).map { r ->
+                    com.darsh.expensetracker.feature.transactions.domain.SavedTwice.Earlier(
+                        r.id, r.amountPaise, r.subcategoryName ?: r.categoryName,
+                        r.time?.let { t -> runCatching { com.darsh.expensetracker.core.common.ClockStyle.time(LocalTime.parse(t)) }.getOrNull() },
+                    )
+                }
+                com.darsh.expensetracker.feature.transactions.domain.SavedTwice.line(earlier, java.time.LocalDate.parse(key.date), java.time.LocalDate.now())
+            }
             .stateIn(viewModelScope, SharingStarted.Eagerly, null)
 
     fun useOpeningDate() {

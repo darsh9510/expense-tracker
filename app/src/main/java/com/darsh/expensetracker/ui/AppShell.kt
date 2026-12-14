@@ -455,6 +455,8 @@ fun AppShell(viewModel: AppViewModel) {
             r == ROUTE_ENTRY_NEW -> EntryScreen(
                 entryViewModel, entryId = null, onSaved = afterSave, onClose = { route = null }, onMakeRecurring = makeRecurring, addAnother = true,
                 onLendOrBorrow = { route = "$ROUTE_LOAN_NEW::lend" },
+                // Saved twice? (spec 15.5): the line opens the earlier entry.
+                onOpenEntry = { id -> route = "$ROUTE_OPEN:$id" },
             )
             // Paid on Coming up for a "Remind me" rule (spec 14.3): the entry filled from the rule, then the rule moves on.
             r.startsWith("$ROUTE_RULE_PAY:") -> {
