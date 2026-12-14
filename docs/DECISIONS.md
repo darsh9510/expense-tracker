@@ -9,6 +9,34 @@ Every important decision, newest first. Each entry says what was decided, why, a
 
 ---
 
+## D-76: v1.5 specs approved
+**Date:** 14 December 2026 · **Status:** Active
+
+**Decision:** Darsh approved specs 15.2 to 15.7 as written ("Okay works", 14 December 2026). One-line add (15.2) matches only the words you type against your own category, subcategory and account names, and never guesses from past entries.
+
+**Why:** approval before building (How we work, step 1).
+
+**Affects:** `specs/v1.5/`.
+
+---
+
+## D-75: Releases v1.5 to v1.8
+**Date:** 14 December 2026 · **Status:** Active
+
+**Decision:** Darsh picked every idea in the "v1.5 ideas" research doc (features N1 to N12, nicer-to-use U1 to U10) and OK'd this split:
+- **v1.5 Faster to add:** 15.1 Safe to spend for chosen accounts (D-73), N3 type one line to add, N4 more icon shortcuts, N5 Quick Settings tile, N9 saved twice, U2 swipe an entry. U6 (fewer taps on Add entry) is already in the app, so it gets no spec. N4 only adds Transfer and a template, since Add expense, Add income and Search are already there (spec 9.1).
+- **v1.6 Calmer screens:** U1 sheets for every Home card, U3 numbers that count up, U4 arrows with colours, U5 kinder wording, U7 steady loading, U8 wallpaper colours, U9 Reports in tabs, U10 empty pages, N6 logging streak.
+- **v1.7 Plan the year:** N1 month starts on payday, N2 yearly costs saved monthly, N8 one overall budget, N10 bank charges, N11 GST, N7 year in review.
+- **v1.8 Partner mode:** N12. It needs a second sign-in and shared data in the cloud.
+
+Uploading a bank statement in Settings, to tick rows to add as entries, was asked by Darsh and then left for **Later** (14 December 2026).
+
+**Why:** too many ideas for one release. Each release stays small and is a safe point to go back to. The adding-speed ideas come first because they help every day.
+
+**Affects:** PLAN.md (release overview, v1.5, Backlog, Later), README (Later).
+
+---
+
 ## D-74: "Available" on the Entries tile
 **Date:** 13 December 2026 · **Status:** Active
 

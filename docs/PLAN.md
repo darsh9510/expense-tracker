@@ -109,6 +109,10 @@ Each numbered feature in a release goes through these steps on its own. A releas
 | v1.2 | Quicker every day | Add entries faster, find things easily, and feel the app respond (D-59). |
 | v1.3 | Know where you stand | Account and category pages, fix a balance, how this month compares, a weekly recap, catch up missed days, change many entries (D-59, D-65). |
 | v1.4 | Plan and people | Budget pace and carry-over (database version 5), Paid from Coming up, chasing and sharing splits (D-59, D-68). |
+| v1.5 | Faster to add | Safe to spend for the accounts you choose, type one line to add, more icon shortcuts, a Quick Settings tile, a "saved twice?" check, swipe an entry (D-75). |
+| v1.6 | Calmer screens | Sheets for every Home card, numbers that count up, arrows with colours, kinder wording, steady loading, wallpaper colours, Reports in tabs, clearer empty pages, a logging streak (D-75). |
+| v1.7 | Plan the year | Month starts on payday, yearly costs saved monthly, one overall budget, bank charges, GST, your year in review (D-75). |
+| v1.8 | Partner mode | Share chosen accounts and budgets with one other person (D-75). |
 
 ---
 
@@ -745,6 +749,24 @@ Build choices are in D-69.
 
 ---
 
+## v1.5 Faster to add
+
+**Goal:** part 1 of the ideas Darsh picked on 13 and 14 Dec 2026 (D-75): fewer taps to add an entry, and Safe to spend for the accounts you spend from. Specs in `specs/v1.5/` (15.1 to 15.7). 15.1 was approved and built first (D-73, D-74).
+
+| Spec | Feature | Outcome |
+|---|---|---|
+| 15.1 | Safe to spend for chosen accounts | Tick All accounts or only some; Home and Entries show that figure |
+| 15.2 | Type one line to add | "120 chai cash" fills in the quick add card |
+| 15.3 | More icon shortcuts | Transfer and your first widget template on the app icon |
+| 15.4 | Quick Settings tile | Add expense from the pull-down panel in any app |
+| 15.5 | Saved twice? | A line in the form when the same entry is already there |
+| 15.6 | Swipe an entry | Left for Trash (with Undo), right for Add again |
+| 15.7 | Docs and release | Every doc matches the app; release v1.5 |
+
+Ideas U6 (fewer taps on Add entry) is already in the app: the amount is ready with the keyboard up, the last account is picked, and Save sits above the keyboard (specs 9.1, 9.8). So it has no spec.
+
+---
+
 ## Done when, checked again
 
 Every earlier *Done when* line (v0.2 to v0.9), sorted into what an automatic test checks on every change and what needs your phone. The automatic ones are ticked in their release above.
@@ -824,6 +846,8 @@ New ideas that come up while building go here, never into the feature being buil
 | 11 Dec 2026 | Home sections you can choose and put in your own order: show or hide each card (safe to spend, accounts, where it went, upcoming bills, and so on) and drag them up or down. Each card's contents can be set too (Darsh). | v1.1, spec 11.2 (Darsh) |
 | 12 Dec 2026 | Ease-of-use ideas from a walk through every screen and research into what people want from expense trackers (A1 to H2), plus Darsh's own: templates on the widget that he picks, and a livelier daily reminder. | v1.2, v1.3 and v1.4 (D-59) |
 | 12 Dec 2026 | Hide amounts inside the app (E2) and importing a bank statement file (K1). | Not picked by Darsh |
+| 13 Dec 2026 | Ideas from research into what people want and nicer screens: N1 to N12 and U1 to U10 (all picked by Darsh). | v1.5 to v1.8 (D-75) |
+| 14 Dec 2026 | Upload a bank statement in Settings and tick the rows to add as entries. | Later (Darsh, D-75) |
 
 ---
 
@@ -895,5 +919,5 @@ Every requirement in `README.md`, and the release that delivers it.
 
 ## Later and out of scope
 
-- **Later (after v1.0):** nothing at the moment.
+- **Later:** uploading a bank statement in Settings to pick rows to add as entries (Darsh, 14 Dec 2026, D-75).
 - **Out of scope:** automatic reading of bank SMS messages (D-54: Play Protect blocks the app when it asks for SMS permission), receipt photos, debt simplification, automatic category suggestions, XIRR, LLM market analysis.

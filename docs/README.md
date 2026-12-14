@@ -131,7 +131,7 @@ This file is the reference for the app's functional requirements. Requirements w
 
 ## Later
 
-- Nothing at the moment. (Automatic reading of bank SMS messages was dropped on 11 December 2026: Play Protect blocks installing the app when it asks for SMS permission. See D-54.)
+- Upload a bank statement in Settings and tick the rows to add as entries (Darsh, 14 December 2026). (Automatic reading of bank SMS messages was dropped on 11 December 2026: Play Protect blocks installing the app when it asks for SMS permission. See D-54.)
 
 ## Out of scope
 
