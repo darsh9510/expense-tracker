@@ -9,6 +9,17 @@ Every important decision, newest first. Each entry says what was decided, why, a
 
 ---
 
+## D-76: v1.5 specs approved
+**Date:** 14 December 2026 · **Status:** Active
+
+**Decision:** Darsh approved specs 15.2 to 15.7 as written ("Okay works", 14 December 2026). One-line add (15.2) matches only the words you type against your own category, subcategory and account names, and never guesses from past entries.
+
+**Why:** approval before building (How we work, step 1).
+
+**Affects:** `specs/v1.5/`.
+
+---
+
 ## D-75: Releases v1.5 to v1.8
 **Date:** 14 December 2026 · **Status:** Active
 
