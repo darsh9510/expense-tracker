@@ -35,9 +35,12 @@ This file is the reference for the app's functional requirements. Requirements w
   - Each account has an opening balance and a live balance.
 - **Recurring entries** and **quick templates**. Templates can be made from scratch or from an entry.
 - **Add again:** a new entry filled in like an existing one, dated now. Press and hold any entry in a list for Add again, Edit, Select and Move to Trash.
+- **Swipe an entry:** swipe a row left to move it to Trash (with Undo for 5 seconds), or right to add it again.
 - **Change many at once:** Select several entries and change their category, account or tags, or move them to Trash, together.
 - **Catch up missed days:** Home says "Nothing added on Tue and Wed" with a tap to add for that day.
 - **Faster typing:** sums in the amount box (120 + 45 + 30), and Save and add another for catching up on several spends.
+- **Type one line:** in quick add, type "120 chai cash" (or say it with the keyboard mic) and the amount, category, account and note fill in from your own names. Nothing is guessed.
+- **Saved twice?** A new entry with the same amount, account and day as one already there gets a line saying so. It never stops Save.
 - After saving, the entry glows softly where it lands, instead of a pop-up.
 - **Edit history**. Deleted entries can be brought back from Trash. No pop-up messages (removed 11 December 2026).
 - **Trash** with restore and permanent delete.
@@ -117,6 +120,8 @@ This file is the reference for the app's functional requirements. Requirements w
 
 - Offline first, with cloud sync after Google sign-in.
 - Home screen widget and quick add. Up to 4 templates of your choice as one-tap buttons on the widget.
+- Press and hold the app icon for Add expense, your first widget template, Add income, Transfer and Search.
+- An Add expense tile in the Quick Settings panel, to add an entry from any app.
 - Accounts, Subscriptions, Income, Investments, Recurring and Templates as shortcuts at the top of Plan.
 - Back always returns to the page you came from. Swipe Entries sideways to change month.
 - Small vibrations when saving, turning a wheel or moving a card, with a switch to turn them off.

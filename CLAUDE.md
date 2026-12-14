@@ -28,6 +28,8 @@ The requirements are in `docs/README.md`. Darsh also keeps copies of these docs 
 - Choosing many entries (spec 13.8): `EntrySelection` in `core:designsystem` is turned on only for Entries, search, the account page and the category page; each of those calls `OfferForSelection(ids)` for Select all. Changes run through `BulkEditor` (one database transaction).
 - Coming up rows (spec 14.3): each feature's `UpcomingSource` sets `payRoute` for the Paid button; `UpcomingPay.firstOnly` keeps it on the soonest date of each bill.
 - Notification buttons (spec 14.4): `Notice.actions`; a button with `inBackground` goes to `NoticeActionReceiver` in `app/reminders` instead of opening the app.
+- One-line add (spec 15.2): `OneLine` in `feature:transactions` domain matches only the user's own category, subcategory and account names, never past entries.
+- Swiping entry rows (spec 15.6) lives in `EntryHold`: a swipe to Trash waits 5 seconds for Undo, then calls `EntryActions.moveToTrash`.
 - Feedback is a vibration through `LocalHaptics` (respects the Settings switch, spec 12.1), never a pop-up.
 
 ## Hard rules
