@@ -75,6 +75,10 @@ interface TransactionDao {
     @Query("SELECT * FROM transactions WHERE id = :id")
     suspend fun get(id: String): TransactionEntity?
 
+    /** Entries not in Trash with the same type, amount, account and day (spec 15.5, "Saved twice?"). */
+    @Query(ROW_COLUMNS + " WHERE t.is_deleted = 0 AND t.type = :type AND t.amount_paise = :amountPaise AND t.account_id = :accountId AND t.date = :date" + ROW_ORDER)
+    suspend fun sameAs(type: String, amountPaise: Long, accountId: String, date: String): List<EntryListRow>
+
     /**
      * Removes an entry for good. Only used to undo saving a brand-new entry straight away,
      * before it was ever shown anywhere else. Everything else goes to Trash instead.

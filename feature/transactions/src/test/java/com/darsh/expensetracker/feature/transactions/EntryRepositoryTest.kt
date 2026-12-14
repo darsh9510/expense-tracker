@@ -58,6 +58,18 @@ class EntryRepositoryTest {
     private fun form(amount: String, account: String = "cash", type: EntryType = EntryType.EXPENSE) =
         EntryForm(type = type, amountText = amount, categoryId = "cat_food", accountId = account, date = "2026-12-05")
 
+    /** Spec 15.5: the same type, amount, account and day; Trash doesn't count. */
+    @Test fun sameAsFindsTheEarlierEntryButNotOneInTrash() = runTest {
+        val first = repo.save(null, form("450")).getOrThrow()
+        val key = com.darsh.expensetracker.feature.transactions.domain.SavedTwice.keyOf(form("450"), editing = false)!!
+        assertEquals(listOf(first.id), repo.sameAs(key).map { it.id })
+        assertTrue(repo.sameAs(key.copy(amountPaise = 451_00)).isEmpty())
+        assertTrue(repo.sameAs(key.copy(date = "2026-12-04")).isEmpty())
+        assertTrue(repo.sameAs(key.copy(accountId = "bank")).isEmpty())
+        repo.moveToTrash(first.id)
+        assertTrue(repo.sameAs(key).isEmpty())
+    }
+
     @Test fun anExpenseOf250OnCashLowersCashBy250() = runTest {
         val saved = repo.save(null, form("250")).getOrThrow()
         assertEquals(750_00L, balance("cash"))

@@ -152,6 +152,9 @@ fun QuickAddScreen(
                     modifier = Modifier.focusRequester(amountFocus),
                     sums = true,
                 )
+                // Saved twice? (spec 15.5): never stops Save.
+                val twice by viewModel.savedTwice.collectAsStateWithLifecycle()
+                twice?.let { com.darsh.expensetracker.core.designsystem.SavedTwiceNote(it, onOpen = null) }
 
                 // Your eight most used categories; "All categories" opens the rest.
                 val groups = QuickAdd.topCategories(categories, uses[f.type].orEmpty(), f.type)

@@ -39,6 +39,8 @@ import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.flow.distinctUntilChanged
+import kotlinx.coroutines.flow.mapLatest
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
 import java.time.LocalDate
@@ -152,6 +154,29 @@ class EntryViewModel @Inject constructor(
     private val _loadedId = MutableStateFlow<String?>(LOADING)
     /** Which entry the form holds: null for a new one. Screens wait for this before showing the form. */
     val loadedId: StateFlow<String?> = _loadedId.asStateFlow()
+
+    /**
+     * Saved twice? (spec 15.5): the line for a new entry that repeats one already there, and that entry's id when
+     * there's just one (tapping the line opens it). Null when nothing matches.
+     */
+    @OptIn(kotlinx.coroutines.ExperimentalCoroutinesApi::class)
+    val savedTwice: StateFlow<Pair<String, String?>?> =
+        combine(_form, _loadedId) { f, loaded -> com.darsh.expensetracker.feature.transactions.domain.SavedTwice.keyOf(f, editing = loaded != null) }
+            .distinctUntilChanged()
+            .mapLatest { key ->
+                if (key == null) return@mapLatest null
+                val rows = entries.sameAs(key)
+                val earlier = rows.map { r ->
+                    com.darsh.expensetracker.feature.transactions.domain.SavedTwice.Earlier(
+                        r.id, r.amountPaise, r.subcategoryName ?: r.categoryName,
+                        r.time?.let { t -> runCatching { com.darsh.expensetracker.core.common.ClockStyle.time(LocalTime.parse(t)) }.getOrNull() },
+                    )
+                }
+                com.darsh.expensetracker.feature.transactions.domain.SavedTwice.line(earlier, java.time.LocalDate.parse(key.date), java.time.LocalDate.now())
+                    ?.let { it to rows.singleOrNull()?.id }
+            }
+            .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), null)
+
 
     val hasChanges: Boolean get() = _form.value != opened
 
