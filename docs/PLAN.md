@@ -789,6 +789,7 @@ Idea U6 (fewer taps on Add entry) is already in the app: the amount is ready wit
 | Spec | Feature | Outcome |
 |---|---|---|
 | 16.1 | Add entries from a statement file | Settings > Your data > Add from a statement: any CSV, Excel or JSON; match columns once, tick rows, Add |
+| 16.3 | Bank formats and your own formats | HDFC, SBI, PNB and ICICI built in; save any file's matching as your own format; old .xls and SBI's locked Excel read |
 | 16.2 | Docs and release | Every doc matches the app; release v1.6 |
 
 ### Done when
@@ -799,6 +800,9 @@ Build choices are in D-80.
 
 ### Your phone, on the v1.6 test APK
 
+- [ ] Settings > Your data > Add from a statement: tap your bank (HDFC, SBI, PNB or ICICI), pick its account, pick the statement you downloaded (Excel or CSV): the tick list opens straight away. SBI asks for the file's password.
+- [ ] Another file: pick your own payments file (JSON), turn on Save as a format and call it "My payments file". Next time it's in the list.
+- [ ] Home on a new phone: the empty Latest card's "Add your first entry" opens Add entry (issue 162).
 - [ ] Settings > Your data > Add from a statement: pick your own payments file (JSON). The columns are filled in; Next.
 - [ ] Match SBI and PNB to your accounts and each category (try Transfer to for "Own account transfer", and Skip for one). Show the rows.
 - [ ] Rows you already have in the app are unticked and say "Already in the app". Add one month, then see it in Entries and Reports.

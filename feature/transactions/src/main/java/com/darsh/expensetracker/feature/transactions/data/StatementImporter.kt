@@ -14,6 +14,8 @@ import com.darsh.expensetracker.feature.transactions.domain.StatementRow
 import com.darsh.expensetracker.feature.transactions.domain.StatementRows
 import dagger.hilt.android.qualifiers.ApplicationContext
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.withContext
 import java.time.LocalDate
 import javax.inject.Inject
@@ -29,7 +31,7 @@ class StatementImporter @Inject constructor(
     private val settings: SettingsStore,
 ) {
     /** Reads the file the user picked. Files over [MAX_BYTES] are refused. */
-    suspend fun read(uri: Uri): StatementRead = withContext(Dispatchers.IO) {
+    suspend fun read(uri: Uri, password: String? = null): StatementRead = withContext(Dispatchers.Default) {
         runCatching {
             val bytes = context.contentResolver.openInputStream(uri)?.use { input ->
                 val out = java.io.ByteArrayOutputStream()
@@ -44,7 +46,7 @@ class StatementImporter @Inject constructor(
                 }
                 out.toByteArray()
             } ?: return@runCatching StatementRead.Unreadable
-            StatementFile.read(bytes)
+            StatementFile.read(bytes, password)
         }.getOrDefault(StatementRead.Unreadable)
     }
 
@@ -56,6 +58,15 @@ class StatementImporter @Inject constructor(
     }.getOrNull() ?: "Statement"
 
     suspend fun memories(): Map<String, StatementMemory> = StatementRows.decode(settings.getString(SettingsStore.Key.StatementLayouts))
+
+    fun observeMemories(): Flow<Map<String, StatementMemory>> = settings.observeString(SettingsStore.Key.StatementLayouts).map(StatementRows::decode)
+
+    /** Changes the remembered choices: a bank's account, a saved format's name, or deleting one (spec 16.3). */
+    suspend fun change(block: (MutableMap<String, StatementMemory>) -> Unit) {
+        val all = memories().toMutableMap()
+        block(all)
+        settings.set(SettingsStore.Key.StatementLayouts, StatementRows.encode(all))
+    }
 
     suspend fun remember(header: List<String>, memory: StatementMemory) {
         val all = memories().toMutableMap()

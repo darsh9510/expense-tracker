@@ -14,25 +14,44 @@ data class StatementTable(val header: List<String>, val rows: List<List<String>>
 /** What came of reading a file. */
 sealed interface StatementRead {
     data class Read(val table: StatementTable) : StatementRead
-    /** An old Excel (.xls) or a PDF: the user saves it as CSV or .xlsx first. */
+    /** A PDF: the user downloads the Excel or CSV statement instead. */
     data class Unsupported(val kind: String) : StatementRead
     data object Unreadable : StatementRead
+    /** A password-protected Excel file, such as SBI's (spec 16.3): ask for the password. */
+    data object Locked : StatementRead
+    data object WrongPassword : StatementRead
 }
 
 /** Reads CSV, Excel (.xlsx) and JSON files (spec 16.1). Plain Kotlin and java.*, so it is checked without a phone. */
 object StatementFile {
     /** How far down a bank's account details can go before the row of column names. */
-    const val HEADER_SEARCH = 30
+    const val HEADER_SEARCH = 40
 
-    fun read(bytes: ByteArray): StatementRead {
-        if (bytes.size >= 4 && bytes[0] == 0xD0.toByte() && bytes[1] == 0xCF.toByte()) return StatementRead.Unsupported("an old Excel file (.xls)")
+    /** Reads a file; [password] opens a locked Excel file (never kept). */
+    fun read(bytes: ByteArray, password: String? = null): StatementRead {
         if (bytes.size >= 4 && String(bytes, 0, 4, Charsets.ISO_8859_1) == "%PDF") return StatementRead.Unsupported("a PDF")
+        if (StatementOffice.isCompound(bytes)) {
+            val cfb = runCatching { StatementOffice.Cfb(bytes) }.getOrNull() ?: return StatementRead.Unreadable
+            val grid = if (StatementOffice.isLocked(cfb)) {
+                if (password == null) return StatementRead.Locked
+                val opened = try { StatementOffice.unlock(cfb, password) } catch (_: StatementOffice.WrongPassword) { return StatementRead.WrongPassword } catch (_: Exception) { return StatementRead.Unreadable }
+                runCatching { xlsx(opened) }.getOrNull()
+            } else {
+                (cfb.stream("Workbook") ?: cfb.stream("Book"))?.let { wb -> runCatching { StatementOffice.xls(wb) }.getOrNull() }
+            }
+            return grid?.let(::table)?.let { StatementRead.Read(it) } ?: StatementRead.Unreadable
+        }
         val grid: List<List<String>>? = runCatching {
             if (bytes.size >= 2 && bytes[0] == 'P'.code.toByte() && bytes[1] == 'K'.code.toByte()) xlsx(bytes)
             else {
                 val text = String(bytes, Charsets.UTF_8).removePrefix("\uFEFF")
                 val start = text.trimStart().firstOrNull()
-                if (start == '[' || start == '{') json(text) else csv(text)
+                when (start) {
+                    '[', '{' -> json(text)
+                    // "Excel" files that are really a web page table.
+                    '<' -> StatementOffice.html(text)
+                    else -> csv(text)
+                }
             }
         }.getOrNull()
         val table = grid?.let(::table) ?: return StatementRead.Unreadable

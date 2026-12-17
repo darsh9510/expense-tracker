@@ -32,6 +32,8 @@ sealed interface StatementChoice {
 /** The choices remembered for one set of column names (spec 16.1, setting `statement_layouts`). */
 data class StatementMemory(
     val layout: StatementLayout,
+    /** Set when the user saved these choices as their own format (spec 16.3), such as "My payments file". */
+    val name: String? = null,
     /** Account column value (by [StatementColumns.key]) to account id. */
     val banks: Map<String, String> = emptyMap(),
     /** The account for the whole file, when there is no Account column. */
@@ -214,6 +216,13 @@ object StatementRows {
     /** The key a file's memory is kept under: its column names, sorted. */
     fun memoryKey(header: List<String>): String = header.map(StatementColumns::key).filter { it.isNotEmpty() }.sorted().joinToString(",")
 
+    /** The key a bank's account is kept under (spec 16.3). */
+    fun bankKey(bank: StatementBank) = "bank:${bank.name}"
+
+    /** The user's own saved formats (spec 16.3): (key, name), by name. */
+    fun formats(all: Map<String, StatementMemory>): List<Pair<String, String>> =
+        all.mapNotNull { (k, m) -> m.name?.takeIf { it.isNotBlank() && !k.startsWith("bank:") }?.let { k to it } }.sortedBy { it.second.lowercase() }
+
     fun decode(text: String): Map<String, StatementMemory> {
         if (text.isBlank()) return emptyMap()
         val root = runCatching { Json.parse(text) as? Map<*, *> }.getOrNull() ?: return emptyMap()
@@ -226,7 +235,7 @@ object StatementRows {
         "date" to m.layout.date, "way" to m.layout.way.name, "amount" to m.layout.amount, "debit" to m.layout.debit,
         "credit" to m.layout.credit, "flag" to m.layout.flag, "in" to m.layout.inValues.toList(),
         "description" to m.layout.description, "extra" to m.layout.extra, "account" to m.layout.account, "category" to m.layout.category,
-        "banks" to m.banks, "one" to m.oneAccount,
+        "banks" to m.banks, "one" to m.oneAccount, "name" to m.name,
         "categories" to m.categories.mapValues { (_, c) ->
             when (c) {
                 is StatementChoice.Category -> if (c.subcategoryId == null) "cat:${c.categoryId}" else "cat:${c.categoryId}/${c.subcategoryId}"
@@ -255,6 +264,6 @@ object StatementRows {
             }
             c?.let { k.toString() to it }
         }?.toMap().orEmpty()
-        return StatementMemory(layout, banks, o["one"] as? String, cats)
+        return StatementMemory(layout, o["name"] as? String, banks, o["one"] as? String, cats)
     }
 }

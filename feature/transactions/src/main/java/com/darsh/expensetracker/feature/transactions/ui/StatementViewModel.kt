@@ -10,6 +10,7 @@ import com.darsh.expensetracker.feature.transactions.data.EntryRepository
 import com.darsh.expensetracker.feature.transactions.data.StatementImporter
 import com.darsh.expensetracker.feature.transactions.domain.CategoryItem
 import com.darsh.expensetracker.feature.transactions.domain.CategoryKind
+import com.darsh.expensetracker.feature.transactions.domain.StatementBank
 import com.darsh.expensetracker.feature.transactions.domain.StatementChoice
 import com.darsh.expensetracker.feature.transactions.domain.StatementColumns
 import com.darsh.expensetracker.feature.transactions.domain.StatementLayout
@@ -33,14 +34,26 @@ import kotlinx.coroutines.withContext
 import javax.inject.Inject
 
 /** The steps of Add from a statement (spec 16.1). */
-enum class StatementStep { PICK, READING, COLUMNS, VALUES, LIST, ADDING, DONE }
+enum class StatementStep { PICK, BANK_ACCOUNT, PASSWORD, READING, COLUMNS, VALUES, LIST, ADDING, DONE }
+
+/** Where the file comes from (spec 16.3): a bank built in, one of the user's saved formats, or any file. */
+sealed interface StatementSource {
+    data class Bank(val bank: StatementBank) : StatementSource
+    data class Format(val key: String, val name: String) : StatementSource
+    data object Any : StatementSource
+}
 
 /** A change made to one row in its sheet: only for this row. */
 data class StatementRowEdit(val choice: StatementChoice? = null, val accountId: String? = null, val note: String? = null)
 
 data class StatementState(
     val step: StatementStep = StatementStep.PICK,
+    val source: StatementSource = StatementSource.Any,
     val fileName: String = "",
+    /** The file didn't match the bank or format picked; it can still be matched by hand. */
+    val mismatch: Boolean = false,
+    /** Saving the matching as the user's own format, with this name (spec 16.3); null means not saving. */
+    val saveAs: String? = null,
     /** The line under the button on the first page: why a file couldn't be read. */
     val message: String? = null,
     val table: StatementTable? = null,
@@ -79,20 +92,82 @@ class StatementViewModel @Inject constructor(
 
     val categories: StateFlow<List<CategoryItem>> = categoryRepo.observe().stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), emptyList())
     val accounts: StateFlow<List<AccountWithBalance>> = entryRepo.observeAccounts().stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), emptyList())
+    val memories: StateFlow<Map<String, StatementMemory>> = importer.observeMemories().stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), emptyMap())
+
+    /** The file being opened, kept while its password is asked for. Never the password itself. */
+    private var pendingUri: Uri? = null
 
     /** Back to the first page, for a new file. */
-    fun reset() { _state.value = StatementState() }
+    fun reset() { pendingUri = null; _state.value = StatementState() }
 
-    fun open(uri: Uri) {
-        _state.value = StatementState(step = StatementStep.READING, fileName = importer.name(uri))
+    /** The account a bank's statements belong to, or null (spec 16.3). */
+    fun bankAccount(bank: StatementBank): String? =
+        memories.value[StatementRows.bankKey(bank)]?.oneAccount?.takeIf { id -> accounts.value.any { it.id == id } }
+
+    /** Picked a bank, format or Another file: remembered until the file comes back from the picker. */
+    fun begin(source: StatementSource) = _state.update { StatementState(source = source) }
+
+    /** A bank without an account yet: ask which account first. */
+    fun askBankAccount(bank: StatementBank) = _state.update { StatementState(step = StatementStep.BANK_ACCOUNT, source = StatementSource.Bank(bank)) }
+
+    fun setBankAccount(bank: StatementBank, accountId: String) {
+        viewModelScope.launch { importer.change { it[StatementRows.bankKey(bank)] = StatementMemory(StatementLayout(), oneAccount = accountId) } }
+        _state.update { it.copy(step = StatementStep.PICK) }
+    }
+
+    fun renameFormat(key: String, name: String) = viewModelScope.launch {
+        importer.change { all -> all[key]?.let { all[key] = it.copy(name = name.trim().ifEmpty { null }) } }
+    }
+
+    fun deleteFormat(key: String) = viewModelScope.launch { importer.change { it.remove(key) } }
+
+    fun open(uri: Uri, password: String? = null) {
+        pendingUri = uri
+        val source = _state.value.source
+        _state.value = StatementState(step = StatementStep.READING, source = source, fileName = importer.name(uri))
         viewModelScope.launch {
-            when (val r = importer.read(uri)) {
-                is StatementRead.Unsupported -> _state.value = StatementState(message = "This is ${r.kind}. Save or download it as CSV or Excel (.xlsx) first, then pick it here.")
-                StatementRead.Unreadable -> _state.value = StatementState(message = "This file couldn't be read. It needs a date column and an amount column.")
-                is StatementRead.Read -> loaded(r.table)
+            when (val r = importer.read(uri, password)) {
+                is StatementRead.Unsupported -> _state.value = StatementState(source = source, message = "This is ${r.kind}. Download the Excel or CSV statement instead, then pick it here.")
+                StatementRead.Unreadable -> _state.value = StatementState(source = source, message = "This file couldn't be read. It needs a date column and an amount column.")
+                StatementRead.Locked -> _state.update { it.copy(step = StatementStep.PASSWORD) }
+                StatementRead.WrongPassword -> _state.update { it.copy(step = StatementStep.PASSWORD, message = "That password didn't open the file.") }
+                is StatementRead.Read -> { pendingUri = null; fromSource(source, r.table) }
             }
         }
     }
+
+    /** The password for a locked file (SBI). Used once to open it, never saved. */
+    fun unlock(password: String) { pendingUri?.let { open(it, password) } }
+
+    private suspend fun fromSource(source: StatementSource, table: StatementTable) {
+        when (source) {
+            is StatementSource.Bank -> {
+                val layout = source.bank.layout(table)
+                if (layout == null) { mismatch(table, "This doesn't look like a ${source.bank.label} statement."); return }
+                val saved = importer.memories()
+                val account = saved[StatementRows.bankKey(source.bank)]?.oneAccount
+                val categories = saved[StatementRows.memoryKey(table.header)]?.categories.orEmpty()
+                _state.update { it.copy(table = table, memory = StatementMemory(layout, oneAccount = account, categories = categories)) }
+                toValues(skipIfMatched = true)
+            }
+            is StatementSource.Format ->
+                if (StatementRows.memoryKey(table.header) != source.key) mismatch(table, "This file's columns aren't the same as ${source.name}.")
+                else loaded(table)
+            StatementSource.Any -> loaded(table)
+        }
+    }
+
+    private fun mismatch(table: StatementTable, line: String) =
+        _state.update { it.copy(step = StatementStep.PICK, table = table, mismatch = true, message = line) }
+
+    /** "Match the columns myself" after a file didn't match its bank or format. */
+    fun matchMyself() = _state.update { s ->
+        val t = s.table ?: return@update s
+        s.copy(step = StatementStep.COLUMNS, source = StatementSource.Any, mismatch = false, message = null, memory = StatementMemory(StatementColumns.guess(t)))
+    }
+
+    /** Save as a format (spec 16.3): on with a name, or off with null. */
+    fun setSaveAs(name: String?) = _state.update { it.copy(saveAs = name) }
 
     private suspend fun loaded(table: StatementTable) {
         val saved = importer.memories()[StatementRows.memoryKey(table.header)]
@@ -126,7 +201,7 @@ class StatementViewModel @Inject constructor(
         val table = s.table ?: return
         val lines = withContext(Dispatchers.Default) { StatementRows.lines(table, s.memory.layout) }
         if (lines.isEmpty()) {
-            _state.value = StatementState(message = "No payments were found in this file. It needs a date and an amount on each row.")
+            _state.value = StatementState(source = s.source, message = "No payments were found in this file. It needs a date and an amount on each row.")
             return
         }
         val cats = categoryRepo.observe().first()
@@ -135,7 +210,8 @@ class StatementViewModel @Inject constructor(
         val auto = StatementRows.autoMatch(names, cats.filter { !it.isArchived }.map { it.id to it.name })
         val memory = s.memory.copy(categories = auto + s.memory.categories)
         _state.update { it.copy(lines = lines, memory = memory) }
-        if (skipIfMatched && valuesComplete(_state.value)) valuesDone() else _state.update { it.copy(step = StatementStep.VALUES) }
+        if (skipIfMatched && valuesComplete(_state.value)) valuesDone()
+        else _state.update { it.copy(step = StatementStep.VALUES) }
     }
 
     /** Every bank has an account (or one account for the file), and every category name has a choice. */
@@ -170,8 +246,12 @@ class StatementViewModel @Inject constructor(
         val s = _state.value
         val table = s.table ?: return
         if (!canFinishValues(s)) { _state.update { it.copy(step = StatementStep.VALUES) }; return }
+        val name = s.saveAs?.trim()?.takeIf { it.isNotEmpty() }
+        val memory = if (name != null) s.memory.copy(name = name) else s.memory
+        _state.update { it.copy(memory = memory) }
         viewModelScope.launch {
-            importer.remember(table.header, s.memory)
+            // A bank's choices are kept for its columns too, so its category matching comes back next time.
+            importer.remember(table.header, memory)
             rebuild(firstTime = true)
             _state.update { it.copy(step = StatementStep.LIST) }
         }

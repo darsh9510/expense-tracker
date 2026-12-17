@@ -51,8 +51,8 @@ object StatementColumns {
 
     val DATE_NAMES = setOf("date", "txndate", "transactiondate", "trandate", "postingdate", "valuedate", "valuedt", "txndt", "d")
     private val DATE_ORDER = listOf("txndate", "transactiondate", "trandate", "date", "postingdate", "d", "txndt", "valuedate", "valuedt")
-    private val DEBIT = listOf("withdrawalamt", "withdrawalamount", "withdrawal", "withdrawals", "debit", "debitamount", "debitamt", "dr", "amountdebited", "paidout", "moneyout")
-    private val CREDIT = listOf("depositamt", "depositamount", "deposit", "deposits", "credit", "creditamount", "creditamt", "cr", "amountcredited", "paidin", "moneyin")
+    private val DEBIT = listOf("withdrawalamt", "withdrawalamountinr", "withdrawalamount", "dramount", "withdrawal", "withdrawals", "debit", "debitamount", "debitamt", "dr", "amountdebited", "paidout", "moneyout")
+    private val CREDIT = listOf("depositamt", "depositamountinr", "depositamount", "cramount", "deposit", "deposits", "credit", "creditamount", "creditamt", "cr", "amountcredited", "paidin", "moneyin")
     private val AMOUNT = listOf("amount", "amountinr", "amountrs", "txnamount", "transactionamount", "amt", "inr", "a")
     private val FLAG = listOf("in", "drcr", "crdr", "type", "txntype", "transactiontype", "debitcredit", "direction")
     private val DESCRIPTION = listOf("narration", "description", "particulars", "remarks", "details", "transactiondetails", "transactionremarks", "name", "payee", "merchant", "n")

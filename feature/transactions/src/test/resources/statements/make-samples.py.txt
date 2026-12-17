@@ -1,0 +1,37 @@
+import xlwt, openpyxl, msoffcrypto, io, random
+from msoffcrypto.format.ooxml import OOXMLFile
+random.seed(7)
+# HDFC-like .xls (made-up): details above, header, a row of stars, then 1500 rows so the shared strings run over CONTINUE records.
+wb = xlwt.Workbook(); ws = wb.add_sheet('Sheet 1')
+ws.write(0,0,'HDFC BANK Ltd.'); ws.write(2,0,'MR TEST PERSON'); ws.write(4,0,'Statement From : 01/11/26  To : 30/11/26')
+hdr = ['Date','Narration','Chq./Ref.No.','Value Dt','Withdrawal Amt.','Deposit Amt.','Closing Balance']
+for c,h in enumerate(hdr): ws.write(20,c,h)
+for c in range(7): ws.write(21,c,'********')
+ws.write(22,0,'01/11/26'); ws.write(22,1,'UPI-CHAI STALL-PAYTM ₹ test'); ws.write(22,2,'0000123'); ws.write(22,3,'01/11/26'); ws.write(22,4,60.0); ws.write(22,6,9940.0)
+ws.write(23,0,'02/11/26'); ws.write(23,1,'NEFT CR-SALARY CO'); ws.write(23,3,'02/11/26'); ws.write(23,5,100000.0); ws.write(23,6,109940.0)
+ws.write(24,0,'03/11/26'); ws.write(24,1,'POS RAILWAYS'); ws.write(24,4,3054.95); ws.write(24,6,106885.05)
+for i in range(700):
+    r = 25+i
+    ws.write(r,0,'04/11/26'); ws.write(r,1,'UPI-SHOP NUMBER %04d-%s' % (i, 'x'*random.randint(5,30))); ws.write(r,4, 10.0 + i)
+wb.save('hdfc.xls')
+# ICICI-like .xls
+wb = xlwt.Workbook(); ws = wb.add_sheet('OpTransactionHistory')
+ws.write(0,1,'DETAILED STATEMENT'); ws.write(5,1,'Account Number'); ws.write(5,2,'XXXXXXXX1234')
+hdr = ['S No.','Value Date','Transaction Date','Cheque Number','Transaction Remarks','Withdrawal Amount (INR )','Deposit Amount (INR )','Balance (INR )']
+for c,h in enumerate(hdr): ws.write(11,c+1,h)
+ws.write(12,1,1); ws.write(12,2,'05/12/2026'); ws.write(12,3,'05/12/2026'); ws.write(12,4,'-'); ws.write(12,5,'UPI/123/SWIGGY/food'); ws.write(12,6,475.0); ws.write(12,7,0.0); ws.write(12,8,'1,000.00')
+ws.write(13,1,2); ws.write(13,2,'06/12/2026'); ws.write(13,3,'06/12/2026'); ws.write(13,4,'-'); ws.write(13,5,'BY SALARY'); ws.write(13,6,0.0); ws.write(13,7,50000.0); ws.write(13,8,'51,000.00')
+ws.write(14,1,3); ws.write(14,2,'07/12/2026'); ws.write(14,3,'07/12/2026'); ws.write(14,5,xlwt.Formula('"FORM"&"ULA"')); ws.write(14,6,xlwt.Formula('100+20.5')); ws.write(14,7,0.0)
+wb.save('icici.xls')
+# SBI-like locked .xlsx (Agile), password test1234
+wb = openpyxl.Workbook(); ws = wb.active
+ws['B9'] = 'Account Number  :  XXXXXXX1234'; ws['B11'] = 'IFSC Code  :  SBIN0000001'
+ws['A17'] = 'Statement From : 01-12-2026 to 10-12-2026'
+for c,h in enumerate(['Date','Details','Ref No/Cheque No','Debit','Credit','Balance']): ws.cell(18,c+1,h)
+ws.append(['03/12/2026','TO TRANSFER-UPI/DR/1234/TEA SHOP','UPI1', 180, None, 9820])
+ws.append(['04/12/2026','BY TRANSFER-UPI/CR/5678/FRIEND','UPI2', None, 80, 9900])
+ws.append([]); ws.append(['Statement Summary'])
+plain = io.BytesIO(); wb.save(plain); plain.seek(0)
+f = OOXMLFile(plain)
+out = open('sbi-locked.xlsx','wb'); f.encrypt('test1234', out); out.close()
+print('ok')
