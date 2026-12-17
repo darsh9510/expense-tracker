@@ -110,9 +110,10 @@ Each numbered feature in a release goes through these steps on its own. A releas
 | v1.3 | Know where you stand | Account and category pages, fix a balance, how this month compares, a weekly recap, catch up missed days, change many entries (D-59, D-65). |
 | v1.4 | Plan and people | Budget pace and carry-over (database version 5), Paid from Coming up, chasing and sharing splits (D-59, D-68). |
 | v1.5 | Faster to add | Safe to spend for the accounts you choose, type one line to add, more icon shortcuts, a Quick Settings tile, a "saved twice?" check, swipe an entry (D-75). |
-| v1.6 | Calmer screens | Sheets for every Home card, numbers that count up, arrows with colours, kinder wording, steady loading, wallpaper colours, Reports in tabs, clearer empty pages, a logging streak (D-75). |
-| v1.7 | Plan the year | Month starts on payday, yearly costs saved monthly, one overall budget, bank charges, GST, your year in review (D-75). |
-| v1.8 | Partner mode | Share chosen accounts and budgets with one other person (D-75). |
+| v1.6 | Statement upload | Add entries from a statement file (CSV, Excel or JSON) in Settings, ticking the rows you want, with no doubles (D-78). |
+| v1.7 | Calmer screens | Sheets for every Home card, numbers that count up, arrows with colours, kinder wording, steady loading, wallpaper colours, Reports in tabs, clearer empty pages, a logging streak (D-75, moved by D-78). |
+| v1.8 | Plan the year | Month starts on payday, yearly costs saved monthly, one overall budget, bank charges, GST, your year in review (D-75, moved by D-78). |
+| v1.9 | Partner mode | Share chosen accounts and budgets with one other person (D-75, moved by D-78). |
 
 ---
 
@@ -781,6 +782,19 @@ Build choices are in D-77.
 
 Idea U6 (fewer taps on Add entry) is already in the app: the amount is ready with the keyboard up, the last account is picked, and Save sits above the keyboard (specs 9.1, 9.8). So it has no spec.
 
+## v1.6 Statement upload
+
+**Goal:** add many entries at once from a statement or payments file (CSV, Excel or JSON), without adding any twice (D-78). Specs in `specs/v1.6/` (16.1, 16.2).
+
+| Spec | Feature | Outcome |
+|---|---|---|
+| 16.1 | Add entries from a statement file | Settings > Your data > Add from a statement: any CSV, Excel or JSON; match columns once, tick rows, Add |
+| 16.2 | Docs and release | Every doc matches the app; release v1.6 |
+
+### Done when
+- [ ] Every v1.6 spec's checks pass on CI, and Darsh has added a month from his own file and from a bank statement on his phone.
+- [ ] The docs match the app (spec 16.2).
+
 ---
 
 ## Done when, checked again
@@ -863,7 +877,7 @@ New ideas that come up while building go here, never into the feature being buil
 | 12 Dec 2026 | Ease-of-use ideas from a walk through every screen and research into what people want from expense trackers (A1 to H2), plus Darsh's own: templates on the widget that he picks, and a livelier daily reminder. | v1.2, v1.3 and v1.4 (D-59) |
 | 12 Dec 2026 | Hide amounts inside the app (E2) and importing a bank statement file (K1). | Not picked by Darsh |
 | 13 Dec 2026 | Ideas from research into what people want and nicer screens: N1 to N12 and U1 to U10 (all picked by Darsh). | v1.5 to v1.8 (D-75) |
-| 14 Dec 2026 | Upload a bank statement in Settings and tick the rows to add as entries. | Later (Darsh, D-75) |
+| 14 Dec 2026 | Upload a bank statement in Settings and tick the rows to add as entries. | Later (Darsh, D-75), then v1.6 (D-78) |
 
 ---
 
@@ -935,5 +949,4 @@ Every requirement in `README.md`, and the release that delivers it.
 
 ## Later and out of scope
 
-- **Later:** uploading a bank statement in Settings to pick rows to add as entries (Darsh, 14 Dec 2026, D-75).
 - **Out of scope:** automatic reading of bank SMS messages (D-54: Play Protect blocks the app when it asks for SMS permission), receipt photos, debt simplification, automatic category suggestions, XIRR, LLM market analysis.

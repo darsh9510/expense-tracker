@@ -9,6 +9,28 @@ Every important decision, newest first. Each entry says what was decided, why, a
 
 ---
 
+## D-79: v1.6 spec approved
+**Date:** 17 December 2026 · **Status:** Active
+
+**Decision:** Darsh approved spec 16.1 as written ("Alright. Go ahead", 17 December 2026). Statement upload reads any CSV, Excel (.xlsx) or JSON file, matches columns and names once per set of column names, never guesses categories, and adds the ticked rows in one go with Undo.
+
+**Why:** approval before building (How we work, step 1).
+
+**Affects:** `specs/v1.6/`.
+
+---
+
+## D-78: Statement upload is v1.6
+**Date:** 17 December 2026 · **Status:** Active
+
+**Decision:** Darsh asked for the bank statement upload now, kept in Settings, creating the entries too, and picked it as its own release (17 December 2026). It reads any CSV, Excel (.xlsx) or JSON file, such as his own payments file (sample sent the same day) or a bank statement, after Darsh asked to "keep it generic"; not PDFs. The releases after it each move back one: **v1.7 Calmer screens**, **v1.8 Plan the year**, **v1.9 Partner mode** (contents as in D-75). Draft spec 16.1.
+
+**Why:** a large feature on its own; a separate release is a smaller test and arrives sooner.
+
+**Affects:** PLAN.md (release overview, v1.6, Backlog, Later), README (Later), `specs/v1.6/`.
+
+---
+
 ## D-77: How some v1.5 details were built
 **Date:** 14 December 2026 · **Status:** Active
 
