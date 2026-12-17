@@ -218,6 +218,7 @@ fun AppShell(viewModel: AppViewModel) {
         return
     }
     val categoriesViewModel: CategoriesViewModel = hiltViewModel()
+    val statementViewModel: com.darsh.expensetracker.feature.transactions.ui.StatementViewModel = hiltViewModel()
     val tagsViewModel: TagsViewModel = hiltViewModel()
     val entryViewModel: EntryViewModel = hiltViewModel()
     val listViewModel: ListViewModel = hiltViewModel()
@@ -753,6 +754,11 @@ fun AppShell(viewModel: AppViewModel) {
                 onRestored = afterSave,
             )
             r == ROUTE_TRASH -> TrashScreen(historyViewModel, onBack = { route = null })
+            // Settings > Your data > Add from a statement (spec 16.1).
+            r == ROUTE_STATEMENT -> com.darsh.expensetracker.feature.transactions.ui.StatementScreen(
+                statementViewModel, onBack = { back() },
+                onOpenEntries = { route = null; currentName = Screen.Transactions.name },
+            )
             r == ROUTE_WHERE_IT_WENT -> WhereItWentScreen(
                 listViewModel, onBack = { route = null }, onOpenEntry = { id -> route = "$ROUTE_OPEN:$id" },
                 onOpenCategory = { id -> route = "$ROUTE_CATEGORY_PAGE:$id" },
@@ -920,7 +926,7 @@ fun AppShell(viewModel: AppViewModel) {
           Crossfade(current, animationSpec = tween(ScreenMotion.TAB_MS), label = "tabs") { tab ->
           tabState.SaveableStateProvider(tab.name) {
             when (tab) {
-                Screen.Settings -> SettingsScreen(viewModel, onOpenCategories = { route = ROUTE_CATEGORIES }, onOpenTags = { route = ROUTE_TAGS }, onOpenTrash = { route = ROUTE_TRASH }, onOpenBackup = { route = ROUTE_BACKUP }, onOpenGlance = { route = ROUTE_GLANCE }, onOpenCloud = { route = ROUTE_CLOUD }, onOpenHomeLayout = { listViewModel.setEditingHome(true); currentName = Screen.Home.name }, onOpenWidgetButtons = { route = ROUTE_WIDGET_BUTTONS }, notificationsAllowed = notificationsAllowed, onAllowNotifications = askForNotifications)
+                Screen.Settings -> SettingsScreen(viewModel, onOpenCategories = { route = ROUTE_CATEGORIES }, onOpenTags = { route = ROUTE_TAGS }, onOpenTrash = { route = ROUTE_TRASH }, onOpenStatement = { route = ROUTE_STATEMENT }, onOpenBackup = { route = ROUTE_BACKUP }, onOpenGlance = { route = ROUTE_GLANCE }, onOpenCloud = { route = ROUTE_CLOUD }, onOpenHomeLayout = { listViewModel.setEditingHome(true); currentName = Screen.Home.name }, onOpenWidgetButtons = { route = ROUTE_WIDGET_BUTTONS }, notificationsAllowed = notificationsAllowed, onAllowNotifications = askForNotifications)
                 Screen.Home -> {
                   val homeScroll = rememberScrollState()
                   val editingHome by listViewModel.editingHome.collectAsStateWithLifecycle()
@@ -1077,6 +1083,7 @@ private const val ROUTE_WIDGET_BUTTONS = "widget_buttons"
 private const val ROUTE_ENTRY_TEMPLATE = "entry_template"
 private const val ROUTE_RECURRING = "recurring"
 private const val ROUTE_BACKUP = "backup"
+private const val ROUTE_STATEMENT = "statement"
 private const val ROUTE_GLANCE = "glance"
 private const val ROUTE_CLOUD = "cloud"
 private const val ROUTE_RECURRING_EDIT = "recurring_edit"
