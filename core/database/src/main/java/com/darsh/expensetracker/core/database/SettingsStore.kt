@@ -87,6 +87,8 @@ class SettingsStore @Inject constructor(private val dao: SettingsDao) {
         ChaseReminders("chase_reminders", "", SYNCED),
         /** The accounts Safe to spend counts on Home and Entries (spec 15.1), as ids; empty = All accounts. */
         SafeToSpendAccounts("safe_to_spend_accounts", "", DEVICE),
+        /** Statement upload (spec 16.1): the columns and values matched for each set of column names, as JSON. */
+        StatementLayouts("statement_layouts", "", SYNCED),
     }
 
     fun observeString(key: Key): Flow<String> = dao.observe(key.key).map { it?.value ?: key.default }

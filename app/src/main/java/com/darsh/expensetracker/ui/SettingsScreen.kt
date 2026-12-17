@@ -72,6 +72,8 @@ fun SettingsScreen(
     onOpenCategories: () -> Unit = {},
     onOpenTags: () -> Unit = {},
     onOpenTrash: () -> Unit = {},
+    /** Add from a statement (spec 16.1). */
+    onOpenStatement: () -> Unit = {},
     onOpenBackup: () -> Unit = {},
     onOpenGlance: () -> Unit = {},
     onOpenCloud: () -> Unit = {},
@@ -247,6 +249,7 @@ fun SettingsScreen(
         SectionHeading("Your data")
         SettingsGroup {
             SettingsLink("Your data at a glance", AppIcon.Reports, onOpenGlance)
+            SettingsLink("Add from a statement", AppIcon.Bank, onOpenStatement)
             SettingsLink("Backup and restore", AppIcon.Backup, onOpenBackup)
             SettingsLink("Cloud sync", AppIcon.Cloud, onOpenCloud)
             SettingsLink("Trash", AppIcon.Delete, onOpenTrash)

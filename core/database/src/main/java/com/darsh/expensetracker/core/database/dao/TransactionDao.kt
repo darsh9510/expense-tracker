@@ -79,6 +79,13 @@ interface TransactionDao {
     @Query(ROW_COLUMNS + " WHERE t.is_deleted = 0 AND t.type = :type AND t.amount_paise = :amountPaise AND t.account_id = :accountId AND t.date = :date" + ROW_ORDER)
     suspend fun sameAs(type: String, amountPaise: Long, accountId: String, date: String): List<EntryListRow>
 
+    /** Entries not in Trash between two days, with what statement upload needs to find rows already there (spec 16.1). */
+    @Query(
+        "SELECT id, type, amount_paise AS amountPaise, date, account_id AS accountId, to_account_id AS toAccountId, direction, note " +
+            "FROM transactions WHERE is_deleted = 0 AND date >= :fromDate AND date <= :toDate",
+    )
+    suspend fun sidesBetween(fromDate: String, toDate: String): List<EntrySide>
+
     /**
      * Removes an entry for good. Only used to undo saving a brand-new entry straight away,
      * before it was ever shown anywhere else. Everything else goes to Trash instead.
@@ -306,6 +313,18 @@ interface TransactionDao {
     )
     suspend fun recentExpenses(toDate: String, limit: Int): List<TransactionEntity>
 }
+
+/** An entry's money movement for statement upload (spec 16.1). */
+data class EntrySide(
+    val id: String,
+    val type: String,
+    val amountPaise: Long,
+    val date: String,
+    val accountId: String?,
+    val toAccountId: String?,
+    val direction: String?,
+    val note: String?,
+)
 
 /** One row of the entry list, with the names it shows (spec 2.13). */
 data class EntryListRow(
