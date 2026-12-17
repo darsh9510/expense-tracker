@@ -9,6 +9,17 @@ Every important decision, newest first. Each entry says what was decided, why, a
 
 ---
 
+## D-78: Statement upload is v1.6
+**Date:** 17 December 2026 · **Status:** Active
+
+**Decision:** Darsh asked for the bank statement upload now, kept in Settings, creating the entries too, and picked it as its own release (17 December 2026). It reads his own payments file (JSON, sample sent the same day), not bank PDFs. The releases after it each move back one: **v1.7 Calmer screens**, **v1.8 Plan the year**, **v1.9 Partner mode** (contents as in D-75). Draft spec 16.1.
+
+**Why:** a large feature on its own; a separate release is a smaller test and arrives sooner.
+
+**Affects:** PLAN.md (release overview, v1.6, Backlog, Later), README (Later), `specs/v1.6/`.
+
+---
+
 ## D-77: How some v1.5 details were built
 **Date:** 14 December 2026 · **Status:** Active
 
