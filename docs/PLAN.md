@@ -893,6 +893,7 @@ New ideas that come up while building go here, never into the feature being buil
 | 12 Dec 2026 | Hide amounts inside the app (E2) and importing a bank statement file (K1). | Not picked by Darsh |
 | 13 Dec 2026 | Ideas from research into what people want and nicer screens: N1 to N12 and U1 to U10 (all picked by Darsh). | v1.5 to v1.8 (D-75) |
 | 14 Dec 2026 | Upload a bank statement in Settings and tick the rows to add as entries. | Later (Darsh, D-75), then v1.6 (D-78) |
+| 17 Dec 2026 | Make the top bar on Entries see-through like Home and the other tabs. | v1.7 Calmer screens (Darsh) |
 
 ---
 
