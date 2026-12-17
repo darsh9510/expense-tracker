@@ -213,6 +213,10 @@ abstract class ScreenPictures(private val look: String, private val fontScale: F
         assertEquals(0, saveButtons())
         compose.onNode(hasTestTag("latest-add")).performSemanticsAction(SemanticsActions.OnClick)
         settle()
+        // Home has gone: Add entry is open.
+        compose.onNode(hasTestTag("latest-add")).assertDoesNotExist()
+        // A fresh install makes its Cash account first, which can take a moment.
+        repeat(5) { if (saveButtons() == 0) settle() }
         assertTrue(saveButtons() > 0)
     }
 
