@@ -9,6 +9,17 @@ Every important decision, newest first. Each entry says what was decided, why, a
 
 ---
 
+## D-79: v1.6 spec approved
+**Date:** 17 December 2026 · **Status:** Active
+
+**Decision:** Darsh approved spec 16.1 as written ("Alright. Go ahead", 17 December 2026). Statement upload reads any CSV, Excel (.xlsx) or JSON file, matches columns and names once per set of column names, never guesses categories, and adds the ticked rows in one go with Undo.
+
+**Why:** approval before building (How we work, step 1).
+
+**Affects:** `specs/v1.6/`.
+
+---
+
 ## D-78: Statement upload is v1.6
 **Date:** 17 December 2026 · **Status:** Active
 
