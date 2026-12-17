@@ -204,6 +204,14 @@ abstract class ScreenPictures(private val look: String, private val fontScale: F
             picture("16-home-colour-${a.key}")
         }
     }
+    /** Issue 162: on a new phone, Home's empty Latest card opens Add entry. */
+    @Test fun newUserCanAddFromLatest() {
+        compose.onNode(hasText("Save")).assertDoesNotExist()
+        compose.onNode(hasTestTag("latest-add")).performSemanticsAction(SemanticsActions.OnClick)
+        settle()
+        compose.onNode(hasText("Save")).assertExists()
+    }
+
     @Test fun settings() {
         compose.onNode(hasContentDescription("Settings")).performClick()
         picture("12-settings")
