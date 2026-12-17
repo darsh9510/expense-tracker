@@ -9,6 +9,21 @@ Every important decision, newest first. Each entry says what was decided, why, a
 
 ---
 
+## D-80: How some v1.6 details were built
+**Date:** 17 December 2026 · **Status:** Active
+
+**Decision:** Small choices made while building statement upload, inside spec 16.1:
+- After Add, the page itself shows "Added 42 entries from the statement" with **Undo**, **See them in Entries** and **Add from another file**, instead of going back to Settings. The added entries don't glow, since the glow is for one entry.
+- Money in becomes income (or a transfer); a standalone refund is still made by hand, since a file never says which expense it belongs to.
+- Rows already in the app are never ticked by Tick all; they can be ticked by hand.
+- Files over 20 MB aren't read. The Settings row uses the bank icon.
+
+**Why:** keep the feature simple and safe.
+
+**Affects:** spec 16.1.
+
+---
+
 ## D-79: v1.6 spec approved
 **Date:** 17 December 2026 · **Status:** Active
 

@@ -795,6 +795,17 @@ Idea U6 (fewer taps on Add entry) is already in the app: the amount is ready wit
 - [ ] Every v1.6 spec's checks pass on CI, and Darsh has added a month from his own file and from a bank statement on his phone.
 - [ ] The docs match the app (spec 16.2).
 
+Build choices are in D-80.
+
+### Your phone, on the v1.6 test APK
+
+- [ ] Settings > Your data > Add from a statement: pick your own payments file (JSON). The columns are filled in; Next.
+- [ ] Match SBI and PNB to your accounts and each category (try Transfer to for "Own account transfer", and Skip for one). Show the rows.
+- [ ] Rows you already have in the app are unticked and say "Already in the app". Add one month, then see it in Entries and Reports.
+- [ ] Undo on the done page moves them all to Trash. Opening the same file again goes straight to the rows.
+- [ ] Download a real statement from SBI or PNB as Excel or CSV and add a few rows from it ("Set category" for rows without one).
+- [ ] Earlier phone checks still hold on the v1.6 APK.
+
 ---
 
 ## Done when, checked again

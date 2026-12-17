@@ -127,6 +127,7 @@ This file is the reference for the app's functional requirements. Requirements w
 - Small vibrations when saving, turning a wheel or moving a card, with a switch to turn them off.
 - **Home your way:** show or hide each Home card, hold and drag cards into your own order, and pick what each card shows, in a live editor on Home.
 - Backup and restore.
+- **Add from a statement** (Settings > Your data): pick a bank statement or payments file (CSV, Excel .xlsx or JSON), match its columns and names once, tick the rows and add them all at once. Rows already in the app start unticked, and Undo moves the added entries to Trash. PDF and old .xls files must be saved as CSV or .xlsx first.
 - Dark mode.
 - Indian rupee (₹) as the default currency.
 - Daily reminder to log expenses, showing today's spent and received and the time of your last entry.

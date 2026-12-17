@@ -1,6 +1,6 @@
 # Expense Tracker: Architecture
 
-**Status:** Locked on 4 December 2026 · Brought up to date for v1.5 (14 December 2026)
+**Status:** Locked on 4 December 2026 · Brought up to date for v1.6 (17 December 2026)
 **Device:** Samsung Galaxy S25 (Android)
 **Companion files:** `README.md` holds the functional requirements (what the app does). This file explains how it is built. `PLAN.md` is the build order, `DECISIONS.md` records every decision, and `DATABASE.md` (written in v0.1) describes every table.
 
@@ -152,8 +152,9 @@ The app is built in stages. Each stage is a stable point you can roll back to.
 | v1.3 | Know where you stand: a page for each account and each category, fix a wrong balance, compared with last month, running ahead, a weekly recap, catch up missed days, change many entries at once |
 | v1.4 | Plan and people: budget pace, budget carry-over (database version 5), a Paid button on Coming up, remind me to chase someone, share a whole event on WhatsApp |
 | v1.5 | Faster to add: Safe to spend for chosen accounts, type one line to add, more app icon shortcuts, a Quick Settings tile (`AddExpenseTile`), "Saved twice?", swipe an entry. No database change |
+| v1.6 | Statement upload: Settings > Your data > Add from a statement. `StatementFile`, `StatementColumns` and `StatementRows` in the transactions domain read CSV, .xlsx (our own small zip and XML reader, no library) and JSON; `StatementImporter` adds the ticked rows in one database transaction. No database change |
 
-Every version up to v1.4 has been released on GitHub Releases. v1.5 to v1.8 follow the plan in D-75.
+Every version up to v1.5 has been released on GitHub Releases. v1.6 is statement upload (D-78), and v1.7 to v1.9 follow the plan in D-75.
 
 For every version:
 
