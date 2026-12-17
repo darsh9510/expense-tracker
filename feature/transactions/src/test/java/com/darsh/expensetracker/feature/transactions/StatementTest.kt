@@ -152,7 +152,8 @@ class StatementTest {
         assertEquals(StatementRead.Unreadable, StatementFile.read("Name,Phone\nA,123\n".toByteArray()))
         assertEquals(StatementRead.Unreadable, StatementFile.read("not json [".toByteArray()))
         assertTrue(StatementFile.read("%PDF-1.4".toByteArray()) is StatementRead.Unsupported)
-        assertTrue(StatementFile.read(byteArrayOf(0xD0.toByte(), 0xCF.toByte(), 0x11, 0xE0.toByte())) is StatementRead.Unsupported)
+        // A broken old Excel file.
+        assertEquals(StatementRead.Unreadable, StatementFile.read(byteArrayOf(0xD0.toByte(), 0xCF.toByte(), 0x11, 0xE0.toByte(), 0xA1.toByte(), 0xB1.toByte(), 0x1A, 0xE1.toByte())))
     }
 
     private val incomeCats = setOf("salary", "gifts")

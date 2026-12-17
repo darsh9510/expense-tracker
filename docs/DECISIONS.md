@@ -9,6 +9,17 @@ Every important decision, newest first. Each entry says what was decided, why, a
 
 ---
 
+## D-81: Bank formats and your own formats (spec 16.3)
+**Date:** 17 December 2026 · **Status:** Active
+
+**Decision:** Darsh found matching columns for every file too much hassle (build 566) and asked for ready layouts for HDFC, SBI, PNB and ICICI, plus a way to save his own. Add from a statement now starts with those banks, then his saved formats, then Another file. A bank is matched by its statement's column names (looked up on 17 December 2026 from published samples and open-source statement readers), so a bank file goes straight to the tick list after its account is picked once. The app now also reads old Excel (.xls, which HDFC and ICICI give), web-page "Excel" files, and SBI's password-locked Excel (the password is asked each time and never saved), all with small readers of our own instead of a library (D-13). Also fixed: the empty Latest card on Home now has an "Add your first entry" button (issue 162).
+
+**Why:** fewer steps for the banks Darsh uses; any other file still works and can be saved once.
+
+**Affects:** spec 16.3, README, PLAN (v1.6).
+
+---
+
 ## D-80: How some v1.6 details were built
 **Date:** 17 December 2026 · **Status:** Active
 

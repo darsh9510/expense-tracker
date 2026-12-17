@@ -65,6 +65,7 @@ import com.darsh.expensetracker.core.designsystem.AppTheme
 import com.darsh.expensetracker.core.designsystem.SectionHeading
 import com.darsh.expensetracker.core.designsystem.Spacing
 import com.darsh.expensetracker.feature.transactions.domain.AmountWay
+import com.darsh.expensetracker.feature.transactions.domain.StatementBank
 import com.darsh.expensetracker.feature.transactions.domain.CategoryItem
 import com.darsh.expensetracker.feature.transactions.domain.CategoryKind
 import com.darsh.expensetracker.feature.transactions.domain.StatementChoice
@@ -86,7 +87,9 @@ fun StatementScreen(viewModel: StatementViewModel, onBack: () -> Unit, onOpenEnt
     val s by viewModel.state.collectAsStateWithLifecycle()
     val accounts by viewModel.accounts.collectAsStateWithLifecycle()
     val categories by viewModel.categories.collectAsStateWithLifecycle()
-    val pick = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { uri -> uri?.let(viewModel::open) }
+    val memories by viewModel.memories.collectAsStateWithLifecycle()
+    val pick = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { uri -> uri?.let { viewModel.open(it) } }
+    val launch: (StatementSource) -> Unit = { source -> viewModel.begin(source); pick.launch(FILE_TYPES) }
     val leave = { viewModel.reset(); onBack() }
     BackHandler(onBack = leave)
 
@@ -103,7 +106,11 @@ fun StatementScreen(viewModel: StatementViewModel, onBack: () -> Unit, onOpenEnt
     ) { padding ->
         Box(Modifier.padding(padding).fillMaxSize()) {
             when (s.step) {
-                StatementStep.PICK -> PickPage(s.message) { pick.launch(FILE_TYPES) }
+                StatementStep.PICK -> PickPage(viewModel, s, StatementRows.formats(memories), accounts, launch)
+                StatementStep.BANK_ACCOUNT -> BankAccountPage((s.source as StatementSource.Bank).bank, accounts) { bank, id ->
+                    viewModel.setBankAccount(bank, id); launch(StatementSource.Bank(bank))
+                }
+                StatementStep.PASSWORD -> PasswordPage(s.message, onOpen = viewModel::unlock, onCancel = viewModel::reset)
                 StatementStep.READING, StatementStep.ADDING -> Waiting(if (s.step == StatementStep.READING) "Reading the file" else "Adding the entries")
                 StatementStep.COLUMNS -> ColumnsPage(viewModel, s.table!!.header, s.memory.layout, viewModel.preview(s))
                 StatementStep.VALUES -> ValuesPage(viewModel, s, accounts, categories)
@@ -120,20 +127,122 @@ private val FILE_TYPES = arrayOf(
     "application/vnd.ms-excel", "application/pdf", "application/octet-stream",
 )
 
+/** "Which statement?" (spec 16.3): the banks built in, your own formats, then any file. */
+@OptIn(ExperimentalMaterial3Api::class)
 @Composable
-private fun PickPage(message: String?, onPick: () -> Unit) {
-    Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(Spacing.md), verticalArrangement = Arrangement.spacedBy(Spacing.md)) {
-        Text(
-            "Pick a bank statement or a payments file: CSV, Excel (.xlsx) or JSON. You'll match its columns once, then tick the rows to add. " +
-                "Nothing is saved until you tap Add, and rows already in the app start unticked.",
-            style = MaterialTheme.typography.bodyLarge,
+private fun PickPage(
+    viewModel: StatementViewModel, s: StatementState, formats: List<Pair<String, String>>,
+    accounts: List<AccountWithBalance>, launch: (StatementSource) -> Unit,
+) {
+    var editing by remember { mutableStateOf<Pair<String, String>?>(null) }
+    Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(Spacing.md), verticalArrangement = Arrangement.spacedBy(Spacing.sm)) {
+        s.message?.let {
+            AppCard {
+                Column(Modifier.padding(Spacing.md), verticalArrangement = Arrangement.spacedBy(Spacing.sm)) {
+                    Text(it, color = MaterialTheme.colorScheme.error, modifier = Modifier.testTag("statement-message"))
+                    if (s.mismatch) OutlinedButton(onClick = viewModel::matchMyself, modifier = Modifier.fillMaxWidth()) { Text("Match the columns myself") }
+                }
+            }
+        }
+        SectionHeading("Which statement?")
+        AppCard {
+            Column {
+                StatementBank.entries.forEach { bank ->
+                    val account = viewModel.bankAccount(bank)?.let { id -> accounts.firstOrNull { it.id == id }?.name }
+                    val change: (@Composable () -> Unit)? =
+                        if (account == null) null else { { TextButton(onClick = { viewModel.askBankAccount(bank) }) { Text("Change") } } }
+                    SourceRow(
+                        bank.label, account?.let { "Into $it" } ?: "Pick its account first", AppIcon.Bank,
+                        onClick = { if (account != null) launch(StatementSource.Bank(bank)) else viewModel.askBankAccount(bank) },
+                        action = change,
+                        tag = "bank-${bank.name}",
+                    )
+                }
+            }
+        }
+        if (formats.isNotEmpty()) {
+            SectionHeading("Your formats")
+            AppCard {
+                Column {
+                    formats.forEach { (key, name) ->
+                        SourceRow(
+                            name, "Your saved columns and choices", AppIcon.Template,
+                            onClick = { launch(StatementSource.Format(key, name)) },
+                            action = { IconButton(onClick = { editing = key to name }) { AppIconView(AppIcon.Edit, "Rename or delete $name") } },
+                            tag = "format-$name",
+                        )
+                    }
+                }
+            }
+        }
+        AppCard {
+            SourceRow("Another file", "CSV, Excel or JSON: match its columns yourself", AppIcon.Add, onClick = { launch(StatementSource.Any) }, tag = "pick-statement")
+        }
+        Hint(
+            "Download your statement as Excel or CSV from your bank's app or net banking (PDF can't be read). " +
+                "Nothing is saved until you tap Add, and rows already in the app start unticked. The file isn't kept, synced or sent anywhere.",
         )
-        Text(
-            "The file stays on your phone. It isn't kept, synced or sent anywhere.",
-            style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant,
+    }
+    editing?.let { (key, name) -> FormatSheet(name, onClose = { editing = null }, onRename = { viewModel.renameFormat(key, it); editing = null }, onDelete = { viewModel.deleteFormat(key); editing = null }) }
+}
+
+@Composable
+private fun SourceRow(title: String, detail: String, icon: AppIcon, onClick: () -> Unit, action: (@Composable () -> Unit)? = null, tag: String) {
+    Row(
+        Modifier.fillMaxWidth().heightIn(min = 56.dp).clickable(onClick = onClick).padding(horizontal = Spacing.md, vertical = Spacing.sm).testTag(tag),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        AppIconView(icon, null)
+        Column(Modifier.weight(1f).padding(start = Spacing.md)) {
+            Text(title, style = MaterialTheme.typography.bodyLarge)
+            Text(detail, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+        }
+        action?.invoke()
+    }
+}
+
+/** Rename or delete one of your formats. Entries already added stay as they are. */
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable
+private fun FormatSheet(name: String, onClose: () -> Unit, onRename: (String) -> Unit, onDelete: () -> Unit) {
+    var text by remember { mutableStateOf(name) }
+    ModalBottomSheet(onDismissRequest = onClose) {
+        Column(Modifier.fillMaxWidth().padding(horizontal = Spacing.md).padding(bottom = Spacing.lg), verticalArrangement = Arrangement.spacedBy(Spacing.sm)) {
+            OutlinedTextField(text, { text = it.take(40) }, label = { Text("Name") }, singleLine = true, modifier = Modifier.fillMaxWidth())
+            Button(onClick = { onRename(text) }, enabled = text.isNotBlank(), modifier = Modifier.fillMaxWidth()) { Text("Save name") }
+            TextButton(onClick = onDelete, modifier = Modifier.fillMaxWidth()) { Text("Delete this format", color = MaterialTheme.colorScheme.error) }
+            Hint("Deleting a format doesn't change any entries.")
+        }
+    }
+}
+
+/** Which account a bank's statements are for, asked once (spec 16.3). */
+@Composable
+private fun BankAccountPage(bank: StatementBank, accounts: List<AccountWithBalance>, onPick: (StatementBank, String) -> Unit) {
+    LazyColumn(Modifier.fillMaxSize(), contentPadding = PaddingValues(Spacing.md), verticalArrangement = Arrangement.spacedBy(Spacing.xs)) {
+        item { SectionHeading("Which account are your ${bank.short} statements for?") }
+        item { Hint("Asked once. Change it later from the list.") }
+        items(accounts, key = { it.id }) { a ->
+            AppCard { SourceRow(a.name, Money.formatList(a.balancePaise), AppIcon.Wallet, onClick = { onPick(bank, a.id) }, tag = "account-${a.id}") }
+        }
+    }
+}
+
+/** SBI's Excel statements are locked with a password. It opens the file once and is never saved. */
+@Composable
+private fun PasswordPage(message: String?, onOpen: (String) -> Unit, onCancel: () -> Unit) {
+    var text by rememberSaveable { mutableStateOf("") }
+    Column(Modifier.fillMaxSize().padding(Spacing.md), verticalArrangement = Arrangement.spacedBy(Spacing.md)) {
+        Text("This file is locked with a password.", style = MaterialTheme.typography.titleMedium)
+        Hint("SBI's email or download page says what it is. It's used once to open the file and never saved.")
+        OutlinedTextField(
+            text, { text = it }, label = { Text("Password") }, singleLine = true, modifier = Modifier.fillMaxWidth().testTag("statement-password"),
+            visualTransformation = androidx.compose.ui.text.input.PasswordVisualTransformation(),
+            keyboardOptions = androidx.compose.foundation.text.KeyboardOptions(keyboardType = androidx.compose.ui.text.input.KeyboardType.Password),
         )
-        Button(onClick = onPick, modifier = Modifier.fillMaxWidth().testTag("pick-statement")) { Text("Pick a file") }
-        message?.let { Text(it, color = MaterialTheme.colorScheme.error, modifier = Modifier.testTag("statement-message")) }
+        message?.let { Text(it, color = MaterialTheme.colorScheme.error) }
+        Button(onClick = { onOpen(text) }, enabled = text.isNotEmpty(), modifier = Modifier.fillMaxWidth()) { Text("Open") }
+        TextButton(onClick = onCancel, modifier = Modifier.fillMaxWidth()) { Text("Cancel") }
     }
 }
 
@@ -316,6 +425,22 @@ private fun ValuesPage(viewModel: StatementViewModel, s: StatementState, account
                         choiceOptions(categories, accounts, forEachRow = true),
                         { viewModel.setCategory(name, it) },
                     )
+                }
+            }
+        }
+        if (s.source == StatementSource.Any && s.memory.name == null) {
+            Surface(tonalElevation = 1.dp) {
+                Column(Modifier.fillMaxWidth().padding(horizontal = Spacing.md, vertical = Spacing.sm)) {
+                    Row(
+                        Modifier.fillMaxWidth().heightIn(min = 48.dp).clickable { viewModel.setSaveAs(if (s.saveAs == null) s.fileName.substringBeforeLast('.').take(40) else null) },
+                        verticalAlignment = Alignment.CenterVertically,
+                    ) {
+                        Text("Save as a format", modifier = Modifier.weight(1f))
+                        androidx.compose.material3.Switch(checked = s.saveAs != null, onCheckedChange = null)
+                    }
+                    if (s.saveAs != null) {
+                        OutlinedTextField(s.saveAs, { viewModel.setSaveAs(it.take(40)) }, label = { Text("Name, such as My payments file") }, singleLine = true, modifier = Modifier.fillMaxWidth())
+                    }
                 }
             }
         }
