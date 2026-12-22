@@ -331,6 +331,17 @@ abstract class ScreenPictures(private val look: String, private val fontScale: F
         }
     }
 
+    /** Spec 17.10: Entries' month header sits over the list, which starts below it and scrolls behind it. */
+    @Test fun entriesTopIsSeeThrough() {
+        withSample()
+        tab("Entries")
+        val header = compose.onNode(hasTestTag("entries-header")).fetchSemanticsNode().boundsInRoot
+        val totals = compose.onNode(hasTestTag("total-spent")).fetchSemanticsNode().boundsInRoot
+        // At the top, the first row starts below the header.
+        assertTrue("Totals at ${totals.top} should start below the header ending at ${header.bottom}", totals.top >= header.bottom - 1)
+        picture("33-entries-top")
+    }
+
     @Test fun accountPage() {
         withSample()
         tab("Plan")
