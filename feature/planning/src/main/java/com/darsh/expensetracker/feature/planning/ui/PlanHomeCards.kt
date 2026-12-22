@@ -38,7 +38,7 @@ import com.darsh.expensetracker.feature.planning.domain.Budgets
 @Composable
 fun BudgetsHomeCard(viewModel: PlanViewModel, onlyAlerting: Boolean, showAmounts: Boolean = true, onOpen: () -> Unit, canOpen: () -> Boolean = { true }) {
     val view by viewModel.budgetMonth.collectAsStateWithLifecycle()
-    val month = view ?: return
+    val month = view ?: run { com.darsh.expensetracker.core.designsystem.LoadingCard(96.dp); return }
     var open by remember { mutableStateOf(false) }
     val grey = MaterialTheme.colorScheme.onSurfaceVariant
     if (month.statuses.isEmpty()) {

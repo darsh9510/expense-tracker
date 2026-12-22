@@ -16,6 +16,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.darsh.expensetracker.core.common.Money
 import com.darsh.expensetracker.core.common.MoneyFlow
@@ -90,7 +91,7 @@ fun UpcomingPreview(viewModel: PlanViewModel, onOpen: (String) -> Unit, onSeeAll
     val names by viewModel.accountNames.collectAsStateWithLifecycle()
     var open by androidx.compose.runtime.saveable.rememberSaveable { androidx.compose.runtime.mutableStateOf(false) }
     val today = viewModel.today()
-    val list = (items ?: return).filter { !it.date.isAfter(today.plusDays(days.toLong())) }
+    val list = (items ?: run { com.darsh.expensetracker.core.designsystem.LoadingCard(96.dp); return }).filter { !it.date.isAfter(today.plusDays(days.toLong())) }
     if (list.isEmpty()) return
     val next = list.first()
     com.darsh.expensetracker.core.designsystem.SummaryCard(

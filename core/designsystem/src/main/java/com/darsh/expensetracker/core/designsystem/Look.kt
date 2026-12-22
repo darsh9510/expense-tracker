@@ -129,11 +129,7 @@ fun EmptyState(icon: AppIcon, text: String, modifier: Modifier = Modifier, actio
 /** Grey placeholder rows shown while a list loads (spec 9.6), so a screen is never blank. They pulse gently. */
 @Composable
 fun LoadingRows(modifier: Modifier = Modifier, rows: Int = 6) {
-    val pulse = rememberInfiniteTransition(label = "loading")
-    val alpha by pulse.animateFloat(
-        initialValue = 0.35f, targetValue = 0.7f,
-        animationSpec = infiniteRepeatable(tween(700), RepeatMode.Reverse), label = "alpha",
-    )
+    val alpha = loadingAlpha()
     val grey = MaterialTheme.colorScheme.surfaceContainerHighest
     Column(
         modifier.fillMaxWidth().padding(16.dp).semantics { contentDescription = "Loading" },
@@ -152,5 +148,42 @@ fun LoadingRows(modifier: Modifier = Modifier, rows: Int = 6) {
                 Box(Modifier.width(56.dp).height(14.dp).clip(RoundedCornerShape(7.dp)).background(grey.copy(alpha = alpha)))
             }
         }
+    }
+}
+
+/** How strong the grey placeholders are: a gentle pulse, or still when the phone's "Remove animations" is on (spec 17.5). */
+@Composable
+private fun loadingAlpha(): Float {
+    if (animationsOff()) return 0.5f
+    val pulse = rememberInfiniteTransition(label = "loading")
+    val alpha by pulse.animateFloat(
+        initialValue = 0.35f, targetValue = 0.7f,
+        animationSpec = infiniteRepeatable(tween(700), RepeatMode.Reverse), label = "alpha",
+    )
+    return alpha
+}
+
+/**
+ * A grey block the size of a card that's still loading (spec 17.5), so Home keeps its shape and nothing jumps when
+ * the numbers arrive.
+ */
+@Composable
+fun LoadingCard(height: androidx.compose.ui.unit.Dp, modifier: Modifier = Modifier) {
+    val alpha = loadingAlpha()
+    Box(
+        modifier.fillMaxWidth().height(height).clip(MaterialTheme.shapes.large)
+            .background(MaterialTheme.colorScheme.surfaceContainerHighest.copy(alpha = alpha))
+            .semantics { contentDescription = "Loading" },
+    )
+}
+
+/**
+ * Shows [placeholder] until [value] is ready, then fades [content] in over it in the same place (spec 17.5). Only the
+ * first arrival fades; later changes to [value] just redraw.
+ */
+@Composable
+fun <T : Any> WhenLoaded(value: T?, placeholder: @Composable () -> Unit, content: @Composable (T) -> Unit) {
+    androidx.compose.animation.Crossfade(targetState = value != null, label = "loaded") { ready ->
+        if (!ready) placeholder() else value?.let { content(it) }
     }
 }
