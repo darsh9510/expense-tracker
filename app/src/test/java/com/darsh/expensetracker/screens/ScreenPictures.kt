@@ -37,6 +37,8 @@ import kotlinx.coroutines.runBlocking
 import org.junit.Before
 import org.junit.Rule
 import org.junit.Test
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertTrue
 import org.junit.rules.RuleChain
 import org.junit.rules.TestRule
 import org.junit.runner.Description
@@ -204,6 +206,20 @@ abstract class ScreenPictures(private val look: String, private val fontScale: F
             picture("16-home-colour-${a.key}")
         }
     }
+    /** Issue 162: on a new phone, Home's empty Latest card opens Add entry. */
+    @Test fun newUserCanAddFromLatest() {
+        // Add entry's button says "Save expense" (and "Save and add another").
+        fun saveButtons() = compose.onAllNodes(hasText("Save", substring = true)).fetchSemanticsNodes().size
+        assertEquals(0, saveButtons())
+        compose.onNode(hasTestTag("latest-add")).performSemanticsAction(SemanticsActions.OnClick)
+        settle()
+        // Home has gone: Add entry is open.
+        compose.onNode(hasTestTag("latest-add")).assertDoesNotExist()
+        // A fresh install makes its Cash account first, which can take a moment.
+        repeat(5) { if (saveButtons() == 0) settle() }
+        assertTrue(saveButtons() > 0)
+    }
+
     @Test fun settings() {
         compose.onNode(hasContentDescription("Settings")).performClick()
         picture("12-settings")
