@@ -19,11 +19,7 @@ import com.darsh.expensetracker.core.common.CountUp
  * returned at the end of a roll is always exactly [paise].
  */
 @Composable
-fun rememberCountUp(paise: Long): Long {
-    val context = LocalContext.current
-    val still = remember {
-        Settings.Global.getFloat(context.contentResolver, Settings.Global.ANIMATOR_DURATION_SCALE, 1f) == 0f
-    }
+fun rememberCountUp(paise: Long, still: Boolean = animationsOff()): Long {
     var from by remember { mutableLongStateOf(paise) }
     var to by remember { mutableLongStateOf(paise) }
     val progress = remember { Animatable(1f) }
@@ -40,4 +36,11 @@ fun rememberCountUp(paise: Long): Long {
         }
     }
     return CountUp.at(from, to, progress.value)
+}
+
+/** True when the phone's "Remove animations" setting is on (animator duration scale 0). */
+@Composable
+fun animationsOff(): Boolean {
+    val context = LocalContext.current
+    return remember { Settings.Global.getFloat(context.contentResolver, Settings.Global.ANIMATOR_DURATION_SCALE, 1f) == 0f }
 }
