@@ -553,6 +553,14 @@ Added in v1.3, also on this phone only (`DEVICE`):
 
 Added in v1.5, on this phone only (`DEVICE`): `safe_to_spend_accounts` (default empty = All accounts), the ids of the accounts Safe to spend counts on Home and Entries, comma separated (spec 15.1, D-73).
 
+Added in v1.7, with no new table or column (still version 5):
+
+| Setting | Scope | Default | Meaning |
+|---|---|---|---|
+| `streak_nothing_days` | `SYNCED` | empty | The days you tapped "Nothing to add" on a daily reminder, as `2026-12-20,2026-12-21`, for the logging streak (spec 17.9). The last 400 days are kept. |
+| `theme_accent` | `DEVICE` | `ocean` | One more value, `wallpaper`: colours from the phone's wallpaper on Android 12 and later (spec 17.6). Older phones fall back to Ocean. |
+| `home_layout` | `SYNCED` | | One more field, `showStreak` (default on): the streak line under Latest (spec 17.9). |
+
 | Column | Type | Meaning |
 |---|---|---|
 | `key` | text | The setting's name. Unique. |

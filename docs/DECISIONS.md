@@ -9,6 +9,25 @@ Every important decision, newest first. Each entry says what was decided, why, a
 
 ---
 
+## D-84: How some v1.7 details were built
+**Date:** 22 December 2026 · **Status:** Active
+
+**Decision:** Small choices made while building v1.7, inside the approved specs:
+- **Home card sheets (17.1):** each card's main number is: Accounts, the total of the accounts shown; Coming up, the next bill's amount; Budgets, "₹x of ₹y" for the month (the all-spending budget when there is one, otherwise the budgets added up); People, what you're owed; Goals, what's saved. Empty cards keep a one-line button instead of a sheet.
+- **Rolling numbers (17.2)** take half a second and are on Safe to spend, Spent and earned, the Accounts total, the Entries "Available" tile and the account page balance.
+- **Arrows (17.3):** Safe to spend below zero already said "Over this month by" and "Over by", so it's unchanged. A balance below zero in the Accounts sheet reads "₹1,200 owed".
+- **Kinder wording (17.4):** only the budget alerts and the AI review's "Where to cut back" heading changed; the rest already said what happened. The AI's instructions now say never to scold.
+- **Loading (17.5):** Entries, Reports, Plan and the other lists already had grey rows (spec 9.6); Home's cards now do too.
+- **Reports tabs (17.7):** the Spent and Income card stays above the tabs, since it belongs to the period, not to one tab.
+- **Empty pages (17.8):** Recurring and Tags have a line only, because entries are made recurring from an entry and tags are typed at the top of their page.
+- **Streak (17.9):** entries in Trash still count for the day they were saved. The line can be turned off on the Latest card in the Home editor ("Days in a row").
+
+**Why:** keep each feature light and in line with the rest of the app.
+
+**Affects:** specs 17.1 to 17.10.
+
+---
+
 ## D-83: v1.7 specs approved
 **Date:** 22 December 2026 · **Status:** Active
 
