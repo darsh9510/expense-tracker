@@ -20,6 +20,7 @@ Every important decision, newest first. Each entry says what was decided, why, a
 - **Loading (17.5):** Entries, Reports, Plan and the other lists already had grey rows (spec 9.6); Home's cards now do too.
 - **Reports tabs (17.7):** the Spent and Income card stays above the tabs, since it belongs to the period, not to one tab.
 - **Empty pages (17.8):** Recurring and Tags have a line only, because entries are made recurring from an entry and tags are typed at the top of their page.
+- **Back from a page opened on a tab (17.1, spec 12.5):** goes back to that tab. Before, an account page with nothing under it went back to the Accounts list, even when it was opened from Home. Only a page opened from a notification, the widget or quick add still goes to its natural parent.
 - **Streak (17.9):** entries in Trash still count for the day they were saved. The line can be turned off on the Latest card in the Home editor ("Days in a row").
 
 **Why:** keep each feature light and in line with the rest of the app.
