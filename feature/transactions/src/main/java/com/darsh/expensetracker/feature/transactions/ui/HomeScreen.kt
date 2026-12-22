@@ -38,6 +38,8 @@ import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.darsh.expensetracker.core.common.Money
 import com.darsh.expensetracker.core.designsystem.AppCard
+import com.darsh.expensetracker.core.designsystem.HomeSheet
+import com.darsh.expensetracker.core.designsystem.SummaryCard
 import com.darsh.expensetracker.core.designsystem.AppIcon
 import com.darsh.expensetracker.core.designsystem.AppIconView
 import com.darsh.expensetracker.core.designsystem.AppTheme
@@ -124,7 +126,7 @@ fun HomeContent(
             when (card) {
                 HomeCard.TOTALS -> TotalsCard(viewModel, o, showIncomeLines, open(onOpenReports))
                 HomeCard.WHERE -> WhereCard(viewModel, o, open(onOpenWhereItWent), onOpenCategory = { id -> open { onOpenCategory(id) }() })
-                HomeCard.ACCOUNTS -> AccountsCard(viewModel, o, open(onOpenAccounts), onOpenAccount = { a -> open { onOpenAccount(a) }() })
+                HomeCard.ACCOUNTS -> AccountsCard(viewModel, o, open(onOpenAccounts), onOpenAccount = { a -> open { onOpenAccount(a) }() }, canOpen = { !viewModel.editingHome.value })
                 HomeCard.LATEST -> LatestCard(viewModel, o, { id -> if (!viewModel.editingHome.value) onOpenEntry(id) }, open(onSeeAll))
                 else -> otherCards[card]?.invoke(o)
             }
@@ -404,45 +406,58 @@ private fun WhereCard(viewModel: ListViewModel, o: HomeOptions, onOpenWhereItWen
 }
 
 @Composable
-private fun AccountsCard(viewModel: ListViewModel, o: HomeOptions, onOpenAccounts: () -> Unit, onOpenAccount: (AccountWithBalance) -> Unit = {}) {
+private fun AccountsCard(viewModel: ListViewModel, o: HomeOptions, onOpenAccounts: () -> Unit, onOpenAccount: (AccountWithBalance) -> Unit = {}, canOpen: () -> Boolean = { true }) {
     val all by viewModel.accounts.collectAsStateWithLifecycle()
     val cardLines by viewModel.cardLines.collectAsStateWithLifecycle()
     val grey = MaterialTheme.colorScheme.onSurfaceVariant
     val accounts = o.accountsShown(all) { it.id }
-    SectionHeading("Accounts")
+    var open by remember { mutableStateOf(false) }
     if (all.isEmpty()) {
+        SectionHeading("Accounts")
         TextButton(onClick = onOpenAccounts) { Text("Add your accounts to see balances here") }
         return
     }
     if (accounts.isEmpty()) {
+        SectionHeading("Accounts")
         TextButton(onClick = onOpenAccounts) { Text("Every account is hidden from Home") }
         return
     }
-    AppCard(Modifier.clickable(onClick = onOpenAccounts)) {
-        Column(Modifier.padding(Spacing.md), verticalArrangement = Arrangement.spacedBy(Spacing.sm)) {
-            accounts.forEach { a ->
-                // Each account opens its own page (spec 13.1).
-                Row(
-                    Modifier.fillMaxWidth().heightIn(min = 48.dp).clickable(onClickLabel = "Open ${a.name}") { onOpenAccount(a) },
-                    verticalAlignment = Alignment.CenterVertically,
-                ) {
-                    Column(Modifier.weight(1f)) {
-                        Text(a.name, style = MaterialTheme.typography.bodyLarge)
-                        if (o.showCardLines) cardLines[a.id]?.let { Text(it, style = MaterialTheme.typography.bodySmall, color = grey) }
-                    }
-                    Text(
-                        Money.formatList(a.balancePaise),
-                        style = MaterialTheme.typography.titleSmall,
-                        color = if (a.balancePaise < 0) AppTheme.money.expense else MaterialTheme.colorScheme.onSurface,
-                    )
+    // Calm on Home: the total and a count; the list opens in a sheet (spec 17.1).
+    val total = accounts.sumOf { it.balancePaise }
+    SummaryCard(
+        title = "Accounts",
+        main = Money.formatList(total),
+        line = com.darsh.expensetracker.core.common.HomeLines.accounts(accounts.size, all.size - accounts.size),
+        tag = "home-accounts",
+        onOpen = { if (canOpen()) open = true },
+        mainColor = if (total < 0) AppTheme.money.expense else androidx.compose.ui.graphics.Color.Unspecified,
+    )
+    if (open) HomeSheet(
+        title = "Accounts", tag = "accounts-sheet", onClose = { open = false },
+        seeAll = "All accounts", onSeeAll = onOpenAccounts,
+    ) {
+        accounts.forEach { a ->
+            // Each account opens its own page (spec 13.1). The sheet closes first, so Back lands on Home.
+            Row(
+                Modifier.fillMaxWidth().heightIn(min = 48.dp).clickable(onClickLabel = "Open ${a.name}") { open = false; onOpenAccount(a) },
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                Column(Modifier.weight(1f)) {
+                    Text(a.name, style = MaterialTheme.typography.bodyLarge)
+                    if (o.showCardLines) cardLines[a.id]?.let { Text(it, style = MaterialTheme.typography.bodySmall, color = grey) }
                 }
+                Text(
+                    Money.formatList(a.balancePaise),
+                    style = MaterialTheme.typography.titleSmall,
+                    color = if (a.balancePaise < 0) AppTheme.money.expense else MaterialTheme.colorScheme.onSurface,
+                )
             }
-            if (o.showAccountsTotal) {
-                HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
-                Row(verticalAlignment = Alignment.CenterVertically) {
-                    Text(o.totalLabel(all) { it.id }, style = MaterialTheme.typography.titleSmall, color = grey, modifier = Modifier.weight(1f))
-                    Text(Money.formatList(accounts.sumOf { it.balancePaise }), style = MaterialTheme.typography.titleMedium)
-                }
+        }
+        if (o.showAccountsTotal) {
+            HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                Text(o.totalLabel(all) { it.id }, style = MaterialTheme.typography.titleSmall, color = grey, modifier = Modifier.weight(1f))
+                Text(Money.formatList(total), style = MaterialTheme.typography.titleMedium)
             }
         }
     }

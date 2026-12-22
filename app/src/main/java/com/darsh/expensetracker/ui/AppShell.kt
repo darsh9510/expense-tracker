@@ -948,16 +948,16 @@ fun AppShell(viewModel: AppViewModel) {
                                 },
                                 HomeCard.UPCOMING to { o ->
                                     UpcomingPreview(planViewModel, onOpen = { r -> if (!listViewModel.editingHome.value) route = r },
-                                        onSeeAll = go { currentName = Screen.Plan.name }, days = o.upcomingDays, count = o.upcomingCount)
+                                        onSeeAll = go { currentName = Screen.Plan.name }, days = o.upcomingDays, count = o.upcomingCount, canOpen = { !listViewModel.editingHome.value })
                                 },
                                 HomeCard.BUDGETS to { o ->
-                                    BudgetsHomeCard(planViewModel, o.budgetsOnlyAlerting, showAmounts = o.budgetsShowAmounts, onOpen = go { currentName = Screen.Plan.name })
+                                    BudgetsHomeCard(planViewModel, o.budgetsOnlyAlerting, showAmounts = o.budgetsShowAmounts, onOpen = go { currentName = Screen.Plan.name }, canOpen = { !listViewModel.editingHome.value })
                                 },
-                                HomeCard.GOALS to { o -> GoalsHomeCard(planViewModel, showAmounts = o.goalsShowAmounts, onOpen = go { currentName = Screen.Plan.name }) },
+                                HomeCard.GOALS to { o -> GoalsHomeCard(planViewModel, showAmounts = o.goalsShowAmounts, onOpen = go { currentName = Screen.Plan.name }, canOpen = { !listViewModel.editingHome.value }) },
                                 HomeCard.PEOPLE to { o ->
                                     PeopleHomeCard(peopleViewModel, showTotals = o.peopleShowTotals, showTop = o.peopleShowTop,
                                         onOpen = go { currentName = Screen.People.name },
-                                        onOpenPerson = { id -> if (!listViewModel.editingHome.value) route = "$ROUTE_PERSON:$id" })
+                                        onOpenPerson = { id -> if (!listViewModel.editingHome.value) route = "$ROUTE_PERSON:$id" }, canOpen = { !listViewModel.editingHome.value })
                                 },
                             )
                         },
