@@ -937,6 +937,7 @@ fun AppShell(viewModel: AppViewModel) {
                         onOpenCategory = { id -> route = "$ROUTE_CATEGORY_PAGE:$id" },
                         onOpenReports = { if (!listViewModel.editingHome.value) currentName = Screen.Reports.name },
                         onAddForDay = { day -> route = "$ROUTE_ENTRY_DAY:$day" },
+                        onAddEntry = { route = ROUTE_ENTRY_NEW },
                         scroll = homeScroll,
                         otherCards = run {
                             // In the Home editor, taps on cards do nothing (spec 11.2).
