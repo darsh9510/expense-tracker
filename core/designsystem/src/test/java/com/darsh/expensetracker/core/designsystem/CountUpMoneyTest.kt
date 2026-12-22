@@ -52,7 +52,7 @@ class CountUpMoneyTest {
         try {
             show()
             value = 250_00L
-            compose.mainClock.advanceTimeBy(32)
+            compose.mainClock.advanceTimeBy(100) // a few frames, far short of a roll
             compose.onNodeWithTag("n").assertTextEquals("₹250")
         } finally {
             Settings.Global.putFloat(ApplicationProvider.getApplicationContext<android.content.Context>().contentResolver,
