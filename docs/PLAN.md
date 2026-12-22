@@ -819,7 +819,7 @@ Build choices are in D-84.
 - [ ] Reports: tap and swipe between Spending, Trend and Net worth; Export from the icon by the filter.
 - [ ] Fresh install (or cleared data): each empty page has one line and one button (Accounts, Templates, an empty month in Entries, a search with no results).
 - [ ] Log something on two days in a row: "2 days in a row" under Latest.
-- [ ] Entries: scroll and the list slides under the month and the title; swiping the month header still changes month.
+- [ ] Entries: scroll down and the month header slides away, with no rows showing through under the title; swipe the other way and it comes back. Swiping the month header still changes month.
 - [ ] Earlier phone checks still hold on the v1.7 APK.
 
 ---

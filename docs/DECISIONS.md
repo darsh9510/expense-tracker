@@ -9,6 +9,17 @@ Every important decision, newest first. Each entry says what was decided, why, a
 
 ---
 
+## D-85: Entries' month header hides while scrolling
+**Date:** 22 December 2026 · **Status:** Active
+
+**Decision:** On the v1.7 test build, Darsh found the month header on Entries didn't look good: rows showed through between the title and the month. The header's backdrop now covers the space up to the title, and the header slides up out of sight while you scroll down the list, then comes back as soon as you swipe the other way.
+
+**Why:** Darsh asked for it on 22 December 2026 ("when swiped to go up, that show up").
+
+**Affects:** spec 17.10.
+
+---
+
 ## D-84: How some v1.7 details were built
 **Date:** 22 December 2026 · **Status:** Active
 
