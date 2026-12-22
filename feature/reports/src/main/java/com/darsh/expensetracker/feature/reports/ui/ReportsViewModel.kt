@@ -147,7 +147,16 @@ class ReportsViewModel @Inject constructor(
 
     /** Switches kind, keeping the day the current period starts on (or today, if that's in it). */
     /** This week, from a tapped weekly recap (spec 13.6). */
-    fun showThisWeek() { _period.value = Period.of(PeriodKind.WEEK, LocalDate.now()) }
+    fun showThisWeek() {
+        _period.value = Period.of(PeriodKind.WEEK, LocalDate.now())
+        _tab.value = com.darsh.expensetracker.feature.reports.domain.ReportTab.FIRST
+    }
+
+    private val _tab = MutableStateFlow(com.darsh.expensetracker.feature.reports.domain.ReportTab.FIRST)
+    /** The tab Reports shows (spec 17.7), kept while the app is open. */
+    val tab: StateFlow<com.darsh.expensetracker.feature.reports.domain.ReportTab> = _tab
+
+    fun setTab(t: com.darsh.expensetracker.feature.reports.domain.ReportTab) { _tab.value = t }
 
     fun pickKind(kind: PeriodKind) {
         val p = _period.value

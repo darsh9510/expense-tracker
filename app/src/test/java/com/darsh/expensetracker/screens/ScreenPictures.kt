@@ -299,6 +299,20 @@ abstract class ScreenPictures(private val look: String, private val fontScale: F
         compose.onNode(hasTestTag("home-accounts")).assertExists()
     }
 
+    /** Spec 17.7: Reports shows one tab at a time; Net worth's tab shows its parts. */
+    @Test fun reportTabs() {
+        withSample()
+        tab("Reports")
+        compose.onNode(hasTestTag("report-tabs")).assertExists()
+        compose.onNode(hasTestTag("report-tab-net_worth")).performSemanticsAction(SemanticsActions.OnClick)
+        settle()
+        compose.onAllNodes(hasText("Cash, bank and UPI")).fetchSemanticsNodes().let {
+            if (it.isEmpty()) throw AssertionError("No net worth on its tab. On screen: " + screenWords())
+        }
+        compose.onNode(hasTestTag("report-export")).assertExists()
+        picture("31-reports-net-worth")
+    }
+
     @Test fun accountPage() {
         withSample()
         tab("Plan")
