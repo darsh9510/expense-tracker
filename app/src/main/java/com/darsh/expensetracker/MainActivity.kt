@@ -50,7 +50,7 @@ class MainActivity : ComponentActivity() {
             }
             val accent by viewModel.themeAccent.collectAsStateWithLifecycle()
             val haptics by viewModel.haptics.collectAsStateWithLifecycle()
-            ExpenseTrackerTheme(darkTheme = dark, accent = Accent.of(accent), haptics = haptics) {
+            ExpenseTrackerTheme(darkTheme = dark, accent = Accent.of(accent), wallpaper = com.darsh.expensetracker.core.designsystem.Wallpaper.inUse(accent, android.os.Build.VERSION.SDK_INT), haptics = haptics) {
                 AppShell(viewModel = viewModel)
             }
         }

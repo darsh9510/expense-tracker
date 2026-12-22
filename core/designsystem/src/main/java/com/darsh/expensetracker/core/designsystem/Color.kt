@@ -248,3 +248,30 @@ fun lookColors(accent: Accent, dark: Boolean): LookColors = (if (dark) DarkLookC
     onHeroSoft = accent.soft,
     heroAccent = if (accent == Accent.GRAPHITE) Palette.NightInk else accent.dark,
 )
+
+/**
+ * "From your wallpaper" (spec 17.6): the app's main colours come from the phone's wallpaper (Material You). It's one
+ * more value of the colour setting, next to the [Accent]s. Phones before Android 12 can't share wallpaper colours, so
+ * there the choice is hidden and a saved value falls back to the default colour.
+ */
+object Wallpaper {
+    const val KEY = "wallpaper"
+    /** Android 12, the first with wallpaper colours. */
+    const val FIRST_SDK = 31
+
+    fun offered(sdk: Int): Boolean = sdk >= FIRST_SDK
+
+    fun inUse(choice: String, sdk: Int): Boolean = choice == KEY && offered(sdk)
+}
+
+/**
+ * The hero card's colours taken from a wallpaper colour scheme (spec 17.6). Money colours (the hero's spending red)
+ * keep their meaning.
+ */
+fun wallpaperLook(scheme: ColorScheme, dark: Boolean): LookColors = (if (dark) DarkLookColors else LightLookColors).copy(
+    heroTop = scheme.primaryContainer,
+    heroBottom = scheme.secondaryContainer,
+    onHero = scheme.onPrimaryContainer,
+    onHeroSoft = scheme.onPrimaryContainer.copy(alpha = 0.8f),
+    heroAccent = scheme.onPrimaryContainer,
+)

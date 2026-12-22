@@ -106,9 +106,38 @@ fun SettingsScreen(
                 Text("Colour", style = MaterialTheme.typography.bodyLarge, modifier = Modifier.padding(top = Spacing.md))
                 val accent by viewModel.themeAccent.collectAsStateWithLifecycle()
                 val dark = MaterialTheme.colorScheme.background.luminance() < 0.5f
+                // From your wallpaper (spec 17.6), first, on Android 12 and later.
+                val wallpaperOffered = com.darsh.expensetracker.core.designsystem.Wallpaper.offered(android.os.Build.VERSION.SDK_INT)
+                val onWallpaper = com.darsh.expensetracker.core.designsystem.Wallpaper.inUse(accent, android.os.Build.VERSION.SDK_INT)
+                if (wallpaperOffered) {
+                    Row(
+                        Modifier.fillMaxWidth().padding(top = Spacing.sm).clip(MaterialTheme.shapes.medium)
+                            .clickable { viewModel.setThemeAccent(com.darsh.expensetracker.core.designsystem.Wallpaper.KEY) }
+                            .padding(Spacing.xs).testTag("colour-wallpaper"),
+                        verticalAlignment = Alignment.CenterVertically,
+                    ) {
+                        // A small preview of the wallpaper's colours.
+                        val wall = if (android.os.Build.VERSION.SDK_INT >= 31) {
+                            val ctx = LocalContext.current
+                            if (dark) androidx.compose.material3.dynamicDarkColorScheme(ctx) else androidx.compose.material3.dynamicLightColorScheme(ctx)
+                        } else MaterialTheme.colorScheme
+                        Row(
+                            Modifier.clip(CircleShape)
+                                .border(2.dp, if (onWallpaper) MaterialTheme.colorScheme.onSurface else Color.Transparent, CircleShape).padding(5.dp),
+                        ) {
+                            listOf(wall.primary, wall.secondary, wall.tertiary).forEach { c -> Box(Modifier.size(22.dp).clip(CircleShape).background(c)) }
+                        }
+                        Text(
+                            "From your wallpaper",
+                            style = MaterialTheme.typography.bodyMedium,
+                            color = if (onWallpaper) MaterialTheme.colorScheme.onSurface else MaterialTheme.colorScheme.onSurfaceVariant,
+                            modifier = Modifier.padding(start = Spacing.sm),
+                        )
+                    }
+                }
                 Row(Modifier.fillMaxWidth().padding(top = Spacing.sm), horizontalArrangement = Arrangement.SpaceBetween) {
                     Accent.entries.forEach { a ->
-                        val chosen = Accent.of(accent) == a
+                        val chosen = !onWallpaper && Accent.of(accent) == a
                         Column(
                             Modifier.clip(MaterialTheme.shapes.medium).clickable { viewModel.setThemeAccent(a.key) }.padding(Spacing.xs),
                             horizontalAlignment = Alignment.CenterHorizontally,
