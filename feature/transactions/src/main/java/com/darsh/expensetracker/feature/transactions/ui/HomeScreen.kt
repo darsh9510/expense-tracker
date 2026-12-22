@@ -352,8 +352,8 @@ private fun TotalsCard(viewModel: ListViewModel, o: HomeOptions, showIncomeLines
     val word = periodWord(o.totalsPeriod)
     if (o.totalsShowSpent || o.totalsShowEarned) {
         Row(horizontalArrangement = Arrangement.spacedBy(Spacing.sm)) {
-            if (o.totalsShowSpent) StatTile("Spent $word", Money.formatList(summary.spentPaise), AppTheme.money.expense, Modifier.weight(1f))
-            if (o.totalsShowEarned) StatTile("Earned $word", Money.formatList(summary.incomePaise), AppTheme.money.income, Modifier.weight(1f))
+            if (o.totalsShowSpent) StatTile("Spent $word", Money.formatList(com.darsh.expensetracker.core.designsystem.rememberCountUp(summary.spentPaise)), AppTheme.money.expense, Modifier.weight(1f))
+            if (o.totalsShowEarned) StatTile("Earned $word", Money.formatList(com.darsh.expensetracker.core.designsystem.rememberCountUp(summary.incomePaise)), AppTheme.money.income, Modifier.weight(1f))
         }
     }
     // Compared with this time last month (spec 13.4), for the month view only.
@@ -426,7 +426,7 @@ private fun AccountsCard(viewModel: ListViewModel, o: HomeOptions, onOpenAccount
     val total = accounts.sumOf { it.balancePaise }
     SummaryCard(
         title = "Accounts",
-        main = Money.formatList(total),
+        main = Money.formatList(com.darsh.expensetracker.core.designsystem.rememberCountUp(total)),
         line = com.darsh.expensetracker.core.common.HomeLines.accounts(accounts.size, all.size - accounts.size),
         tag = "home-accounts",
         onOpen = { if (canOpen()) open = true },

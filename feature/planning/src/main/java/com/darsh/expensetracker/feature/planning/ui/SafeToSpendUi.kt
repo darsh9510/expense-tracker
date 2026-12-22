@@ -79,7 +79,7 @@ fun SafeToSpendCard(
             modifier = Modifier.testTag("safe-label"),
         )
         Text(
-            Money.formatList(if (over) -c.totalPaise else c.totalPaise),
+            Money.formatList(com.darsh.expensetracker.core.designsystem.rememberCountUp(if (over) -c.totalPaise else c.totalPaise)),
             style = MaterialTheme.typography.displaySmall,
             color = if (over) look.heroSpend else look.onHero,
             modifier = Modifier.padding(top = Spacing.xs),
