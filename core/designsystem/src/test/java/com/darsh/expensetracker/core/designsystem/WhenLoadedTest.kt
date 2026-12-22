@@ -12,9 +12,11 @@ import androidx.test.ext.junit.runners.AndroidJUnit4
 import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
+import org.robolectric.annotation.Config
 
 /** Spec 17.5: a grey placeholder until the data is ready, then the real content, and no placeholder left behind. */
 @RunWith(AndroidJUnit4::class)
+@Config(sdk = [35])
 class WhenLoadedTest {
     @get:Rule val compose = createComposeRule()
 
