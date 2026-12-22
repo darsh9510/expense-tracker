@@ -97,7 +97,7 @@ fun TagsScreen(viewModel: TagsViewModel, onBack: () -> Unit) {
                 )
             }
             if (tags.isEmpty()) {
-                item { Text("No tags yet. Tags like \"office\" or \"goa\" group entries across categories.", modifier = Modifier.padding(top = Spacing.md)) }
+                item { com.darsh.expensetracker.core.designsystem.EmptyState(com.darsh.expensetracker.core.designsystem.AppIcon.Tag, "No tags yet. Tags like \"office\" or \"goa\" group entries across categories.") }
             }
             items(tags, key = { it.id }) { tag ->
                 Row(

@@ -66,14 +66,8 @@ fun TemplatesScreen(
     ) { padding ->
         val list = templates ?: run { LoadingRows(Modifier.padding(padding)); return@Scaffold }
         if (list.isEmpty()) {
-            Box(Modifier.padding(padding).fillMaxSize().padding(Spacing.lg), contentAlignment = Alignment.Center) {
-                Column(horizontalAlignment = Alignment.CenterHorizontally) {
-                    Text(
-                        "No templates yet. Tap New template, or on any entry tap \"Save as template\".",
-                        style = MaterialTheme.typography.bodyLarge,
-                    )
-                    TextButton(onClick = onNew) { Text("New template") }
-                }
+            Box(Modifier.padding(padding).fillMaxSize(), contentAlignment = Alignment.Center) {
+                com.darsh.expensetracker.core.designsystem.EmptyState(com.darsh.expensetracker.core.designsystem.AppIcon.Template, "No templates yet. You can also save any entry as a template.", actionLabel = "New template", onAction = onNew)
             }
             return@Scaffold
         }

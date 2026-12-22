@@ -86,11 +86,8 @@ fun RecurringScreen(viewModel: RecurringViewModel, onBack: () -> Unit, onEdit: (
     ) { padding ->
         val list = rules ?: return@Scaffold
         if (list.isEmpty()) {
-            Box(Modifier.padding(padding).fillMaxSize().padding(Spacing.lg), contentAlignment = Alignment.Center) {
-                Text(
-                    "No recurring entries yet. Open any entry, or start a new one, and tap \"Make recurring\".",
-                    style = MaterialTheme.typography.bodyLarge,
-                )
+            Box(Modifier.padding(padding).fillMaxSize(), contentAlignment = Alignment.Center) {
+                com.darsh.expensetracker.core.designsystem.EmptyState(com.darsh.expensetracker.core.designsystem.AppIcon.Repeat, "No recurring entries yet. Open any entry and tap \"Make recurring\".")
             }
             return@Scaffold
         }

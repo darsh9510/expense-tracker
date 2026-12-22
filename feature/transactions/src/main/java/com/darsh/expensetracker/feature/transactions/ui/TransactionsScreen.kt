@@ -113,8 +113,7 @@ fun TransactionsScreen(
         ) {
         val list = entries ?: run { LoadingRows(); return@Box }
         if (list.isEmpty()) {
-            EmptyState(AppIcon.NavEntries, "Nothing in ${month.format(MONTH)} yet. Every expense, income and transfer you add shows here.",
-                actionLabel = "Add entry", onAction = onAdd)
+            EmptyState(AppIcon.NavEntries, "Nothing in ${month.format(MONTH)} yet", actionLabel = "Add an entry", onAction = onAdd)
             return@Box
         }
         val summary = EntryList.summary(list, refunds)

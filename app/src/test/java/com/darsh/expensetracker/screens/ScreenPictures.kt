@@ -313,6 +313,22 @@ abstract class ScreenPictures(private val look: String, private val fontScale: F
         picture("31-reports-net-worth")
     }
 
+    /** Spec 17.8: an empty page has one line and one button, and the button opens the right form. */
+    @Test fun emptyAccountsPageAddsAnAccount() {
+        tab("Plan")
+        compose.onNode(hasTestTag("shortcut-Accounts")).performSemanticsAction(SemanticsActions.OnClick)
+        settle()
+        compose.onAllNodes(hasText("Add an account") and hasClickAction()).fetchSemanticsNodes().let {
+            if (it.isEmpty()) throw AssertionError("No Add an account button. On screen: " + screenWords())
+        }
+        picture("32-accounts-empty")
+        compose.onAllNodes(hasText("Add an account") and hasClickAction()).onFirst().performClick()
+        settle()
+        compose.onAllNodes(hasText("New account")).fetchSemanticsNodes().let {
+            if (it.isEmpty()) throw AssertionError("The button didn't open New account. On screen: " + screenWords())
+        }
+    }
+
     @Test fun accountPage() {
         withSample()
         tab("Plan")
