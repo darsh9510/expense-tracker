@@ -67,6 +67,8 @@ data class HomeOptions(
     val showAccountsTotal: Boolean = true,
     // Latest
     val latestCount: Int = 5,
+    /** "12 days in a row" under Latest (spec 17.9). */
+    val showStreak: Boolean = true,
     // Budgets: only budgets past their first alert point, and the "₹x of ₹y" amounts.
     val budgetsOnlyAlerting: Boolean = false,
     val budgetsShowAmounts: Boolean = true,
@@ -155,7 +157,7 @@ data class HomeLayout(val cards: List<HomeCardSetting>, val options: HomeOptions
         private val BOOLS: List<Pair<String, (HomeOptions) -> Boolean>> = listOf(
             "safeShowPerDay" to { it.safeShowPerDay }, "safeShowTiles" to { it.safeShowTiles }, "safeShowHint" to { it.safeShowHint },
             "totalsShowSpent" to { it.totalsShowSpent }, "totalsShowEarned" to { it.totalsShowEarned }, "showSalary" to { it.showSalary },
-            "totalsShowCompare" to { it.totalsShowCompare }, "showCatchUp" to { it.showCatchUp },
+            "totalsShowCompare" to { it.totalsShowCompare }, "showCatchUp" to { it.showCatchUp }, "showStreak" to { it.showStreak },
             "whereShowBars" to { it.whereShowBars }, "whereShowAmounts" to { it.whereShowAmounts },
             "whereShowAhead" to { it.whereShowAhead },
             "showCardLines" to { it.showCardLines }, "showAccountsTotal" to { it.showAccountsTotal },
@@ -193,6 +195,7 @@ data class HomeLayout(val cards: List<HomeCardSetting>, val options: HomeOptions
                 showSalary = bool("showSalary", d.showSalary),
                 totalsShowCompare = bool("totalsShowCompare", d.totalsShowCompare),
                 showCatchUp = bool("showCatchUp", d.showCatchUp),
+                showStreak = bool("showStreak", d.showStreak),
                 whereCount = int("whereCount", d.whereCount, HomeOptions.WHERE_COUNTS),
                 wherePeriod = period("wherePeriod", d.wherePeriod, HomeOptions.WHERE_PERIODS),
                 whereShowBars = bool("whereShowBars", d.whereShowBars),

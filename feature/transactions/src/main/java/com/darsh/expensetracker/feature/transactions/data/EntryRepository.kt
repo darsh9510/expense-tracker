@@ -155,6 +155,11 @@ class EntryRepository @Inject constructor(
     fun observeHandDays(from: LocalDate, to: LocalDate): Flow<Set<LocalDate>> =
         dao.observeHandDays(from.toString(), to.toString()).map { days -> days.mapNotNull { runCatching { LocalDate.parse(it.take(10)) }.getOrNull() }.toSet() }
 
+    /** The days (in the phone's time zone) you saved an entry yourself, from [from] on (spec 17.9). */
+    fun observeSavedDays(from: LocalDate, zone: java.time.ZoneId = java.time.ZoneId.systemDefault()): Flow<Set<LocalDate>> =
+        dao.observeSavedTimes(from.atStartOfDay(zone).toInstant().toEpochMilli())
+            .map { times -> times.map { java.time.Instant.ofEpochMilli(it).atZone(zone).toLocalDate() }.toSet() }
+
     fun observeFirstMonth(): Flow<YearMonth?> = dao.observeFirstDate().map { d -> d?.let { YearMonth.parse(it.take(7)) } }
 
     /** Each month's net change on an account, for its balance line (spec 13.1). */

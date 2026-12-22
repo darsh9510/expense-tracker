@@ -141,6 +141,17 @@ class ListViewModel @Inject constructor(
         }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), emptyList())
     }
 
+    /** The logging streak under Latest (spec 17.9): days saved by hand, plus "Nothing to add" days. */
+    val streak: StateFlow<com.darsh.expensetracker.core.common.Streak.State?> = run {
+        val today = LocalDate.now()
+        combine(
+            entries.observeSavedDays(today.minusDays(com.darsh.expensetracker.core.common.Streak.KEEP_DAYS)),
+            settings.observeString(SettingsStore.Key.StreakNothingDays),
+        ) { saved, quiet ->
+            com.darsh.expensetracker.core.common.Streak.of(today, saved + com.darsh.expensetracker.core.common.Streak.decode(quiet))
+        }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), null)
+    }
+
     /** "All done": these days count as checked, and the line goes until a new day is missed (spec 13.7). */
     fun catchUpDone(days: List<LocalDate>) {
         viewModelScope.launch {

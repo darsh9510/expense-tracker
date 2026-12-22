@@ -87,6 +87,8 @@ class SettingsStore @Inject constructor(private val dao: SettingsDao) {
         ChaseReminders("chase_reminders", "", SYNCED),
         /** The accounts Safe to spend counts on Home and Entries (spec 15.1), as ids; empty = All accounts. */
         SafeToSpendAccounts("safe_to_spend_accounts", "", DEVICE),
+        /** The days "Nothing to add" was tapped (spec 17.9), as Streak text, for the logging streak. Follows you to a new phone. */
+        StreakNothingDays("streak_nothing_days", "", SYNCED),
     }
 
     fun observeString(key: Key): Flow<String> = dao.observe(key.key).map { it?.value ?: key.default }
