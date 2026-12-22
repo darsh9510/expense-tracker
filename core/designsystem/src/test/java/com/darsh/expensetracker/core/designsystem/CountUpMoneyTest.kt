@@ -16,9 +16,11 @@ import com.darsh.expensetracker.core.common.Money
 import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
+import org.robolectric.annotation.Config
 
 /** Spec 17.2: numbers show at once on first open, roll after a change, and end on the exact amount. */
 @RunWith(AndroidJUnit4::class)
+@Config(sdk = [35])
 class CountUpMoneyTest {
     @get:Rule val compose = createComposeRule()
 
