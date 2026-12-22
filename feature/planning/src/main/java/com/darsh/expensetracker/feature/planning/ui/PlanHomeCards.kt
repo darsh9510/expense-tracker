@@ -78,6 +78,12 @@ fun BudgetsHomeCard(viewModel: PlanViewModel, onlyAlerting: Boolean, showAmounts
                     )
                 }
                 BudgetBar(s, viewModel.today(), Modifier.padding(top = 6.dp))
+                // "over" or "left" as well as the bar's colour (spec 17.3).
+                Text(
+                    com.darsh.expensetracker.core.common.Arrows.budgetWord(s.leftPaise),
+                    style = MaterialTheme.typography.bodySmall,
+                    color = if (s.leftPaise < 0) levelColor(s.level) else grey,
+                )
                 if (showAmounts) PaceText(s, viewModel.today())
             }
         }

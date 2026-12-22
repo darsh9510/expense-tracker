@@ -447,7 +447,8 @@ private fun AccountsCard(viewModel: ListViewModel, o: HomeOptions, onOpenAccount
                     if (o.showCardLines) cardLines[a.id]?.let { Text(it, style = MaterialTheme.typography.bodySmall, color = grey) }
                 }
                 Text(
-                    Money.formatList(a.balancePaise),
+                    // "owed" below zero, not just red (spec 17.3).
+                    com.darsh.expensetracker.core.common.Arrows.balance(a.balancePaise),
                     style = MaterialTheme.typography.titleSmall,
                     color = if (a.balancePaise < 0) AppTheme.money.expense else MaterialTheme.colorScheme.onSurface,
                 )
@@ -495,8 +496,10 @@ internal fun VsLastMonthLine(viewModel: ListViewModel, onOpen: () -> Unit) {
     val pair by viewModel.vsLastMonth.collectAsStateWithLifecycle()
     val (now, last) = pair ?: return
     val line = com.darsh.expensetracker.core.common.VsLastMonth.line(now, last)
-    Text(
+    // An arrow as well as the colour (spec 17.3).
+    com.darsh.expensetracker.core.designsystem.ChangeLine(
         line.text,
+        com.darsh.expensetracker.core.common.Arrows.of(line.way),
         style = MaterialTheme.typography.bodySmall,
         color = when (line.way) {
             com.darsh.expensetracker.core.common.VsLastMonth.Way.LESS -> AppTheme.money.income

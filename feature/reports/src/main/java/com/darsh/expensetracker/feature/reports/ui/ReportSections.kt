@@ -153,7 +153,7 @@ private fun BreakdownRow(line: BreakdownLine, dot: Color, highlighted: Boolean, 
         AppIconView(categoryIcon(line.icon), null, tint = hexColor(line.color), modifier = Modifier.size(24.dp))
         Column(Modifier.weight(1f).padding(start = Spacing.sm)) {
             Text(line.name, style = MaterialTheme.typography.bodyLarge, maxLines = 1, overflow = TextOverflow.Ellipsis)
-            Text(changeShort(line.changePaise), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+            com.darsh.expensetracker.core.designsystem.ChangeLine(changeShort(line.changePaise), com.darsh.expensetracker.core.common.Arrows.of(line.changePaise), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
         }
         Column(horizontalAlignment = Alignment.End) {
             Text(Money.formatList(line.paise), style = MaterialTheme.typography.bodyLarge)
@@ -319,8 +319,9 @@ internal fun NetWorthSection(history: List<Pair<java.time.YearMonth, NetWorth>>,
         )
         if (last != null) {
             val diff = now.totalPaise - last.totalPaise
-            Text(
-                when {
+            com.darsh.expensetracker.core.designsystem.ChangeLine(
+                dir = com.darsh.expensetracker.core.common.Arrows.of(diff),
+                text = when {
                     diff > 0 -> Money.formatList(diff) + " more than at the end of last month"
                     diff < 0 -> Money.formatList(-diff) + " less than at the end of last month"
                     else -> "The same as at the end of last month"
