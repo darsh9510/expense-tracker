@@ -57,13 +57,13 @@ class OwnAlertPointsTest {
     @Test fun aTypedPointFiresWhenPassed() {
         val (alert, _) = Budgets.alertsToSend(listOf(status(660_00, listOf(65, 100))), emptySet(), names).single()
         assertEquals(65, alert.level)
-        assertEquals("Food: 65% of ₹1,000 used (₹660)", alert.text)
+        assertEquals("Food has used 65% of its ₹1,000 budget (₹660 spent)", alert.text)
     }
 
     @Test fun overAHundredSendsOnlyTheHighest() {
         val (alert, levels) = Budgets.alertsToSend(listOf(status(1_250_00, listOf(100, 120))), emptySet(), names).single()
         assertEquals(120, alert.level)
-        assertEquals("Food: 120% of ₹1,000 used (₹1,250)", alert.text)
+        assertEquals("Food has used 120% of its ₹1,000 budget (₹1,250 spent)", alert.text)
         assertEquals("100% is saved as sent so it never comes later", listOf(100, 120), levels)
     }
 
@@ -102,6 +102,6 @@ class OwnAlertPointsTest {
         repo.save("cat_food", 1_000_00, dec, alertPoints = listOf(65, 100, 120))
         assertTrue(repo.checkAlerts(today).isEmpty())
         spend("e2", 550_00)
-        assertEquals(listOf("Food: 120% of ₹1,000 used (₹1,250)"), repo.checkAlerts(today).map { it.text })
+        assertEquals(listOf("Food has used 120% of its ₹1,000 budget (₹1,250 spent)"), repo.checkAlerts(today).map { it.text })
     }
 }

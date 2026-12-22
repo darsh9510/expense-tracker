@@ -93,7 +93,7 @@ fun AiScreen(
                         Text("Write a review", style = MaterialTheme.typography.titleMedium)
                     }
                     Text(
-                        "Where your money went, compared with the period before, with three ideas on where to cut back.",
+                        "Where your money went, compared with the period before, with three ideas to save.",
                         style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant,
                     )
                     FlowRow(horizontalArrangement = Arrangement.spacedBy(Spacing.sm)) {

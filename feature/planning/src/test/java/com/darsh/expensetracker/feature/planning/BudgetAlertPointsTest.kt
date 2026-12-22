@@ -59,7 +59,7 @@ class BudgetAlertPointsTest {
     @Test fun eachPointFiresWhenReached() {
         val at55 = Budgets.alertsToSend(listOf(status(550_00, listOf(50, 90))), emptySet(), names)
         assertEquals(listOf(50), at55.map { it.first.level })
-        assertEquals("Food: 50% of ₹1,000 used (₹550)", at55.single().first.text)
+        assertEquals("Food has used 50% of its ₹1,000 budget (₹550 spent)", at55.single().first.text)
         val at92 = Budgets.alertsToSend(listOf(status(920_00, listOf(50, 90))), setOf<Pair<String?, Int>>("food" to 50), names)
         assertEquals(listOf(90), at92.map { it.first.level })
     }
@@ -96,7 +96,7 @@ class BudgetAlertPointsTest {
         repo.save("cat_food", 1_000_00, dec, alertPoints = listOf(50, 75, 100))
         assertTrue("50% was passed before it was turned on", repo.checkAlerts(today).isEmpty())
         spend("e2", 60_00)
-        assertEquals(listOf("Food: 75% of ₹1,000 used (₹760)"), repo.checkAlerts(today).map { it.text })
+        assertEquals(listOf("Food has used 75% of its ₹1,000 budget (₹760 spent)"), repo.checkAlerts(today).map { it.text })
     }
 
     @Test fun noAlertsBudgetIsQuietOverTheLimit() = runTest {
