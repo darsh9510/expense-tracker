@@ -112,6 +112,8 @@ fun HomeContent(
     onOpenReports: () -> Unit = {},
     /** Opens Add entry dated on a missed day, "yyyy-MM-dd" (spec 13.7). */
     onAddForDay: (String) -> Unit = {},
+    /** Opens Add entry, from the empty Latest card (issue 162). */
+    onAddEntry: () -> Unit = {},
 ) {
     val layout by viewModel.homeLayout.collectAsStateWithLifecycle()
     val editing by viewModel.editingHome.collectAsStateWithLifecycle()
@@ -127,7 +129,7 @@ fun HomeContent(
                 HomeCard.TOTALS -> TotalsCard(viewModel, o, showIncomeLines, open(onOpenReports))
                 HomeCard.WHERE -> WhereCard(viewModel, o, open(onOpenWhereItWent), onOpenCategory = { id -> open { onOpenCategory(id) }() })
                 HomeCard.ACCOUNTS -> AccountsCard(viewModel, o, open(onOpenAccounts), onOpenAccount = { a -> open { onOpenAccount(a) }() }, canOpen = { !viewModel.editingHome.value })
-                HomeCard.LATEST -> LatestCard(viewModel, o, { id -> if (!viewModel.editingHome.value) onOpenEntry(id) }, open(onSeeAll))
+                HomeCard.LATEST -> LatestCard(viewModel, o, { id -> if (!viewModel.editingHome.value) onOpenEntry(id) }, open(onSeeAll), open(onAddEntry))
                 else -> otherCards[card]?.invoke(o)
             }
         }
@@ -465,7 +467,7 @@ private fun AccountsCard(viewModel: ListViewModel, o: HomeOptions, onOpenAccount
 }
 
 @Composable
-private fun LatestCard(viewModel: ListViewModel, o: HomeOptions, onOpenEntry: (String) -> Unit, onSeeAll: () -> Unit) {
+private fun LatestCard(viewModel: ListViewModel, o: HomeOptions, onOpenEntry: (String) -> Unit, onSeeAll: () -> Unit, onAdd: () -> Unit) {
     val all by viewModel.recent.collectAsStateWithLifecycle()
     val recent = all.take(o.latestCount)
     val grey = MaterialTheme.colorScheme.onSurfaceVariant
@@ -476,9 +478,13 @@ private fun LatestCard(viewModel: ListViewModel, o: HomeOptions, onOpenEntry: (S
     if (recent.isEmpty()) {
         AppCard {
             Column(Modifier.fillMaxWidth().padding(Spacing.lg), horizontalAlignment = Alignment.CenterHorizontally) {
-                IconBubble(AppIcon.Add, MaterialTheme.colorScheme.primary, size = 48.dp)
-                Text("No entries yet", style = MaterialTheme.typography.titleMedium, modifier = Modifier.padding(top = Spacing.sm))
-                Text("Tap + to add your first one.", color = grey, style = MaterialTheme.typography.bodyMedium)
+                Text("No entries yet", style = MaterialTheme.typography.titleMedium)
+                Text("Everything you add shows here.", color = grey, style = MaterialTheme.typography.bodyMedium)
+                // Issue 162: the plus here used to look like a button but did nothing.
+                androidx.compose.material3.Button(onClick = onAdd, modifier = Modifier.padding(top = Spacing.md).testTag("latest-add")) {
+                    AppIconView(AppIcon.Add, null)
+                    Text("Add your first entry", modifier = Modifier.padding(start = Spacing.sm))
+                }
             }
         }
     } else {
