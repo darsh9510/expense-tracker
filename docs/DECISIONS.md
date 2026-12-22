@@ -9,6 +9,17 @@ Every important decision, newest first. Each entry says what was decided, why, a
 
 ---
 
+## D-83: v1.7 specs approved
+**Date:** 22 December 2026 · **Status:** Active
+
+**Decision:** Darsh approved specs 17.1 to 17.11 as written ("Ok", 22 December 2026).
+
+**Why:** approval before building (How we work, step 1).
+
+**Affects:** `specs/v1.7/`.
+
+---
+
 ## D-82: Statement upload on hold; next release is v1.7 Calmer screens
 **Date:** 22 December 2026 · **Status:** Active
 
