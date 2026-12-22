@@ -9,6 +9,22 @@ Every important decision, newest first. Each entry says what was decided, why, a
 
 ---
 
+## D-82: Statement upload on hold; next release is v1.7 Calmer screens
+**Date:** 22 December 2026 · **Status:** Active
+
+**Decision:** Darsh put v1.6 (uploading a bank statement) on hold ("keep the v1.6 on hold", 22 December 2026). None of it was merged, so the app stays as v1.5. The statement work is kept, unmerged, on its own branches (draft pull requests 159, 160, 161 and 164) to pick up later as v1.6. The next release starts from v1.5:
+- **v1.6 Statement upload:** on hold.
+- **v1.7 Calmer screens:** the ideas planned for v1.6 in D-75 (U1, U3, U4, U5, U7, U8, U9, U10, N6), plus a see-through top on Entries (Darsh, 17 December 2026).
+- **v1.8 Plan the year** and **v1.9 Partner mode**, as planned in D-75.
+
+The fix for the empty Latest card on a fresh install (issue 162) ships on its own as v1.5.1.
+
+**Why:** Darsh wants to come back to statement upload later and carry on with the rest of the plan now.
+
+**Affects:** PLAN.md (release overview, v1.7, Backlog), `specs/v1.7/`. Replaces the release numbers in D-75 from v1.6 on.
+
+---
+
 ## D-77: How some v1.5 details were built
 **Date:** 14 December 2026 · **Status:** Active
 
