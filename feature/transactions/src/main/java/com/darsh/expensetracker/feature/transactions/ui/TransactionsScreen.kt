@@ -39,6 +39,7 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.ui.input.nestedscroll.nestedScroll
 import androidx.compose.foundation.lazy.items
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
@@ -100,11 +101,25 @@ fun TransactionsScreen(
     val density = androidx.compose.ui.platform.LocalDensity.current
     var headerHeight by remember { mutableStateOf(0.dp) }
     val listTop = topSpace + headerHeight
+    // The month header slides away while you scroll down the list and comes back as soon as you swipe the
+    // other way (Darsh, 22 Dec 2026, D-85). [headerShift] is how far up it has moved, in pixels, 0 when shown.
+    var headerShift by remember { mutableStateOf(0f) }
+    var headerFullPx by remember { mutableStateOf(0f) }
+    val hideOnScroll = remember {
+        object : androidx.compose.ui.input.nestedscroll.NestedScrollConnection {
+            override fun onPreScroll(available: androidx.compose.ui.geometry.Offset, source: androidx.compose.ui.input.nestedscroll.NestedScrollSource): androidx.compose.ui.geometry.Offset {
+                headerShift = (headerShift + available.y).coerceIn(-headerFullPx, 0f)
+                return androidx.compose.ui.geometry.Offset.Zero
+            }
+        }
+    }
     // Swipe the list sideways for the month before or after (spec 12.9). The Spent or Income filter stays on.
     val haptics = com.darsh.expensetracker.core.designsystem.LocalHaptics.current
     val drag = remember { Animatable(0f) }
     val onSwipeMonth: (YearMonth) -> Unit = { m -> haptics.perform(com.darsh.expensetracker.core.common.Feel.TICK); viewModel.setMonth(m) }
-    Box(Modifier.fillMaxSize()) {
+    // A new month starts at its top, with its header showing.
+    LaunchedEffect(month) { headerShift = 0f }
+    Box(Modifier.fillMaxSize().nestedScroll(hideOnScroll)) {
         Box(
             Modifier.fillMaxSize()
                 .monthSwipe(month, drag, onSwipeMonth)
@@ -197,11 +212,16 @@ fun TransactionsScreen(
             }
         }
         }
-        // The month header over the list (spec 17.10), with the fade behind it. Swiping it changes month too (spec 12.9).
+        // The month header over the list (spec 17.10). Its backdrop runs from the top of the screen, so no row shows
+        // through between the title and the month; it fades out only below the month. It slides up out of sight
+        // while you scroll down, and back when you swipe the other way. Swiping it changes month too (spec 12.9).
         val bg = MaterialTheme.colorScheme.background
         Column(
-            Modifier.fillMaxWidth().padding(top = topSpace)
-                .background(androidx.compose.ui.graphics.Brush.verticalGradient(0f to bg.copy(alpha = 0.92f), 0.8f to bg.copy(alpha = 0.85f), 1f to bg.copy(alpha = 0f)))
+            Modifier.fillMaxWidth()
+                .onSizeChanged { headerFullPx = it.height.toFloat() }
+                .graphicsLayer { translationY = headerShift }
+                .background(androidx.compose.ui.graphics.Brush.verticalGradient(0f to bg, 0.85f to bg, 1f to bg.copy(alpha = 0f)))
+                .padding(top = topSpace)
                 .monthSwipe(month, drag, onSwipeMonth)
                 .onSizeChanged { headerHeight = with(density) { it.height.toDp() } }
                 .testTag("entries-header"),
