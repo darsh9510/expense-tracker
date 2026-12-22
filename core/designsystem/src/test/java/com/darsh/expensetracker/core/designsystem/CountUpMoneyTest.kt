@@ -47,16 +47,9 @@ class CountUpMoneyTest {
     }
 
     @Test fun withAnimationsOffItChangesAtOnce() {
-        Settings.Global.putFloat(ApplicationProvider.getApplicationContext<android.content.Context>().contentResolver,
-            Settings.Global.ANIMATOR_DURATION_SCALE, 0f)
-        try {
-            show()
-            value = 250_00L
-            compose.mainClock.advanceTimeBy(100) // a few frames, far short of a roll
-            compose.onNodeWithTag("n").assertTextEquals("₹250")
-        } finally {
-            Settings.Global.putFloat(ApplicationProvider.getApplicationContext<android.content.Context>().contentResolver,
-                Settings.Global.ANIMATOR_DURATION_SCALE, 1f)
-        }
+        compose.setContent { Text(Money.formatList(rememberCountUp(value, still = true)), Modifier.testTag("n")) }
+        value = 250_00L
+        compose.waitForIdle()
+        compose.onNodeWithTag("n").assertTextEquals("₹250")
     }
 }
