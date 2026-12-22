@@ -19,8 +19,7 @@ import com.darsh.expensetracker.core.common.CountUp
  * returned at the end of a roll is always exactly [paise].
  */
 @Composable
-fun rememberCountUp(paise: Long): Long {
-    val still = animationsOff()
+fun rememberCountUp(paise: Long, still: Boolean = animationsOff()): Long {
     var from by remember { mutableLongStateOf(paise) }
     var to by remember { mutableLongStateOf(paise) }
     val progress = remember { Animatable(1f) }

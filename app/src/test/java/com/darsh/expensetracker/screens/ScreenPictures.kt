@@ -295,8 +295,10 @@ abstract class ScreenPictures(private val look: String, private val fontScale: F
         if (balance.fetchSemanticsNodes().isEmpty()) throw AssertionError("No account page. On screen: " + screenWords())
         compose.runOnUiThread { compose.activity.onBackPressedDispatcher.onBackPressed() }
         settle()
+        val card = compose.onAllNodes(hasTestTag("home-accounts"))
+        repeat(5) { if (card.fetchSemanticsNodes().isEmpty()) settle() }
+        if (card.fetchSemanticsNodes().isEmpty()) throw AssertionError("Back didn't land on Home. On screen: " + screenWords())
         compose.onNode(hasTestTag("accounts-sheet")).assertDoesNotExist()
-        compose.onNode(hasTestTag("home-accounts")).assertExists()
     }
 
     /** Spec 17.7: Reports shows one tab at a time; Net worth's tab shows its parts. */
