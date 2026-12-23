@@ -29,7 +29,7 @@ object Reminder {
     private fun category(l: HistoryLine): String? = l.categoryName?.let { c -> l.subcategoryName?.let { "$c › $it" } ?: c }
 
     /** "Dinner at Toit (Food › Restaurants)", "Transport › Cab", "Loan · For his bike repair", "Shared bill". */
-    private fun describe(l: HistoryLine): String = when (l.kind) {
+    internal fun describe(l: HistoryLine): String = when (l.kind) {
         LedgerKind.LOAN -> l.what?.takeIf { it != l.categoryName }?.let { "Loan · $it" } ?: "Loan"
         else -> {
             val cat = category(l)

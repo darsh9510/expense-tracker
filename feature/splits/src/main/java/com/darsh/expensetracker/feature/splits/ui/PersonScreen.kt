@@ -4,6 +4,7 @@ import com.darsh.expensetracker.core.designsystem.EntryHold
 
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
@@ -31,6 +32,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import androidx.compose.ui.platform.testTag
 import com.darsh.expensetracker.core.common.Money
 import com.darsh.expensetracker.core.designsystem.AppCard
 import com.darsh.expensetracker.core.designsystem.AppIcon
@@ -71,6 +73,7 @@ fun PersonScreen(
     LaunchedEffect(personId) { viewModel.open(personId) }
     val person by viewModel.person.collectAsStateWithLifecycle()
     val history by viewModel.history.collectAsStateWithLifecycle()
+    val pending by viewModel.pending.collectAsStateWithLifecycle()
     val chaseDay by viewModel.chaseDay.collectAsStateWithLifecycle()
     val p = person?.takeIf { it.id == personId }
 
@@ -137,6 +140,10 @@ fun PersonScreen(
                     Text(n, style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.primary, modifier = Modifier.padding(top = Spacing.sm))
                 }
             }
+            // What's pending both ways, item by item (spec 18.6). All settled: nothing.
+            pending?.takeIf { it.balancePaise != 0L && it.balancePaise == p.balancePaise }?.let { pend ->
+                item(key = "pending") { PendingSection(p.name, pend, onOpenEntry) }
+            }
             item(key = "heading") { SectionHeading("History") }
             if (history.isEmpty()) {
                 item(key = "empty") {
@@ -156,6 +163,53 @@ fun PersonScreen(
                 }
             }
             item { Spacer(Modifier.size(24.dp)) }
+        }
+    }
+}
+
+/** "{Name} owes you" and "You owe {Name}", oldest first, then the overall line (spec 18.6). */
+@Composable
+private fun PendingSection(name: String, p: com.darsh.expensetracker.feature.splits.domain.Pending, onOpenEntry: (String, String?) -> Unit) {
+    val list = com.darsh.expensetracker.feature.splits.domain.PendingList
+    val grey = MaterialTheme.colorScheme.onSurfaceVariant
+    Column(Modifier.fillMaxWidth().testTag("pending"), verticalArrangement = Arrangement.spacedBy(Spacing.xs)) {
+        SectionHeading("Pending")
+        val onlyAhead = (p.theyOwe + p.youOwe).all { it.line == null }
+        if (!onlyAhead) {
+            listOf(true to p.theyOwe, false to p.youOwe).forEach { (theirs, items) ->
+                if (items.isEmpty()) return@forEach
+                Text(
+                    if (theirs) list.theyOweHeading(name) else list.youOweHeading(name),
+                    style = MaterialTheme.typography.titleSmall,
+                    modifier = Modifier.padding(top = Spacing.sm).testTag(if (theirs) "pending-theirs" else "pending-yours"),
+                )
+                items.forEach { item ->
+                    val id = item.line?.transactionId
+                    Row(
+                        Modifier.fillMaxWidth()
+                            .then(if (id != null) Modifier.clickable(onClickLabel = "Open entry") { onOpenEntry(id, item.line?.entryType) } else Modifier)
+                            .heightIn(min = 48.dp)
+                            .padding(vertical = Spacing.xs, horizontal = Spacing.xs),
+                        verticalAlignment = Alignment.CenterVertically,
+                    ) {
+                        Text(list.itemText(item, theirs), Modifier.weight(1f), style = MaterialTheme.typography.bodyMedium)
+                        Text(
+                            Money.formatList(item.leftPaise),
+                            Modifier.padding(start = Spacing.sm),
+                            style = MaterialTheme.typography.bodyLarge,
+                            fontWeight = FontWeight.SemiBold,
+                            color = if (theirs) AppTheme.money.income else AppTheme.money.expense,
+                        )
+                    }
+                }
+                Row(Modifier.fillMaxWidth().padding(horizontal = Spacing.xs)) {
+                    Text("Total", Modifier.weight(1f), style = MaterialTheme.typography.bodyMedium, color = grey)
+                    Text(Money.formatList(items.sumOf { it.leftPaise }), style = MaterialTheme.typography.bodyMedium, color = grey)
+                }
+            }
+        }
+        list.overall(name, p)?.let {
+            Text(it, style = MaterialTheme.typography.titleSmall, modifier = Modifier.padding(top = Spacing.sm).testTag("pending-overall"))
         }
     }
 }
