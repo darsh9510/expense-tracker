@@ -420,6 +420,25 @@ abstract class ScreenPictures(private val look: String, private val fontScale: F
         for (gone in listOf("Investments", "Subscriptions", "Recurring entries")) compose.onNode(hasText(gone)).assertDoesNotExist()
     }
 
+    /** Spec 18.2: Plan has a Yearly costs card; "Add a yearly cost" opens the subscription form on Yearly. */
+    @Test fun yearlyCostsCardAddsAYearlyCost() {
+        withSample()
+        tab("Plan")
+        val card = compose.onAllNodes(hasTestTag("yearly-costs"))
+        repeat(5) { if (card.fetchSemanticsNodes().isEmpty()) settle() }
+        if (card.fetchSemanticsNodes().isEmpty()) throw AssertionError("No Yearly costs card on Plan. On screen: " + screenWords())
+        val add = compose.onAllNodes(hasTestTag("yearly-add"))
+        if (add.fetchSemanticsNodes().isNotEmpty()) {
+            add.onFirst().performSemanticsAction(SemanticsActions.OnClick)
+        } else {
+            card.onFirst().performSemanticsAction(SemanticsActions.OnClick)
+            settle()
+            compose.onNode(hasTestTag("yearly-sheet-all")).performSemanticsAction(SemanticsActions.OnClick)
+        }
+        settle()
+        compose.onAllNodes(hasText("Yearly")).onFirst().assertExists()
+    }
+
     /** Spec 18.1: Settings > Month starts on; Entries then shows the month's dates under its name. */
     @Test fun monthStartsOnPayday() {
         try {

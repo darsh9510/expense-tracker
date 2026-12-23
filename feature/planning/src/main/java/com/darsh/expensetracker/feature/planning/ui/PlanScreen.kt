@@ -90,6 +90,7 @@ fun PlanScreen(
     val upcoming by viewModel.upcoming.collectAsStateWithLifecycle()
     val accountNames by viewModel.accountNames.collectAsStateWithLifecycle()
     val tax by viewModel.tax.collectAsStateWithLifecycle()
+    val yearly by viewModel.yearlyCosts.collectAsStateWithLifecycle()
     var showFinished by remember { mutableStateOf(false) }
     val month = view ?: run {
         LoadingRows(Modifier.padding(top = LocalTopBarSpace.current))
@@ -131,6 +132,9 @@ fun PlanScreen(
                 }
             }
         }
+
+        // ----- Yearly costs (spec 18.2) -----
+        item { YearlyCostsCard(yearly, viewModel.today(), onOpenRoute) }
 
         // ----- Goals (spec 6.2) -----
         item { SectionHeading("Goals", Modifier.padding(top = Spacing.md)) }

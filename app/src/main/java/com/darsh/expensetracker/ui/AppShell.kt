@@ -543,9 +543,11 @@ fun AppShell(viewModel: AppViewModel) {
                 onAdd = { route = ROUTE_SUBSCRIPTION_NEW },
                 onOpen = { id -> route = "$ROUTE_SUBSCRIPTION:$id" },
             )
-            r == ROUTE_SUBSCRIPTION_NEW || r.startsWith("$ROUTE_SUBSCRIPTION:") -> SubscriptionEditScreen(
+            r == ROUTE_SUBSCRIPTION_NEW || r == com.darsh.expensetracker.feature.planning.ui.ROUTE_YEARLY_COST_NEW || r.startsWith("$ROUTE_SUBSCRIPTION:") -> SubscriptionEditScreen(
                 subscriptionsViewModel,
-                subscriptionId = if (r == ROUTE_SUBSCRIPTION_NEW) null else r.substringAfter(":"),
+                subscriptionId = if (r.startsWith("$ROUTE_SUBSCRIPTION:")) r.substringAfter(":") else null,
+                // From Plan's Yearly costs (spec 18.2): Yearly is already chosen.
+                yearly = r == com.darsh.expensetracker.feature.planning.ui.ROUTE_YEARLY_COST_NEW,
                 onDone = { back() },
                 notificationsAllowed = notificationsAllowed,
                 onAllowNotifications = askForNotifications,
