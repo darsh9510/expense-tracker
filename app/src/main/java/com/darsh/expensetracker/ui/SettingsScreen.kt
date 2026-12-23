@@ -4,6 +4,8 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.foundation.selection.toggleable
 import androidx.compose.foundation.layout.requiredSize
+import androidx.compose.foundation.layout.aspectRatio
+import com.darsh.expensetracker.core.designsystem.PrimaryButton
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.platform.LocalContext
 import kotlinx.coroutines.launch
@@ -591,35 +593,61 @@ private fun MonthStartRow(day: Int, onPick: (Int) -> Unit) {
         }
         AppIconView(AppIcon.ChevronRight, null, tint = MaterialTheme.colorScheme.onSurfaceVariant)
     }
-    if (picking) {
-        AlertDialog(
-            onDismissRequest = { picking = false },
-            title = { Text("Month starts on") },
-            text = {
-                Column {
-                    Text(
-                        "Pick the day your month begins, such as the day your salary comes. Entries, Home, budgets, Safe to spend and Reports follow it. The 1st is the calendar month.",
-                        style = MaterialTheme.typography.bodyMedium,
-                        modifier = Modifier.padding(bottom = Spacing.sm),
-                    )
-                    androidx.compose.foundation.layout.FlowRow {
-                        (com.darsh.expensetracker.core.common.PayMonth.FIRST_DAY..com.darsh.expensetracker.core.common.PayMonth.LAST_DAY).forEach { d ->
+    if (picking) MonthStartSheet(day, onPick, onClose = { picking = false })
+}
+
+/**
+ * The month start picker (issue 190): a bottom sheet with the 28 days as a full-width 7 x 4 grid, one short line,
+ * and what "this month" becomes. A tap saves the day at once; Done, a swipe down or Back closes it.
+ */
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable
+private fun MonthStartSheet(day: Int, onPick: (Int) -> Unit, onClose: () -> Unit) {
+    val pay = com.darsh.expensetracker.core.common.PayMonth
+    androidx.compose.material3.ModalBottomSheet(
+        onDismissRequest = onClose,
+        sheetState = androidx.compose.material3.rememberModalBottomSheetState(skipPartiallyExpanded = true),
+        containerColor = MaterialTheme.colorScheme.surfaceContainer,
+    ) {
+        Column(
+            Modifier.fillMaxWidth().padding(horizontal = Spacing.md).navigationBarsPadding().testTag("month-start-sheet"),
+            verticalArrangement = Arrangement.spacedBy(Spacing.sm),
+        ) {
+            Text("Month starts on", style = MaterialTheme.typography.titleLarge)
+            Text("Such as the day your salary comes.", style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
+            Column(Modifier.fillMaxWidth().padding(vertical = Spacing.sm)) {
+                (pay.FIRST_DAY..pay.LAST_DAY).chunked(7).forEach { week ->
+                    Row(Modifier.fillMaxWidth()) {
+                        week.forEach { d ->
                             val chosen = d == day
                             Box(
-                                Modifier.size(48.dp).clip(androidx.compose.foundation.shape.CircleShape)
+                                Modifier.weight(1f).aspectRatio(1f).padding(3.dp)
+                                    .clip(androidx.compose.foundation.shape.CircleShape)
                                     .background(if (chosen) MaterialTheme.colorScheme.primary else androidx.compose.ui.graphics.Color.Transparent)
-                                    .clickable(onClickLabel = "Start on the ${com.darsh.expensetracker.core.common.PayMonth.dayLabel(d)}") { onPick(d); picking = false }
+                                    .clickable(onClickLabel = "Start on the ${pay.dayLabel(d)}") { onPick(d) }
                                     .testTag("month-start-$d"),
                                 contentAlignment = Alignment.Center,
                             ) {
-                                Text(d.toString(), color = if (chosen) MaterialTheme.colorScheme.onPrimary else MaterialTheme.colorScheme.onSurface)
+                                Text(
+                                    d.toString(),
+                                    style = MaterialTheme.typography.titleMedium,
+                                    color = if (chosen) MaterialTheme.colorScheme.onPrimary else MaterialTheme.colorScheme.onSurface,
+                                )
                             }
                         }
                     }
                 }
-            },
-            confirmButton = { TextButton(onClick = { picking = false }) { Text("Close") } },
-        )
+            }
+            val month = pay.now(java.time.LocalDate.now(), day)
+            val shortDate = java.time.format.DateTimeFormatter.ofPattern("d MMM")
+            Text(
+                "This month runs " + pay.start(month, day).format(shortDate) + " to " + pay.end(month, day).format(shortDate),
+                style = MaterialTheme.typography.bodyLarge,
+                modifier = Modifier.testTag("month-start-preview"),
+            )
+            PrimaryButton("Done", onClick = onClose, modifier = Modifier.fillMaxWidth().padding(top = Spacing.sm).testTag("month-start-done"))
+            Spacer(Modifier.height(Spacing.lg))
+        }
     }
 }
 

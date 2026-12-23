@@ -477,6 +477,40 @@ abstract class ScreenPictures(private val look: String, private val fontScale: F
         compose.onAllNodes(hasText("Copied. Paste it anywhere.")).onFirst().assertExists()
     }
 
+    /** Issue 190: the month start picker is a full-width grid of 7 days by 4 rows, and says what this month becomes. */
+    @Test fun monthStartPickerIsATidyGrid() {
+        try {
+            withSample()
+            compose.onNode(hasContentDescription("Settings")).performClick()
+            settle()
+            compose.onNode(hasTestTag("month-start")).performSemanticsAction(SemanticsActions.OnClick)
+            settle()
+            fun box(d: Int) = compose.onNode(hasTestTag("month-start-$d")).fetchSemanticsNode().boundsInRoot
+            val sheet = compose.onNode(hasTestTag("month-start-sheet")).fetchSemanticsNode().boundsInRoot
+            // Each week of 7 is one row; the next week starts under the first day.
+            for (row in 0 until 4) {
+                val first = box(row * 7 + 1)
+                val last = box(row * 7 + 7)
+                if (kotlin.math.abs(first.top - last.top) > 1f) throw AssertionError("Row ${row + 1} isn't one line")
+                if (kotlin.math.abs(first.left - box(1).left) > 1f) throw AssertionError("Row ${row + 1} doesn't line up")
+            }
+            // The grid fills the sheet's width: no empty strip on the right.
+            val gap = sheet.right - box(7).right
+            if (gap > 8 * compose.density.density) throw AssertionError("Empty strip of ${gap / compose.density.density} dp on the right")
+            compose.onNode(hasTestTag("month-start-21")).performSemanticsAction(SemanticsActions.OnClick)
+            settle()
+            val month = com.darsh.expensetracker.core.common.PayMonth.now(java.time.LocalDate.now(), 21)
+            val f = java.time.format.DateTimeFormatter.ofPattern("d MMM")
+            val words = "This month runs " + com.darsh.expensetracker.core.common.PayMonth.start(month, 21).format(f) + " to " +
+                com.darsh.expensetracker.core.common.PayMonth.end(month, 21).format(f)
+            compose.onNode(hasTestTag("month-start-preview")).assertExists()
+            compose.onNode(hasText(words)).assertExists()
+            picture("35-month-start-picker")
+        } finally {
+            com.darsh.expensetracker.core.common.PayMonth.setDay(1)
+        }
+    }
+
     /** Spec 18.1: Settings > Month starts on; Entries then shows the month's dates under its name. */
     @Test fun monthStartsOnPayday() {
         try {
@@ -486,6 +520,8 @@ abstract class ScreenPictures(private val look: String, private val fontScale: F
             compose.onNode(hasTestTag("month-start")).performSemanticsAction(SemanticsActions.OnClick)
             settle()
             compose.onNode(hasTestTag("month-start-25")).performSemanticsAction(SemanticsActions.OnClick)
+            settle()
+            compose.onNode(hasTestTag("month-start-done")).performSemanticsAction(SemanticsActions.OnClick)
             settle()
             compose.onNode(hasText("25th")).assertExists()
             compose.runOnUiThread { compose.activity.onBackPressedDispatcher.onBackPressed() }
