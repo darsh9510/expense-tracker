@@ -30,6 +30,9 @@ The requirements are in `docs/README.md`. Darsh also keeps copies of these docs 
 - Notification buttons (spec 14.4): `Notice.actions`; a button with `inBackground` goes to `NoticeActionReceiver` in `app/reminders` instead of opening the app.
 - One-line add (spec 15.2): `OneLine` in `feature:transactions` domain matches only the user's own category, subcategory and account names, never past entries.
 - Swiping entry rows (spec 15.6) lives in `EntryHold`: a swipe to Trash waits 5 seconds for Undo, then calls `EntryActions.moveToTrash`.
+- Home cards (spec 17.1): `SummaryCard` (one number, one line) opens a `HomeSheet` in `core:designsystem`; a row closes the sheet before opening its page.
+- Big numbers roll with `rememberCountUp` (spec 17.2); red or green comparisons go through `ChangeLine` and `Arrows` (spec 17.3); loading uses `LoadingCard`, `LoadingRows` and `WhenLoaded` (spec 17.5).
+- App text never scolds and has no "!" (spec 17.4, `KindWordsTest`).
 - Feedback is a vibration through `LocalHaptics` (respects the Settings switch, spec 12.1), never a pop-up.
 
 ## Hard rules

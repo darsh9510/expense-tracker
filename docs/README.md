@@ -111,7 +111,7 @@ This file is the reference for the app's functional requirements. Requirements w
 
 ## 10. AI
 
-- **Spending report:** monthly or on demand, with suggestions on where to cut back.
+- **Spending report:** monthly or on demand, with three ideas to save.
 - **AI chat:** answers questions about the user's own data.
 - Both use a **free hosted LLM API**, not a self hosted model.
 - **Privacy:** only summarised data is sent to the LLM, never raw descriptions.
@@ -126,8 +126,13 @@ This file is the reference for the app's functional requirements. Requirements w
 - Back always returns to the page you came from. Swipe Entries sideways to change month.
 - Small vibrations when saving, turning a wheel or moving a card, with a switch to turn them off.
 - **Home your way:** show or hide each Home card, hold and drag cards into your own order, and pick what each card shows, in a live editor on Home.
+- **Calm screens:** Accounts, Coming up, Budgets, People and Goals show one number and one line on Home; tap for a sheet with the full list. Big numbers roll to their new value after a save. Every red or green figure also has an arrow or a word ("over", "left", "owed"). The app's words say what happened and never scold.
+- Pages keep their shape while loading, and every empty page has one line and one button.
+- Reports shows one thing at a time, in Spending, Trend and Net worth tabs, with Export next to the filter.
+- A quiet "12 days in a row" line under Latest when you've logged every day (an entry saved, or "Nothing to add"). No badges.
+- Entries' top is see-through like Home: the list scrolls behind the month and the title.
 - Backup and restore.
-- Dark mode.
+- Dark mode, a choice of colours, or colours from your wallpaper (Android 12 and later).
 - Indian rupee (₹) as the default currency.
 - Daily reminder to log expenses, showing today's spent and received and the time of your last entry.
 - A calm weekly recap on Sunday evening: what you spent, against last week, your top category and your no-spend days. It can be turned off or moved to another time.
@@ -136,7 +141,7 @@ This file is the reference for the app's functional requirements. Requirements w
 
 ## Later
 
-- Upload a bank statement in Settings and tick the rows to add as entries (Darsh, 14 December 2026). (Automatic reading of bank SMS messages was dropped on 11 December 2026: Play Protect blocks installing the app when it asks for SMS permission. See D-54.)
+- Upload a bank statement in Settings and tick the rows to add as entries (Darsh, 14 December 2026). Built as v1.6 and put on hold by Darsh on 22 December 2026 (D-82). (Automatic reading of bank SMS messages was dropped on 11 December 2026: Play Protect blocks installing the app when it asks for SMS permission. See D-54.)
 
 ## Out of scope
 

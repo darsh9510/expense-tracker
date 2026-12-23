@@ -802,9 +802,25 @@ Idea U6 (fewer taps on Add entry) is already in the app: the amount is ready wit
 | 17.10 | See-through top on Entries | The list scrolls behind the title, as on Home |
 | 17.11 | Docs and release | Every doc matches the app; release v1.7 |
 
+Build choices are in D-84.
+
 ### Done when
 - [ ] Every v1.7 spec's checks pass on CI, and Darsh has tried each one on his phone.
 - [ ] The docs match the app (spec 17.11).
+
+### Your phone, on the v1.7 test APK
+
+- [ ] Home: Accounts, Coming up, Budgets, People and Goals each show one number and one line. Tap each: a sheet with the list; tap a row, then Back, and you're on Home with the sheet closed.
+- [ ] Add an expense and watch Safe to spend and Spent roll to the new number.
+- [ ] Red and green have arrows or words: "compared with last month" on Home, Reports' Spent and Income, a budget over its limit ("over") in the Budgets sheet.
+- [ ] Read Home, Plan, Reports and a budget alert: nothing sounds like a telling-off.
+- [ ] With ten years of test data, open Reports and Home: grey shapes, then the numbers, with no jumping.
+- [ ] Settings > Look > Colour > From your wallpaper; change your wallpaper and reopen the app.
+- [ ] Reports: tap and swipe between Spending, Trend and Net worth; Export from the icon by the filter.
+- [ ] Fresh install (or cleared data): each empty page has one line and one button (Accounts, Templates, an empty month in Entries, a search with no results).
+- [ ] Log something on two days in a row: "2 days in a row" under Latest.
+- [ ] Entries: scroll down and the month header slides away, with no rows showing through under the title; swipe the other way and it comes back. Swiping the month header still changes month.
+- [ ] Earlier phone checks still hold on the v1.7 APK.
 
 ---
 
@@ -867,6 +883,16 @@ Every earlier *Done when* line (v0.2 to v0.9), sorted into what an automatic tes
 | v1.4 | Paid on Coming up | `UpcomingPayTest`, `InvestmentRepositoryTest`, `RecurringRepositoryTest` and **your phone** (a subscription leaves Coming up) |
 | v1.4 | Remind me to chase | `ChaseRemindersTest`, `ChaseRepositoryTest` and **your phone** (the notification) |
 | v1.4 | Share an event | `EventShareTest` and **your phone** (WhatsApp) |
+| v1.7 | Sheets for every Home card | `HomeLinesTest`, screen test "home card opens its sheet" |
+| v1.7 | Numbers that count up | `CountUpTest`, `CountUpMoneyTest` and **your phone** (the feel) |
+| v1.7 | Arrows with colours | `ArrowsTest` |
+| v1.7 | Kinder wording | `KindWordsTest`, `BudgetsTest` |
+| v1.7 | Loading that keeps its shape | `WhenLoadedTest`, `SpeedTest` and **your phone** (no jumping) |
+| v1.7 | Colours from your wallpaper | `WallpaperTest` and **your phone** (your wallpaper) |
+| v1.7 | Reports in tabs | `ReportTabTest`, screen test "report tabs" |
+| v1.7 | Clearer empty pages | Screen test "empty accounts page adds an account" |
+| v1.7 | Logging streak | `StreakTest`, `StreakHomeOptionTest` |
+| v1.7 | See-through top on Entries | Screen test "entries top is see-through" and **your phone** (the look) |
 | v0.9 | Fast with ten years of data | `SpeedTest` |
 
 **Your phone, once on the v1.1 APK:** a recurring entry appears on its day without opening the app; Copy on a WhatsApp reminder; billed and unbilled against a real card statement; a reminder after restarting the phone; a PDF export looks clean; a fund's NAV matches a fund app; the widget and quick add from the home screen.
