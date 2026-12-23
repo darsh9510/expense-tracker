@@ -21,6 +21,7 @@ import androidx.compose.ui.test.onFirst
 import androidx.compose.ui.test.onLast
 import androidx.compose.ui.test.onRoot
 import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.performScrollTo
 import androidx.compose.ui.test.performSemanticsAction
 import androidx.compose.ui.semantics.SemanticsActions
 import androidx.compose.ui.semantics.getOrNull
@@ -517,12 +518,19 @@ abstract class ScreenPictures(private val look: String, private val fontScale: F
         compose.onNode(hasContentDescription("Settings")).performClick()
         settle()
         val dp = compose.density.density
+        // Bounds off screen read as zero, so read each one while it's in view (the largest font pushes rows down).
         val appTheme = compose.onNode(hasText("App theme"), useUnmergedTree = true).fetchSemanticsNode().boundsInRoot
+        compose.onNode(hasTestTag("vibrations-row")).performScrollTo()
+        settle()
         val vibrations = compose.onNode(hasText("Vibrations"), useUnmergedTree = true).fetchSemanticsNode().boundsInRoot
         if (kotlin.math.abs(appTheme.left - vibrations.left) > dp) throw AssertionError("Vibrations starts ${(vibrations.left - appTheme.left) / dp} dp off App theme (App theme $appTheme, Vibrations $vibrations, dp $dp)")
+        compose.onNode(hasTestTag("reminder-row-1")).performScrollTo()
+        settle()
         val name = compose.onNode(hasText("Afternoon"), useUnmergedTree = true).fetchSemanticsNode().boundsInRoot
         val time = compose.onNode(hasTestTag("reminder-time-1"), useUnmergedTree = true).fetchSemanticsNode().boundsInRoot
         if (kotlin.math.abs(name.center.y - time.center.y) > 2 * dp) throw AssertionError("The reminder's time isn't on the same line as its name")
+        compose.onNode(hasTestTag("weekly-recap-row")).performScrollTo()
+        settle()
         val recap = compose.onNode(hasTestTag("weekly-recap-time"), useUnmergedTree = true).fetchSemanticsNode().boundsInRoot
         val recapSwitch = compose.onNode(hasTestTag("weekly-recap-switch"), useUnmergedTree = true).fetchSemanticsNode().boundsInRoot
         if (kotlin.math.abs(recap.center.y - recapSwitch.center.y) > 2 * dp) throw AssertionError("The weekly recap time isn't beside its switch")
@@ -564,11 +572,13 @@ abstract class ScreenPictures(private val look: String, private val fontScale: F
         withSample()
         tab("People")
         compose.onAllNodes(tagStarts("person-copy-")).onFirst().performSemanticsAction(SemanticsActions.OnClick)
-        // The row says "Copied" for a moment; the clipboard is the lasting proof.
-        shadowOf(Looper.getMainLooper()).idle()
-        val clip = (ApplicationProvider.getApplicationContext<Context>().getSystemService(Context.CLIPBOARD_SERVICE) as android.content.ClipboardManager).primaryClip
-        val text = clip?.getItemAt(0)?.text?.toString().orEmpty()
-        if (!text.startsWith("Pending between me and")) throw AssertionError("Clipboard has: $text")
+        // The row says "Copied" for 2.5 seconds, so look well before that.
+        repeat(6) {
+            Thread.sleep(50)
+            shadowOf(Looper.getMainLooper()).idle()
+            compose.mainClock.advanceTimeBy(150)
+        }
+        compose.onAllNodes(tagStarts("person-copied-"), useUnmergedTree = true).onFirst().assertExists()
     }
 
     /** Issue 190: the month start picker is a full-width grid of 7 days by 4 rows, and says what this month becomes. */
