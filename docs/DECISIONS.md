@@ -9,6 +9,17 @@ Every important decision, newest first. Each entry says what was decided, why, a
 
 ---
 
+## D-89: The pending list is laid out as cards, with Copy
+**Date:** 23 December 2026 · **Status:** Active
+
+**Decision:** On the build 673 test app Darsh said the person page's Pending list read as plain paragraphs, and asked for it to look presentable with a copy and paste option. Each side ("Rahul owes you", "You owe Rahul") is now a card with its total in the heading. Each item is a row with a date chip, what it was, a small line with the share, any part paid and the event, and the amount still open on the right. The overall sits in a coloured strip at the bottom with a **Copy** button, which puts the whole list on the clipboard as text. A line says "Copied. Paste it anywhere." instead of a pop-up.
+
+**Why:** Darsh's feedback (23 December 2026).
+
+**Affects:** spec 18.6.
+
+---
+
 ## D-88: How some v1.8 details were built
 **Date:** 23 December 2026 · **Status:** Active
 
