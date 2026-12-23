@@ -9,6 +9,14 @@ Every important decision, newest first. Each entry says what was decided, why, a
 
 ---
 
+## D-95: The pending message is shown on the person's page, not a Copy button on People
+**Date:** 23 December 2026 · **Status:** Active · **Replaces:** the People line of D-93
+
+**Decision:** Darsh meant the Copy on a person's page: he wants the message itself to show, not only a button. Each person's page now has a "Message to send" card under the overall line, with the message written out exactly as Copy pastes it, and Copy at its top. The Copy icon on People tab rows (D-93) is taken back out; Darsh said "Not on the peoples tab".
+
+**Why:** Darsh, 23 Dec 2026, with a screenshot of Om's page.
+
+**Affects:** `PersonScreen`, `PeopleScreen`, `PeopleViewModel`, `ScreenPictures`.
 ## D-94: Your own colour theme approved (v1.10, spec 20.1)
 **Date:** 23 December 2026 · **Status:** Active
 

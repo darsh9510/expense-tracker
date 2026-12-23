@@ -528,6 +528,10 @@ abstract class ScreenPictures(private val look: String, private val fontScale: F
         if (pending.fetchSemanticsNodes().isEmpty()) throw AssertionError("No Pending section on Rahul's page. On screen: " + screenWords())
         compose.onAllNodes(hasTestTag("pending-theirs"), useUnmergedTree = true).onFirst().assertExists()
         compose.onAllNodes(hasTestTag("pending-overall"), useUnmergedTree = true).onFirst().assertExists()
+        // Darsh, 23 Dec 2026: the message itself is on the page, exactly as Copy pastes it, not only a button.
+        val message = compose.onNode(hasTestTag("pending-message"), useUnmergedTree = true).fetchSemanticsNode()
+            .config.getOrNull(SemanticsProperties.Text)?.joinToString { it.text }.orEmpty()
+        if (!message.startsWith("Pending between me and Rahul")) throw AssertionError("The message isn't shown. It reads: $message")
         picture("person-pending")
         // Copy puts the list on the clipboard and says so in a line, not a pop-up.
         compose.onAllNodes(hasTestTag("pending-copy")).onFirst().performSemanticsAction(SemanticsActions.OnClick)
@@ -589,18 +593,6 @@ abstract class ScreenPictures(private val look: String, private val fontScale: F
     }
 
     /** Darsh, 23 Dec 2026: Copy on a person's row in People copies what's pending, without opening them. */
-    @Test fun peopleRowCopies() {
-        withSample()
-        tab("People")
-        compose.onAllNodes(tagStarts("person-copy-")).onFirst().performSemanticsAction(SemanticsActions.OnClick)
-        // The row says "Copied" for 2.5 seconds, so look well before that.
-        repeat(6) {
-            Thread.sleep(50)
-            shadowOf(Looper.getMainLooper()).idle()
-            compose.mainClock.advanceTimeBy(150)
-        }
-        compose.onAllNodes(tagStarts("person-copied-"), useUnmergedTree = true).onFirst().assertExists()
-    }
 
     /** Spec 20.1: Settings > Make your own > Use this colour switches the app to your colour. */
     @Test fun makeYourOwnColour() {
