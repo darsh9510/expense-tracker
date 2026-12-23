@@ -9,10 +9,15 @@ object VsLastMonth {
     const val SAME_PAISE = 100_00L
     const val SAME_PERCENT = 3
 
-    /** The days of last month to compare with on [today]: the 1st to the same day number, or all of a shorter month. */
-    fun lastMonthRange(today: LocalDate): Pair<LocalDate, LocalDate> {
-        val last = YearMonth.from(today).minusMonths(1)
-        return last.atDay(1) to last.atDay(minOf(today.dayOfMonth, last.lengthOfMonth()))
+    /**
+     * The days of last month to compare with on [today]: its first day to the same day number, or all of a shorter
+     * month. Months may start on payday (spec 18.1).
+     */
+    fun lastMonthRange(today: LocalDate, startDay: Int = PayMonth.day.value): Pair<LocalDate, LocalDate> {
+        val last = PayMonth.of(today, startDay).minusMonths(1)
+        val start = PayMonth.start(last, startDay)
+        val end = minOf(start.plusDays(PayMonth.dayNumber(today, startDay) - 1L), PayMonth.end(last, startDay))
+        return start to end
     }
 
     enum class Way { LESS, MORE, SAME }

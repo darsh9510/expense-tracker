@@ -14,6 +14,7 @@ import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.drop
 import kotlinx.coroutines.flow.flatMapLatest
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.stateIn
@@ -62,9 +63,14 @@ class ListViewModel @Inject constructor(
     /** Entries and refunds behind Home's "Where it went" card (spec 11.2). */
     val whereEntries = periodEntries { it.wherePeriod }
 
-    private val _month = MutableStateFlow(YearMonth.now())
+    private val _month = MutableStateFlow(com.darsh.expensetracker.core.common.PayMonth.now())
     /** The month the Transactions tab shows. */
     val month: StateFlow<YearMonth> = _month.asStateFlow()
+
+    init {
+        // A new month start day (spec 18.1) renames the months: go back to the one holding today.
+        viewModelScope.launch { com.darsh.expensetracker.core.common.PayMonth.day.drop(1).collect { _month.value = com.darsh.expensetracker.core.common.PayMonth.now() } }
+    }
 
     val monthEntries: StateFlow<List<EntryRow>?> = _month.flatMapLatest { entries.observeMonth(it) }
         .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), null)
@@ -73,21 +79,21 @@ class ListViewModel @Inject constructor(
     val monthRefunds: StateFlow<List<EntryRow>> = _month.flatMapLatest { entries.observeRefundsOfMonth(it) }
         .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), emptyList())
 
-    val thisMonthRefunds: StateFlow<List<EntryRow>> = entries.observeRefundsOfMonth(YearMonth.now())
+    val thisMonthRefunds: StateFlow<List<EntryRow>> = com.darsh.expensetracker.core.common.PayMonth.day.flatMapLatest { entries.observeRefundsOfMonth(com.darsh.expensetracker.core.common.PayMonth.now()) }
         .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), emptyList())
 
     /** Home always shows the current month. */
-    val thisMonth: StateFlow<List<EntryRow>> = entries.observeMonth(YearMonth.now()).onEach { StartupTimes.mark("Home: this month's entries") }
+    val thisMonth: StateFlow<List<EntryRow>> = com.darsh.expensetracker.core.common.PayMonth.day.flatMapLatest { entries.observeMonth(com.darsh.expensetracker.core.common.PayMonth.now()) }.onEach { StartupTimes.mark("Home: this month's entries") }
         .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), emptyList())
 
     /**
      * Spent so far this month and at this time last month (spec 13.4), or null when last month had no entries.
      * Refunds come off the month of their expense, as everywhere else.
      */
-    val vsLastMonth: StateFlow<Pair<Long, Long>?> = run {
+    val vsLastMonth: StateFlow<Pair<Long, Long>?> = com.darsh.expensetracker.core.common.PayMonth.day.flatMapLatest {
         val today = LocalDate.now()
-        val (from, to) = com.darsh.expensetracker.core.common.VsLastMonth.lastMonthRange(today)
-        val last = YearMonth.from(from)
+        val (_, to) = com.darsh.expensetracker.core.common.VsLastMonth.lastMonthRange(today)
+        val last = com.darsh.expensetracker.core.common.PayMonth.now(today).minusMonths(1)
         combine(thisMonth, thisMonthRefunds, entries.observeMonth(last), entries.observeRefundsOfMonth(last)) { now, nowRefunds, before, beforeRefunds ->
             if (before.isEmpty()) return@combine null
             fun spent(rows: List<EntryRow>, refunds: List<EntryRow>, until: String): Long {
@@ -96,8 +102,8 @@ class ListViewModel @Inject constructor(
                 return EntryList.summary(kept, refunds.filter { it.refundOfId in ids }).spentPaise
             }
             spent(now, nowRefunds, today.toString()) to spent(before, beforeRefunds, to.toString())
-        }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), null)
-    }
+        }
+    }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), null)
 
     /**
      * The category running furthest ahead of its usual this month (spec 13.5), or null. Uses the 3 months before
@@ -105,7 +111,7 @@ class ListViewModel @Inject constructor(
      */
     val runningAhead: StateFlow<com.darsh.expensetracker.feature.transactions.domain.RunningAhead.Ahead?> = run {
         val today = LocalDate.now()
-        val from = YearMonth.from(today).minusMonths(3).atDay(1).toString()
+        val from = com.darsh.expensetracker.core.common.PayMonth.start(com.darsh.expensetracker.core.common.PayMonth.now(today).minusMonths(3)).toString()
         val to = today.toString()
         combine(
             entries.observeBetween(from, to), entries.observeRefundsOfExpensesBetween(from, to), entries.observeFirstMonth(),

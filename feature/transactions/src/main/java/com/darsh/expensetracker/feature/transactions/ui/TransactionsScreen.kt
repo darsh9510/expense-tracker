@@ -156,7 +156,7 @@ fun TransactionsScreen(
                         "Income", Money.formatList(summary.incomePaise), AppTheme.money.income, Modifier.weight(1f).testTag("total-income"),
                         selected = filter == TotalFilter.INCOME, onClick = { filter = TotalFilter.tap(filter, TotalFilter.INCOME) },
                     )
-                    EntryList.thirdTotal(month, YearMonth.now(), summary, safeToSpendPaise)?.let { t ->
+                    EntryList.thirdTotal(month, com.darsh.expensetracker.core.common.PayMonth.now(), summary, safeToSpendPaise)?.let { t ->
                         val color = when {
                             t.label == "Over by" || t.paise < 0 -> AppTheme.money.expense
                             else -> MaterialTheme.colorScheme.primary
@@ -165,13 +165,13 @@ fun TransactionsScreen(
                         // the same sheet as Home (D-72). The accounts counted show on a small line under it (spec 15.1).
                         Total(
                             t.label, Money.formatList(com.darsh.expensetracker.core.designsystem.rememberCountUp(t.paise)), color, Modifier.weight(1f).testTag("third-total"),
-                            onClick = if (month == YearMonth.now()) onSafeToSpend else null,
-                            note = if (month == YearMonth.now()) safeNames else null,
+                            onClick = if (month == com.darsh.expensetracker.core.common.PayMonth.now()) onSafeToSpend else null,
+                            note = if (month == com.darsh.expensetracker.core.common.PayMonth.now()) safeNames else null,
                         )
                     }
                 }
                 // This month only: how it compares with this time last month (spec 13.4).
-                if (month == YearMonth.now()) VsLastMonthLine(viewModel, onOpenReports)
+                if (month == com.darsh.expensetracker.core.common.PayMonth.now()) VsLastMonthLine(viewModel, onOpenReports)
             }
             val shown = EntryList.filtered(list, filter)
             filter?.let { f ->
@@ -249,7 +249,7 @@ fun TransactionsScreen(
 internal fun Modifier.monthSwipe(month: YearMonth, drag: Animatable<Float, AnimationVector1D>, onMonth: (YearMonth) -> Unit): Modifier =
     composed {
         val scope = rememberCoroutineScope()
-        val now = YearMonth.now()
+        val now = com.darsh.expensetracker.core.common.PayMonth.now()
         pointerInput(month) {
             val slop = viewConfiguration.touchSlop
             val threshold = minOf(size.width / 3f, 96.dp.toPx())
@@ -310,7 +310,14 @@ internal fun MonthPicker(month: YearMonth, onPick: (YearMonth) -> Unit, onSearch
             Modifier.clip(MaterialTheme.shapes.medium).clickable { picking = true }.padding(horizontal = Spacing.sm, vertical = Spacing.sm),
             verticalAlignment = Alignment.CenterVertically,
         ) {
-            Text(month.format(MONTH), style = MaterialTheme.typography.titleLarge)
+            // A month that starts on payday shows its dates under the name (spec 18.1).
+            val startDay by com.darsh.expensetracker.core.common.PayMonth.day.collectAsStateWithLifecycle()
+            Column {
+                Text(month.format(MONTH), style = MaterialTheme.typography.titleLarge)
+                com.darsh.expensetracker.core.common.PayMonth.dates(month, startDay)?.let {
+                    Text(it, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.testTag("month-dates"))
+                }
+            }
             AppIconView(AppIcon.ExpandMore, "Pick a month", modifier = Modifier.padding(start = Spacing.xs))
         }
         Box(Modifier.weight(1f))
@@ -318,7 +325,7 @@ internal fun MonthPicker(month: YearMonth, onPick: (YearMonth) -> Unit, onSearch
         if (onSearch != null) IconButton(onClick = onSearch) { AppIconView(AppIcon.Search, "Search") }
     }
     if (picking) {
-        val now = YearMonth.now()
+        val now = com.darsh.expensetracker.core.common.PayMonth.now()
         val years = MonthChoice.years(now)
         var monthIndex by remember { mutableIntStateOf(month.monthValue - 1) }
         var year by remember { mutableIntStateOf(month.year) }

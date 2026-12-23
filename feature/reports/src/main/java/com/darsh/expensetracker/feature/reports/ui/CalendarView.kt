@@ -68,7 +68,7 @@ internal fun CalendarView(
             IconButton(onClick = onBack) { AppIconView(AppIcon.Close, "Close calendar") }
             IconButton(onClick = { onStep(-1) }) { AppIconView(AppIcon.Back, "Previous month") }
             Text(month.month.format(MONTH), style = MaterialTheme.typography.titleMedium, textAlign = TextAlign.Center, modifier = Modifier.weight(1f))
-            IconButton(onClick = { onStep(1) }, enabled = month.month.isBefore(YearMonth.from(today))) {
+            IconButton(onClick = { onStep(1) }, enabled = month.month.isBefore(com.darsh.expensetracker.core.common.PayMonth.of(today))) {
                 AppIconView(AppIcon.Back, "Next month", modifier = Modifier.graphicsLayer(rotationZ = 180f))
             }
         }

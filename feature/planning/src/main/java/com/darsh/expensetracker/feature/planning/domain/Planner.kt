@@ -69,9 +69,10 @@ object Planner {
         val live = accounts.filter { it.included }
         val money = live.filter { it.type == "CASH" || it.type == "BANK" || it.type == "UPI_WALLET" }.sumOf { it.balancePaise }
         val owed = live.filter { it.type == "CREDIT_CARD" && it.balancePaise < 0 }.sumOf { -it.balancePaise }
-        val monthEnd = YearMonth.from(today).atEndOfMonth()
+        // The month may start on payday (spec 18.1).
+        val monthEnd = com.darsh.expensetracker.core.common.PayMonth.end(com.darsh.expensetracker.core.common.PayMonth.of(today))
         val bills = upcoming.filter { it.flow == MoneyFlow.OUT && it.kind != UpcomingKind.CARD && it.date in today..monthEnd }
-        val daysLeft = (monthEnd.dayOfMonth - today.dayOfMonth + 1)
+        val daysLeft = com.darsh.expensetracker.core.common.PayMonth.daysLeft(today)
         val each = live.filter { it.type == "CASH" || it.type == "BANK" || it.type == "UPI_WALLET" }.map { a ->
             AccountSafe(a.id, a.name, a.balancePaise, bills.filter { it.accountId == a.id }.sumOf { it.amountPaise })
         }.sortedByDescending { it.totalPaise }

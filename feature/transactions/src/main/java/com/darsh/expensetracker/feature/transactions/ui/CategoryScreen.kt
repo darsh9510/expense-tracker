@@ -122,7 +122,7 @@ fun CategoryScreen(
                     v.usual?.let { Text(CategoryPage.usualLine(it), style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant) }
                 }
             }
-            if (!income && sub == null && month == YearMonth.now()) budget(categoryId)
+            if (!income && sub == null && month == com.darsh.expensetracker.core.common.PayMonth.now()) budget(categoryId)
             if (v != null && v.hasAny) SixMonths(v.bars, month, color)
             sub?.let { s ->
                 Row(verticalAlignment = Alignment.CenterVertically) {

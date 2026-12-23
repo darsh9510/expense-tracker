@@ -92,7 +92,7 @@ object Search {
 
     /** Groups results (already newest first) by month, with totals per month and overall. */
     fun results(entries: List<EntryRow>): SearchResults {
-        val months = entries.groupBy { YearMonth.from(LocalDate.parse(it.date)) }.map { (month, rows) ->
+        val months = entries.groupBy { com.darsh.expensetracker.core.common.PayMonth.of(LocalDate.parse(it.date)) }.map { (month, rows) ->
             MonthResults(month, rows.sumOf(EntryList::spentBy), rows.sumOf(::receivedBy), rows)
         }
         return SearchResults(months, months.sumOf { it.spentPaise }, months.sumOf { it.receivedPaise }, entries.size)

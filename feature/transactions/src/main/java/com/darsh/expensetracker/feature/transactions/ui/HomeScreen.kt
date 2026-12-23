@@ -353,7 +353,7 @@ private fun CardFields(card: HomeCard, home: HomeLayout, viewModel: ListViewMode
 }
 
 private fun periodWord(p: HomePeriod): String = when (p) {
-    HomePeriod.MONTH -> "in " + YearMonth.now().format(DateTimeFormatter.ofPattern("MMMM"))
+    HomePeriod.MONTH -> "in " + com.darsh.expensetracker.core.common.PayMonth.now().format(DateTimeFormatter.ofPattern("MMMM"))
     HomePeriod.WEEK -> "this week"
     HomePeriod.TODAY -> "today"
 }

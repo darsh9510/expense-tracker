@@ -21,14 +21,14 @@ object CategoryPage {
             .sortedWith(compareByDescending<EntryRow> { it.date }.thenBy { it.time == null }.thenByDescending { it.time ?: "" })
 
     /**
-     * Each month's total for the category. [refunds] are refunds of expenses in these months, carrying the expense's
+     * Each month's total for the category, months following the start day (spec 18.1). [refunds] are refunds of expenses in these months, carrying the expense's
      * category; each is taken off the month of its expense, which is found among [entries].
      */
     fun monthTotals(entries: List<EntryRow>, refunds: List<EntryRow>, categoryId: String, income: Boolean, sub: String? = null): Map<YearMonth, Long> {
         val counted = entries(entries, categoryId, income, sub)
-        val totals = counted.groupBy { YearMonth.parse(it.date.take(7)) }.mapValues { (_, v) -> v.sumOf { it.mySharePaise } }.toMutableMap()
+        val totals = counted.groupBy { com.darsh.expensetracker.core.common.PayMonth.of(java.time.LocalDate.parse(it.date)) }.mapValues { (_, v) -> v.sumOf { it.mySharePaise } }.toMutableMap()
         if (!income) {
-            val expenseMonth = entries.associate { it.id to YearMonth.parse(it.date.take(7)) }
+            val expenseMonth = entries.associate { it.id to com.darsh.expensetracker.core.common.PayMonth.of(java.time.LocalDate.parse(it.date)) }
             refunds.filter { matches(it, categoryId, sub) }.forEach { r ->
                 val m = r.refundOfId?.let { expenseMonth[it] } ?: return@forEach
                 totals[m] = (totals[m] ?: 0) - r.mySharePaise

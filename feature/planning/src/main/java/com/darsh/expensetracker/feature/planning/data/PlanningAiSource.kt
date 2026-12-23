@@ -54,7 +54,7 @@ class PlanningAiSource @Inject constructor(
     }
 
     private suspend fun goalTable(scope: AiScope): AiTable? {
-        val list = goals.observeGoals(YearMonth.from(scope.today)).first().filter { it.isActive }
+        val list = goals.observeGoals(com.darsh.expensetracker.core.common.PayMonth.of(scope.today)).first().filter { it.isActive }
         if (list.isEmpty()) return null
         return AiTable(
             "Savings goals (active)",

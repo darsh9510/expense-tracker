@@ -36,7 +36,7 @@ object Goals {
 
     /** Months left to save in, counting this month and the target month. 0 when the date has passed. */
     fun monthsLeft(targetDate: LocalDate, today: LocalDate): Long {
-        val months = ChronoUnit.MONTHS.between(YearMonth.from(today), YearMonth.from(targetDate)) + 1
+        val months = ChronoUnit.MONTHS.between(com.darsh.expensetracker.core.common.PayMonth.of(today), com.darsh.expensetracker.core.common.PayMonth.of(targetDate)) + 1
         return if (targetDate < today) 0 else months
     }
 

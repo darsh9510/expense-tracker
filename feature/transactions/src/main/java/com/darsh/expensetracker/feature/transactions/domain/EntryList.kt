@@ -157,7 +157,7 @@ object EntryList {
     const val REFUNDS = "Refunds"
 
     /** The first and last day of a month, as "yyyy-MM-dd", for the database query. */
-    fun monthRange(month: YearMonth): Pair<String, String> = month.atDay(1).toString() to month.atEndOfMonth().toString()
+    fun monthRange(month: YearMonth): Pair<String, String> = com.darsh.expensetracker.core.common.PayMonth.range(month)
 
     /** "Today", "Yesterday" or "Fri, 4 Dec". */
     fun dayLabel(date: String, today: LocalDate): String {

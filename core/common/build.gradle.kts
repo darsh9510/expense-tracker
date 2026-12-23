@@ -9,5 +9,7 @@ kotlin {
 }
 
 dependencies {
+    // StateFlow for settings that every screen follows, such as the month start day (spec 18.1).
+    api(libs.kotlinx.coroutines.core)
     testImplementation(libs.junit)
 }

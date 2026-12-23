@@ -34,7 +34,7 @@ class GoalRepository @Inject constructor(private val db: AppDatabase) {
 
     /** Every goal with its saved total, and what was added in [month]. */
     fun observeGoals(month: YearMonth): Flow<List<Goal>> =
-        combine(dao.observeGoals(), dao.observeGoalTotals(month.atDay(1).toString(), month.atEndOfMonth().toString())) { goals, totals ->
+        combine(dao.observeGoals(), dao.observeGoalTotals(com.darsh.expensetracker.core.common.PayMonth.start(month).toString(), com.darsh.expensetracker.core.common.PayMonth.end(month).toString())) { goals, totals ->
             val byId = totals.associateBy { it.goalId }
             goals.map { g ->
                 Goal(

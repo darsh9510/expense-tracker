@@ -32,12 +32,12 @@ class AccountPageViewModel @Inject constructor(
 ) : ViewModel() {
 
     private val _accountId = MutableStateFlow<String?>(null)
-    private val _month = MutableStateFlow(YearMonth.now())
+    private val _month = MutableStateFlow(com.darsh.expensetracker.core.common.PayMonth.now())
     val month: StateFlow<YearMonth> = _month.asStateFlow()
 
     /** Opens the page for [accountId], starting on this month when it's a different account. */
     fun start(accountId: String) {
-        if (_accountId.value != accountId) _month.value = YearMonth.now()
+        if (_accountId.value != accountId) _month.value = com.darsh.expensetracker.core.common.PayMonth.now()
         _accountId.value = accountId
     }
 
@@ -57,7 +57,7 @@ class AccountPageViewModel @Inject constructor(
     /** The balance at the end of each of the last 12 months, oldest first, ending with today's balance. */
     val balanceLine: StateFlow<List<Pair<YearMonth, Long>>> = _accountId.flatMapLatest { id ->
         if (id == null) flowOf(emptyList()) else combine(entries.observeAccountMonthChanges(id), account.filterNotNull()) { changes, a ->
-            val months = AccountMoney.lastMonths(YearMonth.now())
+            val months = AccountMoney.lastMonths(com.darsh.expensetracker.core.common.PayMonth.now())
             months.zip(AccountMoney.closingBalances(a.balancePaise, changes, months))
         }
     }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), emptyList())

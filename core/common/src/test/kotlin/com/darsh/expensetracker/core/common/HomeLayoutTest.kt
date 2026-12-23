@@ -72,6 +72,9 @@ class HomeLayoutTest {
         assertEquals("2026-12-07" to "2026-12-10", HomePeriod.WEEK.range(thu))
         assertEquals("2026-12-10" to "2026-12-10", HomePeriod.TODAY.range(thu))
         assertEquals("2026-11-30" to "2026-12-01", HomePeriod.WEEK.range(LocalDate.of(2026, 12, 1)))
+        // Spec 18.1: a month that starts on payday.
+        PayMonth.setDay(25)
+        try { assertEquals("2026-11-25" to "2026-12-24", HomePeriod.MONTH.range(thu)) } finally { PayMonth.setDay(1) }
     }
 
     @Test fun accountsOnHome() {

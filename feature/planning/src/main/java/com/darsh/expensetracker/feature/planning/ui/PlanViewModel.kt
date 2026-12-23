@@ -80,7 +80,8 @@ class PlanViewModel @Inject constructor(
     taxRepo: TaxRepository,
     private val settings: com.darsh.expensetracker.core.database.SettingsStore,
 ) : ViewModel() {
-    private val month: YearMonth = YearMonth.now()
+    /** This month, which may start on payday (spec 18.1). */
+    private val month: YearMonth get() = com.darsh.expensetracker.core.common.PayMonth.now()
 
     /** This financial year's 80C items (spec 6.8). */
     val tax: StateFlow<List<TaxItem>?> = taxRepo.observeYear(LocalDate.now()).stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), null)
@@ -90,7 +91,7 @@ class PlanViewModel @Inject constructor(
 
     /** Safe to spend on Home (spec 6.3), worked out from the same upcoming list. */
     val safeToSpend: StateFlow<SafeToSpend?> = combine(
-        budgets.observeSpendAccounts(), upcomingRepo.observe(), goalRepo.observeGoals(month),
+        budgets.observeSpendAccounts(), upcomingRepo.observe(), com.darsh.expensetracker.core.common.PayMonth.day.flatMapLatest { goalRepo.observeGoals(month) },
     ) { accounts, upcoming, goals ->
         Planner.safeToSpend(LocalDate.now(), accounts, upcoming, goals.sumOf { Goals.planLeftThisMonth(it) })
     }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), null)
@@ -115,10 +116,10 @@ class PlanViewModel @Inject constructor(
     val accountNames: StateFlow<Map<String, String>> = budgets.observeAccountNames().stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), emptyMap())
 
     val budgetMonth: StateFlow<BudgetMonth?> =
-        budgets.observeMonth(month).stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), null)
+        com.darsh.expensetracker.core.common.PayMonth.day.flatMapLatest { budgets.observeMonth(month) }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), null)
 
     /** Changes when this month's spending does, so the app can check budget alerts right after a save. */
-    val spendingSignal: Flow<Long> = budgets.observeSpendingSignal(month)
+    val spendingSignal: Flow<Long> = com.darsh.expensetracker.core.common.PayMonth.day.flatMapLatest { budgets.observeSpendingSignal(month) }
 
     private val _form = MutableStateFlow<BudgetForm?>(null)
     val form: StateFlow<BudgetForm?> = _form.asStateFlow()
@@ -127,7 +128,7 @@ class PlanViewModel @Inject constructor(
 
     // ----- Goals (spec 6.2) -----
 
-    val goals: StateFlow<List<Goal>> = goalRepo.observeGoals(month).stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), emptyList())
+    val goals: StateFlow<List<Goal>> = com.darsh.expensetracker.core.common.PayMonth.day.flatMapLatest { goalRepo.observeGoals(month) }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), emptyList())
 
     private val _goalForm = MutableStateFlow<GoalForm?>(null)
     val goalForm: StateFlow<GoalForm?> = _goalForm.asStateFlow()
