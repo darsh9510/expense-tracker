@@ -34,6 +34,7 @@ The requirements are in `docs/README.md`. Darsh also keeps copies of these docs 
 - Big numbers roll with `rememberCountUp` (spec 17.2); red or green comparisons go through `ChangeLine` and `Arrows` (spec 17.3); loading uses `LoadingCard`, `LoadingRows` and `WhenLoaded` (spec 17.5).
 - App text never scolds and has no "!" (spec 17.4, `KindWordsTest`).
 - Months (spec 18.1): every "this month" goes through `PayMonth` in `core:common` (`now`, `of`, `range`, `start`, `end`), never `YearMonth.now()` or `atDay(1)`. Flows follow `PayMonth.day`. Tests that call `PayMonth.setDay` set it back to 1. Calendar months stay for income, recurring dates, card cycles, net worth and the year in review.
+- Partner mode (spec 19): the partner only reads `partner_snapshots`, a JSON copy your phone writes after each sync (`PartnerPublisher`); it lives in a private file, never in Room. `partners` and `partner_snapshots` are `CLOUD_ONLY_TABLES`.
 - Feedback is a vibration through `LocalHaptics` (respects the Settings switch, spec 12.1), never a pop-up.
 
 ## Hard rules

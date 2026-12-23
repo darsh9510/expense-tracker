@@ -20,7 +20,8 @@ Keep these values private. Never paste them into a chat or a file in the reposit
 4. Click **New query** again, paste [`supabase/migrations/0002_grant_access.sql`](../supabase/migrations/0002_grant_access.sql) the same way, and click **Run**. It lets the signed-in app reach the tables (newer Supabase projects don't allow it by default).
 5. Paste [`supabase/migrations/0003_budget_alert_points.sql`](../supabase/migrations/0003_budget_alert_points.sql) the same way and click **Run**. It adds each budget's alert points (v1.0). If you set the cloud up before v1.0, run just this one.
 6. Paste [`supabase/migrations/0004_budget_carry_over.sql`](../supabase/migrations/0004_budget_carry_over.sql) the same way and click **Run**. It adds each budget's carry-over switch (v1.4). If you set the cloud up before v1.4, run just this one.
-7. Open **Table Editor**: you should see 30 tables, each marked as protected by Row Level Security.
+7. Paste [`supabase/migrations/0005_partner.sql`](../supabase/migrations/0005_partner.sql) the same way and click **Run**. It adds Partner mode (v1.9): two tables, `partners` and `partner_snapshots`, and the functions that link and unlink. If you set the cloud up before v1.9, run just this one.
+8. Open **Table Editor**: you should see 32 tables, each marked as protected by Row Level Security.
 
 ## 3. Create the Google sign-in IDs
 

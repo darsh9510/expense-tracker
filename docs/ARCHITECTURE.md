@@ -1,6 +1,6 @@
 # Expense Tracker: Architecture
 
-**Status:** Locked on 4 December 2026 · Brought up to date for v1.8 (23 December 2026)
+**Status:** Locked on 4 December 2026 · Brought up to date for v1.9 (23 December 2026)
 **Device:** Samsung Galaxy S25 (Android)
 **Companion files:** `README.md` holds the functional requirements (what the app does). This file explains how it is built. `PLAN.md` is the build order, `DECISIONS.md` records every decision, and `DATABASE.md` (written in v0.1) describes every table.
 
@@ -97,6 +97,7 @@ These choices make the data correct today and ready for growth later.
 - **Phone-only data.** Some rows never leave the phone: device settings (such as the theme and the cloud sign-in), NAV history and the sync bookkeeping tables.
 - **Conflicts: last edit wins.** If the same entry was changed in two places, the most recent edit is kept.
 - **Row Level Security (RLS).** A rule inside Supabase that means each user can only read and write their own rows. Adding more users later needs no rebuild.
+- **Partner mode (v1.9).** Your partner never reads your tables. After each sync your own phone writes one *shared copy* (`partner_snapshots`): only the accounts and budgets you ticked, without people's names, and without notes unless you switched them on. The partner's app reads that one row (RLS lets only the linked person read it) and keeps it in a private file, never in their own tables, so it can't mix into their totals, backup, sync or AI. Links are made and ended only through cloud functions (`create_partner_code`, `link_partner`, `end_partner`).
 
 ---
 
@@ -155,6 +156,7 @@ The app is built in stages. Each stage is a stable point you can roll back to.
 | v1.5.1 | Fix: the empty Latest card on a fresh install has an "Add your first entry" button (issue 162) |
 | v1.6 | Statement upload: on hold (D-82), kept unmerged on its own branches |
 | v1.7 | Calmer screens: sheets for the Home cards (`SummaryCard`, `HomeSheet`), numbers that count up (`rememberCountUp`), arrows with colours (`ChangeLine`, `Arrows`), kinder wording (`KindWordsTest`), loading that keeps its shape (`LoadingCard`, `WhenLoaded`), colours from your wallpaper (`Wallpaper`), Reports in tabs (`ReportTab`), clearer empty pages, a logging streak (`Streak`), a see-through top on Entries. No database change |
+| v1.9 | Partner mode: link with one person by a code (`PartnerRepository`, `PartnerCode`), tick what they see (`PartnerShares`), their read-only page from People (`PartnerPageScreen`). Cloud tables `partners` and `partner_snapshots` (`supabase/migrations/0005_partner.sql`). No phone database change |
 | v1.8 | Plan the year: month starts on payday (`PayMonth` in `core:common`, followed by every "this month"), yearly costs (`YearlyCosts`), the overall budget line, bank charges (`BankCharge`, `BankChargesLine`), your year in review (`YearReview`, route `year_review:YYYY`), what's pending with a person (`PendingList`). No database change |
 
 Every version up to v1.7 has been released on GitHub Releases (and v1.5.1). v1.6 is on hold; v1.8 and v1.9 follow D-75 and D-82.
