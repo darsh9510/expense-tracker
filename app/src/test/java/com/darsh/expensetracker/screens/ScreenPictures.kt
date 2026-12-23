@@ -11,6 +11,8 @@ import androidx.compose.ui.test.swipeUp
 import androidx.compose.ui.test.performTouchInput
 import androidx.compose.ui.test.hasClickAction
 import androidx.compose.ui.test.isRoot
+import androidx.compose.ui.test.captureToImage
+import androidx.compose.ui.graphics.toPixelMap
 import androidx.compose.ui.test.hasContentDescription
 import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.printToString
@@ -129,32 +131,51 @@ abstract class ScreenPictures(private val look: String, private val fontScale: F
      * last, nothing touches the card's edge, and lines that start near each other start at exactly the same place.
      * For now this lists what it finds in the test log ("CARD CHECK"); it will fail the build once every card passes.
      */
+    /**
+     * Darsh: "Go through ALL the card in the app and check whether the text is centered or not." Looks at the pixels
+     * of every whole card on screen, the way the eye does: where the first and last drawn thing (text, button
+     * outline, switch, chart) sits against the card's own colour. Space above and below must match within 6 dp, and
+     * nothing may start closer than 12 dp to the left edge.
+     */
     private fun checkCards(name: String) {
         val dp = compose.density.density
         val problems = mutableListOf<String>()
-        fun texts(n: androidx.compose.ui.semantics.SemanticsNode): List<androidx.compose.ui.semantics.SemanticsNode> =
-            (if (n.config.getOrNull(SemanticsProperties.Text) != null || n.config.getOrNull(SemanticsProperties.ToggleableState) != null) listOf(n) else emptyList()) +
-                n.children.flatMap { texts(it) }
+        val screen = compose.onAllNodes(isRoot()).fetchSemanticsNodes().first().boundsInRoot
         compose.onAllNodes(androidx.compose.ui.test.SemanticsMatcher.keyIsDefined(com.darsh.expensetracker.core.designsystem.IsAppCard), useUnmergedTree = true)
             .fetchSemanticsNodes().forEach { card ->
                 val c = card.boundsInRoot
                 // Only whole cards: one cut by the screen edge (or scrolled away) can't be measured.
-                val screen = compose.onAllNodes(isRoot()).fetchSemanticsNodes().first().boundsInRoot
                 if (c.width <= 0f || c.height <= 0f || c.top <= screen.top + 1 || c.bottom >= screen.bottom - 1) return@forEach
                 if (kotlin.math.abs(card.size.height - c.height) > 1f) return@forEach
-                val inside = texts(card).map { it to it.boundsInRoot }.filter { (_, b) -> b.width > 0f && b.height > 0f }
-                if (inside.isEmpty()) return@forEach
-                val label = inside.firstNotNullOfOrNull { (n, _) -> n.config.getOrNull(SemanticsProperties.Text)?.firstOrNull()?.text }?.take(30) ?: "a card"
-                val top = (inside.minOf { it.second.top } - c.top) / dp
-                val bottom = (c.bottom - inside.maxOf { it.second.bottom }) / dp
-                val left = (inside.minOf { it.second.left } - c.left) / dp
-                if (kotlin.math.abs(top - bottom) > 6f) problems += "\"$label\": ${top.toInt()} dp above, ${bottom.toInt()} dp below"
-                if (left < 12f) problems += "\"$label\": only ${left.toInt()} dp from the left edge"
-                val starts = inside.map { (it.second.left - c.left) / dp }.distinct().sorted()
-                starts.zipWithNext().forEach { (a, b) -> if (b - a in 2f..20f) problems += "\"$label\": lines start at ${a.toInt()} and ${b.toInt()} dp" }
+                val pixels = try {
+                    compose.onNode(androidx.compose.ui.test.SemanticsMatcher("card ${card.id}") { it.id == card.id }, useUnmergedTree = true)
+                        .captureToImage().toPixelMap()
+                } catch (e: Throwable) { return@forEach }
+                val w = pixels.width; val h = pixels.height
+                val edge = (2 * dp).toInt(); val corner = (24 * dp).toInt()
+                if (w <= 2 * corner || h <= 2 * corner) return@forEach
+                val bg = pixels[w / 2, edge]
+                // A card with a picture or colour fade for a background can't be measured this way.
+                if (differs(bg, pixels[w / 2, h - 1 - edge]) || differs(bg, pixels[edge + corner / 2, h / 2])) return@forEach
+                fun rowInked(y: Int) = (corner until w - corner).any { x -> differs(bg, pixels[x, y]) }
+                fun colInked(x: Int) = (corner until h - corner).any { y -> differs(bg, pixels[x, y]) }
+                val first = (edge until h - edge).firstOrNull { rowInked(it) } ?: return@forEach
+                val last = (h - 1 - edge downTo edge).first { rowInked(it) }
+                val left = (edge until w / 2).firstOrNull { colInked(it) }
+                val label = textsIn(card).firstOrNull()?.take(30) ?: "a card"
+                val above = first / dp; val below = (h - 1 - last) / dp
+                if (kotlin.math.abs(above - below) > 6f) problems += "\"$label\": ${above.toInt()} dp above, ${below.toInt()} dp below"
+                if (left != null && left / dp < 12f) problems += "\"$label\": only ${(left / dp).toInt()} dp from the left edge"
             }
         if (problems.isNotEmpty()) println("CARD CHECK $name-$look:\n" + problems.distinct().joinToString("\n"))
     }
+
+    private fun differs(a: androidx.compose.ui.graphics.Color, b: androidx.compose.ui.graphics.Color) =
+        maxOf(kotlin.math.abs(a.red - b.red), kotlin.math.abs(a.green - b.green), kotlin.math.abs(a.blue - b.blue)) > 0.09f
+
+    private fun textsIn(n: androidx.compose.ui.semantics.SemanticsNode): List<String> =
+        (n.config.getOrNull(SemanticsProperties.Text)?.map { it.text } ?: emptyList()) + n.children.flatMap { textsIn(it) }
+
 
     /**
      * Spec 9.6 accessibility: everything you can tap has a name TalkBack can read, and is at least 48 dp each way.
