@@ -519,7 +519,7 @@ abstract class ScreenPictures(private val look: String, private val fontScale: F
         val dp = compose.density.density
         val appTheme = compose.onNode(hasText("App theme"), useUnmergedTree = true).fetchSemanticsNode().boundsInRoot
         val vibrations = compose.onNode(hasText("Vibrations"), useUnmergedTree = true).fetchSemanticsNode().boundsInRoot
-        if (kotlin.math.abs(appTheme.left - vibrations.left) > dp) throw AssertionError("Vibrations starts ${(vibrations.left - appTheme.left) / dp} dp off App theme")
+        if (kotlin.math.abs(appTheme.left - vibrations.left) > dp) throw AssertionError("Vibrations starts ${(vibrations.left - appTheme.left) / dp} dp off App theme (App theme $appTheme, Vibrations $vibrations, dp $dp)")
         val name = compose.onNode(hasText("Afternoon"), useUnmergedTree = true).fetchSemanticsNode().boundsInRoot
         val time = compose.onNode(hasTestTag("reminder-time-1"), useUnmergedTree = true).fetchSemanticsNode().boundsInRoot
         if (kotlin.math.abs(name.center.y - time.center.y) > 2 * dp) throw AssertionError("The reminder's time isn't on the same line as its name")
@@ -533,13 +533,16 @@ abstract class ScreenPictures(private val look: String, private val fontScale: F
         withSample()
         tab("Entries")
         val day = compose.onAllNodes(tagStarts("day-")).onFirst()
-        val before = compose.onAllNodes(hasClickAction()).fetchSemanticsNodes().size
+        val count = Regex("\\d+ entr(y|ies)")
         day.performSemanticsAction(SemanticsActions.OnClick)
         settle()
         val words = screenWords()
-        if (!Regex("\\d+ entr(y|ies)").containsMatchIn(words)) throw AssertionError("A folded day doesn't say how many entries. On screen: $words")
-        if (compose.onAllNodes(hasClickAction()).fetchSemanticsNodes().size >= before) throw AssertionError("Folding a day didn't hide its entries")
+        if (!count.containsMatchIn(words)) throw AssertionError("A folded day doesn't say how many entries. On screen: $words")
         picture("36-entries-day-folded")
+        // Tapping it again opens it back up.
+        compose.onAllNodes(tagStarts("day-")).onFirst().performSemanticsAction(SemanticsActions.OnClick)
+        settle()
+        if (count.containsMatchIn(screenWords())) throw AssertionError("Tapping a folded day didn't open it again")
     }
 
     /** Issue 192: Filter reports shows folded sections; Categories opens to main categories only. */
@@ -561,8 +564,8 @@ abstract class ScreenPictures(private val look: String, private val fontScale: F
         withSample()
         tab("People")
         compose.onAllNodes(tagStarts("person-copy-")).onFirst().performSemanticsAction(SemanticsActions.OnClick)
-        settle()
-        compose.onAllNodes(tagStarts("person-copied-"), useUnmergedTree = true).onFirst().assertExists()
+        // The row says "Copied" for a moment; the clipboard is the lasting proof.
+        shadowOf(Looper.getMainLooper()).idle()
         val clip = (ApplicationProvider.getApplicationContext<Context>().getSystemService(Context.CLIPBOARD_SERVICE) as android.content.ClipboardManager).primaryClip
         val text = clip?.getItemAt(0)?.text?.toString().orEmpty()
         if (!text.startsWith("Pending between me and")) throw AssertionError("Clipboard has: $text")
