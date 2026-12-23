@@ -11,6 +11,7 @@ import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.testTag
@@ -79,21 +80,32 @@ internal fun UpcomingSection(items: List<Upcoming>, names: Map<String, String>, 
     }
 }
 
-/** The next few items on Home, with See all (spec 6.4). Home sets how far ahead and how many (spec 11.2). */
+/**
+ * Coming up on Home (spec 6.4), calm since spec 17.1: the next bill's amount and one line; tap for a sheet with the
+ * next few (Home sets how far ahead and how many, spec 11.2), each with Paid. [canOpen] is false in the Home editor.
+ */
 @Composable
-fun UpcomingPreview(viewModel: PlanViewModel, onOpen: (String) -> Unit, onSeeAll: () -> Unit, days: Int = 30, count: Int = 3) {
+fun UpcomingPreview(viewModel: PlanViewModel, onOpen: (String) -> Unit, onSeeAll: () -> Unit, days: Int = 30, count: Int = 3, canOpen: () -> Boolean = { true }) {
     val items by viewModel.upcoming.collectAsStateWithLifecycle()
     val names by viewModel.accountNames.collectAsStateWithLifecycle()
+    var open by androidx.compose.runtime.saveable.rememberSaveable { androidx.compose.runtime.mutableStateOf(false) }
     val today = viewModel.today()
     val list = (items ?: return).filter { !it.date.isAfter(today.plusDays(days.toLong())) }
     if (list.isEmpty()) return
-    AppCard(Modifier.fillMaxWidth()) {
-        Column(Modifier.padding(Spacing.md)) {
-            Row(verticalAlignment = Alignment.CenterVertically) {
-                Text("Coming up", style = MaterialTheme.typography.labelLarge, color = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.weight(1f))
-                TextButton(onClick = onSeeAll) { Text("See all") }
-            }
-            list.take(count).forEach { UpcomingRow(it, it.accountId?.let(names::get), onOpen, showDate = today) }
-        }
+    val next = list.first()
+    com.darsh.expensetracker.core.designsystem.SummaryCard(
+        title = "Coming up",
+        main = (if (next.flow == MoneyFlow.IN) "+" else "") + Money.formatList(next.amountPaise),
+        line = com.darsh.expensetracker.core.common.HomeLines.upcoming(next.name, next.date, today, list.size - 1, days),
+        tag = "home-upcoming",
+        onOpen = { if (canOpen()) open = true },
+    )
+    if (open) com.darsh.expensetracker.core.designsystem.HomeSheet(
+        title = "Coming up", tag = "upcoming-sheet", onClose = { open = false },
+        seeAll = "All on Plan", onSeeAll = onSeeAll,
+        subtitle = "The next $days days",
+    ) {
+        // A row or its Paid button opens a page: the sheet closes first, so Back lands on Home.
+        list.take(count).forEach { UpcomingRow(it, it.accountId?.let(names::get), { r -> open = false; onOpen(r) }, showDate = today) }
     }
 }

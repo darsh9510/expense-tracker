@@ -181,13 +181,16 @@ fun AppShell(viewModel: AppViewModel) {
     var trailText by rememberSaveable { mutableStateOf("") }
     // True when the last move went back, so the page slides out the right way.
     var wentBack by remember { mutableStateOf(false) }
-    val setTrail = { t: Trail, back: Boolean -> wentBack = back; trailText = t.encode() }
+    // True when the trail began outside the tabs (a notification, the widget or quick add). Only then does
+    // Back from the last page go to its natural parent; a page opened from a tab goes back to that tab.
+    var fromOutside by rememberSaveable { mutableStateOf(false) }
+    val setTrail = { t: Trail, back: Boolean -> wentBack = back; trailText = t.encode(); if (t.routes.isEmpty()) fromOutside = false }
     // Setting "route" opens a page on the trail; null is one step back.
     var route: String? by RouteSetter(
         get = { Trail.decode(trailText).top },
         set = { to ->
             val now = Trail.decode(trailText)
-            if (to == null) setTrail(now.back(::parentOf), true)
+            if (to == null) setTrail(now.back { r -> if (fromOutside) parentOf(r) else null }, true)
             else { val next = now.go(to); setTrail(next, next.routes.size <= now.routes.size) }
         },
     )
@@ -195,7 +198,7 @@ fun AppShell(viewModel: AppViewModel) {
     // A form that finishes on a new page, or a page that only redirects, swaps itself for that page.
     val replaceWith = { to: String? -> setTrail(Trail.decode(trailText).replace(to), to == null) }
     // A notification, the widget or quick add starts a new trail.
-    val startAt = { to: String -> setTrail(Trail.of(to), false) }
+    val startAt = { to: String -> setTrail(Trail.of(to), false); fromOutside = true }
     // Each tab keeps its scroll position while a screen is open on top of it, and when you switch tabs (Darsh, 11 Dec 2026).
     val tabState = androidx.compose.runtime.saveable.rememberSaveableStateHolder()
     val accountsViewModel: AccountsViewModel = hiltViewModel()
@@ -949,16 +952,16 @@ fun AppShell(viewModel: AppViewModel) {
                                 },
                                 HomeCard.UPCOMING to { o ->
                                     UpcomingPreview(planViewModel, onOpen = { r -> if (!listViewModel.editingHome.value) route = r },
-                                        onSeeAll = go { currentName = Screen.Plan.name }, days = o.upcomingDays, count = o.upcomingCount)
+                                        onSeeAll = go { currentName = Screen.Plan.name }, days = o.upcomingDays, count = o.upcomingCount, canOpen = { !listViewModel.editingHome.value })
                                 },
                                 HomeCard.BUDGETS to { o ->
-                                    BudgetsHomeCard(planViewModel, o.budgetsOnlyAlerting, showAmounts = o.budgetsShowAmounts, onOpen = go { currentName = Screen.Plan.name })
+                                    BudgetsHomeCard(planViewModel, o.budgetsOnlyAlerting, showAmounts = o.budgetsShowAmounts, onOpen = go { currentName = Screen.Plan.name }, canOpen = { !listViewModel.editingHome.value })
                                 },
-                                HomeCard.GOALS to { o -> GoalsHomeCard(planViewModel, showAmounts = o.goalsShowAmounts, onOpen = go { currentName = Screen.Plan.name }) },
+                                HomeCard.GOALS to { o -> GoalsHomeCard(planViewModel, showAmounts = o.goalsShowAmounts, onOpen = go { currentName = Screen.Plan.name }, canOpen = { !listViewModel.editingHome.value }) },
                                 HomeCard.PEOPLE to { o ->
                                     PeopleHomeCard(peopleViewModel, showTotals = o.peopleShowTotals, showTop = o.peopleShowTop,
                                         onOpen = go { currentName = Screen.People.name },
-                                        onOpenPerson = { id -> if (!listViewModel.editingHome.value) route = "$ROUTE_PERSON:$id" })
+                                        onOpenPerson = { id -> if (!listViewModel.editingHome.value) route = "$ROUTE_PERSON:$id" }, canOpen = { !listViewModel.editingHome.value })
                                 },
                             )
                         },

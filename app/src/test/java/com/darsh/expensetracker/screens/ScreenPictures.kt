@@ -281,6 +281,26 @@ abstract class ScreenPictures(private val look: String, private val fontScale: F
     }
 
     /** Spec 13.1: tapping an account in Plan › Accounts opens its page with its balance, line and month. */
+    /** Spec 17.1: Home's Accounts card is one number and one line; tapping it opens a sheet, and a row opens the account. */
+    @Test fun homeCardOpensItsSheet() {
+        withSample()
+        compose.onNode(hasTestTag("home-accounts")).performSemanticsAction(SemanticsActions.OnClick)
+        settle()
+        compose.onNode(hasTestTag("accounts-sheet")).assertExists()
+        picture("30-home-accounts-sheet")
+        compose.onAllNodes(hasText("HDFC Savings") and hasClickAction()).onFirst().performSemanticsAction(SemanticsActions.OnClick)
+        settle()
+        val balance = compose.onAllNodes(hasTestTag("account-balance"))
+        repeat(10) { if (balance.fetchSemanticsNodes().isEmpty()) settle() }
+        if (balance.fetchSemanticsNodes().isEmpty()) throw AssertionError("No account page. On screen: " + screenWords())
+        compose.runOnUiThread { compose.activity.onBackPressedDispatcher.onBackPressed() }
+        settle()
+        val card = compose.onAllNodes(hasTestTag("home-accounts"))
+        repeat(5) { if (card.fetchSemanticsNodes().isEmpty()) settle() }
+        if (card.fetchSemanticsNodes().isEmpty()) throw AssertionError("Back didn't land on Home. On screen: " + screenWords())
+        compose.onNode(hasTestTag("accounts-sheet")).assertDoesNotExist()
+    }
+
     @Test fun accountPage() {
         withSample()
         tab("Plan")

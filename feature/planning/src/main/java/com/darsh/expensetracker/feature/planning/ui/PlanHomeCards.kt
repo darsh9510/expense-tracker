@@ -19,73 +19,103 @@ import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.darsh.expensetracker.core.common.Money
 import com.darsh.expensetracker.core.designsystem.AppCard
+import com.darsh.expensetracker.core.designsystem.HomeSheet
+import com.darsh.expensetracker.core.designsystem.SummaryCard
+import com.darsh.expensetracker.core.common.HomeLines
+import com.darsh.expensetracker.feature.planning.domain.BudgetLevel
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import com.darsh.expensetracker.core.designsystem.SectionHeading
 import com.darsh.expensetracker.core.designsystem.Spacing
 import com.darsh.expensetracker.feature.planning.data.BudgetRepository
 import com.darsh.expensetracker.feature.planning.domain.Budgets
 
-/** The Budgets card on Home (spec 11.2): a bar for each budget this month. Tapping opens the Plan tab. */
+/**
+ * The Budgets card on Home (spec 11.2), calm since spec 17.1: how much of this month's budgets is used and a line
+ * such as "1 over, 4 on track"; tap for a sheet with a bar for each budget. Tapping a budget opens the Plan tab.
+ */
 @Composable
-fun BudgetsHomeCard(viewModel: PlanViewModel, onlyAlerting: Boolean, showAmounts: Boolean = true, onOpen: () -> Unit) {
+fun BudgetsHomeCard(viewModel: PlanViewModel, onlyAlerting: Boolean, showAmounts: Boolean = true, onOpen: () -> Unit, canOpen: () -> Boolean = { true }) {
     val view by viewModel.budgetMonth.collectAsStateWithLifecycle()
     val month = view ?: return
-    val list = Budgets.forHome(month.statuses, onlyAlerting)
+    var open by remember { mutableStateOf(false) }
     val grey = MaterialTheme.colorScheme.onSurfaceVariant
-    Row(verticalAlignment = Alignment.CenterVertically) {
-        SectionHeading("Budgets", Modifier.weight(1f))
-        TextButton(onClick = onOpen) { Text("See all") }
+    if (month.statuses.isEmpty()) {
+        SectionHeading("Budgets")
+        TextButton(onClick = onOpen, modifier = Modifier.testTag("home-budgets-add")) { Text("Add a budget on the Plan tab") }
+        return
     }
-    AppCard(Modifier.fillMaxWidth().clickable(onClick = onOpen)) {
-        Column(Modifier.padding(Spacing.md), verticalArrangement = Arrangement.spacedBy(Spacing.sm)) {
-            if (list.isEmpty()) {
-                Text(
-                    if (month.statuses.isEmpty()) "No budgets yet. Add one on the Plan tab." else "No budget has reached an alert point this month.",
-                    style = MaterialTheme.typography.bodyMedium, color = grey,
-                )
-            }
-            list.forEach { s ->
-                val name = month.categories.firstOrNull { it.id == s.categoryId }?.name ?: BudgetRepository.ALL_NAME
-                Column {
-                    Row(verticalAlignment = Alignment.CenterVertically) {
-                        Text(name, style = MaterialTheme.typography.bodyLarge, modifier = Modifier.weight(1f), maxLines = 1, overflow = TextOverflow.Ellipsis)
-                        Text(
-                            if (showAmounts) Money.formatList(s.spentPaise) + " of " + Money.formatList(s.limitPaise) else s.percent.toString() + "%",
-                            style = MaterialTheme.typography.titleSmall,
-                        )
-                    }
-                    BudgetBar(s, viewModel.today(), Modifier.padding(top = 6.dp))
-                    if (showAmounts) PaceText(s, viewModel.today())
+    // The budget for all spending, when there is one, already covers the rest; otherwise add the budgets up.
+    val all = month.statuses.firstOrNull { it.categoryId == null }
+    val spent = all?.spentPaise ?: month.statuses.sumOf { it.spentPaise }
+    val limit = all?.limitPaise ?: month.statuses.sumOf { it.limitPaise }
+    SummaryCard(
+        title = "Budgets",
+        main = Money.formatList(spent) + " of " + Money.formatList(limit),
+        line = HomeLines.budgets(
+            over = month.statuses.count { it.level == BudgetLevel.OVER },
+            close = month.statuses.count { it.level == BudgetLevel.WARNING },
+            onTrack = month.statuses.count { it.level == BudgetLevel.OK },
+        ),
+        tag = "home-budgets",
+        onOpen = { if (canOpen()) open = true },
+    )
+    if (open) HomeSheet(title = "Budgets", tag = "budgets-sheet", onClose = { open = false }, seeAll = "All on Plan", onSeeAll = onOpen,
+        subtitle = "This month") {
+        val list = Budgets.forHome(month.statuses, onlyAlerting)
+        if (list.isEmpty()) {
+            Text("No budget has reached an alert point this month.", style = MaterialTheme.typography.bodyMedium, color = grey)
+        }
+        list.forEach { s ->
+            val name = month.categories.firstOrNull { it.id == s.categoryId }?.name ?: BudgetRepository.ALL_NAME
+            Column(Modifier.fillMaxWidth().clickable(onClickLabel = "Open $name") { open = false; onOpen() }.padding(vertical = Spacing.xs)) {
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    Text(name, style = MaterialTheme.typography.bodyLarge, modifier = Modifier.weight(1f), maxLines = 1, overflow = TextOverflow.Ellipsis)
+                    Text(
+                        if (showAmounts) Money.formatList(s.spentPaise) + " of " + Money.formatList(s.limitPaise) else s.percent.toString() + "%",
+                        style = MaterialTheme.typography.titleSmall,
+                    )
                 }
+                BudgetBar(s, viewModel.today(), Modifier.padding(top = 6.dp))
+                if (showAmounts) PaceText(s, viewModel.today())
             }
         }
     }
 }
 
-/** The Goals card on Home (spec 11.2): each active goal with its progress bar. Tapping opens the Plan tab. */
+/**
+ * The Goals card on Home (spec 11.2), calm since spec 17.1: saved towards your goals and a count; tap for a sheet
+ * with each active goal's bar. Tapping a goal opens the Plan tab.
+ */
 @Composable
-fun GoalsHomeCard(viewModel: PlanViewModel, showAmounts: Boolean = true, onOpen: () -> Unit) {
+fun GoalsHomeCard(viewModel: PlanViewModel, showAmounts: Boolean = true, onOpen: () -> Unit, canOpen: () -> Boolean = { true }) {
     val goals by viewModel.goals.collectAsStateWithLifecycle()
     val active = goals.filter { it.isActive }
-    Row(verticalAlignment = Alignment.CenterVertically) {
-        SectionHeading("Goals", Modifier.weight(1f))
-        TextButton(onClick = onOpen) { Text("See all") }
+    var open by remember { mutableStateOf(false) }
+    if (active.isEmpty()) {
+        SectionHeading("Goals")
+        TextButton(onClick = onOpen, modifier = Modifier.testTag("home-goals-add")) { Text("Add a goal on the Plan tab") }
+        return
     }
-    AppCard(Modifier.fillMaxWidth().clickable(onClick = onOpen)) {
-        Column(Modifier.padding(Spacing.md), verticalArrangement = Arrangement.spacedBy(Spacing.sm)) {
-            if (active.isEmpty()) {
-                Text("No goals yet. Add one on the Plan tab.", style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
-            }
-            active.forEach { g ->
-                Column {
-                    Row(verticalAlignment = Alignment.CenterVertically) {
-                        Text(g.name, style = MaterialTheme.typography.bodyLarge, modifier = Modifier.weight(1f), maxLines = 1, overflow = TextOverflow.Ellipsis)
-                        Text(
-                            (if (showAmounts) Money.formatList(g.savedPaise) + " of " + Money.formatList(g.targetPaise) + " · " else "") + g.percent + "%",
-                            style = MaterialTheme.typography.titleSmall,
-                        )
-                    }
-                    ProgressBar(g.fraction, hexColor(g.color), Modifier.padding(top = 6.dp))
+    SummaryCard(
+        title = "Goals",
+        main = Money.formatList(active.sumOf { it.savedPaise }) + " saved",
+        line = HomeLines.goals(active.sumOf { it.targetPaise }, active.size),
+        tag = "home-goals",
+        onOpen = { if (canOpen()) open = true },
+    )
+    if (open) HomeSheet(title = "Goals", tag = "goals-sheet", onClose = { open = false }, seeAll = "All on Plan", onSeeAll = onOpen) {
+        active.forEach { g ->
+            Column(Modifier.fillMaxWidth().clickable(onClickLabel = "Open ${g.name}") { open = false; onOpen() }.padding(vertical = Spacing.xs)) {
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    Text(g.name, style = MaterialTheme.typography.bodyLarge, modifier = Modifier.weight(1f), maxLines = 1, overflow = TextOverflow.Ellipsis)
+                    Text(
+                        (if (showAmounts) Money.formatList(g.savedPaise) + " of " + Money.formatList(g.targetPaise) + " · " else "") + g.percent + "%",
+                        style = MaterialTheme.typography.titleSmall,
+                    )
                 }
+                ProgressBar(g.fraction, hexColor(g.color), Modifier.padding(top = 6.dp))
             }
         }
     }
