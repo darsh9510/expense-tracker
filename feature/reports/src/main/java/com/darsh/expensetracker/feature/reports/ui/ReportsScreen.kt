@@ -71,6 +71,7 @@ fun ReportsScreen(
 ) {
     val period by viewModel.period.collectAsStateWithLifecycle()
     val report by viewModel.report.collectAsStateWithLifecycle()
+    val bankCharges by viewModel.bankCharges.collectAsStateWithLifecycle()
     val trend by viewModel.trend.collectAsStateWithLifecycle()
     val categories by viewModel.categories.collectAsStateWithLifecycle()
     val showIncome by viewModel.showIncome.collectAsStateWithLifecycle()
@@ -153,6 +154,7 @@ fun ReportsScreen(
                                     onShowIncome = viewModel::showIncome, onOpenCategory = viewModel::openCategory, onOpenEntry = onOpenEntry,
                                     onOpenCategoryPage = onOpenCategoryPage,
                                 )
+                                bankCharges?.let { b -> BankChargesRow(b) { viewModel.showBankCharges(b.tagId) } }
                                 TopSpendsSection(r.top, categories, onOpenEntry)
                             }
                             ReportTab.TREND -> trend?.let { t ->

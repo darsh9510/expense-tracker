@@ -471,9 +471,17 @@ fun EntryScreen(
                                 modifier = Modifier.fillMaxWidth(),
                             )
                             val suggestions = TagRules.suggestions(tagText, allTags).filter { s -> form.tags.none { TagRules.sameName(it, s.name) } }
-                            if (suggestions.isNotEmpty()) {
+                            // A Bank charge chip is always offered for expenses (spec 18.4).
+                            val offerCharge = com.darsh.expensetracker.core.common.BankCharge.offer(form.type == EntryType.EXPENSE, form.tags) &&
+                                suggestions.none { com.darsh.expensetracker.core.common.BankCharge.isTag(it.name) }
+                            if (suggestions.isNotEmpty() || offerCharge) {
                                 FlowRow(horizontalArrangement = Arrangement.spacedBy(Spacing.sm)) {
                                     suggestions.forEach { s -> SuggestionChip(onClick = { addTag(s.name) }, label = { Text(s.name) }) }
+                                    if (offerCharge) SuggestionChip(
+                                        onClick = { addTag(com.darsh.expensetracker.core.common.BankCharge.TAG) },
+                                        label = { Text(com.darsh.expensetracker.core.common.BankCharge.TAG) },
+                                        modifier = Modifier.testTag("bank-charge-chip"),
+                                    )
                                 }
                             }
                         }

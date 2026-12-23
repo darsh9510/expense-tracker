@@ -14,6 +14,7 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import com.darsh.expensetracker.core.designsystem.FilterChip
@@ -240,6 +241,14 @@ internal fun TopSpendsSection(top: List<TopSpend>, categories: Map<String, Categ
 }
 
 private const val TOP = 10
+
+/** "Bank charges ₹1,240 · 6 entries" on the Spending tab (spec 18.4). Tapping narrows the report to them. */
+@Composable
+internal fun BankChargesRow(line: com.darsh.expensetracker.feature.reports.domain.BankChargesLine, onClick: () -> Unit) {
+    AppCard(Modifier.fillMaxWidth().clickable(onClickLabel = "Show bank charges", onClick = onClick).testTag("bank-charges")) {
+        Text(line.text, Modifier.padding(Spacing.md).heightIn(min = 24.dp), style = MaterialTheme.typography.bodyLarge)
+    }
+}
 
 /** Income, spent, saved and the savings rate, with the last periods side by side (spec 5.5). */
 @Composable

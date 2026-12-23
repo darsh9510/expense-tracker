@@ -142,6 +142,14 @@ class ReportsViewModel @Inject constructor(
         )
     }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), null)
 
+    /** The Bank charges line for the period (spec 18.4), or null when it has none. */
+    val bankCharges: StateFlow<com.darsh.expensetracker.feature.reports.domain.BankChargesLine?> = combine(report, choices) { r, c ->
+        r?.let { com.darsh.expensetracker.feature.reports.domain.BankChargesLine.of(it.entries, c?.let { ch -> com.darsh.expensetracker.feature.reports.domain.BankChargesLine.tagId(ch.tags) }) }
+    }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), null)
+
+    /** Tapping the Bank charges line narrows the report to the tag's entries (spec 18.4). */
+    fun showBankCharges(tagId: String) { if (tagId !in _filter.value.tags) _filter.value = _filter.value.toggle(ReportFilter.Kind.TAG, tagId) }
+
     /** The trend chart's bars and their average (spec 5.3), and income vs spending per bar (spec 5.5). */
     data class Trend(val bars: List<TrendBar>, val average: Long?, val savings: List<SavingsBar>)
 
