@@ -75,6 +75,8 @@ fun SettingsScreen(
     onOpenBackup: () -> Unit = {},
     onOpenGlance: () -> Unit = {},
     onOpenCloud: () -> Unit = {},
+    /** Settings › Partner (spec 19.1). */
+    onOpenPartner: () -> Unit = {},
     /** Customize Home (spec 11.2). */
     onOpenHomeLayout: () -> Unit = {},
     onOpenWidgetButtons: () -> Unit = {},
@@ -279,6 +281,7 @@ fun SettingsScreen(
             SettingsLink("Your data at a glance", AppIcon.Reports, onOpenGlance)
             SettingsLink("Backup and restore", AppIcon.Backup, onOpenBackup)
             SettingsLink("Cloud sync", AppIcon.Cloud, onOpenCloud)
+            SettingsLink("Partner", AppIcon.People, onOpenPartner)
             SettingsLink("Trash", AppIcon.Delete, onOpenTrash)
             CleanUpRow(viewModel)
         }

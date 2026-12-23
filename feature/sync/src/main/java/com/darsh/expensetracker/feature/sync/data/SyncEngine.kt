@@ -34,6 +34,8 @@ class SyncEngine @Inject constructor(
     private val local: LocalTables,
     private val cloud: CloudRest,
     private val settings: SettingsStore,
+    /** Writes the shared copy for a partner after each sync (spec 19.2). */
+    private val partner: PartnerPublisher = PartnerPublisher.None,
 ) {
     private val lock = Mutex()
     private val _progress = MutableStateFlow<SyncProgress?>(null)
@@ -56,6 +58,8 @@ class SyncEngine @Inject constructor(
         }
         if (result !is SyncResult.NotSetUp) {
             if (result is SyncResult.Done) settings.set(Key.SyncLastOkAt, now().toString())
+            // Partner mode (spec 19.2): a failure here never fails the sync; the next sync tries again.
+            if (result is SyncResult.Done) try { partner.publish() } catch (e: kotlinx.coroutines.CancellationException) { throw e } catch (e: Exception) { }
             settings.set(Key.SyncLastError, SyncRules.errorText(result))
         }
         StartupTimes.mark("Sync: finished")

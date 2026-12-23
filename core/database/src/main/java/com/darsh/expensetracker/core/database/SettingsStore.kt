@@ -93,6 +93,11 @@ class SettingsStore @Inject constructor(private val dao: SettingsDao) {
         MonthStartDay("month_start_day", "1", SYNCED),
         /** The year whose review line was closed on Home (spec 18.5). Empty: not closed. */
         YearReviewHidden("year_review_hidden", "", DEVICE),
+        /** Partner mode (specs 19.1, 19.2): who you're linked with ("id|name|linkedAt"), your unused invite code, what you share and your name. */
+        PartnerLink("partner_link", "", DEVICE),
+        PartnerInvite("partner_invite", "", DEVICE),
+        PartnerShares("partner_shares", "", SYNCED),
+        PartnerMyName("partner_my_name", "", SYNCED),
     }
 
     /** The month start day (spec 18.1), held to 1 to 28. */

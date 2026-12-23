@@ -23,3 +23,10 @@ object CloudModule {
         aiFunction = if (BuildConfig.DEBUG) "ai-test" else "ai",
     )
 }
+
+/** Partner mode's shared copy is built from every feature's data, so the app module supplies it (spec 19.2). */
+@Module
+@InstallIn(SingletonComponent::class)
+interface PartnerModule {
+    @dagger.Binds fun partnerSource(impl: com.darsh.expensetracker.partner.AppPartnerSource): com.darsh.expensetracker.feature.sync.data.PartnerSnapshotSource
+}
