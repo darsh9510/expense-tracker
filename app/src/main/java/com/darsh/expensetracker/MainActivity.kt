@@ -49,8 +49,9 @@ class MainActivity : ComponentActivity() {
                 enableEdgeToEdge(statusBarStyle = bars, navigationBarStyle = bars)
             }
             val accent by viewModel.themeAccent.collectAsStateWithLifecycle()
+            val own by viewModel.themeOwnColour.collectAsStateWithLifecycle()
             val haptics by viewModel.haptics.collectAsStateWithLifecycle()
-            ExpenseTrackerTheme(darkTheme = dark, accent = Accent.of(accent), wallpaper = com.darsh.expensetracker.core.designsystem.Wallpaper.inUse(accent, android.os.Build.VERSION.SDK_INT), haptics = haptics) {
+            ExpenseTrackerTheme(darkTheme = dark, accent = com.darsh.expensetracker.core.designsystem.OwnColour.forChoice(accent, own), wallpaper = com.darsh.expensetracker.core.designsystem.Wallpaper.inUse(accent, android.os.Build.VERSION.SDK_INT), haptics = haptics) {
                 AppShell(viewModel = viewModel)
             }
         }

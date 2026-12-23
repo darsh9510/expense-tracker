@@ -4,6 +4,7 @@ import androidx.compose.material3.ColorScheme
 import androidx.compose.material3.darkColorScheme
 import androidx.compose.material3.lightColorScheme
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.luminance
 
 /**
  * The app's colours: look C, "dark and premium" (spec 9.6b, chosen by Darsh on 10 Dec 2026).
@@ -175,6 +176,21 @@ val DarkLookColors = LookColors(
     accent2 = Palette.Amber,
 )
 
+/** The colours one colour theme gives the app: a ready-made [Accent] or your own ([OwnColour], spec 20.1). */
+data class AccentColors(
+    val dark: Color,
+    val light: Color,
+    val darkTint: Color,
+    val lightTint: Color,
+    val soft: Color,
+    val heroDarkTop: Color,
+    val heroDarkBottom: Color,
+    val heroLightTop: Color,
+    val heroLightBottom: Color,
+    /** The bright colour on the dark hero card. */
+    val heroAccent: Color,
+)
+
 /**
  * The main colour, picked in Settings > Look (D-31). It colours buttons, chosen chips, the + button and
  * the hero card. Money keeps its own colours whatever is picked: red for spending, green for income.
@@ -216,12 +232,86 @@ enum class Accent(
     ),
     ;
 
+    val colors: AccentColors get() = AccentColors(
+        dark, light, darkTint, lightTint, soft, heroDarkTop, heroDarkBottom, heroLightTop, heroLightBottom,
+        heroAccent = if (this == GRAPHITE) Palette.NightInk else dark,
+    )
+
     companion object {
         fun of(key: String): Accent = entries.firstOrNull { it.key == key } ?: OCEAN
     }
 }
 
-fun darkColors(accent: Accent): ColorScheme = DarkColors.copy(
+/**
+ * Your own colour theme (spec 20.1): one colour, picked with a rainbow slider (hue, 0 to 360) and how strong it is
+ * (0 to 100). Every other shade is worked out from it, and the bright and deep shades are nudged until text on them
+ * passes the readability rule (contrast 4.5), so no pick can make the app hard to read.
+ */
+object OwnColour {
+    const val KEY = "custom"
+    const val DEFAULT = "200,70"
+
+    data class Pick(val hue: Int, val strength: Int) {
+        fun encode() = "$hue,$strength"
+    }
+
+    fun decode(text: String): Pick {
+        val p = text.split(',').mapNotNull { it.trim().toIntOrNull() }
+        return if (p.size == 2) Pick(p[0].mod(360), p[1].coerceIn(0, 100)) else decode(DEFAULT)
+    }
+
+    private fun contrast(a: Color, b: Color): Float {
+        val la = a.luminance() + 0.05f
+        val lb = b.luminance() + 0.05f
+        return maxOf(la, lb) / minOf(la, lb)
+    }
+
+    private fun hsl(h: Int, s: Float, l: Float) = Color.hsl(h.toFloat(), s.coerceIn(0f, 1f), l.coerceIn(0f, 1f))
+
+    /** The lightness closest to [start] at which [text] on the colour reads well, moving [step] each try. */
+    private fun readable(h: Int, s: Float, start: Float, step: Float, text: Color, also: Color? = null): Color {
+        var l = start
+        while (l in 0f..1f) {
+            val c = hsl(h, s, l)
+            if (contrast(c, text) >= 4.6f && (also == null || contrast(c, also) >= 4.6f)) return c
+            l += step
+        }
+        return hsl(h, s, if (step > 0) 1f else 0f)
+    }
+
+    fun colors(pick: Pick): AccentColors {
+        val h = pick.hue
+        val s = 0.15f + 0.8f * pick.strength / 100f
+        // Bright enough for dark text on it, and to read as a heading on the dark page.
+        val dark = readable(h, s, 0.70f, 0.02f, Palette.Night, DarkColors.surface)
+        // Deep enough for white text on it, and to read as a heading on the light page.
+        val light = readable(h, s, 0.40f, -0.02f, Color.White, LightColors.surface)
+        // Hero cards: light text reads on both (pale ink in dark, white in light).
+        val heroDarkTop = readable(h, s * 0.35f, 0.15f, -0.01f, Palette.NightInk)
+        val heroLightTop = readable(h, s * 0.6f, 0.28f, -0.02f, Color.White)
+        return AccentColors(
+            dark = dark,
+            light = light,
+            darkTint = hsl(h, s * 0.35f, 0.18f),
+            lightTint = hsl(h, s * 0.6f, 0.91f),
+            soft = readable(h, s * 0.6f, 0.80f, 0.02f, heroDarkTop, heroLightTop),
+            heroDarkTop = heroDarkTop,
+            heroDarkBottom = hsl(h, s * 0.35f, 0.11f),
+            heroLightTop = heroLightTop,
+            heroLightBottom = hsl(h, s * 0.6f, 0.20f),
+            heroAccent = dark,
+        )
+    }
+
+    /** The colours for the saved choice: a ready-made colour, or your own when [key] is [KEY]. */
+    fun forChoice(key: String, own: String): AccentColors = if (key == KEY) colors(decode(own)) else Accent.of(key).colors
+}
+
+fun darkColors(accent: Accent): ColorScheme = darkColors(accent.colors)
+fun lightColors(accent: Accent): ColorScheme = lightColors(accent.colors)
+fun lookColors(accent: Accent, dark: Boolean): LookColors = lookColors(accent.colors, dark)
+
+fun darkColors(accent: AccentColors): ColorScheme = DarkColors.copy(
     primary = accent.dark,
     onPrimary = Palette.Night,
     primaryContainer = accent.darkTint,
@@ -232,7 +322,7 @@ fun darkColors(accent: Accent): ColorScheme = DarkColors.copy(
     surfaceTint = accent.dark,
 )
 
-fun lightColors(accent: Accent): ColorScheme = LightColors.copy(
+fun lightColors(accent: AccentColors): ColorScheme = LightColors.copy(
     primary = accent.light,
     onPrimary = Color.White,
     primaryContainer = accent.lightTint,
@@ -242,11 +332,11 @@ fun lightColors(accent: Accent): ColorScheme = LightColors.copy(
     surfaceTint = accent.light,
 )
 
-fun lookColors(accent: Accent, dark: Boolean): LookColors = (if (dark) DarkLookColors else LightLookColors).copy(
+fun lookColors(accent: AccentColors, dark: Boolean): LookColors = (if (dark) DarkLookColors else LightLookColors).copy(
     heroTop = if (dark) accent.heroDarkTop else accent.heroLightTop,
     heroBottom = if (dark) accent.heroDarkBottom else accent.heroLightBottom,
     onHeroSoft = accent.soft,
-    heroAccent = if (accent == Accent.GRAPHITE) Palette.NightInk else accent.dark,
+    heroAccent = accent.heroAccent,
 )
 
 /**
