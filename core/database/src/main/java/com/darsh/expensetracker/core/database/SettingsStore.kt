@@ -91,6 +91,8 @@ class SettingsStore @Inject constructor(private val dao: SettingsDao) {
         StreakNothingDays("streak_nothing_days", "", SYNCED),
         /** The day the month starts on, 1 to 28 (spec 18.1); 1 is the calendar month. Follows you to a new phone. */
         MonthStartDay("month_start_day", "1", SYNCED),
+        /** The year whose review line was closed on Home (spec 18.5). Empty: not closed. */
+        YearReviewHidden("year_review_hidden", "", DEVICE),
     }
 
     /** The month start day (spec 18.1), held to 1 to 28. */

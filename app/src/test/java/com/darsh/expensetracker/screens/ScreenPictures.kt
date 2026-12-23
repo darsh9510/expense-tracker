@@ -439,6 +439,26 @@ abstract class ScreenPictures(private val look: String, private val fontScale: F
         compose.onAllNodes(hasText("Yearly")).onFirst().assertExists()
     }
 
+    /** Spec 18.5: Reports with the Year period opens Your year in review, and Close comes back. */
+    @Test fun yearInReviewOpensFromReports() {
+        withSample()
+        tab("Reports")
+        compose.onAllNodes(hasText("Year") and hasClickAction()).onFirst().performSemanticsAction(SemanticsActions.OnClick)
+        settle()
+        val open = compose.onAllNodes(hasTestTag("year-review-open"))
+        repeat(5) { if (open.fetchSemanticsNodes().isEmpty()) settle() }
+        if (open.fetchSemanticsNodes().isEmpty()) throw AssertionError("No year in review button. On screen: " + screenWords())
+        open.onFirst().performSemanticsAction(SemanticsActions.OnClick)
+        settle()
+        val first = compose.onAllNodes(hasTestTag("review-totals"))
+        repeat(5) { if (first.fetchSemanticsNodes().isEmpty()) settle() }
+        if (first.fetchSemanticsNodes().isEmpty()) throw AssertionError("No first review page. On screen: " + screenWords())
+        picture("year-in-review")
+        compose.onAllNodes(hasContentDescription("Close")).onFirst().performSemanticsAction(SemanticsActions.OnClick)
+        settle()
+        compose.onAllNodes(hasTestTag("year-review-open")).onFirst().assertExists()
+    }
+
     /** Spec 18.1: Settings > Month starts on; Entries then shows the month's dates under its name. */
     @Test fun monthStartsOnPayday() {
         try {

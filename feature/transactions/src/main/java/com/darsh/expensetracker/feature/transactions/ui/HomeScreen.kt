@@ -114,6 +114,8 @@ fun HomeContent(
     onAddForDay: (String) -> Unit = {},
     /** Opens Add entry, from the empty Latest card (issue 162). */
     onAddEntry: () -> Unit = {},
+    /** A line under Latest from another feature: the year in review in January (spec 18.5). */
+    afterLatest: @Composable () -> Unit = {},
 ) {
     val layout by viewModel.homeLayout.collectAsStateWithLifecycle()
     val editing by viewModel.editingHome.collectAsStateWithLifecycle()
@@ -138,6 +140,7 @@ fun HomeContent(
                 HomeCard.LATEST -> {
                     LatestCard(viewModel, o, { id -> if (!viewModel.editingHome.value) onOpenEntry(id) }, open(onSeeAll), open(onAddEntry))
                     if (o.showStreak) StreakLine(viewModel)
+                    if (!editing) afterLatest()
                 }
                 else -> otherCards[card]?.invoke(o)
             }

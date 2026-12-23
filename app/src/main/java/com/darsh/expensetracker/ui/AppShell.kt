@@ -803,6 +803,9 @@ fun AppShell(viewModel: AppViewModel) {
                 entryViewModel, entryId = null, refundOf = r.substringAfter(":"), onSaved = afterSave, onClose = { route = null },
             )
             r == ROUTE_TAGS -> TagsScreen(tagsViewModel, onBack = { route = null })
+            r.startsWith("${com.darsh.expensetracker.feature.reports.ui.ROUTE_YEAR_REVIEW}:") -> com.darsh.expensetracker.feature.reports.ui.YearReviewScreen(
+                reportsViewModel, r.substringAfter(':').toIntOrNull() ?: java.time.LocalDate.now().year, onClose = { route = null },
+            )
             r == ROUTE_CATEGORIES -> CategoriesScreen(
                 viewModel = categoriesViewModel,
                 onBack = { route = null },
@@ -943,6 +946,11 @@ fun AppShell(viewModel: AppViewModel) {
                         onOpenReports = { if (!listViewModel.editingHome.value) currentName = Screen.Reports.name },
                         onAddForDay = { day -> route = "$ROUTE_ENTRY_DAY:$day" },
                         onAddEntry = { route = ROUTE_ENTRY_NEW },
+                        afterLatest = {
+                            com.darsh.expensetracker.feature.reports.ui.YearReviewHomeLine(reportsViewModel) { y ->
+                                route = "${com.darsh.expensetracker.feature.reports.ui.ROUTE_YEAR_REVIEW}:$y"
+                            }
+                        },
                         scroll = homeScroll,
                         otherCards = run {
                             // In the Home editor, taps on cards do nothing (spec 11.2).
@@ -994,6 +1002,7 @@ fun AppShell(viewModel: AppViewModel) {
                     onOpenEntry = { id -> route = "$ROUTE_OPEN:$id" },
                     top = { AiEntryCard(onOpen = { route = ROUTE_AI }) },
                     onOpenCategoryPage = { id -> route = "$ROUTE_CATEGORY_PAGE:$id" },
+                    onOpenYearReview = { y -> route = "${com.darsh.expensetracker.feature.reports.ui.ROUTE_YEAR_REVIEW}:$y" },
                 )
                 Screen.Plan -> PlanScreen(
                     planViewModel,

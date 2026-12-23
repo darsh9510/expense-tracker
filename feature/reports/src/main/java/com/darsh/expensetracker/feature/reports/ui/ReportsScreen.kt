@@ -68,6 +68,8 @@ fun ReportsScreen(
     top: (@Composable () -> Unit)? = null,
     /** A category's own page (spec 13.3). */
     onOpenCategoryPage: (String) -> Unit = {},
+    /** Your year in review for a year (spec 18.5). */
+    onOpenYearReview: (Int) -> Unit = {},
 ) {
     val period by viewModel.period.collectAsStateWithLifecycle()
     val report by viewModel.report.collectAsStateWithLifecycle()
@@ -134,6 +136,8 @@ fun ReportsScreen(
                     }
                 }
                 HeadlineCard(r.period, r.spent, r.income)
+                // The Year period offers its review (spec 18.5).
+                if (r.period.kind == PeriodKind.YEAR && r.entries.isNotEmpty()) YearReviewButton(r.period.start.year, onOpenYearReview)
                 // One thing at a time (spec 17.7): Spending, Trend and Net worth. Tap a tab or swipe the page.
                 ReportTabs(tab, viewModel::setTab)
                 val pager = androidx.compose.foundation.pager.rememberPagerState(initialPage = tab.ordinal) { ReportTab.entries.size }
