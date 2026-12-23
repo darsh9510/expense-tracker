@@ -81,8 +81,9 @@ fun AccountsScreen(
         },
     ) { padding ->
         if (accounts.isEmpty()) {
-            Box(Modifier.padding(padding).fillMaxSize().padding(Spacing.lg), contentAlignment = Alignment.Center) {
-                Text("No accounts yet. Tap + to add your first one, such as Cash or your bank account.", style = MaterialTheme.typography.bodyLarge)
+            // One line and one button (spec 17.8).
+            Box(Modifier.padding(padding).fillMaxSize(), contentAlignment = Alignment.Center) {
+                com.darsh.expensetracker.core.designsystem.EmptyState(com.darsh.expensetracker.core.designsystem.AppIcon.Bank, "No accounts yet. Add Cash or your bank account to start.", actionLabel = "Add an account", onAction = onAdd)
             }
             return@Scaffold
         }

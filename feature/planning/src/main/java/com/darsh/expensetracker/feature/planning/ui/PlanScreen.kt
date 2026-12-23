@@ -112,7 +112,7 @@ fun PlanScreen(
         if (sorted.isEmpty()) {
             item {
                 Text(
-                    "Set a monthly limit for a category and see how much is left. You'll get a notification at 80% and at 100%.",
+                    "No budgets yet. Set a monthly limit for a category and see what's left.",
                     style = MaterialTheme.typography.bodyMedium,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                 )
@@ -139,7 +139,7 @@ fun PlanScreen(
         if (goals.isEmpty()) {
             item {
                 Text(
-                    "Saving for something? Add a goal with a target and a date, and note money as you set it aside.",
+                    "No goals yet. Add one with a target and a date.",
                     style = MaterialTheme.typography.bodyMedium,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                 )
