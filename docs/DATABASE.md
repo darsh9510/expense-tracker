@@ -579,6 +579,8 @@ Added in v1.9, with no new table or column (still version 5):
 | `partner_link` | `DEVICE` | empty | Who you're linked with: their cloud id, name and when, as `id|name|millis`. A copy of the cloud's `partners` row. |
 | `partner_invite` | `DEVICE` | empty | Your open invite code and when it stops working. |
 
+Added in v1.10 (still version 5): `theme_own_colour` (`SYNCED`, default `200,70`): your own colour theme as "hue,strength" (spec 20.1). `theme_accent` gets one more value, `custom`, to use it.
+
 Your partner's shared copy is kept in the app's private file `partner_view.json`, never in a table (spec 19.3).
 
 | Column | Type | Meaning |

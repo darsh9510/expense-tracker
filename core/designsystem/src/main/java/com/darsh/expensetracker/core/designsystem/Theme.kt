@@ -64,7 +64,7 @@ object ThemeChoice {
 fun ExpenseTrackerTheme(
     choice: String = ThemeChoice.DARK,
     darkTheme: Boolean = ThemeChoice.isDark(choice, isSystemInDarkTheme()),
-    accent: Accent = Accent.OCEAN,
+    accent: AccentColors = Accent.OCEAN.colors,
     /** Settings > Look > Colour > From your wallpaper (spec 17.6). Ignored before Android 12. */
     wallpaper: Boolean = false,
     /** Settings > Look > Vibrations (spec 12.1). */

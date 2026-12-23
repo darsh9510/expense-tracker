@@ -138,7 +138,7 @@ This file is the reference for the app's functional requirements. Requirements w
 - A quiet "12 days in a row" line under Latest when you've logged every day (an entry saved, or "Nothing to add"). No badges.
 - Entries' top is see-through like Home: the list scrolls behind the month and the title.
 - Backup and restore.
-- Dark mode, a choice of colours, or colours from your wallpaper (Android 12 and later).
+- Dark mode, a choice of colours, colours from your wallpaper (Android 12 and later), or your own colour from a colour picker.
 - Indian rupee (₹) as the default currency.
 - Daily reminder to log expenses, showing today's spent and received and the time of your last entry.
 - A calm weekly recap on Sunday evening: what you spent, against last week, your top category and your no-spend days. It can be turned off or moved to another time.

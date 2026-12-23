@@ -54,8 +54,9 @@ class QuickAddActivity : ComponentActivity() {
         setContent {
             val look by app.themeLook.collectAsStateWithLifecycle()
             val accent by app.themeAccent.collectAsStateWithLifecycle()
+            val own by app.themeOwnColour.collectAsStateWithLifecycle()
             val haptics by app.haptics.collectAsStateWithLifecycle()
-            ExpenseTrackerTheme(darkTheme = ThemeChoice.isDark(look, isSystemInDarkTheme()), accent = Accent.of(accent), wallpaper = com.darsh.expensetracker.core.designsystem.Wallpaper.inUse(accent, android.os.Build.VERSION.SDK_INT), haptics = haptics) {
+            ExpenseTrackerTheme(darkTheme = ThemeChoice.isDark(look, isSystemInDarkTheme()), accent = com.darsh.expensetracker.core.designsystem.OwnColour.forChoice(accent, own), wallpaper = com.darsh.expensetracker.core.designsystem.Wallpaper.inUse(accent, android.os.Build.VERSION.SDK_INT), haptics = haptics) {
                 QuickAddScreen(
                     viewModel = quick,
                     type = type,

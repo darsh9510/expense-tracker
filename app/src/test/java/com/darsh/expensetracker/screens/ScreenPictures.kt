@@ -604,6 +604,19 @@ abstract class ScreenPictures(private val look: String, private val fontScale: F
 
     /** Darsh, 23 Dec 2026: Copy on a person's row in People copies what's pending, without opening them. */
 
+    /** Spec 20.1: Settings > Make your own > Use this colour switches the app to your colour. */
+    @Test fun makeYourOwnColour() {
+        compose.onNode(hasContentDescription("Settings")).performClick()
+        settle()
+        compose.onNode(hasTestTag("own-colour")).performSemanticsAction(SemanticsActions.OnClick)
+        settle()
+        compose.onNode(hasTestTag("own-colour-preview")).assertExists()
+        picture("38-own-colour")
+        compose.onNode(hasTestTag("own-colour-save")).performSemanticsAction(SemanticsActions.OnClick)
+        settle()
+        compose.onNode(hasText("Your colour is on. Tap to change it.")).assertExists()
+    }
+
     /** Issue 190: the month start picker is a full-width grid of 7 days by 4 rows, and says what this month becomes. */
     @Test fun monthStartPickerIsATidyGrid() {
         try {

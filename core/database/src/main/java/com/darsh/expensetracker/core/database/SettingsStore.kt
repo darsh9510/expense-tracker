@@ -46,6 +46,8 @@ class SettingsStore @Inject constructor(private val dao: SettingsDao) {
         ThemeLook("theme_look", "dark", DEVICE),
         /** The main colour (D-31): mint, ocean, violet, gold or graphite. */
         ThemeAccent("theme_accent", "ocean", DEVICE),
+        /** Your own colour theme (spec 20.1), as "hue,strength"; kept even while a ready-made colour is chosen. */
+        ThemeOwnColour("theme_own_colour", "200,70", SYNCED),
         /** Small vibrations on save, wheels, dragging and chips (spec 12.1). A feeling on this phone, so not synced. */
         Haptics("haptics", "true", DEVICE),
         /** Templates shown as widget buttons, in order (spec 12.4). Widgets belong to this phone. */

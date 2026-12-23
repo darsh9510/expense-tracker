@@ -17,6 +17,16 @@ Every important decision, newest first. Each entry says what was decided, why, a
 **Why:** Darsh, 23 Dec 2026, with a screenshot of Om's page.
 
 **Affects:** `PersonScreen`, `PeopleScreen`, `PeopleViewModel`, `ScreenPictures`.
+## D-94: Your own colour theme approved (v1.10, spec 20.1)
+**Date:** 23 December 2026 · **Status:** Active
+
+**Decision:** Darsh asked for users to choose their own colour palette and approved the plan ("Yes, build it"): keep the ready-made colours, add Make your own with a colour slider and a strength slider and a live preview, and build the rest of the palette from that one colour so text stays readable. It's v1.10, spec 20.1. The headings became App theme and Colour theme.
+
+**Why:** a fully free palette can easily make text unreadable; one colour plus worked-out shades can't.
+
+**Affects:** `OwnColour` and `AccentColors` in `core/designsystem`, Settings › Look, setting `theme_own_colour`.
+
+---
 
 ## D-93: Calmer screens after v1.9 (issues 190 and 192)
 **Date:** 23 December 2026 · **Status:** Active

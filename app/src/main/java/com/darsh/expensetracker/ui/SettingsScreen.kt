@@ -143,7 +143,7 @@ fun SettingsScreen(
                 }
                 Row(Modifier.fillMaxWidth().padding(top = Spacing.sm), horizontalArrangement = Arrangement.SpaceBetween) {
                     Accent.entries.forEach { a ->
-                        val chosen = !onWallpaper && Accent.of(accent) == a
+                        val chosen = !onWallpaper && accent != com.darsh.expensetracker.core.designsystem.OwnColour.KEY && Accent.of(accent) == a
                         Column(
                             Modifier.clip(MaterialTheme.shapes.medium).clickable { viewModel.setThemeAccent(a.key) }.padding(Spacing.xs),
                             horizontalAlignment = Alignment.CenterHorizontally,
@@ -162,6 +162,35 @@ fun SettingsScreen(
                         }
                     }
                 }
+                // Spec 20.1: your own colour theme, a row like From your wallpaper.
+                val own by viewModel.themeOwnColour.collectAsStateWithLifecycle()
+                var makingOwn by remember { mutableStateOf(false) }
+                val onOwn = accent == com.darsh.expensetracker.core.designsystem.OwnColour.KEY
+                Row(
+                    Modifier.fillMaxWidth().padding(top = Spacing.sm).clip(MaterialTheme.shapes.medium)
+                        .clickable(onClickLabel = "Make your own colour theme") { makingOwn = true }
+                        .heightIn(min = 48.dp).padding(vertical = Spacing.xs).testTag("own-colour"),
+                    verticalAlignment = Alignment.CenterVertically,
+                ) {
+                    val ownColors = com.darsh.expensetracker.core.designsystem.OwnColour.colors(com.darsh.expensetracker.core.designsystem.OwnColour.decode(own))
+                    Box(
+                        Modifier.size(44.dp).clip(CircleShape)
+                            .border(2.dp, if (onOwn) MaterialTheme.colorScheme.onSurface else Color.Transparent, CircleShape)
+                            .padding(5.dp).clip(CircleShape)
+                            .background(if (onOwn) Brush.linearGradient(listOf(ownColors.dark, ownColors.light)) else Brush.sweepGradient(RAINBOW)),
+                    )
+                    Column(Modifier.weight(1f).padding(start = Spacing.md)) {
+                        Text("Make your own", style = MaterialTheme.typography.bodyLarge)
+                        Text(if (onOwn) "Your colour is on. Tap to change it." else "Pick any colour", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                    }
+                    AppIconView(AppIcon.ChevronRight, null, tint = MaterialTheme.colorScheme.onSurfaceVariant)
+                }
+                if (makingOwn) OwnColourSheet(
+                    start = com.darsh.expensetracker.core.designsystem.OwnColour.decode(own),
+                    dark = dark,
+                    onSave = { viewModel.setOwnColour(it); makingOwn = false },
+                    onClose = { makingOwn = false },
+                )
                 // D-36, D-58: the home screen icon.
                 Text("App icon", style = MaterialTheme.typography.titleMedium, modifier = Modifier.padding(top = Spacing.md))
                 val context = LocalContext.current
@@ -716,6 +745,90 @@ private fun DailyRemindersCard(viewModel: AppViewModel, notificationsAllowed: Bo
             },
             dismissButton = { TextButton(onClick = { editing = null }) { Text("Cancel") } },
         )
+    }
+}
+
+private val RAINBOW = listOf(0, 60, 120, 180, 240, 300, 360).map { Color.hsl(it.toFloat(), 0.85f, 0.6f) }
+
+/**
+ * Make your own colour theme (spec 20.1): a rainbow slider for the colour, a slider for how strong it is, and a live
+ * preview of a button, a chosen chip and a card in your colours. Use this colour saves it and switches to it.
+ */
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable
+private fun OwnColourSheet(
+    start: com.darsh.expensetracker.core.designsystem.OwnColour.Pick,
+    dark: Boolean,
+    onSave: (com.darsh.expensetracker.core.designsystem.OwnColour.Pick) -> Unit,
+    onClose: () -> Unit,
+) {
+    var hue by remember { mutableStateOf(start.hue.toFloat()) }
+    var strength by remember { mutableStateOf(start.strength.toFloat()) }
+    val pick = com.darsh.expensetracker.core.designsystem.OwnColour.Pick(hue.toInt().mod(360), strength.toInt())
+    val colors = com.darsh.expensetracker.core.designsystem.OwnColour.colors(pick)
+    val scheme = if (dark) com.darsh.expensetracker.core.designsystem.darkColors(colors) else com.darsh.expensetracker.core.designsystem.lightColors(colors)
+    androidx.compose.material3.ModalBottomSheet(
+        onDismissRequest = onClose,
+        sheetState = androidx.compose.material3.rememberModalBottomSheetState(skipPartiallyExpanded = true),
+        containerColor = MaterialTheme.colorScheme.surfaceContainer,
+    ) {
+        Column(
+            Modifier.fillMaxWidth().padding(horizontal = Spacing.md).navigationBarsPadding().testTag("own-colour-sheet"),
+            verticalArrangement = Arrangement.spacedBy(Spacing.sm),
+        ) {
+            Text("Make your own", style = MaterialTheme.typography.titleLarge)
+            Text("Slide to pick a colour. The app works out the rest so text stays easy to read.", style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
+            Text("Colour", style = MaterialTheme.typography.titleSmall, modifier = Modifier.padding(top = Spacing.sm))
+            Box(contentAlignment = Alignment.Center) {
+                Box(Modifier.fillMaxWidth().padding(horizontal = 10.dp).height(12.dp).clip(CircleShape).background(Brush.horizontalGradient(RAINBOW)))
+                androidx.compose.material3.Slider(
+                    value = hue, onValueChange = { hue = it }, valueRange = 0f..359f,
+                    colors = androidx.compose.material3.SliderDefaults.colors(
+                        thumbColor = Color.hsl(hue, 0.85f, 0.6f),
+                        activeTrackColor = Color.Transparent, inactiveTrackColor = Color.Transparent,
+                    ),
+                    modifier = Modifier.fillMaxWidth().semantics { contentDescription = "Colour" }.testTag("own-colour-hue"),
+                )
+            }
+            Text("How strong", style = MaterialTheme.typography.titleSmall)
+            Box(contentAlignment = Alignment.Center) {
+                Box(
+                    Modifier.fillMaxWidth().padding(horizontal = 10.dp).height(12.dp).clip(CircleShape)
+                        .background(Brush.horizontalGradient(listOf(Color.hsl(hue, 0.12f, 0.6f), Color.hsl(hue, 0.95f, 0.6f)))),
+                )
+                androidx.compose.material3.Slider(
+                    value = strength, onValueChange = { strength = it }, valueRange = 0f..100f,
+                    colors = androidx.compose.material3.SliderDefaults.colors(
+                        thumbColor = if (dark) colors.dark else colors.light,
+                        activeTrackColor = Color.Transparent, inactiveTrackColor = Color.Transparent,
+                    ),
+                    modifier = Modifier.fillMaxWidth().semantics { contentDescription = "How strong" }.testTag("own-colour-strength"),
+                )
+            }
+            // A live preview in your colours.
+            MaterialTheme(colorScheme = scheme, typography = MaterialTheme.typography, shapes = MaterialTheme.shapes) {
+                AppCard(Modifier.fillMaxWidth().padding(top = Spacing.sm).testTag("own-colour-preview")) {
+                    Column(Modifier.padding(Spacing.md), verticalArrangement = Arrangement.spacedBy(Spacing.sm)) {
+                        Text("Preview", style = MaterialTheme.typography.titleMedium, color = MaterialTheme.colorScheme.primary)
+                        Row(horizontalArrangement = Arrangement.spacedBy(Spacing.sm), verticalAlignment = Alignment.CenterVertically) {
+                            Text(
+                                "Chosen", style = MaterialTheme.typography.labelLarge, color = MaterialTheme.colorScheme.onSecondaryContainer,
+                                modifier = Modifier.clip(MaterialTheme.shapes.small).background(MaterialTheme.colorScheme.secondaryContainer).padding(horizontal = 12.dp, vertical = 6.dp),
+                            )
+                            Box(Modifier.weight(1f).height(8.dp).clip(CircleShape).background(MaterialTheme.colorScheme.surfaceContainerHighest)) {
+                                Box(Modifier.fillMaxWidth(0.62f).height(8.dp).clip(CircleShape).background(MaterialTheme.colorScheme.primary))
+                            }
+                        }
+                        Text(
+                            "Save", style = MaterialTheme.typography.labelLarge, color = MaterialTheme.colorScheme.onPrimary,
+                            modifier = Modifier.clip(CircleShape).background(MaterialTheme.colorScheme.primary).padding(horizontal = 20.dp, vertical = 10.dp),
+                        )
+                    }
+                }
+            }
+            PrimaryButton("Use this colour", onClick = { onSave(pick) }, modifier = Modifier.fillMaxWidth().padding(top = Spacing.sm).testTag("own-colour-save"))
+            Spacer(Modifier.height(Spacing.lg))
+        }
     }
 }
 

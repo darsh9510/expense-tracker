@@ -883,6 +883,14 @@ Build choices are in D-92. Darsh won't test with a second phone for now (D-91), 
 - [ ] Phone B offline: the page still opens, with "Offline. Showing what … shared at …".
 - [ ] Either phone: Stop sharing. The row on People goes away.
 
+## v1.9.2 Calmer screens, and v1.10 Your own colour
+
+**Goal:** Darsh's feedback on v1.9 (issue 192, D-93, D-95), then idea 20.1 (D-94). v1.9.2 = PR 193: Filter reports folded into four rows, a person's page shows the pending message itself with Copy, Settings rows lined up (reminder times as a pill to tap), Entries days fold, clearer font sizes, and a screen test that measures every card's spacing from its picture and stops the build on an uneven one. v1.10 = PR 194: Settings > Make your own colour (spec `specs/v1.10/20.1-your-own-colour.md`). No database change.
+
+### Done when
+- [x] Every check passes on CI.
+- [x] Darsh said "Looks good" on test build 720 (23 Dec 2026).
+
 ## Done when, checked again
 
 Every earlier *Done when* line (v0.2 to v0.9), sorted into what an automatic test checks on every change and what needs your phone. The automatic ones are ticked in their release above.

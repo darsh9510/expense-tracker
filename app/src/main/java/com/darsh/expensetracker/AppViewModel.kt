@@ -156,6 +156,16 @@ class AppViewModel @Inject constructor(
 
     fun setThemeAccent(key: String) = viewModelScope.launch { settings.set(Key.ThemeAccent, key) }
 
+    /** Settings > Look > Colour theme > Make your own (spec 20.1). */
+    val themeOwnColour: StateFlow<String> =
+        settings.observeString(Key.ThemeOwnColour).stateIn(viewModelScope, SharingStarted.Eagerly, Key.ThemeOwnColour.default)
+
+    /** Saves your own colour and switches to it. */
+    fun setOwnColour(pick: com.darsh.expensetracker.core.designsystem.OwnColour.Pick) = viewModelScope.launch {
+        settings.set(Key.ThemeOwnColour, pick.encode())
+        settings.set(Key.ThemeAccent, com.darsh.expensetracker.core.designsystem.OwnColour.KEY)
+    }
+
     /** Settings > Default account (spec 9.8): the accounts you can pick, and which one new entries start with. */
     val defaultAccount: StateFlow<Pair<String?, List<AccountWithBalance>>> =
         combine(accountDao.observeWithBalances(), starter.observeDefault()) { all, chosen ->
