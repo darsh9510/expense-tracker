@@ -140,8 +140,6 @@ abstract class ScreenPictures(private val look: String, private val fontScale: F
     private fun checkCards(name: String) {
         val dp = compose.density.density
         val problems = mutableListOf<String>()
-        val skipped = mutableListOf<String>()
-        var measured = 0
         val screen = compose.onAllNodes(isRoot()).fetchSemanticsNodes().first().boundsInRoot
         compose.onAllNodes(androidx.compose.ui.test.SemanticsMatcher.keyIsDefined(com.darsh.expensetracker.core.designsystem.IsAppCard), useUnmergedTree = true)
             .fetchSemanticsNodes().forEach { card ->
@@ -153,17 +151,16 @@ abstract class ScreenPictures(private val look: String, private val fontScale: F
                 val pixels = try {
                     compose.onNode(androidx.compose.ui.test.SemanticsMatcher("card ${card.id}") { it.id == card.id }, useUnmergedTree = true)
                         .captureToImage().toPixelMap()
-                } catch (e: Throwable) { skipped += "no picture: ${e.javaClass.simpleName} ${e.message?.take(80)}"; return@forEach }
+                } catch (e: Throwable) { return@forEach }
                 val w = pixels.width; val h = pixels.height
                 val edge = (2 * dp).toInt(); val corner = (24 * dp).toInt()
-                if (w <= 2 * corner || h <= 2 * corner) { skipped += "small"; return@forEach }
+                if (w <= 2 * corner || h <= 2 * corner) return@forEach
                 val bg = pixels[w / 2, edge]
                 // A card with a picture or colour fade for a background can't be measured this way.
-                if (differs(bg, pixels[w / 2, h - 1 - edge]) || differs(bg, pixels[edge + corner / 2, h / 2])) { skipped += "fade"; return@forEach }
+                if (differs(bg, pixels[w / 2, h - 1 - edge]) || differs(bg, pixels[edge + corner / 2, h / 2])) return@forEach
                 fun rowInked(y: Int) = (corner until w - corner).any { x -> differs(bg, pixels[x, y]) }
                 fun colInked(x: Int) = (corner until h - corner).any { y -> differs(bg, pixels[x, y]) }
-                val first = (edge until h - edge).firstOrNull { rowInked(it) } ?: run { skipped += "blank"; return@forEach }
-                measured++
+                val first = (edge until h - edge).firstOrNull { rowInked(it) } ?: return@forEach
                 val last = (h - 1 - edge downTo edge).first { rowInked(it) }
                 val left = (edge until w / 2).firstOrNull { colInked(it) }
                 val label = textsIn(card).firstOrNull()?.take(30) ?: "a card"
@@ -181,8 +178,9 @@ abstract class ScreenPictures(private val look: String, private val fontScale: F
                 }
                 if (left != null && left / dp < 12f) problems += "\"$label\": only ${(left / dp).toInt()} dp from the left edge"
             }
-        println("CARD COUNT $name-$look: $measured measured, skipped ${skipped.groupingBy { it }.eachCount()}")
         if (problems.isNotEmpty()) println("CARD CHECK $name-$look:\n" + problems.distinct().joinToString("\n"))
+        // Every card found uneven has been fixed, so a new one stops the build.
+        if (problems.isNotEmpty()) throw AssertionError("Uneven cards on $name-$look:\n" + problems.distinct().joinToString("\n"))
     }
 
     private fun differs(a: androidx.compose.ui.graphics.Color, b: androidx.compose.ui.graphics.Color) =
