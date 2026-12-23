@@ -28,7 +28,9 @@ class WidgetData @Inject constructor(
     private val quickAdd: com.darsh.expensetracker.feature.transactions.data.TemplateQuickAdd,
 ) {
     suspend fun load(today: LocalDate = LocalDate.now()): WidgetNumbers {
-        val month = YearMonth.from(today)
+        // The widget can run before the app has read the month start day (spec 18.1).
+        com.darsh.expensetracker.core.common.PayMonth.setDay(settings.monthStartDay())
+        val month = com.darsh.expensetracker.core.common.PayMonth.now(today)
         val (balances, spend) = budgets.balancesAndSpendAccounts()
         val accounts = balances.filter { !it.isArchived } // as Home shows them
         val safe = runCatching {
@@ -69,8 +71,9 @@ class WidgetData @Inject constructor(
     suspend fun background(): WidgetBackground = WidgetBackground.of(settings.getString(SettingsStore.Key.WidgetBackground))
 
     /** Changes whenever anything the widget shows could have changed. */
-    fun changes(month: YearMonth = YearMonth.now()): Flow<Any> = combine(
+    fun changes(month: YearMonth = com.darsh.expensetracker.core.common.PayMonth.now()): Flow<Any> = combine(
         listOf(
+            settings.observeString(SettingsStore.Key.MonthStartDay),
             entries.observeMonth(month), entries.observeRefundsOfMonth(month), entries.observeAccounts(),
             settings.observeBoolean(SettingsStore.Key.WidgetHideAmounts),
             settings.observeString(SettingsStore.Key.WidgetBackground),

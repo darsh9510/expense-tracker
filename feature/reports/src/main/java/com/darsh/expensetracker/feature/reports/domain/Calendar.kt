@@ -27,22 +27,21 @@ object SpendingCalendar {
     fun month(entries: List<ReportEntry>, month: YearMonth, today: LocalDate, firstDate: LocalDate? = null): CalendarMonth {
         val byDay = entries.groupBy { it.day }.mapValues { (_, rows) -> maxOf(0L, ReportMath.spent(rows)) }
         val spentOn = NoSpend.daysWithSpending(entries)
-        val biggest = byDay.filterKeys { YearMonth.from(it) == month }.values.maxOrNull() ?: 0L
-        val days = (1..month.lengthOfMonth()).map { d ->
-            val date = month.atDay(d)
+        // A month may start on payday (spec 18.1): the calendar shows its dates, across two calendar months.
+        val first = com.darsh.expensetracker.core.common.PayMonth.start(month)
+        val last = com.darsh.expensetracker.core.common.PayMonth.end(month)
+        val biggest = byDay.filterKeys { it in first..last }.values.maxOrNull() ?: 0L
+        val days = (0 until com.darsh.expensetracker.core.common.PayMonth.length(month)).map { i ->
+            val date = first.plusDays(i.toLong())
             val spent = byDay[date] ?: 0L
             CalendarDay(date, spent, if (biggest > 0) spent.toFloat() / biggest else 0f, date.isAfter(today),
                 noSpend = NoSpend.counts(date, today, firstDate) && date !in spentOn)
         }
-        val lead = month.atDay(1).dayOfWeek.value - DayOfWeek.MONDAY.value
+        val lead = first.dayOfWeek.value - DayOfWeek.MONDAY.value
         val cells: List<CalendarDay?> = List(lead) { null } + days
         val weeks = cells.chunked(7).map { w -> w + List(7 - w.size) { null } }
         val total = days.sumOf { it.spentPaise }
-        val passed = when {
-            month.isBefore(YearMonth.from(today)) -> month.lengthOfMonth()
-            month == YearMonth.from(today) -> today.dayOfMonth
-            else -> 0
-        }
+        val passed = days.count { !it.date.isAfter(today) }
         return CalendarMonth(
             month, weeks, total, if (passed == 0) 0L else total / passed,
             noSpendDays = days.count { it.noSpend },
@@ -71,7 +70,7 @@ object NoSpend {
     fun line(m: CalendarMonth, today: LocalDate, without: String? = null): String? {
         if (m.countedDays == 0) return null
         val label = if (without == null) "No-spend days" else "Days without $without"
-        val soFar = if (m.month == YearMonth.from(today)) " so far" else ""
+        val soFar = if (m.month == com.darsh.expensetracker.core.common.PayMonth.of(today)) " so far" else ""
         return "$label: ${m.noSpendDays} of ${m.countedDays}$soFar"
     }
 }

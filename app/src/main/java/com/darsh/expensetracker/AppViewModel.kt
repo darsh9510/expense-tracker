@@ -164,4 +164,13 @@ class AppViewModel @Inject constructor(
         }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), null to emptyList())
 
     fun setDefaultAccount(id: String) = viewModelScope.launch { starter.setDefault(id) }
+
+    /** Settings > Month starts on (spec 18.1). */
+    val monthStartDay: StateFlow<Int> = settings.observeMonthStartDay().stateIn(viewModelScope, SharingStarted.Eagerly, 1)
+
+    fun setMonthStartDay(day: Int) {
+        // Every screen follows at once; the setting keeps it for next time and for a new phone.
+        com.darsh.expensetracker.core.common.PayMonth.setDay(day)
+        viewModelScope.launch { settings.set(Key.MonthStartDay, com.darsh.expensetracker.core.common.PayMonth.valid(day).toString()) }
+    }
 }

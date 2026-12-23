@@ -27,13 +27,13 @@ object BudgetPace {
     /** Today's share of the month, 0 to 1, where the tick sits. Null for a ₹0 budget (no tick). */
     fun fraction(limitPaise: Long, today: LocalDate): Float? {
         if (limitPaise <= 0) return null
-        return today.dayOfMonth.toFloat() / YearMonth.from(today).lengthOfMonth()
+        return com.darsh.expensetracker.core.common.PayMonth.dayNumber(today).toFloat() / com.darsh.expensetracker.core.common.PayMonth.length(com.darsh.expensetracker.core.common.PayMonth.of(today))
     }
 
     /** What an even pace would have spent by the end of today. */
     fun pacePaise(limitPaise: Long, today: LocalDate): Long {
         if (limitPaise <= 0) return 0
-        return limitPaise * today.dayOfMonth / YearMonth.from(today).lengthOfMonth()
+        return limitPaise * com.darsh.expensetracker.core.common.PayMonth.dayNumber(today) / com.darsh.expensetracker.core.common.PayMonth.length(com.darsh.expensetracker.core.common.PayMonth.of(today))
     }
 
     /**
@@ -41,7 +41,7 @@ object BudgetPace {
      * (the bar's "over" text says it then).
      */
     fun line(limitPaise: Long, spentPaise: Long, today: LocalDate): PaceLine? {
-        if (limitPaise <= 0 || spentPaise > limitPaise || today.dayOfMonth < FIRST_LINE_DAY) return null
+        if (limitPaise <= 0 || spentPaise > limitPaise || com.darsh.expensetracker.core.common.PayMonth.dayNumber(today) < FIRST_LINE_DAY) return null
         val gap = spentPaise - pacePaise(limitPaise, today)
         val close = maxOf(ON_PACE_PAISE, limitPaise * ON_PACE_PERCENT / 100)
         return when {

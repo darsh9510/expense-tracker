@@ -419,6 +419,32 @@ abstract class ScreenPictures(private val look: String, private val fontScale: F
         compose.onNode(hasTestTag("top-search")).assertDoesNotExist()
         for (gone in listOf("Investments", "Subscriptions", "Recurring entries")) compose.onNode(hasText(gone)).assertDoesNotExist()
     }
+
+    /** Spec 18.1: Settings > Month starts on; Entries then shows the month's dates under its name. */
+    @Test fun monthStartsOnPayday() {
+        try {
+            withSample()
+            compose.onNode(hasContentDescription("Settings")).performClick()
+            settle()
+            compose.onNode(hasTestTag("month-start")).performSemanticsAction(SemanticsActions.OnClick)
+            settle()
+            compose.onNode(hasTestTag("month-start-25")).performSemanticsAction(SemanticsActions.OnClick)
+            settle()
+            compose.onNode(hasText("25th")).assertExists()
+            compose.runOnUiThread { compose.activity.onBackPressedDispatcher.onBackPressed() }
+            settle()
+            tab("Entries")
+            val dates = compose.onAllNodes(hasTestTag("month-dates"))
+            repeat(5) { if (dates.fetchSemanticsNodes().isEmpty()) settle() }
+            if (dates.fetchSemanticsNodes().isEmpty()) throw AssertionError("No month dates on Entries. On screen: " + screenWords())
+            val month = com.darsh.expensetracker.core.common.PayMonth.now(java.time.LocalDate.now(), 25)
+            compose.onNode(hasText(com.darsh.expensetracker.core.common.PayMonth.dates(month, 25)!!)).assertExists()
+            picture("34-month-from-payday")
+        } finally {
+            // The start day is shared by the whole app: put it back for the next test.
+            com.darsh.expensetracker.core.common.PayMonth.setDay(1)
+        }
+    }
 }
 
 

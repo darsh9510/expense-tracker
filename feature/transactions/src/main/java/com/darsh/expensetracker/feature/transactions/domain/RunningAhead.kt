@@ -1,6 +1,7 @@
 package com.darsh.expensetracker.feature.transactions.domain
 
 import com.darsh.expensetracker.core.common.Money
+import com.darsh.expensetracker.core.common.PayMonth
 import java.time.LocalDate
 import java.time.YearMonth
 
@@ -25,8 +26,8 @@ object RunningAhead {
      * this month up to today; [firstMonth] is the month of your first ever entry. [closed] is a category closed today.
      */
     fun find(entries: List<EntryRow>, refunds: List<EntryRow>, today: LocalDate, firstMonth: YearMonth?, closed: String? = null): Ahead? {
-        if (today.dayOfMonth < FROM_DAY || firstMonth == null) return null
-        val now = YearMonth.from(today)
+        if (PayMonth.dayNumber(today) < FROM_DAY || firstMonth == null) return null
+        val now = PayMonth.of(today)
         val before = (1..3).map { now.minusMonths(it.toLong()) }.filter { it >= firstMonth }
         if (before.size < MIN_MONTHS) return null
         val upToToday = entries.filter { it.date <= today.toString() }
@@ -36,11 +37,11 @@ object RunningAhead {
                 val totals = CategoryPage.monthTotals(upToToday, refunds, id, income = false)
                 val spent = totals[now] ?: 0
                 // Once-a-month payments like rent look "ahead" early in the month: skip them.
-                val counts = before.map { m -> upToToday.count { it.type == "EXPENSE" && it.categoryId == id && it.date.startsWith(m.toString()) } }
+                val counts = before.map { m -> upToToday.count { it.type == "EXPENSE" && it.categoryId == id && PayMonth.of(LocalDate.parse(it.date)) == m } }
                 if (counts.all { it <= 1 }) return@mapNotNull null
                 val usual = before.sumOf { totals[it] ?: 0 } / before.size
                 // Whole rupees: "about ₹967" reads better than ₹967.74.
-                val byNow = usual * today.dayOfMonth / now.lengthOfMonth() / 100 * 100
+                val byNow = usual * PayMonth.dayNumber(today) / PayMonth.length(now) / 100 * 100
                 if (spent < byNow * RATIO || spent - byNow < MIN_OVER_PAISE) return@mapNotNull null
                 Ahead(id, upToToday.first { it.categoryId == id }.categoryName ?: "A category", spent, byNow)
             }

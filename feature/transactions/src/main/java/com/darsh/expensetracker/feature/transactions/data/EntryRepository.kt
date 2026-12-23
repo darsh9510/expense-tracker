@@ -1,6 +1,7 @@
 package com.darsh.expensetracker.feature.transactions.data
 
 import com.darsh.expensetracker.core.common.AccountMoney
+import com.darsh.expensetracker.core.common.PayMonth
 import com.darsh.expensetracker.core.database.SettingsStore
 import com.darsh.expensetracker.core.database.accounts.moveOpeningDate
 import com.darsh.expensetracker.core.database.dao.AccountDao
@@ -27,6 +28,7 @@ import com.darsh.expensetracker.feature.transactions.domain.EntryType
 import com.darsh.expensetracker.feature.transactions.domain.HistoryAction
 import com.darsh.expensetracker.feature.transactions.domain.HistoryVersion
 import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.flatMapLatest
 import com.darsh.expensetracker.feature.transactions.domain.CleanUp
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.first
@@ -72,6 +74,7 @@ data class TrashItem(
 )
 
 /** Saves and loads entries, with their edit history, Undo and Trash (specs 2.4 to 2.11). */
+@OptIn(kotlinx.coroutines.ExperimentalCoroutinesApi::class)
 @Singleton
 class EntryRepository @Inject constructor(
     private val dao: TransactionDao,
@@ -100,18 +103,19 @@ class EntryRepository @Inject constructor(
     fun observeAccounts(): Flow<List<AccountWithBalance>> = accounts.observeWithBalances().map { list -> list.filter { !it.isArchived } }
 
     /** A month's entries, newest first (spec 2.13). One month at a time keeps the list quick. */
-    fun observeMonth(month: YearMonth): Flow<List<EntryRow>> {
+    /** The entries of [month], which follows the month start day (spec 18.1) even when it changes. */
+    fun observeMonth(month: YearMonth): Flow<List<EntryRow>> = PayMonth.day.flatMapLatest {
         val (from, to) = EntryList.monthRange(month)
-        return dao.observeBetween(from, to).map { rows -> rows.map { it.toRow() } }
+        dao.observeBetween(from, to).map { rows -> rows.map { it.toRow() } }
     }
 
     /**
      * One account's entries for a month, newest first, each with what it did to the account's balance (spec 13.1).
      * Entries dated before the account's opening date [openingDate] are listed but change nothing (spec 10.1).
      */
-    fun observeAccountMonth(accountId: String, openingDate: String, month: YearMonth): Flow<List<AccountEntry>> {
+    fun observeAccountMonth(accountId: String, openingDate: String, month: YearMonth): Flow<List<AccountEntry>> = PayMonth.day.flatMapLatest {
         val (from, to) = EntryList.monthRange(month)
-        return kotlinx.coroutines.flow.combine(
+        kotlinx.coroutines.flow.combine(
             dao.observeFromAccountBetween(accountId, from, to),
             dao.observeIntoAccountBetween(accountId, from, to),
         ) { outs, ins ->
@@ -160,12 +164,13 @@ class EntryRepository @Inject constructor(
         dao.observeSavedTimes(from.atStartOfDay(zone).toInstant().toEpochMilli())
             .map { times -> times.map { java.time.Instant.ofEpochMilli(it).atZone(zone).toLocalDate() }.toSet() }
 
-    fun observeFirstMonth(): Flow<YearMonth?> = dao.observeFirstDate().map { d -> d?.let { YearMonth.parse(it.take(7)) } }
+    fun observeFirstMonth(): Flow<YearMonth?> =
+        kotlinx.coroutines.flow.combine(dao.observeFirstDate(), PayMonth.day) { d, start -> d?.let { PayMonth.of(java.time.LocalDate.parse(it), start) } }
 
     /** Each month's net change on an account, for its balance line (spec 13.1). */
     fun observeAccountMonthChanges(accountId: String): Flow<Map<YearMonth, Long>> =
-        dao.observeMonthChanges(accountId).map { rows ->
-            rows.groupBy { YearMonth.parse(it.month) }.mapValues { (_, v) -> v.sumOf { it.changePaise } }
+        kotlinx.coroutines.flow.combine(dao.observeMonthChanges(accountId), PayMonth.day) { rows, start ->
+            rows.groupBy { PayMonth.of(java.time.LocalDate.parse(it.month), start) }.mapValues { (_, v) -> v.sumOf { it.changePaise } }
         }
 
     /** Entries between two days (inclusive), for Home's week and today totals (spec 11.2). */
@@ -184,9 +189,9 @@ class EntryRepository @Inject constructor(
         dao.observeRefundsOfExpensesBetween(from, to).map { rows -> rows.map { it.toRow() } }
 
     /** Refunds of the month's expenses, whenever they arrived (spec 2.6). */
-    fun observeRefundsOfMonth(month: YearMonth): Flow<List<EntryRow>> {
+    fun observeRefundsOfMonth(month: YearMonth): Flow<List<EntryRow>> = PayMonth.day.flatMapLatest {
         val (from, to) = EntryList.monthRange(month)
-        return dao.observeRefundsOfExpensesBetween(from, to).map { rows -> rows.map { it.toRow() } }
+        dao.observeRefundsOfExpensesBetween(from, to).map { rows -> rows.map { it.toRow() } }
     }
 
     /** Recent expenses a refund can be linked to. */

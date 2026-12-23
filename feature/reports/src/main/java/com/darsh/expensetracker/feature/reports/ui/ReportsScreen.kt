@@ -238,7 +238,7 @@ private fun PeriodBar(
 /** Wheels for the period (D-34): month and year for a month, year for a year, and a list of weeks for a week. */
 @Composable
 private fun PeriodWheels(period: Period, today: LocalDate, onPick: (Period) -> Unit, onClose: () -> Unit) {
-    val now = YearMonth.from(today)
+    val now = com.darsh.expensetracker.core.common.PayMonth.of(today)
     val years = MonthChoice.years(now)
     val weeks = remember(today) { Period.recentWeeks(today) }
     var monthIndex by remember { mutableIntStateOf(period.start.monthValue - 1) }
@@ -265,7 +265,7 @@ private fun PeriodWheels(period: Period, today: LocalDate, onPick: (Period) -> U
                     when (period.kind) {
                         PeriodKind.WEEK -> weeks[week]
                         PeriodKind.YEAR -> Period.of(PeriodKind.YEAR, LocalDate.of(year, 1, 1))
-                        else -> Period.of(PeriodKind.MONTH, MonthChoice.pick(year, monthIndex, now).atDay(1))
+                        else -> Period.of(PeriodKind.MONTH, com.darsh.expensetracker.core.common.PayMonth.start(MonthChoice.pick(year, monthIndex, now)))
                     },
                 )
             }) { Text("Show") }

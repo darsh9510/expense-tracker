@@ -69,6 +69,16 @@ class ReportsViewModel @Inject constructor(
     private val _period = MutableStateFlow(Period.of(PeriodKind.MONTH, LocalDate.now()))
     val period: StateFlow<Period> = _period.asStateFlow()
 
+    init {
+        // A month start day read or changed after this model was made (spec 18.1): the Month period follows it.
+        viewModelScope.launch {
+            com.darsh.expensetracker.core.common.PayMonth.day.collect {
+                val p = _period.value
+                if (p.kind == PeriodKind.MONTH) _period.value = Period.of(PeriodKind.MONTH, minOf(p.end, LocalDate.now()))
+            }
+        }
+    }
+
     /** Spending or income by category (spec 5.2). */
     private val _showIncome = MutableStateFlow(false)
     val showIncome: StateFlow<Boolean> = _showIncome.asStateFlow()
@@ -193,14 +203,14 @@ class ReportsViewModel @Inject constructor(
     @OptIn(ExperimentalCoroutinesApi::class)
     val calendar: StateFlow<Pair<CalendarMonth, List<ReportEntry>>?> = _calendarMonth.flatMapLatest { m ->
         if (m == null) flowOf(null)
-        else combine(reports.observe(m.atDay(1), m.atEndOfMonth()), _filter, reports.observeFirstDate()) { list, filter, first ->
+        else combine(reports.observe(com.darsh.expensetracker.core.common.PayMonth.start(m), com.darsh.expensetracker.core.common.PayMonth.end(m)), _filter, reports.observeFirstDate()) { list, filter, first ->
             val mine = filter.apply(list)
             SpendingCalendar.month(mine, m, LocalDate.now(), first) to mine
         }
     }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), null)
 
     /** Opens the calendar on the month the period starts in. */
-    fun openCalendar() { _calendarMonth.value = YearMonth.from(minOf(_period.value.start, LocalDate.now())) }
+    fun openCalendar() { _calendarMonth.value = com.darsh.expensetracker.core.common.PayMonth.of(minOf(_period.value.start, LocalDate.now())) }
 
     fun closeCalendar() { _calendarMonth.value = null }
 

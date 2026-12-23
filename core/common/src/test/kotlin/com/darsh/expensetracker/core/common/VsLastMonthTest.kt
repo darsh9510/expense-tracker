@@ -19,6 +19,11 @@ class VsLastMonthTest {
         assertEquals(LocalDate.of(2026, 12, 1) to LocalDate.of(2026, 12, 5), VsLastMonth.lastMonthRange(LocalDate.of(2027, 1, 5)))
     }
 
+    @Test fun aMonthFromPaydayComparesTheSameNumberOfDays() {
+        // Spec 18.1: with the 25th, 3 Jan is day 10 of "January"; last month's first 10 days are 25 Nov to 4 Dec.
+        assertEquals(LocalDate.of(2026, 11, 25) to LocalDate.of(2026, 12, 4), VsLastMonth.lastMonthRange(LocalDate.of(2027, 1, 3), 25))
+    }
+
     @Test fun lessAndMore() {
         assertEquals(VsLastMonth.Line("₹1,800 less than this time last month", VsLastMonth.Way.LESS), VsLastMonth.line(10_000_00, 11_800_00))
         assertEquals(VsLastMonth.Line("₹2,400 more than this time last month", VsLastMonth.Way.MORE), VsLastMonth.line(12_400_00, 10_000_00))

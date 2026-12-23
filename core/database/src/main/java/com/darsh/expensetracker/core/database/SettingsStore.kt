@@ -89,7 +89,14 @@ class SettingsStore @Inject constructor(private val dao: SettingsDao) {
         SafeToSpendAccounts("safe_to_spend_accounts", "", DEVICE),
         /** The days "Nothing to add" was tapped (spec 17.9), as Streak text, for the logging streak. Follows you to a new phone. */
         StreakNothingDays("streak_nothing_days", "", SYNCED),
+        /** The day the month starts on, 1 to 28 (spec 18.1); 1 is the calendar month. Follows you to a new phone. */
+        MonthStartDay("month_start_day", "1", SYNCED),
     }
+
+    /** The month start day (spec 18.1), held to 1 to 28. */
+    fun observeMonthStartDay(): Flow<Int> = observeString(Key.MonthStartDay).map { com.darsh.expensetracker.core.common.PayMonth.valid(it.toIntOrNull() ?: 1) }
+
+    suspend fun monthStartDay(): Int = com.darsh.expensetracker.core.common.PayMonth.valid(getString(Key.MonthStartDay).toIntOrNull() ?: 1)
 
     fun observeString(key: Key): Flow<String> = dao.observe(key.key).map { it?.value ?: key.default }
 

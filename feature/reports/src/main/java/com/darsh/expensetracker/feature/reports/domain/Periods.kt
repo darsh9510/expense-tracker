@@ -42,7 +42,8 @@ data class Period(val kind: PeriodKind, val start: LocalDate, val end: LocalDate
 
     /** "December 2026", "30 Nov – 6 Dec 2026", "2026", "1 – 10 Dec 2026". */
     fun label(): String = when (kind) {
-        PeriodKind.MONTH -> start.format(MONTH_YEAR)
+        // A month may start on payday (spec 18.1): it's named by the month holding most of its days.
+        PeriodKind.MONTH -> com.darsh.expensetracker.core.common.PayMonth.of(start).format(MONTH_YEAR)
         PeriodKind.YEAR -> start.year.toString()
         PeriodKind.WEEK, PeriodKind.CUSTOM -> rangeLabel(start, end)
     }
@@ -50,7 +51,7 @@ data class Period(val kind: PeriodKind, val start: LocalDate, val end: LocalDate
     /** How the period before is named in a comparison: "last week", "November", "2025", "the 10 days before". */
     fun previousName(): String = when (kind) {
         PeriodKind.WEEK -> "last week"
-        PeriodKind.MONTH -> previous().start.format(if (previous().start.year == start.year) MONTH_ONLY else MONTH_YEAR)
+        PeriodKind.MONTH -> com.darsh.expensetracker.core.common.PayMonth.of(previous().start).let { p -> p.format(if (p.year == com.darsh.expensetracker.core.common.PayMonth.of(start).year) MONTH_ONLY else MONTH_YEAR) }
         PeriodKind.YEAR -> previous().start.year.toString()
         PeriodKind.CUSTOM -> if (days == 1L) "the day before" else "the $days days before"
     }
@@ -78,7 +79,7 @@ data class Period(val kind: PeriodKind, val start: LocalDate, val end: LocalDate
                 val monday = date.with(TemporalAdjusters.previousOrSame(DayOfWeek.MONDAY))
                 Period(kind, monday, monday.plusDays(6))
             }
-            PeriodKind.MONTH -> YearMonth.from(date).let { Period(kind, it.atDay(1), it.atEndOfMonth()) }
+            PeriodKind.MONTH -> com.darsh.expensetracker.core.common.PayMonth.of(date).let { Period(kind, com.darsh.expensetracker.core.common.PayMonth.start(it), com.darsh.expensetracker.core.common.PayMonth.end(it)) }
             PeriodKind.YEAR -> Period(kind, date.withDayOfYear(1), date.withDayOfYear(date.lengthOfYear()))
             PeriodKind.CUSTOM -> Period(kind, date, date)
         }

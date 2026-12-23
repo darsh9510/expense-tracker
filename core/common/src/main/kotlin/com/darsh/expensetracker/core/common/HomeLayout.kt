@@ -28,9 +28,9 @@ enum class HomeCard(val key: String, val title: String) {
 enum class HomePeriod(val label: String) {
     MONTH("This month"), WEEK("This week"), TODAY("Today");
 
-    /** First and last day, as "yyyy-MM-dd". A month runs to its end; a week and today end today. */
+    /** First and last day, as "yyyy-MM-dd". A month (spec 18.1: it may start on payday) runs to its end; a week and today end today. */
     fun range(today: LocalDate): Pair<String, String> = when (this) {
-        MONTH -> YearMonth.from(today).let { it.atDay(1).toString() to it.atEndOfMonth().toString() }
+        MONTH -> PayMonth.range(PayMonth.now(today))
         WEEK -> today.with(DayOfWeek.MONDAY).toString() to today.toString()
         TODAY -> today.toString() to today.toString()
     }

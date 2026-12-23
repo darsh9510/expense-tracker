@@ -17,6 +17,11 @@ class ExpenseTrackerApp : Application() {
         // Start-up timings count from the moment Android started the app (issue 76).
         StartupTimes.originMs = System.nanoTime() / 1_000_000 - (android.os.SystemClock.uptimeMillis() - android.os.Process.getStartUptimeMillis())
         StartupTimes.mark("App created")
+        // The month start day (spec 18.1), read before any screen and kept up to date: every month in the app follows it.
+        widgetScope.launch {
+            dagger.hilt.android.EntryPointAccessors.fromApplication(this@ExpenseTrackerApp, AppSettingsEntryPoint::class.java).appSettings()
+                .observeMonthStartDay().collect { com.darsh.expensetracker.core.common.PayMonth.setDay(it) }
+        }
         // Books the daily recurring entries job, and runs it once now (spec 2.7).
         RecurringScheduler.start(this)
         // Books the 9 AM reminders job, and runs it once now (spec 4.1).
@@ -42,4 +47,12 @@ class ExpenseTrackerApp : Application() {
             }.run()
         }
     }
+}
+
+/** The settings, for the month start day at start-up (spec 18.1). */
+@dagger.hilt.EntryPoint
+@dagger.hilt.InstallIn(dagger.hilt.components.SingletonComponent::class)
+interface AppSettingsEntryPoint {
+    // Named apart from the other entry points: two must not share a method name.
+    fun appSettings(): com.darsh.expensetracker.core.database.SettingsStore
 }

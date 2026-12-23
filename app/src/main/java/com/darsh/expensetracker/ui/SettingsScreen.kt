@@ -213,6 +213,7 @@ fun SettingsScreen(
         SettingsGroup {
             val (defaultId, usable) = viewModel.defaultAccount.collectAsStateWithLifecycle().value
             DefaultAccountRow(defaultId, usable, viewModel::setDefaultAccount)
+            MonthStartRow(viewModel.monthStartDay.collectAsStateWithLifecycle().value, viewModel::setMonthStartDay)
             SettingsLink("Categories", AppIcon.Category, onOpenCategories)
             SettingsLink("Tags", AppIcon.Tag, onOpenTags)
         }
@@ -558,6 +559,58 @@ private fun DefaultAccountRow(selected: String?, accounts: List<AccountWithBalan
                         ) {
                             RadioButton(selected = a.id == selected, onClick = { onPick(a.id); picking = false })
                             Text(a.name, style = MaterialTheme.typography.bodyLarge)
+                        }
+                    }
+                }
+            },
+            confirmButton = { TextButton(onClick = { picking = false }) { Text("Close") } },
+        )
+    }
+}
+
+/**
+ * Settings > Month starts on (spec 18.1): the day each month begins, such as payday. Every "this month" in the app
+ * follows it. One tap on a day picks it.
+ */
+@OptIn(androidx.compose.foundation.layout.ExperimentalLayoutApi::class)
+@Composable
+private fun MonthStartRow(day: Int, onPick: (Int) -> Unit) {
+    var picking by remember { mutableStateOf(false) }
+    Row(
+        Modifier.fillMaxWidth().clip(MaterialTheme.shapes.medium).clickable(onClickLabel = "Change the month start day") { picking = true }
+            .padding(vertical = 12.dp, horizontal = Spacing.sm).testTag("month-start"),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        IconBubble(AppIcon.Calendar, MaterialTheme.colorScheme.primary, size = 36.dp)
+        Column(Modifier.weight(1f).padding(start = Spacing.md)) {
+            Text("Month starts on", style = MaterialTheme.typography.bodyLarge)
+            Text(com.darsh.expensetracker.core.common.PayMonth.dayLabel(day), style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
+        }
+        AppIconView(AppIcon.ChevronRight, null, tint = MaterialTheme.colorScheme.onSurfaceVariant)
+    }
+    if (picking) {
+        AlertDialog(
+            onDismissRequest = { picking = false },
+            title = { Text("Month starts on") },
+            text = {
+                Column {
+                    Text(
+                        "Pick the day your month begins, such as the day your salary comes. Entries, Home, budgets, Safe to spend and Reports follow it. The 1st is the calendar month.",
+                        style = MaterialTheme.typography.bodyMedium,
+                        modifier = Modifier.padding(bottom = Spacing.sm),
+                    )
+                    androidx.compose.foundation.layout.FlowRow {
+                        (com.darsh.expensetracker.core.common.PayMonth.FIRST_DAY..com.darsh.expensetracker.core.common.PayMonth.LAST_DAY).forEach { d ->
+                            val chosen = d == day
+                            Box(
+                                Modifier.size(48.dp).clip(androidx.compose.foundation.shape.CircleShape)
+                                    .background(if (chosen) MaterialTheme.colorScheme.primary else androidx.compose.ui.graphics.Color.Transparent)
+                                    .clickable(onClickLabel = "Start on the ${com.darsh.expensetracker.core.common.PayMonth.dayLabel(d)}") { onPick(d); picking = false }
+                                    .testTag("month-start-$d"),
+                                contentAlignment = Alignment.Center,
+                            ) {
+                                Text(d.toString(), color = if (chosen) MaterialTheme.colorScheme.onPrimary else MaterialTheme.colorScheme.onSurface)
+                            }
                         }
                     }
                 }

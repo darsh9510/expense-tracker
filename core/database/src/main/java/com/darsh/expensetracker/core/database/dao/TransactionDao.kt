@@ -46,12 +46,13 @@ interface TransactionDao {
     fun observeIntoAccountBetween(accountId: String, fromDate: String, toDate: String): Flow<List<EntryListRow>>
 
     /**
-     * Each month's net change on [accountId] from its opening date on, by the same rules as its balance (spec 13.1).
-     * The two halves (money from it, transfers into it) come as separate rows for the same month: add them up.
+     * Each day's net change on [accountId] from its opening date on, by the same rules as its balance (spec 13.1).
+     * [MonthChange.month] holds the day ("yyyy-MM-dd"); the repository puts days into months, which may start on
+     * payday (spec 18.1). The two halves (money from it, transfers into it) come as separate rows: add them up.
      */
     @Query(
         """
-        SELECT substr(t.date, 1, 7) AS month, SUM(CASE
+        SELECT t.date AS month, SUM(CASE
                    WHEN t.type IN ('INCOME', 'REFUND') THEN t.amount_paise
                    WHEN t.type IN ('EXPENSE', 'TRANSFER') THEN -t.amount_paise
                    WHEN t.type IN ('DEBT', 'ADJUSTMENT') AND t.direction = 'IN' THEN t.amount_paise
@@ -59,13 +60,13 @@ interface TransactionDao {
                    ELSE 0 END) AS changePaise
         FROM transactions t JOIN accounts a ON a.id = t.account_id
         WHERE t.account_id = :accountId AND t.is_deleted = 0 AND t.date >= a.opening_date
-        GROUP BY substr(t.date, 1, 7)
+        GROUP BY t.date
         UNION ALL
-        SELECT substr(t.date, 1, 7) AS month, SUM(t.amount_paise) AS changePaise
+        SELECT t.date AS month, SUM(t.amount_paise) AS changePaise
         FROM transactions t JOIN accounts a ON a.id = t.to_account_id
         WHERE t.to_account_id = :accountId AND t.type = 'TRANSFER' AND t.is_deleted = 0 AND t.date >= a.opening_date
           AND (t.account_id IS NULL OR t.account_id != :accountId)
-        GROUP BY substr(t.date, 1, 7)
+        GROUP BY t.date
         """,
     )
     fun observeMonthChanges(accountId: String): Flow<List<MonthChange>>

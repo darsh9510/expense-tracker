@@ -26,6 +26,8 @@ class ReminderEngine @Inject constructor(
 ) {
     /** Returns what to show now. Safe to run as often as you like. */
     suspend fun runDue(now: Long = System.currentTimeMillis(), zone: ZoneId = ZoneId.systemDefault()): List<Notice> {
+        // Budget alerts and other monthly checks follow the month start day (spec 18.1), which a background run may not have read yet.
+        db.settingsDao().get(SettingsStore.Key.MonthStartDay.key)?.value?.toIntOrNull()?.let { com.darsh.expensetracker.core.common.PayMonth.setDay(it) }
         val done = tasks.flatMap { it.run(now, zone) }
         val planned = sources.flatMap { it.planned(now, zone) }
         val dao = db.reminderDao()

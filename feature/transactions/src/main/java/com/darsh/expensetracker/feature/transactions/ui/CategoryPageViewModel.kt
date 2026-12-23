@@ -33,7 +33,7 @@ class CategoryPageViewModel @Inject constructor(
     private val _categoryId = MutableStateFlow<String?>(null)
     private val _category = MutableStateFlow<CategoryEntity?>(null)
     val category: StateFlow<CategoryEntity?> = _category.asStateFlow()
-    private val _month = MutableStateFlow(YearMonth.now())
+    private val _month = MutableStateFlow(com.darsh.expensetracker.core.common.PayMonth.now())
     val month: StateFlow<YearMonth> = _month.asStateFlow()
     /** A subcategory name to show only, or null for the whole category. */
     private val _sub = MutableStateFlow<String?>(null)
@@ -42,7 +42,7 @@ class CategoryPageViewModel @Inject constructor(
     fun start(categoryId: String) {
         if (_categoryId.value == categoryId) return
         _categoryId.value = categoryId
-        _month.value = YearMonth.now()
+        _month.value = com.darsh.expensetracker.core.common.PayMonth.now()
         _sub.value = null
         _category.value = null
         viewModelScope.launch { _category.value = categories.get(categoryId) }
@@ -65,18 +65,19 @@ class CategoryPageViewModel @Inject constructor(
         val hasAny: Boolean,
     )
 
-    val view: StateFlow<View?> = combine(_categoryId, _month, _category) { id, m, c -> Triple(id, m, c) }
+    val view: StateFlow<View?> = combine(_categoryId, _month, _category, com.darsh.expensetracker.core.common.PayMonth.day) { id, m, c, _ -> Triple(id, m, c) }
         .flatMapLatest { (id, m, c) ->
             if (id == null || c == null) return@flatMapLatest flowOf(null)
-            val from = m.minusMonths(5).atDay(1).toString()
-            val to = m.atEndOfMonth().toString()
+            // Months may start on payday (spec 18.1).
+            val from = com.darsh.expensetracker.core.common.PayMonth.start(m.minusMonths(5)).toString()
+            val to = com.darsh.expensetracker.core.common.PayMonth.end(m).toString()
             val income = c.kind == "INCOME"
             combine(entries.observeBetween(from, to), entries.observeRefundsOfExpensesBetween(from, to), _sub) { list, refunds, sub ->
                 val totals = CategoryPage.monthTotals(list, refunds, id, income, sub)
-                val first = list.minOfOrNull { it.date }?.let { YearMonth.parse(it.take(7)) }
+                val first = list.minOfOrNull { it.date }?.let { com.darsh.expensetracker.core.common.PayMonth.of(java.time.LocalDate.parse(it)) }
                 // Older history than the window means every month before counts.
                 val firstMonth = if (first != null && first <= m.minusMonths(5)) YearMonth.of(1970, 1) else first
-                val monthRows = list.filter { it.date.startsWith(m.toString()) }
+                val monthRows = list.filter { com.darsh.expensetracker.core.common.PayMonth.of(java.time.LocalDate.parse(it.date)) == m }
                 val monthRefunds = refunds.filter { r -> monthRows.any { it.id == r.refundOfId } }
                 View(
                     month = m,

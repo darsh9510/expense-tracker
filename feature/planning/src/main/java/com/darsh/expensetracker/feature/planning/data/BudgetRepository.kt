@@ -50,7 +50,7 @@ class BudgetRepository @Inject constructor(private val db: AppDatabase) {
     private val dao get() = db.planningDao()
     private val reports get() = db.reportDao()
 
-    private fun entriesIn(month: YearMonth) = reports.observeBetween(month.atDay(1).toString(), month.atEndOfMonth().toString())
+    private fun entriesIn(month: YearMonth) = reports.observeBetween(com.darsh.expensetracker.core.common.PayMonth.start(month).toString(), com.darsh.expensetracker.core.common.PayMonth.end(month).toString())
 
     /**
      * One month's budgets. With carry-over (spec 14.2) it also reads the past months the carry reaches back to,
@@ -58,13 +58,14 @@ class BudgetRepository @Inject constructor(private val db: AppDatabase) {
      */
     @OptIn(ExperimentalCoroutinesApi::class)
     fun observeMonth(month: YearMonth): Flow<BudgetMonth> =
-        dao.observeBudgets().flatMapLatest { rows ->
+        // Months may start on payday (spec 18.1).
+        combine(dao.observeBudgets(), com.darsh.expensetracker.core.common.PayMonth.day) { rows, day -> rows to day }.flatMapLatest { (rows, day) ->
             val start = Budgets.carryStart(month, rows.map { it.toLimit() })
-            val from = start.atDay(1).toString()
-            combine(reports.observeBetween(from, month.atEndOfMonth().toString()), reports.observeCategories()) { all, cats ->
+            val from = com.darsh.expensetracker.core.common.PayMonth.start(start, day).toString()
+            combine(reports.observeBetween(from, com.darsh.expensetracker.core.common.PayMonth.end(month, day).toString()), reports.observeCategories()) { all, cats ->
                 val live = cats.filter { !it.isDeleted }.map { it.id }.toSet()
                 val limits = rows.filter { it.categoryId == null || it.categoryId in live }.map { it.toLimit() }
-                val byMonth = all.groupBy { YearMonth.parse(it.reportDate.take(7)) }
+                val byMonth = all.groupBy { com.darsh.expensetracker.core.common.PayMonth.of(LocalDate.parse(it.reportDate), day) }
                 val entries = byMonth[month].orEmpty()
                 val earlier = byMonth.filterKeys { it < month }.mapValues { (_, list) -> list.map { e -> e.toSpend() } }
                 BudgetMonth(month, Budgets.statuses(month, limits, entries.map { it.toSpend() }, earlier), cats, entries)
@@ -175,7 +176,7 @@ class BudgetRepository @Inject constructor(private val db: AppDatabase) {
 
     /** Sends each budget's alerts (its own points, spec 10.6) at most once a month (spec 6.1). Safe to run as often as you like. */
     suspend fun checkAlerts(today: LocalDate, now: Long = System.currentTimeMillis()): List<Notice> {
-        val month = YearMonth.from(today)
+        val month = com.darsh.expensetracker.core.common.PayMonth.of(today)
         val view = observeMonth(month).first()
         return db.withTransaction {
             dao.deleteBudgetsOfDeletedCategories(now)

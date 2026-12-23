@@ -221,7 +221,7 @@ object Budgets {
      */
     fun perDayText(status: BudgetStatus, today: LocalDate): String {
         if (status.leftPaise < 0) return Money.formatList(-status.leftPaise) + " over"
-        val days = (YearMonth.from(today).lengthOfMonth() - today.dayOfMonth + 1).toLong()
+        val days = com.darsh.expensetracker.core.common.PayMonth.daysLeft(today).toLong()
         val perDay = status.leftPaise / days / 100 * 100
         return Money.formatList(perDay) + " a day left for " + days + (if (days == 1L) " day" else " days")
     }

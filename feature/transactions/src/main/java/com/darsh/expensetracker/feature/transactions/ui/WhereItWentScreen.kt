@@ -60,7 +60,7 @@ fun WhereItWentScreen(
     val refunds by viewModel.thisMonthRefunds.collectAsStateWithLifecycle()
     val summary = EntryList.summary(thisMonth, refunds, top = Int.MAX_VALUE)
     var open by rememberSaveable { mutableStateOf<String?>(null) }
-    val month = YearMonth.now().format(DateTimeFormatter.ofPattern("MMMM"))
+    val month = com.darsh.expensetracker.core.common.PayMonth.now().format(DateTimeFormatter.ofPattern("MMMM"))
 
     Scaffold(
         topBar = {

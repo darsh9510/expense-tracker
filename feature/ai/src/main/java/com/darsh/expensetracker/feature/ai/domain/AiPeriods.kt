@@ -25,18 +25,21 @@ object AiPeriods {
 
     /** The scope for a choice. [CUSTOM] needs [from] and [to]; use [custom] to check them first. */
     fun scope(choice: AiPeriodChoice, today: LocalDate, from: LocalDate? = null, to: LocalDate? = null): AiScope = when (choice) {
+        // Months may start on payday (spec 18.1).
         AiPeriodChoice.THIS_MONTH -> {
-            val start = today.withDayOfMonth(1)
-            val prevStart = start.minusMonths(1)
-            val prevEnd = minOf(today.minusMonths(1), prevStart.withDayOfMonth(prevStart.lengthOfMonth()))
+            val now = com.darsh.expensetracker.core.common.PayMonth.of(today)
+            val start = com.darsh.expensetracker.core.common.PayMonth.start(now)
+            val prev = now.minusMonths(1)
+            val prevStart = com.darsh.expensetracker.core.common.PayMonth.start(prev)
+            val prevEnd = minOf(prevStart.plusDays(com.darsh.expensetracker.core.common.PayMonth.dayNumber(today) - 1L), com.darsh.expensetracker.core.common.PayMonth.end(prev))
             AiScope(AiSummaryKind.REPORT, start, today, prevStart, prevEnd, today,
-                YearMonth.from(today).format(MONTH_YEAR) + " so far", "the same days of " + YearMonth.from(prevStart).format(MONTH_YEAR))
+                now.format(MONTH_YEAR) + " so far", "the same days of " + prev.format(MONTH_YEAR))
         }
-        AiPeriodChoice.LAST_MONTH -> month(YearMonth.from(today).minusMonths(1), today)
+        AiPeriodChoice.LAST_MONTH -> month(com.darsh.expensetracker.core.common.PayMonth.of(today).minusMonths(1), today)
         AiPeriodChoice.LAST_3_MONTHS -> {
-            val last = YearMonth.from(today).minusMonths(1)
+            val last = com.darsh.expensetracker.core.common.PayMonth.of(today).minusMonths(1)
             val first = last.minusMonths(2)
-            AiScope(AiSummaryKind.REPORT, first.atDay(1), last.atEndOfMonth(), first.minusMonths(3).atDay(1), first.minusMonths(1).atEndOfMonth(), today,
+            AiScope(AiSummaryKind.REPORT, com.darsh.expensetracker.core.common.PayMonth.start(first), com.darsh.expensetracker.core.common.PayMonth.end(last), com.darsh.expensetracker.core.common.PayMonth.start(first.minusMonths(3)), com.darsh.expensetracker.core.common.PayMonth.end(first.minusMonths(1)), today,
                 first.format(MONTH_YEAR) + " to " + last.format(MONTH_YEAR), "the 3 months before")
         }
         AiPeriodChoice.THIS_YEAR -> {
@@ -56,7 +59,7 @@ object AiPeriods {
     /** A whole month, compared with the month before: the automatic review (spec 8.3) and "Last month". */
     fun month(month: YearMonth, today: LocalDate): AiScope {
         val before = month.minusMonths(1)
-        return AiScope(AiSummaryKind.REPORT, month.atDay(1), month.atEndOfMonth(), before.atDay(1), before.atEndOfMonth(), today,
+        return AiScope(AiSummaryKind.REPORT, com.darsh.expensetracker.core.common.PayMonth.start(month), com.darsh.expensetracker.core.common.PayMonth.end(month), com.darsh.expensetracker.core.common.PayMonth.start(before), com.darsh.expensetracker.core.common.PayMonth.end(before), today,
             month.format(MONTH_YEAR), before.format(MONTH_YEAR))
     }
 
