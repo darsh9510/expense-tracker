@@ -165,6 +165,7 @@ abstract class ScreenPictures(private val look: String, private val fontScale: F
                 val left = (edge until w / 2).firstOrNull { colInked(it) }
                 val label = textsIn(card).firstOrNull()?.take(30) ?: "a card"
                 val above = first / dp; val below = (h - 1 - last) / dp
+                println("CARD $name-$look \"$label\": ${above.toInt()} above, ${below.toInt()} below")
                 if (kotlin.math.abs(above - below) > 6f) {
                     // Where the drawn bands sit, top to bottom, to see what makes the gap.
                     val bands = mutableListOf<String>(); var start = -1

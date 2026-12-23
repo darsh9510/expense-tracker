@@ -134,7 +134,7 @@ fun CategoryScreen(
                 AppCard {
                     // Each row is 48 dp tall to tap, with its words and bar in the middle, so the card's bottom
                     // padding is smaller to match the space above (Darsh, 23 Dec 2026: cards evenly spaced).
-                    Column(Modifier.padding(start = Spacing.md, end = Spacing.md, top = Spacing.md, bottom = 12.dp), verticalArrangement = Arrangement.spacedBy(Spacing.xs)) {
+                    Column(Modifier.padding(start = Spacing.md, end = Spacing.md, top = Spacing.md - 4.dp, bottom = 12.dp), verticalArrangement = Arrangement.spacedBy(Spacing.xs)) {
                         Text("Subcategories", style = MaterialTheme.typography.titleSmall)
                         val top = v.parts.maxOf { it.paise }.coerceAtLeast(1)
                         v.parts.forEach { p ->
