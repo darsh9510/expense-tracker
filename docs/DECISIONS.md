@@ -9,6 +9,33 @@ Every important decision, newest first. Each entry says what was decided, why, a
 
 ---
 
+## D-89: The pending list is laid out as cards, with Copy
+**Date:** 23 December 2026 · **Status:** Active
+
+**Decision:** On the build 673 test app Darsh said the person page's Pending list read as plain paragraphs, and asked for it to look presentable with a copy and paste option. Each side ("Rahul owes you", "You owe Rahul") is now a card with its total in the heading. Each item is a row with a date chip, what it was, a small line with the share, any part paid and the event, and the amount still open on the right. The overall sits in a coloured strip at the bottom with a **Copy** button, which puts the whole list on the clipboard as text. A line says "Copied. Paste it anywhere." instead of a pop-up.
+
+**Why:** Darsh's feedback (23 December 2026).
+
+**Affects:** spec 18.6.
+
+---
+
+## D-88: How some v1.8 details were built
+**Date:** 23 December 2026 · **Status:** Active
+
+**Decision:** Small choices made while building v1.8, inside the approved specs:
+- **Payday month (18.1):** income schedules, recurring dates, card cycles, net worth (month ends) and the AI chat's tables stay on calendar months. The month start day is read when the app, the widget or a reminder starts, so every screen agrees.
+- **Overall budget (18.3):** the line compares each budget's own amount, before any carry-over (spec 14.2).
+- **Bank charges (18.4):** tapping the Reports line narrows the whole report to the Bank charge tag, the same as picking it in the filter, so the categories and top spends show only the charges. There is no separate tag page.
+- **Year in review (18.5):** it opens as its own page (Close returns to where you were). "Longest run" counts days in a row with an entry dated that day; the Home streak (17.9) counts the day an entry was saved, which reports can't see. A year with fewer than 10 entries shows only the totals and Kept pages.
+- **Pending list (18.6):** the spec said money left over after one side is paid off "pays off the other side". In money terms an overpayment is owed back, so it shows as a "Paid ahead" item on the other side. This keeps the rule that the open amounts add up to the balance. When the balance is zero the section is hidden, even if bills both ways are still open on their own.
+
+**Why:** keep each feature light, correct with money, and in line with the rest of the app.
+
+**Affects:** specs 18.1 to 18.6.
+
+---
+
 ## D-87: v1.8 adds the pending list on a person's page
 **Date:** 23 December 2026 · **Status:** Active
 

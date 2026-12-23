@@ -66,7 +66,7 @@ This file is the reference for the app's functional requirements. Requirements w
 - **Bills others paid:** record bills paid by someone else where the user owes them.
 - **Events:** group splits under an event (for example, a Goa trip), showing the total and who owes what.
 - **Loans:** lent and borrowed money outside of bills.
-- **Per person balance:** net balance with each person.
+- **Per person balance:** net balance with each person. A person's page lists what's pending both ways, item by item: what they owe you and what you owe them, oldest first, with any part paid, and the overall.
 - **Settle up:** supports partial payments.
 - **WhatsApp reminder:** a message with a breakdown of what is owed.
 - **Remind me to chase:** on someone who owes you, a reminder in 3, 7 or 14 days (or a day you pick). On the day, a notification with WhatsApp and Later.
@@ -94,7 +94,10 @@ This file is the reference for the app's functional requirements. Requirements w
 - **Category budgets** with alerts. Each budget picks its own alert points: 50, 75, 80, 90 or 100%, or any whole percent typed in (1 to 500%), or none. New budgets warn at 80% and 100%.
   - **Pace:** a tick on each budget bar shows where even spending would be today, with "₹1,200 under pace", "₹800 ahead of pace" or "On pace" under it.
   - **Carry over:** chosen per budget. What's left at the end of a month is added to the next, and an overspend is taken off ("₹5,000 + ₹1,200 carried = ₹6,200"). It builds up month after month and never goes below ₹0.
+- **One monthly budget over all:** the overall budget shows how much the category budgets take up ("₹18,000 of ₹25,000 · ₹7,000 for everything else"), or by how much they add up to more.
 - **Savings goals.**
+- **Yearly costs:** yearly subscriptions (insurance, memberships) spread over 12 months: "Put aside ₹2,084 this month" on Plan, taken off Safe to spend.
+- **Month starts on payday:** pick the day your month begins (1st to 28th) in Settings; Entries, Home, budgets, Safe to spend and Reports follow it.
 - **Safe to spend:** the amount left to spend for the rest of the month. Tap it on Home or Entries for a sheet that slides up with each account's own amount (not added up) and how the total is worked out. Tick All accounts, or only the accounts you spend from, and Home and Entries show the total for just those.
 - **Upcoming bills:** a timeline of the next 30 days. Each bill has a Paid button that records it the right way (Pay card, the subscription's entry, the SIP instalment or the recurring entry) and moves it to its next date.
 - **How this month compares:** under Spent on Home, "₹1,800 less than this time last month".
@@ -107,6 +110,8 @@ This file is the reference for the app's functional requirements. Requirements w
 - **Calendar view** of daily spending, with no-spend days ringed and counted.
 - **Net worth**, month over month.
 - **Filters:** by account, category, tag and person.
+- **Bank charges:** a Bank charge chip in Add entry's tags, and "Bank charges ₹1,240 · 6 entries" in Reports.
+- **Your year in review:** pages you swipe through, from Reports' Year (and a line on Home in January): spent and earned, top categories, biggest and quietest month, no-spend days, what you kept and bank charges.
 - **Export:** CSV and PDF.
 
 ## 10. AI

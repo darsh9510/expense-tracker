@@ -561,6 +561,15 @@ Added in v1.7, with no new table or column (still version 5):
 | `theme_accent` | `DEVICE` | `ocean` | One more value, `wallpaper`: colours from the phone's wallpaper on Android 12 and later (spec 17.6). Older phones fall back to Ocean. |
 | `home_layout` | `SYNCED` | | One more field, `showStreak` (default on): the streak line under Latest (spec 17.9). |
 
+Added in v1.8, with no new table or column (still version 5):
+
+| Setting | Scope | Default | Meaning |
+|---|---|---|---|
+| `month_start_day` | `SYNCED` | `1` | The day each month begins, 1 to 28 (spec 18.1). A month starting on the 2nd to the 15th is named after the month it starts in; the 16th to the 28th, after the month it ends in. |
+| `year_review_hidden` | `DEVICE` | empty | The year whose "in review is ready" line was closed on Home (spec 18.5). |
+
+Bank charges (spec 18.4) use an ordinary tag called "Bank charge" in `tags` and `transaction_tags`.
+
 | Column | Type | Meaning |
 |---|---|---|
 | `key` | text | The setting's name. Unique. |
