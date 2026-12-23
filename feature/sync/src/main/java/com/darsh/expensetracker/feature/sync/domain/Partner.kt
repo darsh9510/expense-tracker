@@ -1,6 +1,7 @@
 package com.darsh.expensetracker.feature.sync.domain
 
 import java.time.Instant
+import java.time.YearMonth
 import java.time.ZoneId
 import java.time.format.DateTimeFormatter
 
@@ -127,6 +128,22 @@ object PartnerRules {
         else -> listOfNotNull(categoryName, subcategoryName).joinToString(" › ").ifBlank {
             when (type) { "INCOME" -> "Income"; "REFUND" -> "Refund"; else -> "Expense" }
         }
+    }
+
+    /** The months one shared account has entries in, newest first (spec 19.3). */
+    fun months(entries: List<PartnerSnapshot.Entry>, accountId: String): List<YearMonth> =
+        entries.filter { it.accountId == accountId }.mapNotNull { runCatching { YearMonth.parse(it.date.take(7)) }.getOrNull() }.distinct().sortedDescending()
+
+    /** One account's entries in one month, newest first. */
+    fun entriesIn(entries: List<PartnerSnapshot.Entry>, accountId: String, month: YearMonth): List<PartnerSnapshot.Entry> =
+        entries.filter { it.accountId == accountId && it.date.startsWith(month.toString()) }.sortedByDescending { it.date }
+
+    /** "Offline. Showing what Priya shared at 10:42 AM." (or "on 21 Dec" when it isn't today). */
+    fun offlineText(name: String, updatedAt: Long, now: Long, zone: ZoneId = ZoneId.systemDefault()): String {
+        val then = Instant.ofEpochMilli(updatedAt).atZone(zone)
+        val today = Instant.ofEpochMilli(now).atZone(zone).toLocalDate()
+        val whenText = if (then.toLocalDate() == today) "at " + then.format(DateTimeFormatter.ofPattern("h:mm a")) else "on " + then.format(DateTimeFormatter.ofPattern("d MMM"))
+        return "Offline. Showing what $name shared $whenText."
     }
 
     /** "Updated 5 minutes ago", "Updated 3 hours ago", "Updated on 21 Dec". */

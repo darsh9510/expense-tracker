@@ -95,4 +95,20 @@ class PartnerRulesTest {
         assertEquals("Updated 3 hours ago", PartnerRules.updatedText(at(23, 9), now, utc))
         assertEquals("Updated on 21 Dec", PartnerRules.updatedText(at(21), now, utc))
     }
+
+    @Test fun accountEntriesGoMonthByMonth() {
+        val e = listOf(
+            com.darsh.expensetracker.feature.sync.domain.PartnerSnapshot.Entry("1", "a", "2026-11-03", "Food", null, -100),
+            com.darsh.expensetracker.feature.sync.domain.PartnerSnapshot.Entry("2", "a", "2026-12-20", "Food", null, -200),
+            com.darsh.expensetracker.feature.sync.domain.PartnerSnapshot.Entry("3", "a", "2026-12-21", "Food", null, -300),
+            com.darsh.expensetracker.feature.sync.domain.PartnerSnapshot.Entry("4", "b", "2026-10-01", "Food", null, -400),
+        )
+        assertEquals(listOf(java.time.YearMonth.of(2026, 12), java.time.YearMonth.of(2026, 11)), PartnerRules.months(e, "a"))
+        assertEquals(listOf("3", "2"), PartnerRules.entriesIn(e, "a", java.time.YearMonth.of(2026, 12)).map { it.id })
+    }
+
+    @Test fun offlineLineSaysWhenTheCopyIsFrom() {
+        assertEquals("Offline. Showing what Priya shared at 10:42 AM.", PartnerRules.offlineText("Priya", at(23, 10, 42), at(23, 15), utc))
+        assertEquals("Offline. Showing what Priya shared on 21 Dec.", PartnerRules.offlineText("Priya", at(21), at(23), utc))
+    }
 }

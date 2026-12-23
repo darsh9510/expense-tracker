@@ -36,6 +36,8 @@ import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.darsh.expensetracker.core.designsystem.AppCard
 import com.darsh.expensetracker.feature.sync.ui.CloudScreen
+import com.darsh.expensetracker.feature.sync.ui.PartnerPageScreen
+import com.darsh.expensetracker.feature.sync.ui.PartnerPeopleRow
 import com.darsh.expensetracker.feature.sync.ui.PartnerSettingsScreen
 import com.darsh.expensetracker.feature.sync.ui.PartnerViewModel
 import com.darsh.expensetracker.feature.sync.ui.WelcomeScreen
@@ -693,6 +695,7 @@ fun AppShell(viewModel: AppViewModel) {
             r == ROUTE_BACKUP -> BackupScreen(backupViewModel, onBack = { route = null })
             r == ROUTE_GLANCE -> { LaunchedEffect(Unit) { glanceViewModel.refresh() }; GlanceScreen(glanceViewModel, onBack = { route = null }) }
             r == ROUTE_CLOUD -> CloudScreen(cloudViewModel, onBack = { route = null })
+            r == ROUTE_PARTNER_PAGE -> PartnerPageScreen(partnerViewModel, onBack = { back() })
             r == ROUTE_PARTNER -> PartnerSettingsScreen(partnerViewModel, onBack = { back() }, onSignIn = { route = ROUTE_CLOUD })
             r == ROUTE_AI -> {
                 val chats by aiChatViewModel.conversations.collectAsStateWithLifecycle()
@@ -1000,7 +1003,7 @@ fun AppShell(viewModel: AppViewModel) {
                     // Safe to spend from the Entries tile: the same sheet as Home (D-72).
                     if (showSafeSheet) safe?.let { com.darsh.expensetracker.feature.planning.ui.SafeToSpendSheet(it, safePicked, onPick = planViewModel::pickSafeAccount, onClose = { showSafeSheet = false }) }
                 }
-                Screen.People -> PeopleContent(peopleViewModel, onOpen = { id -> route = "$ROUTE_PERSON:$id" }, onOpenEvents = { route = ROUTE_EVENTS }, onAdd = { route = ROUTE_PERSON_NEW })
+                Screen.People -> PeopleContent(peopleViewModel, onOpen = { id -> route = "$ROUTE_PERSON:$id" }, onOpenEvents = { route = ROUTE_EVENTS }, onAdd = { route = ROUTE_PERSON_NEW }, top = { PartnerPeopleRow(partnerViewModel, onOpen = { route = ROUTE_PARTNER_PAGE }) })
                 Screen.Reports -> ReportsScreen(
                     reportsViewModel,
                     onOpenEntry = { id -> route = "$ROUTE_OPEN:$id" },
@@ -1099,6 +1102,7 @@ private const val ROUTE_BACKUP = "backup"
 private const val ROUTE_GLANCE = "glance"
 private const val ROUTE_CLOUD = "cloud"
 private const val ROUTE_PARTNER = "partner"
+private const val ROUTE_PARTNER_PAGE = "partner_page"
 private const val ROUTE_RECURRING_EDIT = "recurring_edit"
 private const val ROUTE_ENTRY_RULE = "entry_rule"
 private const val ROUTE_CATEGORY_NEW = "category_new"

@@ -50,7 +50,14 @@ import com.darsh.expensetracker.feature.splits.domain.PersonItem
 
 /** The People tab: everyone with where you stand, open balances first (spec 3.1). */
 @Composable
-fun PeopleContent(viewModel: PeopleViewModel, onOpen: (String) -> Unit, onOpenEvents: () -> Unit = {}, onAdd: () -> Unit = {}) {
+fun PeopleContent(
+    viewModel: PeopleViewModel,
+    onOpen: (String) -> Unit,
+    onOpenEvents: () -> Unit = {},
+    onAdd: () -> Unit = {},
+    /** Your partner's row (spec 19.3), shown above Events when they share something. */
+    top: @Composable () -> Unit = {},
+) {
     val everyone by viewModel.people.collectAsStateWithLifecycle()
     var showArchived by rememberSaveable { mutableStateOf(false) }
     var filter by rememberSaveable { mutableStateOf<People.Filter?>(null) }
@@ -59,6 +66,7 @@ fun PeopleContent(viewModel: PeopleViewModel, onOpen: (String) -> Unit, onOpenEv
 
     if (everyone.isEmpty()) {
         Column(Modifier.fillMaxSize().padding(top = LocalTopBarSpace.current, bottom = LocalBottomBarSpace.current).padding(horizontal = Spacing.md)) {
+            top()
             EventsLink(onOpenEvents)
             Column(Modifier.weight(1f)) { EmptyPeople(onAdd) }
         }
@@ -70,6 +78,7 @@ fun PeopleContent(viewModel: PeopleViewModel, onOpen: (String) -> Unit, onOpenEv
         contentPadding = PaddingValues(start = Spacing.md, end = Spacing.md, bottom = Spacing.md, top = LocalTopBarSpace.current),
         verticalArrangement = Arrangement.spacedBy(Spacing.xs),
     ) {
+        item(key = "partner") { top() }
         item(key = "events") { EventsLink(onOpenEvents) }
         peopleItems(
             active, archived, showArchived, filter,
