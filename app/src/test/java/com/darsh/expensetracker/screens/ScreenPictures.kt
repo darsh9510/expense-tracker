@@ -147,7 +147,8 @@ abstract class ScreenPictures(private val look: String, private val fontScale: F
             .fetchSemanticsNodes().forEach { card ->
                 val c = card.boundsInRoot
                 // Only whole cards: one cut by the screen edge (or scrolled away) can't be measured.
-                if (c.width <= 0f || c.height <= 0f || c.top <= screen.top + 1 || c.bottom >= screen.bottom - 1) return@forEach
+                // The see-through top and tab bars float over the page, so a card under them can't be measured either.
+                if (c.width <= 0f || c.height <= 0f || c.top <= screen.top + 110 * dp || c.bottom >= screen.bottom - 120 * dp) return@forEach
                 if (kotlin.math.abs(card.size.height - c.height) > 1f) return@forEach
                 val pixels = try {
                     compose.onNode(androidx.compose.ui.test.SemanticsMatcher("card ${card.id}") { it.id == card.id }, useUnmergedTree = true)
@@ -167,7 +168,17 @@ abstract class ScreenPictures(private val look: String, private val fontScale: F
                 val left = (edge until w / 2).firstOrNull { colInked(it) }
                 val label = textsIn(card).firstOrNull()?.take(30) ?: "a card"
                 val above = first / dp; val below = (h - 1 - last) / dp
-                if (kotlin.math.abs(above - below) > 6f) problems += "\"$label\": ${above.toInt()} dp above, ${below.toInt()} dp below"
+                if (kotlin.math.abs(above - below) > 6f) {
+                    // Where the drawn bands sit, top to bottom, to see what makes the gap.
+                    val bands = mutableListOf<String>(); var start = -1
+                    for (y in edge until h - edge) {
+                        val inked = rowInked(y)
+                        if (inked && start < 0) start = y
+                        if (!inked && start >= 0) { bands += "${(start / dp).toInt()}-${(y / dp).toInt()}"; start = -1 }
+                    }
+                    if (start >= 0) bands += "${(start / dp).toInt()}-${((h - edge) / dp).toInt()}"
+                    problems += "\"$label\": ${above.toInt()} dp above, ${below.toInt()} dp below (card ${(h / dp).toInt()} dp; drawn at ${bands.joinToString(" ")}; words: ${textsIn(card).take(6).joinToString(" | ")})"
+                }
                 if (left != null && left / dp < 12f) problems += "\"$label\": only ${(left / dp).toInt()} dp from the left edge"
             }
         println("CARD COUNT $name-$look: $measured measured, skipped ${skipped.groupingBy { it }.eachCount()}")
