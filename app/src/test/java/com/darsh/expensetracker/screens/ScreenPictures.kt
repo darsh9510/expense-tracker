@@ -6,6 +6,9 @@ import com.darsh.expensetracker.feature.transactions.data.TemplateRepository
 import androidx.compose.ui.semantics.SemanticsProperties
 import android.content.Context
 import android.os.Looper
+import androidx.compose.ui.test.swipeDown
+import androidx.compose.ui.test.swipeUp
+import androidx.compose.ui.test.performTouchInput
 import androidx.compose.ui.test.hasClickAction
 import androidx.compose.ui.test.isRoot
 import androidx.compose.ui.test.hasContentDescription
@@ -329,6 +332,32 @@ abstract class ScreenPictures(private val look: String, private val fontScale: F
         compose.onAllNodes(hasText("New account")).fetchSemanticsNodes().let {
             if (it.isEmpty()) throw AssertionError("The button didn't open New account. On screen: " + screenWords())
         }
+    }
+
+    /** Spec 17.10: Entries' month header sits over the list, which starts below it and scrolls behind it. */
+    @Test fun entriesTopIsSeeThrough() {
+        withSample()
+        tab("Entries")
+        val header = compose.onNode(hasTestTag("entries-header")).fetchSemanticsNode().boundsInRoot
+        val totals = compose.onNode(hasTestTag("total-spent")).fetchSemanticsNode().boundsInRoot
+        // At the top, the first row starts below the header.
+        assertTrue("Totals at ${totals.top} should start below the header ending at ${header.bottom}", totals.top >= header.bottom - 1)
+        picture("33-entries-top")
+    }
+
+    /** Darsh, 22 Dec 2026 (D-85): the month header slides away while scrolling down, and comes back on a swipe the other way. */
+    @Test fun entriesHeaderHidesWhileScrolling() {
+        withSample()
+        tab("Entries")
+        val shown = compose.onNode(hasTestTag("entries-header")).fetchSemanticsNode().boundsInRoot.top
+        compose.onNode(hasTestTag("month-swipe")).performTouchInput { swipeUp(startY = bottom * 0.8f, endY = bottom * 0.3f) }
+        settle()
+        val hidden = compose.onNode(hasTestTag("entries-header")).fetchSemanticsNode().boundsInRoot.top
+        assertTrue("Header at $hidden should have moved up from $shown", hidden < shown - 10)
+        compose.onNode(hasTestTag("month-swipe")).performTouchInput { swipeDown(startY = bottom * 0.4f, endY = bottom * 0.7f) }
+        settle()
+        val back = compose.onNode(hasTestTag("entries-header")).fetchSemanticsNode().boundsInRoot.top
+        assertTrue("Header at $back should be back at $shown", kotlin.math.abs(back - shown) < 2f)
     }
 
     @Test fun accountPage() {
