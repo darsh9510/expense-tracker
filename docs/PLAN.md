@@ -827,7 +827,7 @@ Build choices are in D-84.
 
 ## v1.8 Plan the year
 
-**Goal:** part 3 of the ideas Darsh picked on 13 and 14 Dec 2026 (D-75): plan beyond this month. Specs in `specs/v1.8/` (18.1 to 18.6). No database change. GST on purchases was dropped by Darsh (D-86).
+**Goal:** part 3 of the ideas Darsh picked on 13 and 14 Dec 2026 (D-75): plan beyond this month. Specs in `specs/v1.8/` (18.1 to 18.7). No database change. GST on purchases was dropped by Darsh (D-86).
 
 | # | Feature | Outcome |
 |---|---|---|
@@ -836,7 +836,8 @@ Build choices are in D-84.
 | 18.3 | One monthly budget over all | The overall budget shows how much the category budgets take up |
 | 18.4 | Bank charges | A Bank charge tag and its total in Reports |
 | 18.5 | Your year in review | Swipeable pages for the year, from Reports and Home in January |
-| 18.6 | Docs and release | Every doc matches the app; release v1.8 |
+| 18.6 | What's pending with a person | A person's page lists what they owe you and what you owe them, item by item |
+| 18.7 | Docs and release | Every doc matches the app; release v1.8 |
 
 ## Done when, checked again
 
