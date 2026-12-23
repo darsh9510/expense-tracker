@@ -72,7 +72,6 @@ val GOAL_COLORS = listOf("#2196F3", "#4CAF50", "#FF9800", "#9C27B0", "#E91E63", 
 
 /** The Plan tab (v0.6): budgets (spec 6.1) and goals (spec 6.2). */
 @OptIn(ExperimentalCoroutinesApi::class)
-@OptIn(kotlinx.coroutines.ExperimentalCoroutinesApi::class)
 @HiltViewModel
 class PlanViewModel @Inject constructor(
     private val budgets: BudgetRepository,
