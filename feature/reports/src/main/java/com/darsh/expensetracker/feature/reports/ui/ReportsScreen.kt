@@ -264,7 +264,12 @@ private fun Figure(label: String, change: Change, color: Color, previousName: St
     Column {
         Text(label, style = MaterialTheme.typography.labelLarge, color = MaterialTheme.colorScheme.onSurfaceVariant)
         Text(Money.formatList(change.nowPaise), style = MaterialTheme.typography.headlineSmall, color = color)
-        Text(ReportMath.changeText(change, previousName), style = MaterialTheme.typography.bodyMedium)
+        // An arrow with the words (spec 17.3); no arrow when the period before had nothing.
+        com.darsh.expensetracker.core.designsystem.ChangeLine(
+            ReportMath.changeText(change, previousName),
+            if (change.beforePaise == 0L) com.darsh.expensetracker.core.common.Arrows.Dir.NONE else com.darsh.expensetracker.core.common.Arrows.of(change.differencePaise),
+            style = MaterialTheme.typography.bodyMedium,
+        )
     }
 }
 
