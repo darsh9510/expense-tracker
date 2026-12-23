@@ -824,6 +824,21 @@ Build choices are in D-84.
 
 ---
 
+
+## v1.8 Plan the year
+
+**Goal:** part 3 of the ideas Darsh picked on 13 and 14 Dec 2026 (D-75): plan beyond this month. Specs in `specs/v1.8/` (18.1 to 18.7). The one database change is `transactions.gst_paise` (version 6, Supabase 0005).
+
+| # | Feature | Outcome |
+|---|---|---|
+| 18.1 | Month starts on payday | Pick the day your month starts; every "this month" follows it |
+| 18.2 | Yearly costs, saved monthly | Yearly subscriptions spread over 12 months on Plan and in Safe to spend |
+| 18.3 | One monthly budget over all | The overall budget shows how much the category budgets take up |
+| 18.4 | Bank charges | A Bank charge tag and its total in Reports |
+| 18.5 | GST on big purchases | An optional GST amount on an expense and its total in Reports |
+| 18.6 | Your year in review | Swipeable pages for the year, from Reports and Home in January |
+| 18.7 | Docs and release | Every doc matches the app; release v1.8 |
+
 ## Done when, checked again
 
 Every earlier *Done when* line (v0.2 to v0.9), sorted into what an automatic test checks on every change and what needs your phone. The automatic ones are ticked in their release above.
