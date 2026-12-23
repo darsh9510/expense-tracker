@@ -89,7 +89,11 @@ android {
         unitTests.isIncludeAndroidResources = true
         unitTests.all { test ->
             // Name each test in the log as it finishes, so a slow or stuck one is easy to find.
-            test.testLogging { events("passed", "failed", "skipped") }
+            test.testLogging {
+                events("passed", "failed", "skipped")
+                // The screen tests' card check prints its findings (lines starting "CARD CHECK").
+                showStandardStreams = System.getenv("CARD_CHECK") == "1"
+            }
             // A stuck test fails the build after 15 minutes instead of using up the whole job.
             test.timeout.set(Duration.ofMinutes(15))
         }
