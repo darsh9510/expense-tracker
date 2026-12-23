@@ -48,6 +48,7 @@ import javax.inject.Inject
 class ReportsViewModel @Inject constructor(
     private val reports: ReportRepository,
     private val netWorthRepo: NetWorthRepository,
+    private val settings: com.darsh.expensetracker.core.database.SettingsStore,
 ) : ViewModel() {
 
     /** Net worth at each of the last 12 month ends (spec 5.7). Filters never apply to it. */
@@ -141,6 +142,45 @@ class ReportsViewModel @Inject constructor(
             savings = Savings(nowTotals.incomePaise, nowTotals.spentPaise),
         )
     }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), null)
+
+    // ----- Your year in review (spec 18.5) -----
+
+    private val _reviewYear = MutableStateFlow<Int?>(null)
+
+    /** The pages for the open year, or null while they load or when none is open. */
+    @OptIn(ExperimentalCoroutinesApi::class)
+    val review: StateFlow<Pair<Int, List<com.darsh.expensetracker.feature.reports.domain.YearReview.Page>>?> = _reviewYear.flatMapLatest { y ->
+        if (y == null) flowOf(null)
+        else {
+            val p = com.darsh.expensetracker.feature.reports.domain.YearReview.period(y)
+            combine(reports.observe(p.start, p.end), categories, reports.observeFirstDate(), reports.observeChoices()) { list, cats, first, ch ->
+                y to com.darsh.expensetracker.feature.reports.domain.YearReview.pages(
+                    y, list, cats, LocalDate.now(), first, com.darsh.expensetracker.feature.reports.domain.BankChargesLine.tagId(ch.tags),
+                )
+            }
+        }
+    }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), null)
+
+    fun openReview(year: Int) { _reviewYear.value = year }
+
+    /**
+     * Last year, when Home shows "Your 2026 in review is ready": through January, for a year with entries, until the line
+     * is closed for that year. Null otherwise.
+     */
+    @OptIn(ExperimentalCoroutinesApi::class)
+    val homeReviewYear: StateFlow<Int?> = settings.observeString(com.darsh.expensetracker.core.database.SettingsStore.Key.YearReviewHidden).flatMapLatest { hidden ->
+        val today = LocalDate.now()
+        val last = com.darsh.expensetracker.feature.reports.domain.YearReview.period(today.year - 1)
+        if (today.month != java.time.Month.JANUARY || hidden.toIntOrNull() == last.start.year) flowOf(null)
+        else reports.observe(last.start, last.end).map { list ->
+            last.start.year.takeIf { com.darsh.expensetracker.feature.reports.domain.YearReview.showHomeLine(today, hidden.toIntOrNull(), list.isNotEmpty()) }
+        }
+    }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), null)
+
+    /** Closing the Home line hides it until next January (spec 18.5). */
+    fun hideHomeReview(year: Int) = viewModelScope.launch {
+        settings.set(com.darsh.expensetracker.core.database.SettingsStore.Key.YearReviewHidden, year.toString())
+    }
 
     /** The Bank charges line for the period (spec 18.4), or null when it has none. */
     val bankCharges: StateFlow<com.darsh.expensetracker.feature.reports.domain.BankChargesLine?> = combine(report, choices) { r, c ->
