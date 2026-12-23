@@ -9,6 +9,17 @@ Every important decision, newest first. Each entry says what was decided, why, a
 
 ---
 
+## D-91: v1.9 specs approved; no two-phone test
+**Date:** 23 December 2026 · **Status:** Active
+
+**Decision:** Darsh approved the v1.9 Partner mode specs 19.1 to 19.4 ("just build the feature", 23 December 2026). He won't test it with a second phone for now ("if in future I'll test, I'll tell you"), so its phone checks stay open in PLAN.md. The partner sees a shared copy that your own phone writes after each sync (spec 19.2), so no other cloud table becomes readable by anyone else.
+
+**Why:** Darsh's call; keeping the shared data to one row written by the owner's own app is the safest way to share.
+
+**Affects:** `specs/v1.9/`, `supabase/migrations/0005_partner.sql`.
+
+---
+
 ## D-90: In Partner mode the partner can only look
 **Date:** 23 December 2026 · **Status:** Active
 
