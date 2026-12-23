@@ -839,6 +839,22 @@ Build choices are in D-84.
 | 18.6 | What's pending with a person | A person's page lists what they owe you and what you owe them, item by item |
 | 18.7 | Docs and release | Every doc matches the app; release v1.8 |
 
+Build choices are in D-88.
+
+### Done when
+- [ ] Every v1.8 spec's checks pass on CI, and Darsh has tried each one on his phone.
+- [ ] The docs match the app (spec 18.7).
+
+### Your phone, on the v1.8 test APK
+
+- [ ] Settings > Entries > Month starts on: pick your payday (say the 25th). Entries shows the month's dates under its name ("25 Nov – 24 Dec"); Home's Spent, budgets, Safe to spend and Reports' Month follow it. Set it back to the 1st if you prefer.
+- [ ] Plan > Yearly costs > Add a yearly cost (your insurance). The card says "Put aside ₹X this month", and Safe to spend's "How it's worked out" tab shows the same line.
+- [ ] With an overall budget and some category budgets: the overall card on Plan (and its row in the Home Budgets sheet) says how much the category budgets take up. Edit the overall budget: it shows what the category budgets add up to.
+- [ ] Add an expense and tap the Bank charge chip under Tags. Reports > Spending shows "Bank charges ₹X · 1 entry"; tap it and the report shows only charges.
+- [ ] Reports > Year > Your 2026 so far: swipe through the pages, then Close.
+- [ ] People > someone who owes you and whom you owe: the Pending section lists both sides item by item, and the overall matches the headline. Tap an item to open its entry.
+- [ ] Earlier phone checks still hold on the v1.8 APK.
+
 ## Done when, checked again
 
 Every earlier *Done when* line (v0.2 to v0.9), sorted into what an automatic test checks on every change and what needs your phone. The automatic ones are ticked in their release above.
@@ -908,6 +924,12 @@ Every earlier *Done when* line (v0.2 to v0.9), sorted into what an automatic tes
 | v1.7 | Clearer empty pages | Screen test "empty accounts page adds an account" |
 | v1.7 | Logging streak | `StreakTest`, `StreakHomeOptionTest` |
 | v1.7 | See-through top on Entries | Screen test "entries top is see-through" and **your phone** (the look) |
+| v1.8 | Month starts on payday | `PayMonthTest`, `VsLastMonthTest`, `PaydayMonthTest`, screen test "month starts on payday" |
+| v1.8 | Yearly costs | `YearlyCostsTest`, screen test "yearly costs card adds a yearly cost" |
+| v1.8 | Overall budget line | `OverallBudgetTest` |
+| v1.8 | Bank charges | `BankChargeTest`, `BankChargesTest` |
+| v1.8 | Year in review | `YearReviewTest`, screen test "year in review opens from reports" and **your phone** (the January line) |
+| v1.8 | Pending with a person | `PendingTest`, screen test "person page lists what's pending" |
 | v0.9 | Fast with ten years of data | `SpeedTest` |
 
 **Your phone, once on the v1.1 APK:** a recurring entry appears on its day without opening the app; Copy on a WhatsApp reminder; billed and unbilled against a real card statement; a reminder after restarting the phone; a PDF export looks clean; a fund's NAV matches a fund app; the widget and quick add from the home screen.

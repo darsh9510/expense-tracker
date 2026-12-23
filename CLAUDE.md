@@ -33,6 +33,7 @@ The requirements are in `docs/README.md`. Darsh also keeps copies of these docs 
 - Home cards (spec 17.1): `SummaryCard` (one number, one line) opens a `HomeSheet` in `core:designsystem`; a row closes the sheet before opening its page.
 - Big numbers roll with `rememberCountUp` (spec 17.2); red or green comparisons go through `ChangeLine` and `Arrows` (spec 17.3); loading uses `LoadingCard`, `LoadingRows` and `WhenLoaded` (spec 17.5).
 - App text never scolds and has no "!" (spec 17.4, `KindWordsTest`).
+- Months (spec 18.1): every "this month" goes through `PayMonth` in `core:common` (`now`, `of`, `range`, `start`, `end`), never `YearMonth.now()` or `atDay(1)`. Flows follow `PayMonth.day`. Tests that call `PayMonth.setDay` set it back to 1. Calendar months stay for income, recurring dates, card cycles, net worth and the year in review.
 - Feedback is a vibration through `LocalHaptics` (respects the Settings switch, spec 12.1), never a pop-up.
 
 ## Hard rules
