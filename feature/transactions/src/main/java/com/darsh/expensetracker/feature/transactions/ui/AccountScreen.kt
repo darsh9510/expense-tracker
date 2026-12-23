@@ -104,7 +104,7 @@ private fun AccountTop(a: AccountWithBalance) {
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
             )
             Text(
-                Money.formatList(a.balancePaise),
+                Money.formatList(com.darsh.expensetracker.core.designsystem.rememberCountUp(a.balancePaise)),
                 style = MaterialTheme.typography.headlineMedium,
                 color = if (a.balancePaise < 0) AppTheme.money.expense else MaterialTheme.colorScheme.onSurface,
                 modifier = Modifier.testTag("account-balance"),

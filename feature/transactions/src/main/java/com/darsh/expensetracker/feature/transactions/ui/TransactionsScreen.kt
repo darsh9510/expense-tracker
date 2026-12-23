@@ -150,7 +150,7 @@ fun TransactionsScreen(
                         // This month: "Available" (safe to spend, short enough for a third of the row, D-74); tap for
                         // the same sheet as Home (D-72). The accounts counted show on a small line under it (spec 15.1).
                         Total(
-                            t.label, Money.formatList(t.paise), color, Modifier.weight(1f).testTag("third-total"),
+                            t.label, Money.formatList(com.darsh.expensetracker.core.designsystem.rememberCountUp(t.paise)), color, Modifier.weight(1f).testTag("third-total"),
                             onClick = if (month == YearMonth.now()) onSafeToSpend else null,
                             note = if (month == YearMonth.now()) safeNames else null,
                         )
