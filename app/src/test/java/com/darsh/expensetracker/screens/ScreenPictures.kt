@@ -511,6 +511,12 @@ abstract class ScreenPictures(private val look: String, private val fontScale: F
         compose.onAllNodes(hasText("Copied. Paste it anywhere.")).onFirst().assertExists()
     }
 
+    /** Scrolls a node into view; scrolling needs the clock running, which these tests normally stop. */
+    private fun scrollTo(tag: String) {
+        compose.mainClock.autoAdvance = true
+        try { compose.onNode(hasTestTag(tag)).performScrollTo() } finally { compose.mainClock.autoAdvance = false }
+    }
+
     private fun tagStarts(prefix: String) = androidx.compose.ui.test.SemanticsMatcher("tag starts with $prefix") {
         it.config.getOrNull(SemanticsProperties.TestTag)?.startsWith(prefix) == true
     }
@@ -523,16 +529,16 @@ abstract class ScreenPictures(private val look: String, private val fontScale: F
         val dp = compose.density.density
         // Bounds off screen read as zero, so read each one while it's in view (the largest font pushes rows down).
         val appTheme = compose.onNode(hasText("App theme"), useUnmergedTree = true).fetchSemanticsNode().boundsInRoot
-        compose.onNode(hasTestTag("vibrations-row")).performScrollTo()
+        scrollTo("vibrations-row")
         settle()
         val vibrations = compose.onNode(hasText("Vibrations"), useUnmergedTree = true).fetchSemanticsNode().boundsInRoot
         if (kotlin.math.abs(appTheme.left - vibrations.left) > dp) throw AssertionError("Vibrations starts ${(vibrations.left - appTheme.left) / dp} dp off App theme (App theme $appTheme, Vibrations $vibrations, dp $dp)")
-        compose.onNode(hasTestTag("reminder-row-1")).performScrollTo()
+        scrollTo("reminder-row-1")
         settle()
         val name = compose.onNode(hasText("Afternoon"), useUnmergedTree = true).fetchSemanticsNode().boundsInRoot
         val time = compose.onNode(hasTestTag("reminder-time-1"), useUnmergedTree = true).fetchSemanticsNode().boundsInRoot
         if (kotlin.math.abs(name.center.y - time.center.y) > 2 * dp) throw AssertionError("The reminder's time isn't on the same line as its name")
-        compose.onNode(hasTestTag("weekly-recap-row")).performScrollTo()
+        scrollTo("weekly-recap-row")
         settle()
         val recap = compose.onNode(hasTestTag("weekly-recap-time"), useUnmergedTree = true).fetchSemanticsNode().boundsInRoot
         val recapSwitch = compose.onNode(hasTestTag("weekly-recap-switch"), useUnmergedTree = true).fetchSemanticsNode().boundsInRoot
