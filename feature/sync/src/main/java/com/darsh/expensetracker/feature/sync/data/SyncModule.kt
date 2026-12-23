@@ -9,4 +9,6 @@ import dagger.hilt.components.SingletonComponent
 @InstallIn(SingletonComponent::class)
 interface SyncModule {
     @Binds fun transport(impl: UrlTransport): HttpTransport
+
+    @Binds fun partnerPublisher(impl: PartnerRepository): PartnerPublisher
 }

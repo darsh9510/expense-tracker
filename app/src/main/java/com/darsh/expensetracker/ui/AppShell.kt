@@ -36,6 +36,8 @@ import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.darsh.expensetracker.core.designsystem.AppCard
 import com.darsh.expensetracker.feature.sync.ui.CloudScreen
+import com.darsh.expensetracker.feature.sync.ui.PartnerSettingsScreen
+import com.darsh.expensetracker.feature.sync.ui.PartnerViewModel
 import com.darsh.expensetracker.feature.sync.ui.WelcomeScreen
 import com.darsh.expensetracker.feature.sync.work.SyncScheduler
 import com.darsh.expensetracker.feature.sync.ui.CloudViewModel
@@ -207,6 +209,7 @@ fun AppShell(viewModel: AppViewModel) {
     val fixBalanceViewModel: com.darsh.expensetracker.feature.transactions.ui.FixBalanceViewModel = hiltViewModel()
     val categoryPageViewModel: com.darsh.expensetracker.feature.transactions.ui.CategoryPageViewModel = hiltViewModel()
     val cloudViewModel: CloudViewModel = hiltViewModel()
+    val partnerViewModel: PartnerViewModel = hiltViewModel()
     // Kept here, so a review keeps being written when you leave the AI screen (spec 8.4).
     val aiViewModel: AiViewModel = hiltViewModel()
     val aiChatViewModel: AiChatViewModel = hiltViewModel()
@@ -690,6 +693,7 @@ fun AppShell(viewModel: AppViewModel) {
             r == ROUTE_BACKUP -> BackupScreen(backupViewModel, onBack = { route = null })
             r == ROUTE_GLANCE -> { LaunchedEffect(Unit) { glanceViewModel.refresh() }; GlanceScreen(glanceViewModel, onBack = { route = null }) }
             r == ROUTE_CLOUD -> CloudScreen(cloudViewModel, onBack = { route = null })
+            r == ROUTE_PARTNER -> PartnerSettingsScreen(partnerViewModel, onBack = { back() }, onSignIn = { route = ROUTE_CLOUD })
             r == ROUTE_AI -> {
                 val chats by aiChatViewModel.conversations.collectAsStateWithLifecycle()
                 AiScreen(
@@ -928,7 +932,7 @@ fun AppShell(viewModel: AppViewModel) {
           Crossfade(current, animationSpec = tween(ScreenMotion.TAB_MS), label = "tabs") { tab ->
           tabState.SaveableStateProvider(tab.name) {
             when (tab) {
-                Screen.Settings -> SettingsScreen(viewModel, onOpenCategories = { route = ROUTE_CATEGORIES }, onOpenTags = { route = ROUTE_TAGS }, onOpenTrash = { route = ROUTE_TRASH }, onOpenBackup = { route = ROUTE_BACKUP }, onOpenGlance = { route = ROUTE_GLANCE }, onOpenCloud = { route = ROUTE_CLOUD }, onOpenHomeLayout = { listViewModel.setEditingHome(true); currentName = Screen.Home.name }, onOpenWidgetButtons = { route = ROUTE_WIDGET_BUTTONS }, notificationsAllowed = notificationsAllowed, onAllowNotifications = askForNotifications)
+                Screen.Settings -> SettingsScreen(viewModel, onOpenCategories = { route = ROUTE_CATEGORIES }, onOpenTags = { route = ROUTE_TAGS }, onOpenTrash = { route = ROUTE_TRASH }, onOpenBackup = { route = ROUTE_BACKUP }, onOpenGlance = { route = ROUTE_GLANCE }, onOpenCloud = { route = ROUTE_CLOUD }, onOpenPartner = { route = ROUTE_PARTNER }, onOpenHomeLayout = { listViewModel.setEditingHome(true); currentName = Screen.Home.name }, onOpenWidgetButtons = { route = ROUTE_WIDGET_BUTTONS }, notificationsAllowed = notificationsAllowed, onAllowNotifications = askForNotifications)
                 Screen.Home -> {
                   val homeScroll = rememberScrollState()
                   val editingHome by listViewModel.editingHome.collectAsStateWithLifecycle()
@@ -1094,6 +1098,7 @@ private const val ROUTE_RECURRING = "recurring"
 private const val ROUTE_BACKUP = "backup"
 private const val ROUTE_GLANCE = "glance"
 private const val ROUTE_CLOUD = "cloud"
+private const val ROUTE_PARTNER = "partner"
 private const val ROUTE_RECURRING_EDIT = "recurring_edit"
 private const val ROUTE_ENTRY_RULE = "entry_rule"
 private const val ROUTE_CATEGORY_NEW = "category_new"

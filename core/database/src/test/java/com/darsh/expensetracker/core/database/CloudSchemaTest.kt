@@ -48,7 +48,7 @@ class CloudSchemaTest {
 
     @Test
     fun everySyncedTableAndColumnIsInTheCloud() {
-        val cloud = cloudTables()
+        val cloud = cloudTables().filterKeys { it !in CloudTables.CLOUD_ONLY_TABLES }
         val phone = phoneTables().filterKeys { it !in CloudTables.PHONE_ONLY_TABLES }
         assertEquals("Cloud tables", phone.keys.sorted(), cloud.keys.sorted())
         phone.forEach { (table, columns) ->
@@ -59,12 +59,26 @@ class CloudSchemaTest {
 
     @Test
     fun everyCloudTableIsPrivateAndKeepsTheNewestEdit() {
-        cloudTables().keys.forEach { table ->
+        cloudTables().keys.filter { it !in CloudTables.CLOUD_ONLY_TABLES }.forEach { table ->
             assertTrue("$table: Row Level Security", "alter table public.$table enable row level security;" in sql)
             assertTrue("$table: own rows only", Regex("""create policy \w+ on public\.$table for all to authenticated using \(user_id = \(select auth\.uid\(\)\)\) with check \(user_id = \(select auth\.uid\(\)\)\)""").containsMatchIn(sql))
             assertTrue("$table: newest edit wins", Regex("""before insert or update on public\.$table for each row execute function public\.keep_newest\(\)""").containsMatchIn(sql))
             assertTrue("$table: index for downloads", "on public.$table (user_id, server_updated_at)" in sql)
         }
+    }
+
+    /** Partner mode's tables (specs 19.1, 19.2): private, changed only through their functions, never synced down. */
+    @Test
+    fun partnerTablesArePrivate() {
+        CloudTables.CLOUD_ONLY_TABLES.forEach { table ->
+            assertTrue("$table: in the cloud", table in cloudTables())
+            assertTrue("$table: Row Level Security", "alter table public.$table enable row level security;" in sql)
+            assertTrue("$table: never synced", table !in CloudTables.SYNC_ORDER)
+        }
+        // Links can only be read by the two people in them; nobody may write them except through the functions.
+        assertTrue("create policy partners_mine on public.partners for select" in sql)
+        assertTrue("partners: no write policy", !Regex("""create policy \w+ on public\.partners for (all|insert|update|delete)""").containsMatchIn(sql))
+        assertTrue("grant select on public.partners to authenticated;" in sql)
     }
 
     @Test

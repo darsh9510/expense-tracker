@@ -11,6 +11,12 @@ object CloudTables {
      * after the entries they already made, so a job running during a restore never makes an entry twice (spec 7.6).
      * CloudSchemaTest checks nothing is missing.
      */
+    /**
+     * Cloud tables with no phone table: Partner mode's links and shared copies (specs 19.1 and 19.2). Sync never
+     * downloads them into your own data; only the partner feature reads them.
+     */
+    val CLOUD_ONLY_TABLES = setOf("partners", "partner_snapshots")
+
     val SYNC_ORDER = listOf(
         "settings", "accounts", "credit_cards", "categories", "tags", "people", "events",
         "transactions", "transaction_tags", "transaction_history", "splits", "split_shares", "ledger_entries",
