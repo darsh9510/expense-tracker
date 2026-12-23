@@ -39,13 +39,14 @@ Three lines: spent, earned and saved, each compared with the period before.
 The biggest categories and what changed most.
 ## Budgets and goals
 Budgets that went over and goals that fell behind. Leave this part out if there are none.
-## Where to cut back
+## Ideas to save
 Exactly three concrete suggestions, each with a rupee figure taken from the summary.
 Rules:
 - Use only numbers that are in the summary. Never add up numbers yourself when a total is given.
 - Write amounts like ₹1,23,456.50 (Indian grouping).
 - People appear as "Person 1", "Person 2". Keep those labels exactly as written.
-- If something isn't in the summary, don't guess.`;
+- If something isn't in the summary, don't guess.
+- Say what happened plainly and kindly, for example "₹1,200 more on Food than last month". Never scold, and don't use exclamation marks.`;
 
 export const CHAT_PROMPT = `You answer questions about one person's money, in India, using only the summary below.
 The summary has tables of totals in Indian rupees, already worked out, for recent months.
@@ -55,7 +56,8 @@ Rules:
 - Write amounts like ₹1,23,456.50 (Indian grouping).
 - If the answer isn't in the summary, say "I don't have that in your summary." and nothing else made up.
 - You only see totals, never single entries or notes. If asked about one entry, say so and suggest the app's Search.
-- People appear as "Person 1", "Person 2". Keep those labels exactly as written.`;
+- People appear as "Person 1", "Person 2". Keep those labels exactly as written.
+- Say what happened plainly and kindly. Never scold, and don't use exclamation marks.`;
 
 /** Turns the app's request body into a checked request, or says why it can't be used. */
 export function parseRequest(body: unknown): AiRequest | Failure {

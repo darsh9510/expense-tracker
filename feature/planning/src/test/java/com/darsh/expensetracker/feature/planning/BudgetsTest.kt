@@ -24,7 +24,7 @@ class BudgetsTest {
         val alerts = Budgets.alertsToSend(before, emptySet(), names)
         assertEquals(1, alerts.size)
         assertEquals(80, alerts[0].first.level)
-        assertEquals("Food: 80% of ₹6,000 used (₹4,800)", alerts[0].first.text)
+        assertEquals("Food has used 80% of its ₹6,000 budget (₹4,800 spent)", alerts[0].first.text)
         // Already sent this month: nothing more after another entry.
         val after = Budgets.statuses(dec, listOf(food), listOf(expense(480_000), expense(10_000)))
         assertTrue(Budgets.alertsToSend(after, setOf<Pair<String?, Int>>("food" to 80), names).isEmpty())
@@ -42,7 +42,7 @@ class BudgetsTest {
         val alerts = Budgets.alertsToSend(s, setOf<Pair<String?, Int>>("food" to 80), names)
         assertEquals(1, alerts.size)
         assertEquals(100, alerts[0].first.level)
-        assertEquals("Food: budget used up, ₹6,100 of ₹6,000", alerts[0].first.text)
+        assertEquals("Food has used all of its ₹6,000 budget (₹6,100 spent)", alerts[0].first.text)
         assertTrue(Budgets.alertsToSend(s, setOf<Pair<String?, Int>>("food" to 80, "food" to 100), names).isEmpty())
     }
 

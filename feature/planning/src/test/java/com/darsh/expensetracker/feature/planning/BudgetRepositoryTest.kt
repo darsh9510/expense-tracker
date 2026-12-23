@@ -55,10 +55,10 @@ class BudgetRepositoryTest {
         repo.save("cat_food", 6_000_00, dec)
         spend("e1", 4_800_00)
         val first = repo.checkAlerts(today)
-        assertEquals(listOf("Food: 80% of ₹6,000 used (₹4,800)"), first.map { it.text })
+        assertEquals(listOf("Food has used 80% of its ₹6,000 budget (₹4,800 spent)"), first.map { it.text })
         assertTrue(repo.checkAlerts(today).isEmpty())
         spend("e2", 1_300_00)
-        assertEquals(listOf("Food: budget used up, ₹6,100 of ₹6,000"), repo.checkAlerts(today).map { it.text })
+        assertEquals(listOf("Food has used all of its ₹6,000 budget (₹6,100 spent)"), repo.checkAlerts(today).map { it.text })
         assertTrue(repo.checkAlerts(today).isEmpty())
         // A new month starts again.
         spend("e3", 5_000_00, date = "2027-01-03")

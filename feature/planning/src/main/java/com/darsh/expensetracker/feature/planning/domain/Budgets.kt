@@ -238,10 +238,11 @@ object Budgets {
             val levels = reached(s).filter { (s.categoryId to it) !in sent }
             if (levels.isEmpty()) return@mapNotNull null
             val top = levels.max()
+            // Says what happened, never scolds (spec 17.4).
             val text = if (top == FULL_PERCENT) {
-                "$name: budget used up, " + Money.formatList(s.spentPaise) + " of " + Money.formatList(s.limitPaise)
+                "$name has used all of its " + Money.formatList(s.limitPaise) + " budget (" + Money.formatList(s.spentPaise) + " spent)"
             } else {
-                "$name: $top% of " + Money.formatList(s.limitPaise) + " used (" + Money.formatList(s.spentPaise) + ")"
+                "$name has used $top% of its " + Money.formatList(s.limitPaise) + " budget (" + Money.formatList(s.spentPaise) + " spent)"
             }
             BudgetAlert(s.budgetId, s.categoryId, top, text) to levels
         }
