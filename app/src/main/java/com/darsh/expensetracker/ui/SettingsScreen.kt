@@ -727,13 +727,15 @@ private fun TimePill(text: String, label: String, tag: String, onClick: () -> Un
             .clickable(onClickLabel = label, onClick = onClick).testTag(tag),
         contentAlignment = Alignment.Center,
     ) {
-        Text(
-            text,
-            style = MaterialTheme.typography.labelLarge,
-            color = MaterialTheme.colorScheme.onSecondaryContainer,
-            modifier = Modifier.clip(MaterialTheme.shapes.extraLarge).background(MaterialTheme.colorScheme.secondaryContainer)
-                .padding(horizontal = 12.dp, vertical = 6.dp),
-        )
+        // A pencil inside the pill says "tap to change" without any extra words.
+        Row(
+            Modifier.clip(MaterialTheme.shapes.extraLarge).background(MaterialTheme.colorScheme.secondaryContainer)
+                .padding(start = 12.dp, end = 10.dp, top = 6.dp, bottom = 6.dp),
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            Text(text, style = MaterialTheme.typography.labelLarge, color = MaterialTheme.colorScheme.onSecondaryContainer)
+            AppIconView(AppIcon.Edit, null, size = 16.dp, tint = MaterialTheme.colorScheme.onSecondaryContainer, modifier = Modifier.padding(start = 6.dp))
+        }
     }
 }
 

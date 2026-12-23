@@ -13,6 +13,7 @@ import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.material3.CardDefaults
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.ime
@@ -80,9 +81,10 @@ fun AppCard(modifier: Modifier = Modifier, content: @Composable ColumnScope.() -
 fun SectionHeading(text: String, modifier: Modifier = Modifier) {
     Text(
         text = text,
-        style = MaterialTheme.typography.titleMedium,
+        // Section names are the biggest text in a list, so a page reads in clear blocks.
+        style = MaterialTheme.typography.titleLarge.copy(fontSize = 21.sp),
         color = MaterialTheme.colorScheme.onSurface,
-        modifier = modifier.padding(top = Spacing.md, bottom = Spacing.sm),
+        modifier = modifier.padding(top = Spacing.lg, bottom = Spacing.sm),
     )
 }
 
