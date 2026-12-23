@@ -1,5 +1,6 @@
 package com.darsh.expensetracker.widget
 
+import kotlinx.coroutines.async
 import com.darsh.expensetracker.core.database.SettingsStore
 import com.darsh.expensetracker.feature.planning.data.BudgetRepository
 import com.darsh.expensetracker.feature.planning.data.GoalRepository
@@ -32,20 +33,27 @@ class WidgetData @Inject constructor(
         // The widget can run before the app has read the month start day (spec 18.1).
         com.darsh.expensetracker.core.common.PayMonth.setDay(settings.monthStartDay())
         val month = com.darsh.expensetracker.core.common.PayMonth.now(today)
-        val (balances, spend) = budgets.balancesAndSpendAccounts()
-        val accounts = balances.filter { !it.isArchived } // as Home shows them
-        val safe = runCatching {
-            Planner.safeToSpend(
-                today, spend, upcoming.list(today),
-                goals.observeGoals(month).first().sumOf { Goals.planLeftThisMonth(it) },
-                com.darsh.expensetracker.feature.planning.domain.YearlyCosts.putAsideThisMonth(yearly.observe().first(), today),
-            ).totalPaise
-        }.getOrNull()
-        return WidgetNumbers.of(
-            entries.observeMonth(month).first(), entries.observeRefundsOfMonth(month).first(),
-            today.toString(), safe, hasAccounts = accounts.isNotEmpty(),
-            accounts = accounts.sortedBy { it.sortOrder }.map { WidgetAccount(it.name, it.balancePaise, it.type == "CREDIT_CARD") },
-        ).copy(buttons = buttons(), added = quickAdd.lastAdded(today.toString())?.let { (route, text) -> WidgetAdded(text, route) })
+        // The reads don't depend on each other, so they run side by side: the widget updates sooner.
+        return kotlinx.coroutines.coroutineScope {
+            val balancesJob = async { budgets.balancesAndSpendAccounts() }
+            val upcomingJob = async { runCatching { upcoming.list(today) } }
+            val goalsJob = async { runCatching { goals.observeGoals(month).first().sumOf { Goals.planLeftThisMonth(it) } } }
+            val yearlyJob = async { runCatching { com.darsh.expensetracker.feature.planning.domain.YearlyCosts.putAsideThisMonth(yearly.observe().first(), today) } }
+            val monthJob = async { entries.observeMonth(month).first() }
+            val refundsJob = async { entries.observeRefundsOfMonth(month).first() }
+            val buttonsJob = async { buttons() }
+            val addedJob = async { quickAdd.lastAdded(today.toString())?.let { (route, text) -> WidgetAdded(text, route) } }
+            val (balances, spend) = balancesJob.await()
+            val accounts = balances.filter { !it.isArchived } // as Home shows them
+            val safe = runCatching {
+                Planner.safeToSpend(today, spend, upcomingJob.await().getOrThrow(), goalsJob.await().getOrThrow(), yearlyJob.await().getOrThrow()).totalPaise
+            }.getOrNull()
+            WidgetNumbers.of(
+                monthJob.await(), refundsJob.await(),
+                today.toString(), safe, hasAccounts = accounts.isNotEmpty(),
+                accounts = accounts.sortedBy { it.sortOrder }.map { WidgetAccount(it.name, it.balancePaise, it.type == "CREDIT_CARD") },
+            ).copy(buttons = buttonsJob.await(), added = addedJob.await())
+        }
     }
 
     /** The chosen templates as buttons (spec 12.4). Deleted ones drop off. */
