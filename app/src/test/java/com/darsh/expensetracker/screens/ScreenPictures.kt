@@ -21,7 +21,6 @@ import androidx.compose.ui.test.onFirst
 import androidx.compose.ui.test.onLast
 import androidx.compose.ui.test.onRoot
 import androidx.compose.ui.test.performClick
-import androidx.compose.ui.test.performScrollTo
 import androidx.compose.ui.test.performSemanticsAction
 import androidx.compose.ui.semantics.SemanticsActions
 import androidx.compose.ui.semantics.getOrNull
@@ -511,12 +510,6 @@ abstract class ScreenPictures(private val look: String, private val fontScale: F
         compose.onAllNodes(hasText("Copied. Paste it anywhere.")).onFirst().assertExists()
     }
 
-    /** Scrolls a node into view; scrolling needs the clock running, which these tests normally stop. */
-    private fun scrollTo(tag: String) {
-        compose.mainClock.autoAdvance = true
-        try { compose.onNode(hasTestTag(tag)).performScrollTo() } finally { compose.mainClock.autoAdvance = false }
-    }
-
     private fun tagStarts(prefix: String) = androidx.compose.ui.test.SemanticsMatcher("tag starts with $prefix") {
         it.config.getOrNull(SemanticsProperties.TestTag)?.startsWith(prefix) == true
     }
@@ -527,21 +520,15 @@ abstract class ScreenPictures(private val look: String, private val fontScale: F
         compose.onNode(hasContentDescription("Settings")).performClick()
         settle()
         val dp = compose.density.density
-        // Bounds off screen read as zero, so read each one while it's in view (the largest font pushes rows down).
-        val appTheme = compose.onNode(hasText("App theme"), useUnmergedTree = true).fetchSemanticsNode().boundsInRoot
-        scrollTo("vibrations-row")
-        settle()
-        val vibrations = compose.onNode(hasText("Vibrations"), useUnmergedTree = true).fetchSemanticsNode().boundsInRoot
+        // Where each sits on the page, scrolled out of view or not.
+        val appTheme = compose.onNode(hasText("App theme"), useUnmergedTree = true).fetchSemanticsNode().let { androidx.compose.ui.geometry.Rect(it.positionInRoot, androidx.compose.ui.geometry.Size(it.size.width.toFloat(), it.size.height.toFloat())) }
+        val vibrations = compose.onNode(hasText("Vibrations"), useUnmergedTree = true).fetchSemanticsNode().let { androidx.compose.ui.geometry.Rect(it.positionInRoot, androidx.compose.ui.geometry.Size(it.size.width.toFloat(), it.size.height.toFloat())) }
         if (kotlin.math.abs(appTheme.left - vibrations.left) > dp) throw AssertionError("Vibrations starts ${(vibrations.left - appTheme.left) / dp} dp off App theme (App theme $appTheme, Vibrations $vibrations, dp $dp)")
-        scrollTo("reminder-row-1")
-        settle()
-        val name = compose.onNode(hasText("Afternoon"), useUnmergedTree = true).fetchSemanticsNode().boundsInRoot
-        val time = compose.onNode(hasTestTag("reminder-time-1"), useUnmergedTree = true).fetchSemanticsNode().boundsInRoot
+        val name = compose.onNode(hasText("Afternoon"), useUnmergedTree = true).fetchSemanticsNode().let { androidx.compose.ui.geometry.Rect(it.positionInRoot, androidx.compose.ui.geometry.Size(it.size.width.toFloat(), it.size.height.toFloat())) }
+        val time = compose.onNode(hasTestTag("reminder-time-1"), useUnmergedTree = true).fetchSemanticsNode().let { androidx.compose.ui.geometry.Rect(it.positionInRoot, androidx.compose.ui.geometry.Size(it.size.width.toFloat(), it.size.height.toFloat())) }
         if (kotlin.math.abs(name.center.y - time.center.y) > 2 * dp) throw AssertionError("The reminder's time isn't on the same line as its name")
-        scrollTo("weekly-recap-row")
-        settle()
-        val recap = compose.onNode(hasTestTag("weekly-recap-time"), useUnmergedTree = true).fetchSemanticsNode().boundsInRoot
-        val recapSwitch = compose.onNode(hasTestTag("weekly-recap-switch"), useUnmergedTree = true).fetchSemanticsNode().boundsInRoot
+        val recap = compose.onNode(hasTestTag("weekly-recap-time"), useUnmergedTree = true).fetchSemanticsNode().let { androidx.compose.ui.geometry.Rect(it.positionInRoot, androidx.compose.ui.geometry.Size(it.size.width.toFloat(), it.size.height.toFloat())) }
+        val recapSwitch = compose.onNode(hasTestTag("weekly-recap-switch"), useUnmergedTree = true).fetchSemanticsNode().let { androidx.compose.ui.geometry.Rect(it.positionInRoot, androidx.compose.ui.geometry.Size(it.size.width.toFloat(), it.size.height.toFloat())) }
         if (kotlin.math.abs(recap.center.y - recapSwitch.center.y) > 2 * dp) throw AssertionError("The weekly recap time isn't beside its switch")
     }
 
