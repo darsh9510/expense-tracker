@@ -94,7 +94,9 @@ jobs:
         run: |
           # Only the picture tests: everything else (the speed test above all) already ran in "Run the tests",
           # and timing it again while pictures are drawn gave false "too slow" failures.
-          ./gradlew :app:testDebugUnitTest -Proborazzi.test.record=true --tests '*Pictures*' --stacktrace
+          CARD_CHECK=1 ./gradlew :app:testDebugUnitTest -Proborazzi.test.record=true --tests '*Pictures*' --stacktrace | tee pictures.log
+          # Cards whose text isn't evenly placed (Darsh, 23 Dec 2026), listed in the job summary.
+          grep -A12 "CARD CHECK" pictures.log | grep -v "^--$" >> "$GITHUB_STEP_SUMMARY" || true
           mkdir -p out/screens
           cp app/build/outputs/roborazzi/*.png out/screens/ 2>/dev/null || true
           ls out/screens | tee -a "$GITHUB_STEP_SUMMARY"

@@ -203,26 +203,42 @@ private fun PendingSection(name: String, p: com.darsh.expensetracker.feature.spl
                 }
             }
         }
-        // The overall, with Copy for the whole list.
-        Surface(
-            Modifier.fillMaxWidth(),
-            shape = MaterialTheme.shapes.large,
-            color = MaterialTheme.colorScheme.secondaryContainer,
-        ) {
-            Row(Modifier.padding(start = Spacing.md, end = Spacing.xs, top = Spacing.xs, bottom = Spacing.xs), verticalAlignment = Alignment.CenterVertically) {
-                Column(Modifier.weight(1f)) {
-                    list.overall(name, p)?.let {
-                        Text(it, style = MaterialTheme.typography.titleSmall, color = MaterialTheme.colorScheme.onSecondaryContainer, modifier = Modifier.testTag("pending-overall"))
+        // The overall in one line.
+        list.overall(name, p)?.let {
+            Surface(Modifier.fillMaxWidth(), shape = MaterialTheme.shapes.large, color = MaterialTheme.colorScheme.secondaryContainer) {
+                Text(
+                    it,
+                    style = MaterialTheme.typography.titleSmall,
+                    color = MaterialTheme.colorScheme.onSecondaryContainer,
+                    modifier = Modifier.padding(horizontal = Spacing.md, vertical = Spacing.md).testTag("pending-overall"),
+                )
+            }
+        }
+        // The message itself, exactly as Copy pastes it (Darsh, 23 Dec 2026: "not only just a copy button").
+        AppCard(Modifier.fillMaxWidth().testTag("pending-message-card")) {
+            Column(Modifier.padding(start = Spacing.md, end = Spacing.xs, top = Spacing.xs, bottom = Spacing.md)) {
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    Text("Message to send", Modifier.weight(1f), style = MaterialTheme.typography.titleMedium)
+                    androidx.compose.material3.TextButton(
+                        onClick = { clipboard.setText(androidx.compose.ui.text.AnnotatedString(list.copyText(name, p))); copied = true },
+                        modifier = Modifier.testTag("pending-copy"),
+                    ) {
+                        AppIconView(if (copied) AppIcon.Check else AppIcon.Copy, null, size = 18.dp, modifier = Modifier.padding(end = Spacing.xs))
+                        Text(if (copied) "Copied" else "Copy")
                     }
-                    if (copied) Text("Copied. Paste it anywhere.", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSecondaryContainer)
                 }
-                androidx.compose.material3.TextButton(
-                    onClick = { clipboard.setText(androidx.compose.ui.text.AnnotatedString(list.copyText(name, p))); copied = true },
-                    modifier = Modifier.testTag("pending-copy"),
+                Surface(
+                    Modifier.fillMaxWidth().padding(end = Spacing.sm),
+                    shape = MaterialTheme.shapes.medium,
+                    color = MaterialTheme.colorScheme.surfaceVariant,
                 ) {
-                    AppIconView(AppIcon.Copy, null, size = 18.dp, tint = MaterialTheme.colorScheme.onSecondaryContainer, modifier = Modifier.padding(end = Spacing.xs))
-                    Text("Copy", color = MaterialTheme.colorScheme.onSecondaryContainer)
+                    Text(
+                        list.copyText(name, p),
+                        style = MaterialTheme.typography.bodyMedium,
+                        modifier = Modifier.padding(Spacing.md).testTag("pending-message"),
+                    )
                 }
+                if (copied) Text("Copied. Paste it anywhere.", style = MaterialTheme.typography.bodySmall, color = grey, modifier = Modifier.padding(top = Spacing.xs))
             }
         }
     }

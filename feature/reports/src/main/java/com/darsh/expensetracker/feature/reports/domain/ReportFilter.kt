@@ -31,5 +31,34 @@ data class ReportFilter(
         }
     }
 
+    /** How a main category shows in the filter sheet (issue 192): not picked, all of it, or only some subcategories. */
+    enum class Pick { NONE, ALL, SOME }
+
+    fun pickOf(top: String, subs: Collection<String>): Pick = when {
+        top in categories -> Pick.ALL
+        subs.any { it in categories } -> Pick.SOME
+        else -> Pick.NONE
+    }
+
+    /** Tapping a main category: picks all of it, or clears it (and any of its subcategories) when it's picked at all. */
+    fun tapTop(top: String, subs: Collection<String>): ReportFilter =
+        if (pickOf(top, subs) == Pick.NONE) copy(categories = categories + top) else copy(categories = categories - top - subs.toSet())
+
+    /**
+     * Tapping a subcategory narrows its main category: "all of Food" becomes "just Groceries". Untapping the last one
+     * leaves nothing of that category picked.
+     */
+    fun tapSub(top: String, sub: String): ReportFilter =
+        if (sub in categories) copy(categories = categories - sub) else copy(categories = categories - top + sub)
+
+    /** The short line under a section's name: "All", or the picked names. */
+    companion object {
+        fun summary(picked: List<String>, none: String): String = when {
+            picked.isEmpty() -> none
+            picked.size <= 2 -> picked.joinToString(", ")
+            else -> picked.take(2).joinToString(", ") + " and ${picked.size - 2} more"
+        }
+    }
+
     enum class Kind { ACCOUNT, CATEGORY, TAG, PERSON }
 }

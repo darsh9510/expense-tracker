@@ -20,6 +20,7 @@ import com.darsh.expensetracker.core.common.MonthChoice
 import com.darsh.expensetracker.core.designsystem.WheelPicker
 import com.darsh.expensetracker.core.designsystem.WheelFrame
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.rotate
 import androidx.compose.runtime.setValue
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.mutableStateOf
@@ -93,6 +94,8 @@ fun TransactionsScreen(
     val refunds by viewModel.monthRefunds.collectAsStateWithLifecycle()
     val today = LocalDate.now()
     // Tapping Spent or Income shows only those entries (spec 10.4 item 5).
+    // Days folded away on Entries (tap a day to fold it); a new month starts unfolded.
+    var folded by remember(month) { mutableStateOf(setOf<String>()) }
     var filter by rememberSaveable { mutableStateOf<TotalFilter?>(null) }
 
     // See-through like Home (spec 17.10): the list scrolls up behind the month header and the title, and fades out.
@@ -195,20 +198,47 @@ fun TransactionsScreen(
                 }
             }
             EntryList.byDay(shown).forEach { day ->
+                val isFolded = day.date.toString() in folded
                 item(key = "d-${day.date}") {
-                    Row(Modifier.fillMaxWidth().padding(top = Spacing.md, bottom = Spacing.xs), verticalAlignment = Alignment.CenterVertically) {
-                        Text(EntryList.dayLabel(day.date, today), style = MaterialTheme.typography.titleSmall, modifier = Modifier.weight(1f))
-                        if (day.spentPaise > 0) {
-                            Text(
-                                "Spent " + Money.formatList(day.spentPaise),
+                    // Each day is a clear band you can tap to fold its entries away (Darsh, 23 Dec 2026).
+                    Row(
+                        Modifier.fillMaxWidth().padding(top = Spacing.md, bottom = Spacing.xs)
+                            .clip(MaterialTheme.shapes.medium)
+                            .background(MaterialTheme.colorScheme.surfaceContainerHigh)
+                            .clickable(onClickLabel = if (isFolded) "Show this day's entries" else "Fold this day") {
+                                val key = day.date.toString()
+                                folded = if (key in folded) folded - key else folded + key
+                            }
+                            .heightIn(min = 48.dp)
+                            .padding(horizontal = Spacing.md, vertical = Spacing.sm)
+                            .testTag("day-${day.date}"),
+                        verticalAlignment = Alignment.CenterVertically,
+                    ) {
+                        Column(Modifier.weight(1f)) {
+                            Text(EntryList.dayLabel(day.date, today), style = MaterialTheme.typography.titleMedium, fontWeight = androidx.compose.ui.text.font.FontWeight.Bold)
+                            if (isFolded) Text(
+                                "${day.entries.size} ${if (day.entries.size == 1) "entry" else "entries"}",
                                 style = MaterialTheme.typography.labelMedium,
                                 color = MaterialTheme.colorScheme.onSurfaceVariant,
                             )
                         }
+                        if (day.spentPaise > 0) {
+                            Text(
+                                "Spent " + Money.formatList(day.spentPaise),
+                                style = MaterialTheme.typography.labelLarge,
+                                fontWeight = androidx.compose.ui.text.font.FontWeight.SemiBold,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                            )
+                        }
+                        com.darsh.expensetracker.core.designsystem.AppIconView(
+                            com.darsh.expensetracker.core.designsystem.AppIcon.ChevronRight, null, size = 20.dp,
+                            tint = MaterialTheme.colorScheme.onSurfaceVariant,
+                            modifier = Modifier.padding(start = Spacing.sm).rotate(if (isFolded) 90f else 270f),
+                        )
                     }
                 }
                 // New rows fade in and deleted ones fold away (spec 9.6).
-                items(day.entries, key = { it.id }) { e -> Box(Modifier.animateItem()) { EntryRowView(e, onClick = { onOpen(e.id) }) } }
+                if (!isFolded) items(day.entries, key = { it.id }) { e -> Box(Modifier.animateItem()) { EntryRowView(e, onClick = { onOpen(e.id) }) } }
             }
         }
         }

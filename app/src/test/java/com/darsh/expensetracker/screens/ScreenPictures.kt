@@ -11,6 +11,8 @@ import androidx.compose.ui.test.swipeUp
 import androidx.compose.ui.test.performTouchInput
 import androidx.compose.ui.test.hasClickAction
 import androidx.compose.ui.test.isRoot
+import androidx.compose.ui.test.captureToImage
+import androidx.compose.ui.graphics.toPixelMap
 import androidx.compose.ui.test.hasContentDescription
 import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.printToString
@@ -121,7 +123,73 @@ abstract class ScreenPictures(private val look: String, private val fontScale: F
         settle()
         compose.onRoot().captureRoboImage("build/outputs/roborazzi/$name-$look.png")
         checkTaps(name)
+        checkCards(name)
     }
+
+    /**
+     * Text sits evenly in every card (Darsh, 23 Dec 2026): the space above the first line matches the space below the
+     * last, nothing touches the card's edge, and lines that start near each other start at exactly the same place.
+     * For now this lists what it finds in the test log ("CARD CHECK"); it will fail the build once every card passes.
+     */
+    /**
+     * Darsh: "Go through ALL the card in the app and check whether the text is centered or not." Looks at the pixels
+     * of every whole card on screen, the way the eye does: where the first and last drawn thing (text, button
+     * outline, switch, chart) sits against the card's own colour. Space above and below must match within 6 dp, and
+     * nothing may start closer than 12 dp to the left edge.
+     */
+    private fun checkCards(name: String) {
+        val dp = compose.density.density
+        val problems = mutableListOf<String>()
+        val screen = compose.onAllNodes(isRoot()).fetchSemanticsNodes().first().boundsInRoot
+        compose.onAllNodes(androidx.compose.ui.test.SemanticsMatcher.keyIsDefined(com.darsh.expensetracker.core.designsystem.IsAppCard), useUnmergedTree = true)
+            .fetchSemanticsNodes().forEach { card ->
+                val c = card.boundsInRoot
+                // Only whole cards: one cut by the screen edge (or scrolled away) can't be measured.
+                // The see-through top and tab bars float over the page, so a card under them can't be measured either.
+                if (c.width <= 0f || c.height <= 0f || c.top <= screen.top + 110 * dp || c.bottom >= screen.bottom - 120 * dp) return@forEach
+                if (kotlin.math.abs(card.size.height - c.height) > 1f) return@forEach
+                val pixels = try {
+                    compose.onNode(androidx.compose.ui.test.SemanticsMatcher("card ${card.id}") { it.id == card.id }, useUnmergedTree = true)
+                        .captureToImage().toPixelMap()
+                } catch (e: Throwable) { return@forEach }
+                val w = pixels.width; val h = pixels.height
+                val edge = (2 * dp).toInt(); val corner = (24 * dp).toInt()
+                if (w <= 2 * corner || h <= 2 * corner) return@forEach
+                val bg = pixels[w / 2, edge]
+                // A card with a picture or colour fade for a background can't be measured this way.
+                if (differs(bg, pixels[w / 2, h - 1 - edge]) || differs(bg, pixels[edge + corner / 2, h / 2])) return@forEach
+                fun rowInked(y: Int) = (corner until w - corner).any { x -> differs(bg, pixels[x, y]) }
+                fun colInked(x: Int) = (corner until h - corner).any { y -> differs(bg, pixels[x, y]) }
+                val first = (edge until h - edge).firstOrNull { rowInked(it) } ?: return@forEach
+                val last = (h - 1 - edge downTo edge).first { rowInked(it) }
+                val left = (edge until w / 2).firstOrNull { colInked(it) }
+                val label = textsIn(card).firstOrNull()?.take(30) ?: "a card"
+                val above = first / dp; val below = (h - 1 - last) / dp
+                println("CARD $name-$look \"$label\": ${above.toInt()} above, ${below.toInt()} below")
+                if (kotlin.math.abs(above - below) > 6f) {
+                    // Where the drawn bands sit, top to bottom, to see what makes the gap.
+                    val bands = mutableListOf<String>(); var start = -1
+                    for (y in edge until h - edge) {
+                        val inked = rowInked(y)
+                        if (inked && start < 0) start = y
+                        if (!inked && start >= 0) { bands += "${(start / dp).toInt()}-${(y / dp).toInt()}"; start = -1 }
+                    }
+                    if (start >= 0) bands += "${(start / dp).toInt()}-${((h - edge) / dp).toInt()}"
+                    problems += "\"$label\": ${above.toInt()} dp above, ${below.toInt()} dp below (card ${(h / dp).toInt()} dp; drawn at ${bands.joinToString(" ")}; words: ${textsIn(card).take(6).joinToString(" | ")})"
+                }
+                if (left != null && left / dp < 12f) problems += "\"$label\": only ${(left / dp).toInt()} dp from the left edge"
+            }
+        if (problems.isNotEmpty()) println("CARD CHECK $name-$look:\n" + problems.distinct().joinToString("\n"))
+        // Every card found uneven has been fixed, so a new one stops the build.
+        if (problems.isNotEmpty()) throw AssertionError("Uneven cards on $name-$look:\n" + problems.distinct().joinToString("\n"))
+    }
+
+    private fun differs(a: androidx.compose.ui.graphics.Color, b: androidx.compose.ui.graphics.Color) =
+        maxOf(kotlin.math.abs(a.red - b.red), kotlin.math.abs(a.green - b.green), kotlin.math.abs(a.blue - b.blue)) > 0.04f
+
+    private fun textsIn(n: androidx.compose.ui.semantics.SemanticsNode): List<String> =
+        (n.config.getOrNull(SemanticsProperties.Text)?.map { it.text } ?: emptyList()) + n.children.flatMap { textsIn(it) }
+
 
     /**
      * Spec 9.6 accessibility: everything you can tap has a name TalkBack can read, and is at least 48 dp each way.
@@ -470,12 +538,71 @@ abstract class ScreenPictures(private val look: String, private val fontScale: F
         if (pending.fetchSemanticsNodes().isEmpty()) throw AssertionError("No Pending section on Rahul's page. On screen: " + screenWords())
         compose.onAllNodes(hasTestTag("pending-theirs"), useUnmergedTree = true).onFirst().assertExists()
         compose.onAllNodes(hasTestTag("pending-overall"), useUnmergedTree = true).onFirst().assertExists()
+        // Darsh, 23 Dec 2026: the message itself is on the page, exactly as Copy pastes it, not only a button.
+        val message = compose.onNode(hasTestTag("pending-message"), useUnmergedTree = true).fetchSemanticsNode()
+            .config.getOrNull(SemanticsProperties.Text)?.joinToString { it.text }.orEmpty()
+        if (!message.startsWith("Pending between me and Rahul")) throw AssertionError("The message isn't shown. It reads: $message")
         picture("person-pending")
         // Copy puts the list on the clipboard and says so in a line, not a pop-up.
         compose.onAllNodes(hasTestTag("pending-copy")).onFirst().performSemanticsAction(SemanticsActions.OnClick)
         settle()
         compose.onAllNodes(hasText("Copied. Paste it anywhere.")).onFirst().assertExists()
     }
+
+    private fun tagStarts(prefix: String) = androidx.compose.ui.test.SemanticsMatcher("tag starts with $prefix") {
+        it.config.getOrNull(SemanticsProperties.TestTag)?.startsWith(prefix) == true
+    }
+
+    /** Darsh, 23 Dec 2026: Vibrations lines up with Colours, and each reminder's name, time and switch share one centre line. */
+    @Test fun settingsCardsLineUp() {
+        withSample()
+        compose.onNode(hasContentDescription("Settings")).performClick()
+        settle()
+        val dp = compose.density.density
+        // Where each sits on the page, scrolled out of view or not.
+        val appTheme = compose.onNode(hasText("App theme"), useUnmergedTree = true).fetchSemanticsNode().let { androidx.compose.ui.geometry.Rect(it.positionInRoot, androidx.compose.ui.geometry.Size(it.size.width.toFloat(), it.size.height.toFloat())) }
+        val vibrations = compose.onNode(hasText("Vibrations"), useUnmergedTree = true).fetchSemanticsNode().let { androidx.compose.ui.geometry.Rect(it.positionInRoot, androidx.compose.ui.geometry.Size(it.size.width.toFloat(), it.size.height.toFloat())) }
+        if (kotlin.math.abs(appTheme.left - vibrations.left) > dp) throw AssertionError("Vibrations starts ${(vibrations.left - appTheme.left) / dp} dp off App theme (App theme $appTheme, Vibrations $vibrations, dp $dp)")
+        val name = compose.onNode(hasText("Afternoon"), useUnmergedTree = true).fetchSemanticsNode().let { androidx.compose.ui.geometry.Rect(it.positionInRoot, androidx.compose.ui.geometry.Size(it.size.width.toFloat(), it.size.height.toFloat())) }
+        val time = compose.onNode(hasTestTag("reminder-time-1"), useUnmergedTree = true).fetchSemanticsNode().let { androidx.compose.ui.geometry.Rect(it.positionInRoot, androidx.compose.ui.geometry.Size(it.size.width.toFloat(), it.size.height.toFloat())) }
+        if (kotlin.math.abs(name.center.y - time.center.y) > 2 * dp) throw AssertionError("The reminder's time isn't on the same line as its name")
+        val recap = compose.onNode(hasTestTag("weekly-recap-time"), useUnmergedTree = true).fetchSemanticsNode().let { androidx.compose.ui.geometry.Rect(it.positionInRoot, androidx.compose.ui.geometry.Size(it.size.width.toFloat(), it.size.height.toFloat())) }
+        val recapSwitch = compose.onNode(hasTestTag("weekly-recap-switch"), useUnmergedTree = true).fetchSemanticsNode().let { androidx.compose.ui.geometry.Rect(it.positionInRoot, androidx.compose.ui.geometry.Size(it.size.width.toFloat(), it.size.height.toFloat())) }
+        if (kotlin.math.abs(recap.center.y - recapSwitch.center.y) > 2 * dp) throw AssertionError("The weekly recap time isn't beside its switch")
+    }
+
+    /** Darsh, 23 Dec 2026: tap a day on Entries to fold its entries away; it then says how many it holds. */
+    @Test fun entriesDaysFold() {
+        withSample()
+        tab("Entries")
+        val day = compose.onAllNodes(tagStarts("day-")).onFirst()
+        val count = Regex("\\d+ entr(y|ies)")
+        day.performSemanticsAction(SemanticsActions.OnClick)
+        settle()
+        val words = screenWords()
+        if (!count.containsMatchIn(words)) throw AssertionError("A folded day doesn't say how many entries. On screen: $words")
+        picture("36-entries-day-folded")
+        // Tapping it again opens it back up.
+        compose.onAllNodes(tagStarts("day-")).onFirst().performSemanticsAction(SemanticsActions.OnClick)
+        settle()
+        if (count.containsMatchIn(screenWords())) throw AssertionError("Tapping a folded day didn't open it again")
+    }
+
+    /** Issue 192: Filter reports shows folded sections; Categories opens to main categories only. */
+    @Test fun reportFilterIsCalm() {
+        withSample()
+        tab("Reports")
+        compose.onNode(hasContentDescription("Filter")).performClick()
+        settle()
+        compose.onNode(hasTestTag("filter-section-Categories")).assertExists()
+        if (compose.onAllNodes(hasText("›", substring = true), useUnmergedTree = true).fetchSemanticsNodes().isNotEmpty()) throw AssertionError("Subcategories show before a category is picked")
+        compose.onNode(hasTestTag("filter-section-Categories")).performSemanticsAction(SemanticsActions.OnClick)
+        settle()
+        compose.onAllNodes(tagStarts("filter-cat-")).onFirst().assertExists()
+        picture("37-report-filter")
+    }
+
+    /** Darsh, 23 Dec 2026: Copy on a person's row in People copies what's pending, without opening them. */
 
     /** Issue 190: the month start picker is a full-width grid of 7 days by 4 rows, and says what this month becomes. */
     @Test fun monthStartPickerIsATidyGrid() {

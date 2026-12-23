@@ -132,7 +132,9 @@ fun CategoryScreen(
             }
             if (v != null && v.parts.size > 1) {
                 AppCard {
-                    Column(Modifier.padding(Spacing.md), verticalArrangement = Arrangement.spacedBy(Spacing.xs)) {
+                    // Each row is 48 dp tall to tap and already has 10 dp under its bar, so the card's bottom
+                    // padding is smaller to match the space above (Darsh, 23 Dec 2026: cards evenly spaced).
+                    Column(Modifier.padding(start = Spacing.md, end = Spacing.md, top = Spacing.md, bottom = Spacing.sm), verticalArrangement = Arrangement.spacedBy(Spacing.xs)) {
                         Text("Subcategories", style = MaterialTheme.typography.titleSmall)
                         val top = v.parts.maxOf { it.paise }.coerceAtLeast(1)
                         v.parts.forEach { p ->
@@ -140,7 +142,9 @@ fun CategoryScreen(
                             Column(
                                 Modifier.fillMaxWidth().heightIn(min = 48.dp)
                                     .then(if (tappable) Modifier.clickable(onClickLabel = "Show only ${p.name}") { viewModel.setSub(p.name) } else Modifier)
-                                    .padding(vertical = Spacing.xs),
+                                    // 10 dp above and below makes the row 48 dp tall with no empty strip under the bar,
+                                    // at any text size.
+                                    .padding(vertical = 10.dp),
                             ) {
                                 Row {
                                     Text(p.name, style = MaterialTheme.typography.bodyMedium, modifier = Modifier.weight(1f), maxLines = 1)
@@ -187,7 +191,8 @@ fun CategoryScreen(
 private fun SixMonths(bars: List<Pair<YearMonth, Long>>, month: YearMonth, color: androidx.compose.ui.graphics.Color) {
     val top = bars.maxOf { it.second }.coerceAtLeast(1)
     AppCard {
-        Column(Modifier.padding(Spacing.md)) {
+        // The title's line has room above its letters, so the top padding is a little less to look even.
+        Column(Modifier.padding(start = Spacing.md, end = Spacing.md, top = Spacing.md - 6.dp, bottom = Spacing.md)) {
             Text("Last 6 months", style = MaterialTheme.typography.titleSmall)
             Row(
                 Modifier.fillMaxWidth().height(120.dp).padding(top = Spacing.sm)
