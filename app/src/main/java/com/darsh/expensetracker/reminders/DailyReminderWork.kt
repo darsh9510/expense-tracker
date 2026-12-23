@@ -79,6 +79,9 @@ class DailyReminderEngine @Inject constructor(
         val today = LocalDate.now()
         val checked = com.darsh.expensetracker.core.common.CatchUp.decode(settings.getString(Key.CatchUpChecked)) + today
         settings.set(Key.CatchUpChecked, com.darsh.expensetracker.core.common.CatchUp.encode(checked, today))
+        // It counts towards the logging streak too (spec 17.9).
+        val quiet = com.darsh.expensetracker.core.common.Streak.decode(settings.getString(Key.StreakNothingDays)) + today
+        settings.set(Key.StreakNothingDays, com.darsh.expensetracker.core.common.Streak.encode(quiet, today))
     }
 
     companion object {

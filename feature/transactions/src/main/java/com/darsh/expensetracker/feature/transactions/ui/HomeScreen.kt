@@ -135,7 +135,10 @@ fun HomeContent(
                 HomeCard.TOTALS -> TotalsCard(viewModel, o, showIncomeLines, open(onOpenReports))
                 HomeCard.WHERE -> WhereCard(viewModel, o, open(onOpenWhereItWent), onOpenCategory = { id -> open { onOpenCategory(id) }() })
                 HomeCard.ACCOUNTS -> AccountsCard(viewModel, o, open(onOpenAccounts), onOpenAccount = { a -> open { onOpenAccount(a) }() }, canOpen = { !viewModel.editingHome.value })
-                HomeCard.LATEST -> LatestCard(viewModel, o, { id -> if (!viewModel.editingHome.value) onOpenEntry(id) }, open(onSeeAll), open(onAddEntry))
+                HomeCard.LATEST -> {
+                    LatestCard(viewModel, o, { id -> if (!viewModel.editingHome.value) onOpenEntry(id) }, open(onSeeAll), open(onAddEntry))
+                    if (o.showStreak) StreakLine(viewModel)
+                }
                 else -> otherCards[card]?.invoke(o)
             }
         }
@@ -331,7 +334,10 @@ private fun CardFields(card: HomeCard, home: HomeLayout, viewModel: ListViewMode
                 chip("Card bills", o.showCardLines) { save { it.copy(showCardLines = !it.showCardLines) } }
                 chip("Total", o.showAccountsTotal) { save { it.copy(showAccountsTotal = !it.showAccountsTotal) } }
             }
-            HomeCard.LATEST -> HomeOptions.LATEST_COUNTS.forEach { n -> chip("$n entries", o.latestCount == n) { save { it.copy(latestCount = n) } } }
+            HomeCard.LATEST -> {
+                HomeOptions.LATEST_COUNTS.forEach { n -> chip("$n entries", o.latestCount == n) { save { it.copy(latestCount = n) } } }
+                chip("Days in a row", o.showStreak) { save { it.copy(showStreak = !it.showStreak) } }
+            }
             HomeCard.BUDGETS -> {
                 chip("All", !o.budgetsOnlyAlerting) { save { it.copy(budgetsOnlyAlerting = false) } }
                 chip("Past an alert", o.budgetsOnlyAlerting) { save { it.copy(budgetsOnlyAlerting = true) } }
@@ -572,4 +578,17 @@ private fun CatchUpLine(viewModel: ListViewModel, onAddForDay: (String) -> Unit)
             }
         }
     }
+}
+
+/** "12 days in a row" under Latest (spec 17.9). Quiet: no badge, and nothing when a day is missed. */
+@Composable
+private fun StreakLine(viewModel: ListViewModel) {
+    val state by viewModel.streak.collectAsStateWithLifecycle()
+    val line = state?.let { com.darsh.expensetracker.core.common.Streak.line(it) } ?: return
+    Text(
+        line,
+        style = MaterialTheme.typography.bodySmall,
+        color = MaterialTheme.colorScheme.onSurfaceVariant,
+        modifier = Modifier.fillMaxWidth().padding(horizontal = Spacing.xs).testTag("streak"),
+    )
 }
