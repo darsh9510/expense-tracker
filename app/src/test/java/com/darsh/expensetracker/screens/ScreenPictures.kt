@@ -139,7 +139,10 @@ abstract class ScreenPictures(private val look: String, private val fontScale: F
         compose.onAllNodes(androidx.compose.ui.test.SemanticsMatcher.keyIsDefined(com.darsh.expensetracker.core.designsystem.IsAppCard), useUnmergedTree = true)
             .fetchSemanticsNodes().forEach { card ->
                 val c = card.boundsInRoot
-                if (c.width <= 0f || c.height <= 0f) return@forEach
+                // Only whole cards: one cut by the screen edge (or scrolled away) can't be measured.
+                val screen = compose.onAllNodes(isRoot()).fetchSemanticsNodes().first().boundsInRoot
+                if (c.width <= 0f || c.height <= 0f || c.top <= screen.top + 1 || c.bottom >= screen.bottom - 1) return@forEach
+                if (kotlin.math.abs(card.size.height - c.height) > 1f) return@forEach
                 val inside = texts(card).map { it to it.boundsInRoot }.filter { (_, b) -> b.width > 0f && b.height > 0f }
                 if (inside.isEmpty()) return@forEach
                 val label = inside.firstNotNullOfOrNull { (n, _) -> n.config.getOrNull(SemanticsProperties.Text)?.firstOrNull()?.text }?.take(30) ?: "a card"
