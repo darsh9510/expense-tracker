@@ -39,6 +39,11 @@ class PersonViewModel @Inject constructor(people: PeopleRepository, ledger: Ledg
         if (id == null) emptyFlow() else ledger.observeHistory(id)
     }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), emptyList())
 
+    /** What's pending both ways, item by item (spec 18.6). */
+    val pending: StateFlow<com.darsh.expensetracker.feature.splits.domain.Pending?> =
+        history.map { h -> com.darsh.expensetracker.feature.splits.domain.PendingList.between(h.map { it.line }.reversed()) }
+            .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), null)
+
     fun today(): LocalDate = LocalDate.now()
 
     /** This person's chase reminder day, if one is still to come (spec 14.4). */

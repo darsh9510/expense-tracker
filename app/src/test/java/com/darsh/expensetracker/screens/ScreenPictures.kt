@@ -459,6 +459,24 @@ abstract class ScreenPictures(private val look: String, private val fontScale: F
         compose.onAllNodes(hasTestTag("year-review-open")).onFirst().assertExists()
     }
 
+    /** Spec 18.6: a person's page lists what's pending, item by item. */
+    @Test fun personPageListsWhatsPending() {
+        withSample()
+        tab("People")
+        compose.onAllNodes(hasText("Rahul") and hasClickAction()).onFirst().performSemanticsAction(SemanticsActions.OnClick)
+        settle()
+        val pending = compose.onAllNodes(hasTestTag("pending"))
+        repeat(5) { if (pending.fetchSemanticsNodes().isEmpty()) settle() }
+        if (pending.fetchSemanticsNodes().isEmpty()) throw AssertionError("No Pending section on Rahul's page. On screen: " + screenWords())
+        compose.onAllNodes(hasTestTag("pending-theirs"), useUnmergedTree = true).onFirst().assertExists()
+        compose.onAllNodes(hasTestTag("pending-overall"), useUnmergedTree = true).onFirst().assertExists()
+        picture("person-pending")
+        // Copy puts the list on the clipboard and says so in a line, not a pop-up.
+        compose.onAllNodes(hasTestTag("pending-copy")).onFirst().performSemanticsAction(SemanticsActions.OnClick)
+        settle()
+        compose.onAllNodes(hasText("Copied. Paste it anywhere.")).onFirst().assertExists()
+    }
+
     /** Spec 18.1: Settings > Month starts on; Entries then shows the month's dates under its name. */
     @Test fun monthStartsOnPayday() {
         try {

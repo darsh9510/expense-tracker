@@ -4,6 +4,7 @@ import com.darsh.expensetracker.core.designsystem.EntryHold
 
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
@@ -25,12 +26,17 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
+import androidx.compose.material3.Surface
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import androidx.compose.ui.platform.testTag
 import com.darsh.expensetracker.core.common.Money
 import com.darsh.expensetracker.core.designsystem.AppCard
 import com.darsh.expensetracker.core.designsystem.AppIcon
@@ -71,6 +77,7 @@ fun PersonScreen(
     LaunchedEffect(personId) { viewModel.open(personId) }
     val person by viewModel.person.collectAsStateWithLifecycle()
     val history by viewModel.history.collectAsStateWithLifecycle()
+    val pending by viewModel.pending.collectAsStateWithLifecycle()
     val chaseDay by viewModel.chaseDay.collectAsStateWithLifecycle()
     val p = person?.takeIf { it.id == personId }
 
@@ -137,6 +144,10 @@ fun PersonScreen(
                     Text(n, style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.primary, modifier = Modifier.padding(top = Spacing.sm))
                 }
             }
+            // What's pending both ways, item by item (spec 18.6). All settled: nothing.
+            pending?.takeIf { it.balancePaise != 0L && it.balancePaise == p.balancePaise }?.let { pend ->
+                item(key = "pending") { PendingSection(p.name, pend, onOpenEntry) }
+            }
             item(key = "heading") { SectionHeading("History") }
             if (history.isEmpty()) {
                 item(key = "empty") {
@@ -157,6 +168,101 @@ fun PersonScreen(
             }
             item { Spacer(Modifier.size(24.dp)) }
         }
+    }
+}
+
+/**
+ * What's pending both ways (spec 18.6), as a card: each side has a heading with its total, then one row per item with
+ * the date, what it was and the amount still open. The overall sits at the bottom with Copy, which puts the whole
+ * list on the clipboard as text to paste anywhere (Darsh, 23 Dec 2026).
+ */
+@Composable
+private fun PendingSection(name: String, p: com.darsh.expensetracker.feature.splits.domain.Pending, onOpenEntry: (String, String?) -> Unit) {
+    val list = com.darsh.expensetracker.feature.splits.domain.PendingList
+    val grey = MaterialTheme.colorScheme.onSurfaceVariant
+    @Suppress("DEPRECATION") val clipboard = androidx.compose.ui.platform.LocalClipboardManager.current
+    var copied by remember(p) { mutableStateOf(false) }
+    Column(Modifier.fillMaxWidth().padding(top = Spacing.sm).testTag("pending"), verticalArrangement = Arrangement.spacedBy(Spacing.sm)) {
+        SectionHeading("Pending")
+        val onlyAhead = (p.theyOwe + p.youOwe).all { it.line == null }
+        if (!onlyAhead) {
+            listOf(true to p.theyOwe, false to p.youOwe).forEach { (theirs, items) ->
+                if (items.isEmpty()) return@forEach
+                val tint = if (theirs) AppTheme.money.income else AppTheme.money.expense
+                AppCard(Modifier.fillMaxWidth().testTag(if (theirs) "pending-theirs" else "pending-yours")) {
+                    Column(Modifier.padding(vertical = Spacing.sm)) {
+                        Row(Modifier.fillMaxWidth().padding(horizontal = Spacing.md, vertical = Spacing.xs), verticalAlignment = Alignment.CenterVertically) {
+                            Text(if (theirs) list.theyOweHeading(name) else list.youOweHeading(name), Modifier.weight(1f), style = MaterialTheme.typography.titleMedium)
+                            Text(Money.formatList(items.sumOf { it.leftPaise }), style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.SemiBold, color = tint)
+                        }
+                        items.forEachIndexed { index, item ->
+                            if (index > 0) androidx.compose.material3.HorizontalDivider(Modifier.padding(start = 72.dp, end = Spacing.md), color = MaterialTheme.colorScheme.outlineVariant)
+                            PendingRow(item, theirs, tint, onOpenEntry)
+                        }
+                    }
+                }
+            }
+        }
+        // The overall, with Copy for the whole list.
+        Surface(
+            Modifier.fillMaxWidth(),
+            shape = MaterialTheme.shapes.large,
+            color = MaterialTheme.colorScheme.secondaryContainer,
+        ) {
+            Row(Modifier.padding(start = Spacing.md, end = Spacing.xs, top = Spacing.xs, bottom = Spacing.xs), verticalAlignment = Alignment.CenterVertically) {
+                Column(Modifier.weight(1f)) {
+                    list.overall(name, p)?.let {
+                        Text(it, style = MaterialTheme.typography.titleSmall, color = MaterialTheme.colorScheme.onSecondaryContainer, modifier = Modifier.testTag("pending-overall"))
+                    }
+                    if (copied) Text("Copied. Paste it anywhere.", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSecondaryContainer)
+                }
+                androidx.compose.material3.TextButton(
+                    onClick = { clipboard.setText(androidx.compose.ui.text.AnnotatedString(list.copyText(name, p))); copied = true },
+                    modifier = Modifier.testTag("pending-copy"),
+                ) {
+                    AppIconView(AppIcon.Copy, null, size = 18.dp, tint = MaterialTheme.colorScheme.onSecondaryContainer, modifier = Modifier.padding(end = Spacing.xs))
+                    Text("Copy", color = MaterialTheme.colorScheme.onSecondaryContainer)
+                }
+            }
+        }
+    }
+}
+
+/** One pending item: a date chip, what it was with its share and any part paid, and what's still open. */
+@Composable
+private fun PendingRow(item: com.darsh.expensetracker.feature.splits.domain.PendingItem, theirs: Boolean, tint: androidx.compose.ui.graphics.Color, onOpenEntry: (String, String?) -> Unit) {
+    val list = com.darsh.expensetracker.feature.splits.domain.PendingList
+    val grey = MaterialTheme.colorScheme.onSurfaceVariant
+    val id = item.line?.transactionId
+    Row(
+        Modifier.fillMaxWidth()
+            .then(if (id != null) Modifier.clickable(onClickLabel = "Open entry") { onOpenEntry(id, item.line?.entryType) } else Modifier)
+            .heightIn(min = 56.dp)
+            .padding(horizontal = Spacing.md, vertical = Spacing.sm),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        Surface(Modifier.size(44.dp), shape = MaterialTheme.shapes.medium, color = MaterialTheme.colorScheme.surfaceVariant) {
+            Column(horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.Center) {
+                val day = list.itemDay(item)
+                if (day != null) {
+                    Text(day.first, style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.SemiBold)
+                    Text(day.second, style = MaterialTheme.typography.labelSmall, color = grey)
+                } else {
+                    AppIconView(AppIcon.Wallet, null, size = 20.dp, tint = grey)
+                }
+            }
+        }
+        Column(Modifier.weight(1f).padding(start = Spacing.md)) {
+            Text(list.itemTitle(item), style = MaterialTheme.typography.bodyLarge, maxLines = 2, overflow = TextOverflow.Ellipsis)
+            list.itemDetail(item, theirs)?.let { Text(it, style = MaterialTheme.typography.bodySmall, color = grey) }
+        }
+        Text(
+            Money.formatList(item.leftPaise),
+            Modifier.padding(start = Spacing.sm),
+            style = MaterialTheme.typography.bodyLarge,
+            fontWeight = FontWeight.SemiBold,
+            color = tint,
+        )
     }
 }
 
