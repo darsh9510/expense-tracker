@@ -85,6 +85,7 @@ fun BudgetsHomeCard(viewModel: PlanViewModel, onlyAlerting: Boolean, showAmounts
                     color = if (s.leftPaise < 0) levelColor(s.level) else grey,
                 )
                 if (showAmounts) PaceText(s, viewModel.today())
+                if (showAmounts && s.categoryId == null) Budgets.overallShare(month.statuses)?.let { OverallShareLine(it) }
             }
         }
     }

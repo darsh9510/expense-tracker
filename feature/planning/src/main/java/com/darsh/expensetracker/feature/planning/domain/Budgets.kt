@@ -215,6 +215,31 @@ object Budgets {
         return Money.formatList(s.plainPaise) + sign + Money.formatList(carry) + " carried = " + Money.formatList(s.limitPaise)
     }
 
+    /** How much of the overall budget the category budgets take up (spec 18.3). [over] when they add up to more. */
+    data class OverallShare(val text: String, val over: Boolean)
+
+    /**
+     * The line under the overall budget (spec 18.3), from each budget's own amount (before any carry). Null without an
+     * overall budget. "Category budgets: ₹18,000 of ₹25,000 · ₹7,000 for everything else", or, when they add up to more,
+     * "Category budgets add up to ₹27,000, ₹2,000 more than the overall ₹25,000".
+     */
+    fun overallShare(statuses: List<BudgetStatus>): OverallShare? {
+        val overall = statuses.firstOrNull { it.categoryId == null } ?: return null
+        val categories = statuses.filter { it.categoryId != null }
+        if (categories.isEmpty()) return OverallShare("No category budgets yet", over = false)
+        val total = categories.sumOf { it.plainPaise }
+        val all = overall.plainPaise
+        return if (total <= all) {
+            OverallShare("Category budgets: ${Money.formatList(total)} of ${Money.formatList(all)} · ${Money.formatList(all - total)} for everything else", over = false)
+        } else {
+            OverallShare("Category budgets add up to ${Money.formatList(total)}, ${Money.formatList(total - all)} more than the overall ${Money.formatList(all)}", over = true)
+        }
+    }
+
+    /** For the overall budget's form (spec 18.3): "Your category budgets add up to ₹18,000", or null with none. */
+    fun categoriesTotalText(statuses: List<BudgetStatus>): String? =
+        statuses.filter { it.categoryId != null }.takeIf { it.isNotEmpty() }?.let { "Your category budgets add up to ${Money.formatList(it.sumOf { s -> s.plainPaise })}" }
+
     /**
      * "₹120 a day left for 12 days", counting today. Rounded down to the rupee, so you never read more than is there.
      * Over the limit: "₹300 over".
