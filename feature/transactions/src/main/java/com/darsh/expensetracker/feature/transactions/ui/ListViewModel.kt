@@ -111,7 +111,7 @@ class ListViewModel @Inject constructor(
      */
     val runningAhead: StateFlow<com.darsh.expensetracker.feature.transactions.domain.RunningAhead.Ahead?> = run {
         val today = LocalDate.now()
-        com.darsh.expensetracker.core.common.PayMonth.start(com.darsh.expensetracker.core.common.PayMonthval from = .now(today).minusMonths(3)).toString()
+        val from = com.darsh.expensetracker.core.common.PayMonth.start(com.darsh.expensetracker.core.common.PayMonth.now(today).minusMonths(3)).toString()
         val to = today.toString()
         combine(
             entries.observeBetween(from, to), entries.observeRefundsOfExpensesBetween(from, to), entries.observeFirstMonth(),
