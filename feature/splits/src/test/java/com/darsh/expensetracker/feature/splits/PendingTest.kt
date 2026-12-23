@@ -71,3 +71,38 @@ class PendingTest {
         assertEquals("1 Dec · Lunch (Food › Restaurants) · Goa trip · your share ₹300", PendingList.itemText(p.theyOwe.single(), true))
     }
 }
+
+/** Darsh, 23 Dec 2026: the pending list as rows, and as text to copy. */
+class PendingRowsTest {
+    private fun bill(id: String, paise: Long, date: String, what: String, event: String? = null) =
+        HistoryLine(id, paise, LedgerKind.SPLIT, date, "t$id", what, event, "EXPENSE", "Food")
+    private fun settle(id: String, paise: Long, date: String) = HistoryLine(id, paise, LedgerKind.SETTLEMENT, date, "t$id", null, null, "DEBT")
+
+    private val p = PendingList.between(listOf(
+        bill("1", 600_00, "2026-12-04", "Dinner at Toit", event = "Goa trip"), bill("2", -400_00, "2026-12-05", "Movie"), settle("3", -200_00, "2026-12-06"),
+    ))
+
+    @Test fun rowParts() {
+        val item = p.theyOwe.single()
+        assertEquals("Dinner at Toit (Food)", PendingList.itemTitle(item))
+        assertEquals("your share ₹600 · ₹200 paid · Goa trip", PendingList.itemDetail(item, theirSide = true))
+        assertEquals("4" to "Dec", PendingList.itemDay(item))
+    }
+
+    @Test fun copyText() {
+        assertEquals(
+            """
+            Pending between me and Rahul
+
+            Rahul owes you:
+            • 4 Dec · Dinner at Toit (Food) · your share ₹600 · ₹200 paid · Goa trip: ₹400 left
+            Total: ₹400
+
+            You owe Rahul:
+            • 5 Dec · Movie (Food) · their share ₹400: ₹400 left
+            Total: ₹400
+            """.trimIndent(),
+            PendingList.copyText("Rahul", p),
+        )
+    }
+}
