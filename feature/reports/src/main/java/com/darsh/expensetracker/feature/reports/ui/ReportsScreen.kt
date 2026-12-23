@@ -54,6 +54,8 @@ import com.darsh.expensetracker.feature.reports.domain.Change
 import com.darsh.expensetracker.feature.reports.domain.Period
 import com.darsh.expensetracker.feature.reports.domain.PeriodKind
 import com.darsh.expensetracker.feature.reports.domain.ReportMath
+import com.darsh.expensetracker.feature.reports.domain.ReportTab
+import androidx.compose.ui.platform.testTag
 import java.time.Instant
 import java.time.LocalDate
 import java.time.ZoneOffset
@@ -79,6 +81,7 @@ fun ReportsScreen(
     val calendar by viewModel.calendar.collectAsStateWithLifecycle()
     val netWorth by viewModel.netWorth.collectAsStateWithLifecycle()
     val exporting by viewModel.exporting.collectAsStateWithLifecycle()
+    val tab by viewModel.tab.collectAsStateWithLifecycle()
     val context = androidx.compose.ui.platform.LocalContext.current
     val calendarMonth by viewModel.calendarMonth.collectAsStateWithLifecycle()
     var pickingRange by remember { mutableStateOf(false) }
@@ -113,6 +116,10 @@ fun ReportsScreen(
             filtered = !filter.isEmpty,
             onFilter = { filtering = true },
             onCalendar = viewModel::openCalendar,
+            // Export sits by the period now (spec 17.7), with the same two choices.
+            canExport = report?.entries?.isNotEmpty() == true && !exporting,
+            onCsv = { viewModel.exportCsv(context.applicationContext) },
+            onPdf = { viewModel.exportPdf(context.applicationContext) },
         )
         FilterChips(filter, choices, categories, viewModel::toggleFilter, viewModel::clearFilters)
         Column(Modifier.padding(horizontal = Spacing.md).padding(top = Spacing.sm), verticalArrangement = Arrangement.spacedBy(Spacing.md)) {
@@ -126,26 +133,39 @@ fun ReportsScreen(
                     }
                 }
                 HeadlineCard(r.period, r.spent, r.income)
-                CategorySection(
-                    lines = r.lines, slices = r.slices, entries = r.entries, categories = categories,
-                    showIncome = showIncome, openCategory = openCategory,
-                    onShowIncome = viewModel::showIncome, onOpenCategory = viewModel::openCategory, onOpenEntry = onOpenEntry,
-                    onOpenCategoryPage = onOpenCategoryPage,
-                )
-                trend?.let { t ->
-                    TrendSection(
-                        t, categories, spentLines = r.spentLines,
-                        trendCategory = trendCategory, onPickCategory = viewModel::pickTrendCategory, onOpenPeriod = viewModel::open,
-                    )
+                // One thing at a time (spec 17.7): Spending, Trend and Net worth. Tap a tab or swipe the page.
+                ReportTabs(tab, viewModel::setTab)
+                val pager = androidx.compose.foundation.pager.rememberPagerState(initialPage = tab.ordinal) { ReportTab.entries.size }
+                androidx.compose.runtime.LaunchedEffect(tab) { if (pager.currentPage != tab.ordinal) pager.animateScrollToPage(tab.ordinal) }
+                androidx.compose.runtime.LaunchedEffect(pager.settledPage) { viewModel.setTab(ReportTab.at(pager.settledPage)) }
+                androidx.compose.foundation.pager.HorizontalPager(
+                    state = pager,
+                    verticalAlignment = Alignment.Top,
+                    pageSpacing = Spacing.md,
+                    modifier = Modifier.fillMaxWidth().testTag("report-pages"),
+                ) { page ->
+                    Column(Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(Spacing.md)) {
+                        when (ReportTab.at(page)) {
+                            ReportTab.SPENDING -> {
+                                CategorySection(
+                                    lines = r.lines, slices = r.slices, entries = r.entries, categories = categories,
+                                    showIncome = showIncome, openCategory = openCategory,
+                                    onShowIncome = viewModel::showIncome, onOpenCategory = viewModel::openCategory, onOpenEntry = onOpenEntry,
+                                    onOpenCategoryPage = onOpenCategoryPage,
+                                )
+                                TopSpendsSection(r.top, categories, onOpenEntry)
+                            }
+                            ReportTab.TREND -> trend?.let { t ->
+                                TrendSection(
+                                    t, categories, spentLines = r.spentLines,
+                                    trendCategory = trendCategory, onPickCategory = viewModel::pickTrendCategory, onOpenPeriod = viewModel::open,
+                                )
+                                IncomeVsExpenseSection(r.savings, t.savings, r.incomeLines)
+                            } ?: LoadingRows(rows = 3)
+                            ReportTab.NET_WORTH -> netWorth?.let { NetWorthSection(it, filtered = !filter.isEmpty) } ?: LoadingRows(rows = 3)
+                        }
+                    }
                 }
-                TopSpendsSection(r.top, categories, onOpenEntry)
-                trend?.let { t -> IncomeVsExpenseSection(r.savings, t.savings, r.incomeLines) }
-                netWorth?.let { NetWorthSection(it, filtered = !filter.isEmpty) }
-                ExportSection(
-                    enabled = r.entries.isNotEmpty() && !exporting,
-                    onCsv = { viewModel.exportCsv(context.applicationContext) },
-                    onPdf = { viewModel.exportPdf(context.applicationContext) },
-                )
             } ?: LoadingRows(rows = 4)
         }
         Spacer16()
@@ -167,6 +187,9 @@ private fun PeriodBar(
     filtered: Boolean,
     onFilter: () -> Unit,
     onCalendar: () -> Unit,
+    canExport: Boolean = false,
+    onCsv: () -> Unit = {},
+    onPdf: () -> Unit = {},
 ) {
     Column(Modifier.fillMaxWidth().padding(horizontal = Spacing.md, vertical = Spacing.sm)) {
         SingleChoiceSegmentedButtonRow(Modifier.fillMaxWidth()) {
@@ -194,6 +217,17 @@ private fun PeriodBar(
             IconButton(onClick = onCalendar) { AppIconView(AppIcon.Calendar, "Calendar") }
             IconButton(onClick = onFilter) {
                 AppIconView(AppIcon.Filter, if (filtered) "Filters on" else "Filter", tint = if (filtered) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurfaceVariant)
+            }
+            // Export (spec 5.9), moved here from the end of the page (spec 17.7).
+            var exportOpen by remember { mutableStateOf(false) }
+            androidx.compose.foundation.layout.Box {
+                IconButton(onClick = { exportOpen = true }, enabled = canExport, modifier = Modifier.testTag("report-export")) {
+                    AppIconView(AppIcon.Share, "Export")
+                }
+                androidx.compose.material3.DropdownMenu(expanded = exportOpen, onDismissRequest = { exportOpen = false }) {
+                    androidx.compose.material3.DropdownMenuItem(text = { Text("Entries (CSV)") }, onClick = { exportOpen = false; onCsv() })
+                    androidx.compose.material3.DropdownMenuItem(text = { Text("This report (PDF)") }, onClick = { exportOpen = false; onPdf() })
+                }
             }
         }
         if (picking) PeriodWheels(period, today, onPick = { onPick(it); picking = false }, onClose = { picking = false })
@@ -308,3 +342,23 @@ private fun Spacer16() = androidx.compose.foundation.layout.Spacer(Modifier.heig
 
 private fun LocalDate.toMillis(): Long = atStartOfDay(ZoneOffset.UTC).toInstant().toEpochMilli()
 private fun Long.toDate(): LocalDate = Instant.ofEpochMilli(this).atZone(ZoneOffset.UTC).toLocalDate()
+
+/** The three tabs of Reports (spec 17.7). Names stay on one line; the row scrolls sideways with a very large font. */
+@Composable
+private fun ReportTabs(tab: ReportTab, onPick: (ReportTab) -> Unit) {
+    androidx.compose.material3.PrimaryScrollableTabRow(
+        selectedTabIndex = tab.ordinal,
+        edgePadding = 0.dp,
+        containerColor = Color.Transparent,
+        modifier = Modifier.fillMaxWidth().testTag("report-tabs"),
+    ) {
+        ReportTab.entries.forEach { t ->
+            androidx.compose.material3.Tab(
+                selected = tab == t,
+                onClick = { onPick(t) },
+                text = { Text(t.label, maxLines = 1) },
+                modifier = Modifier.testTag("report-tab-${t.name.lowercase()}"),
+            )
+        }
+    }
+}
