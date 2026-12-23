@@ -121,7 +121,13 @@ fun HomeContent(
 
     Column(Modifier.padding(horizontal = Spacing.md), verticalArrangement = Arrangement.spacedBy(Spacing.sm)) {
         Spacer(Modifier.height(LocalTopBarSpace.current))
-        val home = layout ?: return@Column
+        // Grey cards in Home's usual shape until the layout is read (spec 17.5).
+        val home = layout ?: run {
+            com.darsh.expensetracker.core.designsystem.LoadingCard(180.dp)
+            com.darsh.expensetracker.core.designsystem.LoadingCard(96.dp)
+            com.darsh.expensetracker.core.designsystem.LoadingCard(96.dp)
+            return@Column
+        }
         // In the editor, taps on a card do nothing, so moving cards never opens a page by mistake.
         val open: (() -> Unit) -> () -> Unit = { action -> { if (!viewModel.editingHome.value) action() } }
         val draw: @Composable (HomeCard, HomeOptions) -> Unit = { card, o ->

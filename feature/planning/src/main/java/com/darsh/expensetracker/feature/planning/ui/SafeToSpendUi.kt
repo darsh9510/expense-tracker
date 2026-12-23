@@ -66,7 +66,8 @@ fun SafeToSpendCard(
 ) {
     val value by viewModel.safeToSpend.collectAsStateWithLifecycle()
     val picked by viewModel.safePicked.collectAsStateWithLifecycle()
-    val s = value ?: return
+    // A grey block the size of the card while it loads (spec 17.5).
+    val s = value ?: run { com.darsh.expensetracker.core.designsystem.LoadingCard(180.dp); return }
     var open by remember { mutableStateOf(false) }
     val look = AppTheme.look
     // All accounts, or only the ones picked in the sheet (spec 15.1).
