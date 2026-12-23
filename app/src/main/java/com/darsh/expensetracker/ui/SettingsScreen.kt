@@ -97,7 +97,7 @@ fun SettingsScreen(
         val look by viewModel.themeLook.collectAsStateWithLifecycle()
         AppCard {
             Column(Modifier.padding(Spacing.md)) {
-                Text("Colours", style = MaterialTheme.typography.bodyLarge)
+                Text("App theme", style = MaterialTheme.typography.titleMedium)
                 Text("Dark is the app's main look.", style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
                 SingleChoiceSegmentedButtonRow(Modifier.fillMaxWidth().padding(top = Spacing.sm)) {
                     ThemeChoice.all.forEachIndexed { i, c ->
@@ -109,7 +109,7 @@ fun SettingsScreen(
                         )
                     }
                 }
-                Text("Colour", style = MaterialTheme.typography.bodyLarge, modifier = Modifier.padding(top = Spacing.md))
+                Text("Colour theme", style = MaterialTheme.typography.titleMedium, modifier = Modifier.padding(top = Spacing.md))
                 val accent by viewModel.themeAccent.collectAsStateWithLifecycle()
                 val dark = MaterialTheme.colorScheme.background.luminance() < 0.5f
                 // From your wallpaper (spec 17.6), first, on Android 12 and later.
@@ -163,7 +163,7 @@ fun SettingsScreen(
                     }
                 }
                 // D-36, D-58: the home screen icon.
-                Text("App icon", style = MaterialTheme.typography.bodyLarge, modifier = Modifier.padding(top = Spacing.md))
+                Text("App icon", style = MaterialTheme.typography.titleMedium, modifier = Modifier.padding(top = Spacing.md))
                 val context = LocalContext.current
                 var icon by remember { mutableStateOf(LauncherIcon.current(context)) }
                 Row(Modifier.fillMaxWidth().padding(top = Spacing.sm), horizontalArrangement = Arrangement.spacedBy(Spacing.md)) {

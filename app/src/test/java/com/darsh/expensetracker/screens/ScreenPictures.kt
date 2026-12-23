@@ -517,9 +517,9 @@ abstract class ScreenPictures(private val look: String, private val fontScale: F
         compose.onNode(hasContentDescription("Settings")).performClick()
         settle()
         val dp = compose.density.density
-        val colours = compose.onNode(hasText("Colours"), useUnmergedTree = true).fetchSemanticsNode().boundsInRoot
+        val appTheme = compose.onNode(hasText("App theme"), useUnmergedTree = true).fetchSemanticsNode().boundsInRoot
         val vibrations = compose.onNode(hasText("Vibrations"), useUnmergedTree = true).fetchSemanticsNode().boundsInRoot
-        if (kotlin.math.abs(colours.left - vibrations.left) > dp) throw AssertionError("Vibrations starts ${(vibrations.left - colours.left) / dp} dp off Colours")
+        if (kotlin.math.abs(appTheme.left - vibrations.left) > dp) throw AssertionError("Vibrations starts ${(vibrations.left - appTheme.left) / dp} dp off App theme")
         val name = compose.onNode(hasText("Afternoon"), useUnmergedTree = true).fetchSemanticsNode().boundsInRoot
         val time = compose.onNode(hasTestTag("reminder-time-1"), useUnmergedTree = true).fetchSemanticsNode().boundsInRoot
         if (kotlin.math.abs(name.center.y - time.center.y) > 2 * dp) throw AssertionError("The reminder's time isn't on the same line as its name")
