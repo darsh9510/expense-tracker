@@ -434,7 +434,7 @@ abstract class ScreenPictures(private val look: String, private val fontScale: F
             compose.runOnUiThread { compose.activity.onBackPressedDispatcher.onBackPressed() }
             settle()
             tab("Entries")
-            val dates = compose.onAllNodes(hasTestTag("month-dates"))
+            val dates = compose.onAllNodes(hasTestTag("month-dates"), useUnmergedTree = true)
             repeat(5) { if (dates.fetchSemanticsNodes().isEmpty()) settle() }
             if (dates.fetchSemanticsNodes().isEmpty()) throw AssertionError("No month dates on Entries. On screen: " + screenWords())
             val month = com.darsh.expensetracker.core.common.PayMonth.now(java.time.LocalDate.now(), 25)
