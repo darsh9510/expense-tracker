@@ -120,7 +120,8 @@ fun PlanScreen(
             }
         }
         items(sorted, key = { it.categoryId ?: BudgetRepository.ALL }) { s ->
-            BudgetCard(s, month.categories.firstOrNull { it.id == s.categoryId }, viewModel, onClick = { onOpenBudget(s.categoryId) })
+            BudgetCard(s, month.categories.firstOrNull { it.id == s.categoryId }, viewModel, onClick = { onOpenBudget(s.categoryId) },
+                share = if (s.categoryId == null) Budgets.overallShare(month.statuses) else null)
         }
         item {
             val hasOverall = month.statuses.any { it.categoryId == null }
@@ -180,7 +181,7 @@ fun PlanScreen(
 }
 
 @Composable
-private fun BudgetCard(s: BudgetStatus, category: ReportCategoryRow?, viewModel: PlanViewModel, onClick: () -> Unit) {
+private fun BudgetCard(s: BudgetStatus, category: ReportCategoryRow?, viewModel: PlanViewModel, onClick: () -> Unit, share: Budgets.OverallShare? = null) {
     val name = category?.name ?: BudgetRepository.ALL_NAME
     val color = levelColor(s.level)
     AppCard(Modifier.fillMaxWidth().clickable(onClick = onClick)) {
@@ -198,6 +199,7 @@ private fun BudgetCard(s: BudgetStatus, category: ReportCategoryRow?, viewModel:
                 style = MaterialTheme.typography.bodyLarge,
             )
             BudgetBar(s, viewModel.today())
+            share?.let { OverallShareLine(it) }
             PaceText(s, viewModel.today())
             CarryText(s)
             Text(
@@ -208,6 +210,18 @@ private fun BudgetCard(s: BudgetStatus, category: ReportCategoryRow?, viewModel:
             Text(Budgets.pointsText(s.alertPoints), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
         }
     }
+}
+
+/** Under the overall budget (spec 18.3): how much the category budgets take up, with an arrow when they add up to more. */
+@Composable
+internal fun OverallShareLine(share: Budgets.OverallShare) {
+    com.darsh.expensetracker.core.designsystem.ChangeLine(
+        share.text,
+        if (share.over) com.darsh.expensetracker.core.common.Arrows.Dir.UP else com.darsh.expensetracker.core.common.Arrows.Dir.NONE,
+        MaterialTheme.typography.bodySmall,
+        modifier = Modifier.testTag("overall-share"),
+        color = if (share.over) com.darsh.expensetracker.core.designsystem.AppTheme.money.expense else MaterialTheme.colorScheme.onSurfaceVariant,
+    )
 }
 
 /**
@@ -247,6 +261,10 @@ private fun BudgetDialog(form: BudgetForm, month: BudgetMonth, viewModel: PlanVi
                     verticalArrangement = Arrangement.spacedBy(Spacing.sm),
                 ) {
                     BigAmountField(form.amountText, viewModel::setAmount, Modifier.padding(vertical = Spacing.lg), label = "Monthly limit")
+                    // The overall budget: what the category budgets add up to, to pick a matching number (spec 18.3).
+                    if (form.categoryId == null && picked) Budgets.categoriesTotalText(month.statuses)?.let {
+                        Text(it, style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.fillMaxWidth(), textAlign = TextAlign.Center)
+                    }
                     form.error?.let { Text(it, color = MaterialTheme.colorScheme.error, style = MaterialTheme.typography.bodyMedium, modifier = Modifier.fillMaxWidth(), textAlign = TextAlign.Center) }
                     AppCard {
                         val chosen = choices.firstOrNull { it.id == form.categoryId }?.takeIf { picked }
