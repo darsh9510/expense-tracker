@@ -75,6 +75,44 @@ object PendingList {
         return "${LocalDate.parse(l.date).format(DAY)} · $described · $what$paid"
     }
 
+    /** The row's main line: "Dinner at Toit (Food › Restaurants)", "Loan · Bike repair", or "Paid ahead". */
+    fun itemTitle(item: PendingItem): String = item.line?.let { Reminder.describe(it) } ?: "Paid ahead"
+
+    /** The row's small line: "your share ₹600 · ₹200 paid · Goa trip", "borrowed ₹2,000". Null for paid ahead. */
+    fun itemDetail(item: PendingItem, theirSide: Boolean): String? {
+        val l = item.line ?: return null
+        val what = if (l.kind == LedgerKind.LOAN) (if (theirSide) "lent " else "borrowed ") else (if (theirSide) "your share " else "their share ")
+        return listOfNotNull(
+            what + Money.formatList(item.owedPaise),
+            item.paidPaise.takeIf { it > 0 }?.let { "${Money.formatList(it)} paid" },
+            l.eventName,
+        ).joinToString(" · ")
+    }
+
+    /** The row's date as day and short month, "4" and "Dec". Null for paid ahead. */
+    fun itemDay(item: PendingItem): Pair<String, String>? = item.line?.let { LocalDate.parse(it.date) }?.let {
+        it.dayOfMonth.toString() to it.format(DateTimeFormatter.ofPattern("MMM"))
+    }
+
+    /**
+     * The whole list as text to copy and paste (Darsh, 23 Dec 2026):
+     * "Pending between me and Rahul", each side with its items and total, then the overall.
+     */
+    fun copyText(name: String, p: Pending): String = buildString {
+        append("Pending between me and $name\n")
+        listOf(true to p.theyOwe, false to p.youOwe).forEach { (theirs, items) ->
+            if (items.isEmpty()) return@forEach
+            append("\n").append(if (theirs) theyOweHeading(name) else youOweHeading(name)).append(":\n")
+            items.forEach { i ->
+                val head = itemDay(i)?.let { (d, m) -> "$d $m · " }.orEmpty()
+                val detail = itemDetail(i, theirs)?.let { " · $it" }.orEmpty()
+                append("• ").append(head).append(itemTitle(i)).append(detail).append(": ").append(Money.formatList(i.leftPaise)).append(" left\n")
+            }
+            append("Total: ").append(Money.formatList(items.sumOf { it.leftPaise })).append('\n')
+        }
+        overall(name, p)?.let { append("\n").append(it).append('\n') }
+    }.trimEnd()
+
     fun theyOweHeading(name: String): String = "$name owes you"
 
     fun youOweHeading(name: String): String = "You owe $name"
