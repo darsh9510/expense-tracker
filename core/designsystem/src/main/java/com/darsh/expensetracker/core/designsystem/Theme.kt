@@ -65,17 +65,27 @@ fun ExpenseTrackerTheme(
     choice: String = ThemeChoice.DARK,
     darkTheme: Boolean = ThemeChoice.isDark(choice, isSystemInDarkTheme()),
     accent: Accent = Accent.OCEAN,
+    /** Settings > Look > Colour > From your wallpaper (spec 17.6). Ignored before Android 12. */
+    wallpaper: Boolean = false,
     /** Settings > Look > Vibrations (spec 12.1). */
     haptics: Boolean = true,
     content: @Composable () -> Unit,
 ) {
+    val context = androidx.compose.ui.platform.LocalContext.current
+    val fromWallpaper = wallpaper && Wallpaper.offered(android.os.Build.VERSION.SDK_INT)
+    val scheme = when {
+        fromWallpaper && android.os.Build.VERSION.SDK_INT >= Wallpaper.FIRST_SDK ->
+            if (darkTheme) androidx.compose.material3.dynamicDarkColorScheme(context) else androidx.compose.material3.dynamicLightColorScheme(context)
+        darkTheme -> darkColors(accent)
+        else -> lightColors(accent)
+    }
     CompositionLocalProvider(
         LocalMoneyColors provides if (darkTheme) DarkMoneyColors else LightMoneyColors,
-        LocalLookColors provides lookColors(accent, darkTheme),
+        LocalLookColors provides if (fromWallpaper) wallpaperLook(scheme, darkTheme) else lookColors(accent, darkTheme),
         LocalHaptics provides rememberHaptics(haptics),
     ) {
         MaterialTheme(
-            colorScheme = if (darkTheme) darkColors(accent) else lightColors(accent),
+            colorScheme = scheme,
             typography = AppTypography,
             shapes = AppShapes,
             content = content,
