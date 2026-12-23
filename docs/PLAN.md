@@ -112,7 +112,7 @@ Each numbered feature in a release goes through these steps on its own. A releas
 | v1.5 | Faster to add | Safe to spend for the accounts you choose, type one line to add, more icon shortcuts, a Quick Settings tile, a "saved twice?" check, swipe an entry (D-75). |
 | v1.6 | Statement upload | On hold (D-82): add entries from a bank statement file. Kept on its own branches for later. |
 | v1.7 | Calmer screens | Sheets for every Home card, numbers that count up, arrows with colours, kinder wording, steady loading, wallpaper colours, Reports in tabs, clearer empty pages, a logging streak, a see-through top on Entries (D-75, D-82). |
-| v1.8 | Plan the year | Month starts on payday, yearly costs saved monthly, one overall budget, bank charges, GST, your year in review (D-75, D-82). |
+| v1.8 | Plan the year | Month starts on payday, yearly costs saved monthly, one overall budget, bank charges, your year in review (D-75, D-82, D-86). |
 | v1.9 | Partner mode | Share chosen accounts and budgets with one other person (D-75, D-82). |
 
 ---
@@ -823,6 +823,21 @@ Build choices are in D-84.
 - [ ] Earlier phone checks still hold on the v1.7 APK.
 
 ---
+
+
+## v1.8 Plan the year
+
+**Goal:** part 3 of the ideas Darsh picked on 13 and 14 Dec 2026 (D-75): plan beyond this month. Specs in `specs/v1.8/` (18.1 to 18.7). No database change. GST on purchases was dropped by Darsh (D-86).
+
+| # | Feature | Outcome |
+|---|---|---|
+| 18.1 | Month starts on payday | Pick the day your month starts; every "this month" follows it |
+| 18.2 | Yearly costs, saved monthly | Yearly subscriptions spread over 12 months on Plan and in Safe to spend |
+| 18.3 | One monthly budget over all | The overall budget shows how much the category budgets take up |
+| 18.4 | Bank charges | A Bank charge tag and its total in Reports |
+| 18.5 | Your year in review | Swipeable pages for the year, from Reports and Home in January |
+| 18.6 | What's pending with a person | A person's page lists what they owe you and what you owe them, item by item |
+| 18.7 | Docs and release | Every doc matches the app; release v1.8 |
 
 ## Done when, checked again
 
