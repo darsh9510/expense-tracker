@@ -246,6 +246,7 @@ private fun WorkedOut(s: SafeToSpend) {
         if (s.bills.isEmpty()) item { Line("Bills still to come this month", 0, minus = true) }
         items(s.bills.size) { i -> val b = s.bills[i]; Line(b.name + " · " + b.date.format(DAY_MONTH), b.amountPaise, minus = true) }
         item { Line("Goal plans not yet set aside", s.goalsPaise, minus = true) }
+        if (s.yearlyPaise > 0) item { Line("Put aside for yearly costs", s.yearlyPaise, minus = true) }
         item { HorizontalDivider() }
         item {
             Row {

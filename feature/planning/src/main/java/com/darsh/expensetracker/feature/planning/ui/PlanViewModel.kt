@@ -80,6 +80,7 @@ class PlanViewModel @Inject constructor(
     upcomingRepo: UpcomingRepository,
     taxRepo: TaxRepository,
     private val settings: com.darsh.expensetracker.core.database.SettingsStore,
+    yearlyRepo: com.darsh.expensetracker.feature.planning.data.YearlyCostRepository,
 ) : ViewModel() {
     /** This month, which may start on payday (spec 18.1). */
     private val month: YearMonth get() = com.darsh.expensetracker.core.common.PayMonth.now()
@@ -93,9 +94,15 @@ class PlanViewModel @Inject constructor(
     /** Safe to spend on Home (spec 6.3), worked out from the same upcoming list. */
     val safeToSpend: StateFlow<SafeToSpend?> = combine(
         budgets.observeSpendAccounts(), upcomingRepo.observe(), com.darsh.expensetracker.core.common.PayMonth.day.flatMapLatest { goalRepo.observeGoals(month) },
-    ) { accounts, upcoming, goals ->
-        Planner.safeToSpend(LocalDate.now(), accounts, upcoming, goals.sumOf { Goals.planLeftThisMonth(it) })
+        yearlyRepo.observe(),
+    ) { accounts, upcoming, goals, yearly ->
+        val today = LocalDate.now()
+        Planner.safeToSpend(today, accounts, upcoming, goals.sumOf { Goals.planLeftThisMonth(it) }, com.darsh.expensetracker.feature.planning.domain.YearlyCosts.putAsideThisMonth(yearly, today))
     }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), null)
+
+    /** Yearly costs, spread over the year (spec 18.2). */
+    val yearlyCosts: StateFlow<List<com.darsh.expensetracker.feature.planning.domain.YearlyCost>> =
+        yearlyRepo.observe().stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), emptyList())
 
     /** The accounts Safe to spend counts, the same on Home and Entries (spec 15.1). Empty = All accounts. */
     val safePicked: StateFlow<Set<String>> = settings.observeString(com.darsh.expensetracker.core.database.SettingsStore.Key.SafeToSpendAccounts)

@@ -157,8 +157,10 @@ fun SubscriptionEditScreen(
     /** Whether the app may show notifications, and a way to ask (spec 4.5). */
     notificationsAllowed: Boolean = true,
     onAllowNotifications: () -> Unit = {},
+    /** A new yearly cost (spec 18.2): the Yearly cycle is already chosen. */
+    yearly: Boolean = false,
 ) {
-    LaunchedEffect(subscriptionId) { if (subscriptionId == null) viewModel.startNew() else viewModel.startEdit(subscriptionId) }
+    LaunchedEffect(subscriptionId) { if (subscriptionId == null) viewModel.startNew(yearly) else viewModel.startEdit(subscriptionId) }
     val form by viewModel.form.collectAsStateWithLifecycle()
     val message by viewModel.message.collectAsStateWithLifecycle()
     val accounts by viewModel.accounts.collectAsStateWithLifecycle()

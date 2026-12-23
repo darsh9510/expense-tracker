@@ -26,9 +26,11 @@ data class SafeToSpend(
     val daysLeft: Int,
     /** Each cash, bank and UPI account on its own (Darsh, 13 Dec 2026, D-70). */
     val accounts: List<AccountSafe> = emptyList(),
+    /** Put aside this month for yearly costs (spec 18.2). */
+    val yearlyPaise: Long = 0,
 ) {
     val billsPaise: Long get() = bills.sumOf { it.amountPaise }
-    val totalPaise: Long get() = moneyPaise - cardOwedPaise - billsPaise - goalsPaise
+    val totalPaise: Long get() = moneyPaise - cardOwedPaise - billsPaise - goalsPaise - yearlyPaise
 
     /**
      * What no one account carries: owed on cards, goal plans, and bills with no account or paid by card. With the
@@ -63,9 +65,9 @@ object Planner {
     /**
      * Safe to spend (spec 6.3) = cash, bank and UPI money that counts in net worth − everything owed on cards
      * − bills still to come this month (subscriptions, SIPs, recurring expenses; card payments are already in what's
-     * owed) − goal plans not yet set aside this month.
+     * owed) − goal plans not yet set aside this month − this month's share of yearly costs (spec 18.2).
      */
-    fun safeToSpend(today: LocalDate, accounts: List<SpendAccount>, upcoming: List<Upcoming>, goalPlansLeftPaise: Long): SafeToSpend {
+    fun safeToSpend(today: LocalDate, accounts: List<SpendAccount>, upcoming: List<Upcoming>, goalPlansLeftPaise: Long, yearlyPaise: Long = 0): SafeToSpend {
         val live = accounts.filter { it.included }
         val money = live.filter { it.type == "CASH" || it.type == "BANK" || it.type == "UPI_WALLET" }.sumOf { it.balancePaise }
         val owed = live.filter { it.type == "CREDIT_CARD" && it.balancePaise < 0 }.sumOf { -it.balancePaise }
@@ -76,7 +78,7 @@ object Planner {
         val each = live.filter { it.type == "CASH" || it.type == "BANK" || it.type == "UPI_WALLET" }.map { a ->
             AccountSafe(a.id, a.name, a.balancePaise, bills.filter { it.accountId == a.id }.sumOf { it.amountPaise })
         }.sortedByDescending { it.totalPaise }
-        return SafeToSpend(money, owed, sorted(bills), goalPlansLeftPaise, daysLeft, each)
+        return SafeToSpend(money, owed, sorted(bills), goalPlansLeftPaise, daysLeft, each, yearlyPaise)
     }
 
     /** "₹25,351 safe to spend" and "₹938 a day for 27 days", or "₹3,200 over". */

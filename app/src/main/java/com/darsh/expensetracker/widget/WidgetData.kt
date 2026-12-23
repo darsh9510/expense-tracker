@@ -26,6 +26,7 @@ class WidgetData @Inject constructor(
     private val settings: SettingsStore,
     private val templates: com.darsh.expensetracker.feature.transactions.data.TemplateRepository,
     private val quickAdd: com.darsh.expensetracker.feature.transactions.data.TemplateQuickAdd,
+    private val yearly: com.darsh.expensetracker.feature.planning.data.YearlyCostRepository,
 ) {
     suspend fun load(today: LocalDate = LocalDate.now()): WidgetNumbers {
         // The widget can run before the app has read the month start day (spec 18.1).
@@ -37,6 +38,7 @@ class WidgetData @Inject constructor(
             Planner.safeToSpend(
                 today, spend, upcoming.list(today),
                 goals.observeGoals(month).first().sumOf { Goals.planLeftThisMonth(it) },
+                com.darsh.expensetracker.feature.planning.domain.YearlyCosts.putAsideThisMonth(yearly.observe().first(), today),
             ).totalPaise
         }.getOrNull()
         return WidgetNumbers.of(

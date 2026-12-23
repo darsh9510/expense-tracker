@@ -64,10 +64,11 @@ class SubscriptionsViewModel @Inject constructor(private val repo: SubscriptionR
         subcategoryId = DEFAULT_SUBCATEGORY,
     )
 
-    fun startNew() {
+    /** A new subscription; [yearly] chooses the Yearly cycle and its 2-day reminder, for a yearly cost (spec 18.2). */
+    fun startNew(yearly: Boolean = false) {
         _editingId.value = null
         _message.value = null
-        _form.value = blank()
+        _form.value = blank().let { if (yearly) it.copy(cycle = BillingCycle.YEARLY, remindDays = 2) else it }
     }
 
     fun startEdit(id: String) {
