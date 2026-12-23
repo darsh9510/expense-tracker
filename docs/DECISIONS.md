@@ -9,6 +9,22 @@ Every important decision, newest first. Each entry says what was decided, why, a
 
 ---
 
+## D-92: v1.9 build choices
+**Date:** 23 December 2026 · **Status:** Active
+
+**Decision:** Choices made while building Partner mode:
+- Inviting (19.1) and choosing what to share (19.2) are on one page, Settings › Partner, so they shipped as one pull request.
+- A budget is shared by its category (or `all` for the overall budget), so a ticked budget stays shared from month to month.
+- On your partner's page an account's entries are shown in place, a month at a time with arrows and a sideways swipe. Entries don't open a summary page (spec 10.2), because the row already shows everything shared (title, date, note, amount) and there's nothing to edit.
+- A ticked change reaches your partner after your next sync, which runs soon after any change.
+- Before `0005_partner.sql` is run, Settings › Partner says so in a line instead of failing.
+
+**Why:** simplest way to meet the specs without new screens to maintain.
+
+**Affects:** `feature/sync` (`PartnerRepository`, `PartnerSettingsScreen`, `PartnerPageScreen`), `app/partner/AppPartnerSource`.
+
+---
+
 ## D-91: v1.9 specs approved; no two-phone test
 **Date:** 23 December 2026 · **Status:** Active
 

@@ -866,6 +866,23 @@ Build choices are in D-88.
 | 19.3 | Your partner's page | See what they share, from the People tab, without it mixing into your own numbers |
 | 19.4 | Docs and release | Every doc matches the app; release v1.9 |
 
+Build choices are in D-92. Darsh won't test with a second phone for now (D-91), so the phone checks below stay open until he does.
+
+### Done when
+- [ ] Every v1.9 spec's checks pass on CI. Darsh has run `0005_partner.sql` in Supabase.
+- [ ] Darsh has tried it with a second phone (later, D-91).
+- [ ] The docs match the app (spec 19.4).
+
+### Your phone, on the v1.9 test APK (two phones, two Google accounts)
+
+- [ ] Supabase › SQL Editor: run `supabase/migrations/0005_partner.sql` once.
+- [ ] Phone A: Settings › Partner › Invite a partner. A 6-letter code appears with Copy and Share.
+- [ ] Phone B (signed in with another Google account): Settings › Partner › I have a code, type it, Link. Both phones say "Linked with … since …".
+- [ ] Phone A: tick one account and the overall budget. Sync (Settings › Cloud sync › Sync now).
+- [ ] Phone B: People shows "… shares 1 account and 1 budget" at the top. Open it: the balance, This month and the budget match phone A. Tap the account for its entries. Nothing can be changed.
+- [ ] Phone B offline: the page still opens, with "Offline. Showing what … shared at …".
+- [ ] Either phone: Stop sharing. The row on People goes away.
+
 ## Done when, checked again
 
 Every earlier *Done when* line (v0.2 to v0.9), sorted into what an automatic test checks on every change and what needs your phone. The automatic ones are ticked in their release above.
@@ -941,6 +958,9 @@ Every earlier *Done when* line (v0.2 to v0.9), sorted into what an automatic tes
 | v1.8 | Bank charges | `BankChargeTest`, `BankChargesTest` |
 | v1.8 | Year in review | `YearReviewTest`, screen test "year in review opens from reports" and **your phone** (the January line) |
 | v1.8 | Pending with a person | `PendingTest`, screen test "person page lists what's pending" |
+| v1.9 | Invite a partner by code | `PartnerRulesTest`, `CloudSchemaTest.partnerTablesArePrivate` and **your phone** (two phones) |
+| v1.9 | Only what you tick is shared, never people | `PartnerRulesTest`, `PartnerJsonTest` and **your phone** |
+| v1.9 | Your partner's page, read-only and kept apart | `PartnerRulesTest` and **your phone** |
 | v0.9 | Fast with ten years of data | `SpeedTest` |
 
 **Your phone, once on the v1.1 APK:** a recurring entry appears on its day without opening the app; Copy on a WhatsApp reminder; billed and unbilled against a real card statement; a reminder after restarting the phone; a PDF export looks clean; a fund's NAV matches a fund app; the widget and quick add from the home screen.

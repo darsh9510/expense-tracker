@@ -570,6 +570,17 @@ Added in v1.8, with no new table or column (still version 5):
 
 Bank charges (spec 18.4) use an ordinary tag called "Bank charge" in `tags` and `transaction_tags`.
 
+Added in v1.9, with no new table or column (still version 5):
+
+| Setting | Scope | Default | Meaning |
+|---|---|---|---|
+| `partner_shares` | `SYNCED` | empty | What your partner can see (spec 19.2), as `a=<account ids>;b=<budget keys>;notes=0`. A budget key is its category id, or `all` for the overall budget. |
+| `partner_my_name` | `SYNCED` | empty | The name your partner sees. Empty means the part of your email before the @. |
+| `partner_link` | `DEVICE` | empty | Who you're linked with: their cloud id, name and when, as `id|name|millis`. A copy of the cloud's `partners` row. |
+| `partner_invite` | `DEVICE` | empty | Your open invite code and when it stops working. |
+
+Your partner's shared copy is kept in the app's private file `partner_view.json`, never in a table (spec 19.3).
+
 | Column | Type | Meaning |
 |---|---|---|
 | `key` | text | The setting's name. Unique. |
@@ -663,6 +674,13 @@ The key of every cloud table is `user_id` + `id`, so two accounts can both have 
 **No foreign keys** in the cloud, so rows can arrive in any order. The phone checks links as before.
 
 Every cloud table also gets an index on `user_id` + `server_updated_at`, which is what sync uses to ask "what changed since last time?". Using Supabase's clock means a wrong phone clock can't make sync miss a change.
+
+**Cloud-only tables (v1.9, Partner mode).** Two tables exist only in the cloud and never sync (`CloudTables.CLOUD_ONLY_TABLES`):
+
+| Table | What it holds | Who can see it |
+|---|---|---|
+| `partners` | One row per link: `owner_id`, `owner_name`, the invite `code` and `code_expires_at` (24 hours), `partner_id`, `partner_name`, `linked_at`, `ended_at` | Only the two people in it, read-only. Changed only by the functions `create_partner_code`, `link_partner` and `end_partner` |
+| `partner_snapshots` | `owner_id`, `body` (the shared copy as JSON), `updated_at` | Written by its owner; read by the person linked to them |
 
 The cloud tables are written in `supabase/migrations/0001_cloud_tables.sql` (v0.7) and run once in Supabase's SQL editor (`docs/CLOUD-SETUP.md`). Each later phone database change adds a numbered cloud migration too: the test `CloudSchemaTest` fails the build if a phone table or column is missing from the cloud files.
 

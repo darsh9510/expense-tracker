@@ -71,6 +71,7 @@ This file is the reference for the app's functional requirements. Requirements w
 - **WhatsApp reminder:** a message with a breakdown of what is owed.
 - **Remind me to chase:** on someone who owes you, a reminder in 3, 7 or 14 days (or a day you pick). On the day, a notification with WhatsApp and Later.
 - **Share an event:** one message for the group with the total, each bill, everyone's share and who owes whom, to paste in the group chat.
+- **Partner mode:** link with one person (such as your partner) by a 6-letter code from Settings › Partner. You tick which accounts and budgets they can see; notes stay private unless you switch them on, and people and loans are never shared. They see your shared accounts, this month's spending and your shared budgets on a page opened from their People tab, but can't change anything. Their numbers never count in your own totals, reports, backup or AI. Either of you can stop sharing at any time.
 
 ## 5. Income
 
