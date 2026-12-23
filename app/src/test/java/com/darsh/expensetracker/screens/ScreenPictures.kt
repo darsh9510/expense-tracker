@@ -186,7 +186,7 @@ abstract class ScreenPictures(private val look: String, private val fontScale: F
     }
 
     private fun differs(a: androidx.compose.ui.graphics.Color, b: androidx.compose.ui.graphics.Color) =
-        maxOf(kotlin.math.abs(a.red - b.red), kotlin.math.abs(a.green - b.green), kotlin.math.abs(a.blue - b.blue)) > 0.09f
+        maxOf(kotlin.math.abs(a.red - b.red), kotlin.math.abs(a.green - b.green), kotlin.math.abs(a.blue - b.blue)) > 0.04f
 
     private fun textsIn(n: androidx.compose.ui.semantics.SemanticsNode): List<String> =
         (n.config.getOrNull(SemanticsProperties.Text)?.map { it.text } ?: emptyList()) + n.children.flatMap { textsIn(it) }
