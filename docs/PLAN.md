@@ -855,6 +855,17 @@ Build choices are in D-88.
 - [ ] People > someone who owes you and whom you owe: the Pending section lists both sides item by item, and the overall matches the headline. Tap an item to open its entry.
 - [ ] Earlier phone checks still hold on the v1.8 APK.
 
+## v1.9 Partner mode
+
+**Goal:** idea N12 (D-75): share the accounts and budgets you choose with one other person, who sees them in their own app. Specs in `specs/v1.9/` (19.1 to 19.4). The phone's database stays at version 5; the cloud gets `supabase/migrations/0005_partner.sql`, which Darsh runs once.
+
+| # | Feature | Outcome |
+|---|---|---|
+| 19.1 | Invite a partner | Link with one person by a 6-letter code; either can stop sharing |
+| 19.2 | Choose what to share | Tick the accounts and budgets they can see; notes stay private unless you switch them on |
+| 19.3 | Your partner's page | See what they share, from the People tab, without it mixing into your own numbers |
+| 19.4 | Docs and release | Every doc matches the app; release v1.9 |
+
 ## Done when, checked again
 
 Every earlier *Done when* line (v0.2 to v0.9), sorted into what an automatic test checks on every change and what needs your phone. The automatic ones are ticked in their release above.
