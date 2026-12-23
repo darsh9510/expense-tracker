@@ -9,6 +9,17 @@ Every important decision, newest first. Each entry says what was decided, why, a
 
 ---
 
+## D-86: v1.8 specs approved, without GST
+**Date:** 23 December 2026 · **Status:** Active
+
+**Decision:** Darsh approved the v1.8 "Plan the year" specs: 18.1 month starts on payday, 18.2 yearly costs saved monthly, 18.3 one monthly budget over all, 18.4 bank charges, 18.5 your year in review, 18.6 docs and release. He dropped GST on purchases (idea N11), so v1.8 needs no database change.
+
+**Why:** Darsh, 23 December 2026: "All except the gst one".
+
+**Affects:** specs 18.1 to 18.6, the Backlog.
+
+---
+
 ## D-85: Entries' month header hides while scrolling
 **Date:** 22 December 2026 · **Status:** Active
 
