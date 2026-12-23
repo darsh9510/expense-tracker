@@ -1,5 +1,6 @@
 package com.darsh.expensetracker.feature.splits.ui
 
+import kotlinx.coroutines.flow.first
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.darsh.expensetracker.feature.splits.data.PeopleRepository
@@ -16,7 +17,18 @@ import javax.inject.Inject
 
 /** The People tab and the add / edit person screen (spec 3.1). */
 @HiltViewModel
-class PeopleViewModel @Inject constructor(private val repository: PeopleRepository) : ViewModel() {
+class PeopleViewModel @Inject constructor(
+    private val repository: PeopleRepository,
+    private val ledger: com.darsh.expensetracker.feature.splits.data.LedgerRepository,
+) : ViewModel() {
+
+    /** The "what's pending" message for one person, the same one their page copies (spec 18.6, People tab copy). */
+    suspend fun pendingText(p: PersonItem): String {
+        val history = ledger.observeHistory(p.id).first()
+        val pending = com.darsh.expensetracker.feature.splits.domain.PendingList.between(history.map { it.line }.reversed())
+        return com.darsh.expensetracker.feature.splits.domain.PendingList.copyText(p.name, pending)
+    }
+
 
     /** Everyone, archived included, with balances. */
     val people: StateFlow<List<PersonItem>> =

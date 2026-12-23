@@ -31,6 +31,9 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
+import androidx.compose.runtime.remember
+import androidx.compose.ui.platform.testTag
+import kotlinx.coroutines.launch
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -63,6 +66,11 @@ fun PeopleContent(
     var filter by rememberSaveable { mutableStateOf<People.Filter?>(null) }
     val active = People.ordered(everyone)
     val archived = everyone.filter { it.isArchived }.sortedBy { it.name.lowercase() }
+    // Copy on a person's row puts their "what's pending" message on the clipboard; the row then says so.
+    @Suppress("DEPRECATION") val clipboard = androidx.compose.ui.platform.LocalClipboardManager.current
+    val scope = androidx.compose.runtime.rememberCoroutineScope()
+    var copied by remember { mutableStateOf<String?>(null) }
+    androidx.compose.runtime.LaunchedEffect(copied) { if (copied != null) { kotlinx.coroutines.delay(2_500); copied = null } }
 
     if (everyone.isEmpty()) {
         Column(Modifier.fillMaxSize().padding(top = LocalTopBarSpace.current, bottom = LocalBottomBarSpace.current).padding(horizontal = Spacing.md)) {
@@ -85,6 +93,8 @@ fun PeopleContent(
             onFilter = { tapped -> filter = People.Filter.toggle(filter, tapped) },
             onToggleArchived = { showArchived = !showArchived },
             onOpen = onOpen,
+            onCopy = { p -> scope.launch { clipboard.setText(androidx.compose.ui.text.AnnotatedString(viewModel.pendingText(p))); copied = p.id } },
+            copied = copied,
         )
     }
 }
@@ -124,6 +134,8 @@ private fun androidx.compose.foundation.lazy.LazyListScope.peopleItems(
     onFilter: (People.Filter) -> Unit,
     onToggleArchived: () -> Unit,
     onOpen: (String) -> Unit,
+    onCopy: (PersonItem) -> Unit = {},
+    copied: String? = null,
 ) {
     item(key = "totals") {
         val (owedToYou, youOwe) = People.totals(active)
@@ -146,7 +158,7 @@ private fun androidx.compose.foundation.lazy.LazyListScope.peopleItems(
         }
     }
     val shown = People.filtered(active, filter)
-    items(shown, key = { it.id }) { p -> Box(Modifier.animateItem()) { PersonRow(p, onClick = { onOpen(p.id) }) } }
+    items(shown, key = { it.id }) { p -> Box(Modifier.animateItem()) { PersonRow(p, onClick = { onOpen(p.id) }, onCopy = { onCopy(p) }, copied = copied == p.id) } }
     if (filter != null && shown.isEmpty()) {
         item(key = "none") {
             Text(
@@ -188,7 +200,7 @@ private fun Total(label: String, paise: Long, color: Color, chosen: Boolean, mod
 
 /** One person: a round initial, their name, and "Owes you ₹400" in green or "You owe ₹300" in red. */
 @Composable
-fun PersonRow(p: PersonItem, onClick: () -> Unit, dimmed: Boolean = false) {
+fun PersonRow(p: PersonItem, onClick: () -> Unit, dimmed: Boolean = false, onCopy: (() -> Unit)? = null, copied: Boolean = false) {
     Row(
         modifier = Modifier.fillMaxWidth()
             .clip(MaterialTheme.shapes.medium)
@@ -210,7 +222,7 @@ fun PersonRow(p: PersonItem, onClick: () -> Unit, dimmed: Boolean = false) {
             p.phone?.let { Text(it, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant) }
         }
         Text(
-            People.balanceText(p),
+            if (copied) "Copied" else People.balanceText(p),
             style = MaterialTheme.typography.bodyMedium,
             fontWeight = if (p.balancePaise == 0L) FontWeight.Normal else FontWeight.SemiBold,
             color = when {
@@ -218,7 +230,14 @@ fun PersonRow(p: PersonItem, onClick: () -> Unit, dimmed: Boolean = false) {
                 p.balancePaise < 0 -> AppTheme.money.expense
                 else -> MaterialTheme.colorScheme.onSurfaceVariant
             },
+            modifier = if (copied) Modifier.testTag("person-copied-${p.id}") else Modifier,
         )
+        // Copy the pending message without opening the person (only when something is pending).
+        if (onCopy != null && p.balancePaise != 0L) {
+            androidx.compose.material3.IconButton(onClick = onCopy, modifier = Modifier.testTag("person-copy-${p.id}")) {
+                AppIconView(if (copied) AppIcon.Check else AppIcon.Copy, "Copy what's pending with ${p.name}", size = 20.dp, tint = MaterialTheme.colorScheme.onSurfaceVariant)
+            }
+        }
     }
 }
 

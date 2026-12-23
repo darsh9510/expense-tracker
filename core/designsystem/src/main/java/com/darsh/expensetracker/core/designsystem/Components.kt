@@ -62,10 +62,13 @@ fun SecondaryButton(text: String, onClick: () -> Unit, modifier: Modifier = Modi
     OutlinedButton(onClick = onClick, modifier = modifier.heightIn(min = 52.dp), enabled = enabled) { Text(text, style = MaterialTheme.typography.titleSmall) }
 }
 
+/** Marks every [AppCard] for the screen tests' card check (text evenly placed inside each card). */
+val IsAppCard = androidx.compose.ui.semantics.SemanticsPropertyKey<Boolean>("IsAppCard")
+
 @Composable
 fun AppCard(modifier: Modifier = Modifier, content: @Composable ColumnScope.() -> Unit) {
     Card(
-        modifier = modifier.fillMaxWidth(),
+        modifier = modifier.fillMaxWidth().semantics { this[IsAppCard] = true },
         shape = MaterialTheme.shapes.large,
         colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceContainer),
         border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.6f)),

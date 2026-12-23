@@ -5,6 +5,8 @@ import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.foundation.selection.toggleable
 import androidx.compose.foundation.layout.requiredSize
 import androidx.compose.foundation.layout.aspectRatio
+import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.heightIn
 import com.darsh.expensetracker.core.designsystem.PrimaryButton
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.platform.LocalContext
@@ -203,13 +205,16 @@ fun SettingsScreen(
             }
             // Spec 12.1: small vibrations, on by default.
             val haptics by viewModel.haptics.collectAsStateWithLifecycle()
-            SwitchRow(
-                title = "Vibrations",
-                description = "A light tick when you save, turn a wheel or move a card.",
-                checked = haptics,
-                enabled = true,
-                onCheckedChange = viewModel::setHaptics,
-            )
+            // Lined up with Colours and App icon above it (they sit 16 dp in; the row adds 8 dp of its own).
+            Box(Modifier.padding(start = Spacing.sm, end = Spacing.sm, bottom = Spacing.sm).testTag("vibrations-row")) {
+                SwitchRow(
+                    title = "Vibrations",
+                    description = "A light tick when you save, turn a wheel or move a card.",
+                    checked = haptics,
+                    enabled = true,
+                    onCheckedChange = viewModel::setHaptics,
+                )
+            }
         }
 
         // Accounts, Templates, Recurring, Subscriptions, Income and Investments moved to the top of Plan (spec 12.6).
@@ -670,13 +675,14 @@ private fun DailyRemindersCard(viewModel: AppViewModel, notificationsAllowed: Bo
             modifier = Modifier.padding(Spacing.sm),
         )
         slots.forEach { s ->
-            Row(modifier = Modifier.fillMaxWidth().padding(horizontal = Spacing.sm, vertical = Spacing.xs), verticalAlignment = Alignment.CenterVertically) {
-                Column(Modifier.weight(1f)) {
-                    Text(s.name, style = MaterialTheme.typography.bodyLarge)
-                    TextButton(onClick = { editing = s }, contentPadding = androidx.compose.foundation.layout.PaddingValues(0.dp)) {
-                        Text(com.darsh.expensetracker.core.common.ClockStyle.time(s.time))
-                    }
-                }
+            // One line each: the name, its time and the switch, all on the same centre line (Darsh, 23 Dec 2026).
+            Row(
+                modifier = Modifier.fillMaxWidth().heightIn(min = 56.dp).padding(horizontal = Spacing.sm).testTag("reminder-row-${s.number}"),
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                Text(s.name, style = MaterialTheme.typography.bodyLarge, modifier = Modifier.weight(1f))
+                TimePill(com.darsh.expensetracker.core.common.ClockStyle.time(s.time), "Change the ${s.name} time", "reminder-time-${s.number}") { editing = s }
+                Spacer(Modifier.width(Spacing.sm))
                 androidx.compose.material3.Switch(
                     modifier = Modifier.semantics { contentDescription = "${s.name} reminder" },
                     checked = s.enabled,
@@ -713,6 +719,24 @@ private fun DailyRemindersCard(viewModel: AppViewModel, notificationsAllowed: Bo
     }
 }
 
+/** A time you can tap to change, as a soft rounded pill beside its switch, 48 dp tall to be easy to tap. */
+@Composable
+private fun TimePill(text: String, label: String, tag: String, onClick: () -> Unit) {
+    Box(
+        Modifier.heightIn(min = 48.dp).clip(MaterialTheme.shapes.extraLarge)
+            .clickable(onClickLabel = label, onClick = onClick).testTag(tag),
+        contentAlignment = Alignment.Center,
+    ) {
+        Text(
+            text,
+            style = MaterialTheme.typography.labelLarge,
+            color = MaterialTheme.colorScheme.onSecondaryContainer,
+            modifier = Modifier.clip(MaterialTheme.shapes.extraLarge).background(MaterialTheme.colorScheme.secondaryContainer)
+                .padding(horizontal = 12.dp, vertical = 6.dp),
+        )
+    }
+}
+
 /** Settings > Reminders > Weekly recap (spec 13.6): a calm Sunday evening summary of the week. */
 @Composable
 private fun WeeklyRecapCard(viewModel: AppViewModel, notificationsAllowed: Boolean, onAllowNotifications: () -> Unit) {
@@ -725,22 +749,20 @@ private fun WeeklyRecapCard(viewModel: AppViewModel, notificationsAllowed: Boole
     var editing by remember { mutableStateOf(false) }
     Spacer(Modifier.height(Spacing.sm))
     SettingsGroup {
-        Row(modifier = Modifier.fillMaxWidth().padding(horizontal = Spacing.sm, vertical = Spacing.xs), verticalAlignment = Alignment.CenterVertically) {
-            Column(Modifier.weight(1f)) {
+        Row(
+            modifier = Modifier.fillMaxWidth().padding(horizontal = Spacing.sm, vertical = Spacing.sm).testTag("weekly-recap-row"),
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            Column(Modifier.weight(1f).padding(end = Spacing.sm)) {
                 Text("Weekly recap", style = MaterialTheme.typography.bodyLarge)
                 Text(
                     "Sunday evening: what you spent this week and how it compares.",
                     style = MaterialTheme.typography.bodySmall,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                 )
-                TextButton(
-                    onClick = { editing = true },
-                    contentPadding = androidx.compose.foundation.layout.PaddingValues(0.dp),
-                    modifier = Modifier.testTag("weekly-recap-time"),
-                ) {
-                    Text("Sundays at " + com.darsh.expensetracker.core.common.ClockStyle.time(time))
-                }
             }
+            TimePill("Sun " + com.darsh.expensetracker.core.common.ClockStyle.time(time), "Change the weekly recap time", "weekly-recap-time") { editing = true }
+            Spacer(Modifier.width(Spacing.sm))
             androidx.compose.material3.Switch(
                 modifier = Modifier.semantics { contentDescription = "Weekly recap" }.testTag("weekly-recap-switch"),
                 checked = on,

@@ -326,5 +326,8 @@ class ReportsViewModel @Inject constructor(
 
     fun toggleFilter(kind: ReportFilter.Kind, id: String) { _filter.value = _filter.value.toggle(kind, id) }
 
+    /** The filter sheet's category picks (issue 192). */
+    fun setFilter(f: ReportFilter) { _filter.value = f }
+
     fun clearFilters() { _filter.value = ReportFilter() }
 }

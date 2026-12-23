@@ -9,6 +9,23 @@ Every important decision, newest first. Each entry says what was decided, why, a
 
 ---
 
+## D-93: Calmer screens after v1.9 (issues 190 and 192)
+**Date:** 23 December 2026 · **Status:** Active
+
+**Decision:** From Darsh's feedback on v1.9:
+- Month starts on is a bottom sheet with the days as a full-width 7 × 4 grid and a "This month runs … to …" line (v1.9.1).
+- Filter reports folds into four rows (Accounts, Categories, Tags, People), each saying what's picked. Categories shows only main categories; picking one shows its subcategories under "Only part of Food?", and picking one of those narrows it.
+- People: each person who owes or is owed has a Copy button on their row, which copies the same "what's pending" message as their page. The row says "Copied" for a moment instead of a pop-up.
+- Settings: Vibrations lines up with the rest of its card; each reminder's name, time and switch sit on one line, the time as a soft pill.
+- Entries: each day is a bold band; tap it to fold that day's entries (it then says how many). A new month starts unfolded.
+- Screen tests now check every card for text that isn't evenly placed (CARD CHECK).
+
+**Why:** Darsh found these screens cluttered or off-centre.
+
+**Affects:** `FilterSheet`, `PeopleScreen`, `SettingsScreen`, `TransactionsScreen`, `ScreenPictures`.
+
+---
+
 ## D-92: v1.9 build choices
 **Date:** 23 December 2026 · **Status:** Active
 

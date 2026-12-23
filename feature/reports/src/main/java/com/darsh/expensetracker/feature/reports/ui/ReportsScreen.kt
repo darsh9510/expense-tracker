@@ -177,7 +177,7 @@ fun ReportsScreen(
         Spacer16()
     }
 
-    if (filtering) FilterSheet(filter, choices, categories, viewModel::toggleFilter, viewModel::clearFilters, onDismiss = { filtering = false })
+    if (filtering) FilterSheet(filter, choices, categories, viewModel::toggleFilter, viewModel::setFilter, viewModel::clearFilters, onDismiss = { filtering = false })
     if (pickingRange) RangeDialog(period, onDismiss = { pickingRange = false }, onPick = { s, e -> viewModel.pickRange(s, e).also { if (it == null) pickingRange = false } })
 }
 
