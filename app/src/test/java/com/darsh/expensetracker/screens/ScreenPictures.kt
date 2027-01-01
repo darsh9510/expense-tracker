@@ -108,6 +108,14 @@ abstract class ScreenPictures(private val look: String, private val fontScale: F
         }
     }
 
+    /** Settles until the page with [tag] is up: an entry opens in two steps, each waiting for the database. */
+    private fun waitFor(tag: String) {
+        val node = compose.onAllNodes(hasTestTag(tag))
+        settle()
+        repeat(6) { if (node.fetchSemanticsNodes().isEmpty()) settle() }
+        if (node.fetchSemanticsNodes().isEmpty()) throw AssertionError("No $tag. On screen: " + screenWords())
+    }
+
     private fun withSample() {
         runBlocking {
             categories.ensureStarterSet()
@@ -583,9 +591,9 @@ abstract class ScreenPictures(private val look: String, private val fontScale: F
         val row = compose.onAllNodes(hasText("For rent", substring = true) and hasClickAction())
         repeat(5) { if (row.fetchSemanticsNodes().isEmpty()) settle() }
         row.onFirst().performSemanticsAction(SemanticsActions.OnClick)
-        settle()
+        waitFor("summary-edit")
         compose.onNode(hasTestTag("summary-edit")).performSemanticsAction(SemanticsActions.OnClick)
-        settle()
+        waitFor("send-back-switch")
         compose.onNode(hasTestTag("send-back-switch")).performSemanticsAction(SemanticsActions.OnClick)
         settle()
         picture("41-send-back-switch")
