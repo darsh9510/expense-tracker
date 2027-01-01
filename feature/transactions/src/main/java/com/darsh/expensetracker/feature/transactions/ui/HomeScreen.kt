@@ -37,6 +37,7 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.darsh.expensetracker.core.common.Money
+import com.darsh.expensetracker.core.common.SendBack
 import com.darsh.expensetracker.core.designsystem.AppCard
 import com.darsh.expensetracker.core.designsystem.HomeSheet
 import com.darsh.expensetracker.core.designsystem.SummaryCard
@@ -118,6 +119,8 @@ fun HomeContent(
     afterLatest: @Composable () -> Unit = {},
     /** Send back (spec 21.2): opens the transfer the other way round. */
     onSendBack: (String) -> Unit = {},
+    /** Opens every transfer, to mark earlier ones (spec 21.2). */
+    onMarkTransfers: () -> Unit = {},
 ) {
     val layout by viewModel.homeLayout.collectAsStateWithLifecycle()
     val editing by viewModel.editingHome.collectAsStateWithLifecycle()
@@ -139,7 +142,7 @@ fun HomeContent(
                 HomeCard.TOTALS -> TotalsCard(viewModel, o, showIncomeLines, open(onOpenReports))
                 HomeCard.WHERE -> WhereCard(viewModel, o, open(onOpenWhereItWent), onOpenCategory = { id -> open { onOpenCategory(id) }() })
                 HomeCard.ACCOUNTS -> AccountsCard(viewModel, o, open(onOpenAccounts), onOpenAccount = { a -> open { onOpenAccount(a) }() }, canOpen = { !viewModel.editingHome.value })
-                HomeCard.SEND_BACK -> SendBackCard(viewModel, editing, onOpenEntry, onSendBack)
+                HomeCard.SEND_BACK -> SendBackCard(viewModel, editing, onOpenEntry, onSendBack, onMarkTransfers)
                 HomeCard.LATEST -> {
                     LatestCard(viewModel, o, { id -> if (!viewModel.editingHome.value) onOpenEntry(id) }, open(onSeeAll), open(onAddEntry))
                     if (o.showStreak) StreakLine(viewModel)
@@ -492,7 +495,7 @@ private fun AccountsCard(viewModel: ListViewModel, o: HomeOptions, onOpenAccount
  * In the editor with nothing marked, a line says when the card shows.
  */
 @Composable
-private fun SendBackCard(viewModel: ListViewModel, editing: Boolean, onOpenEntry: (String) -> Unit, onSendBack: (String) -> Unit) {
+private fun SendBackCard(viewModel: ListViewModel, editing: Boolean, onOpenEntry: (String) -> Unit, onSendBack: (String) -> Unit, onMarkTransfers: () -> Unit) {
     val all by viewModel.toSendBack.collectAsStateWithLifecycle()
     val grey = MaterialTheme.colorScheme.onSurfaceVariant
     var open by remember { mutableStateOf(false) }
@@ -501,15 +504,17 @@ private fun SendBackCard(viewModel: ListViewModel, editing: Boolean, onOpenEntry
             modifier = Modifier.padding(Spacing.sm))
         return
     }
-    val count = com.darsh.expensetracker.core.common.HomeLines.count(all.size, "transfer", "transfers")
+    val count = SendBack.countText(all.size, all.count { it.planned })
+    val moved = all.filterNot { it.planned }
     SummaryCard(
         title = HomeCard.SEND_BACK.title,
-        main = Money.formatList(com.darsh.expensetracker.core.designsystem.rememberCountUp(all.sumOf { it.leftPaise })),
-        line = count,
+        // Planned transfers stay out of the total until their date (spec 21.1). With only those, the count is the main line.
+        main = if (moved.isEmpty()) count else Money.formatList(com.darsh.expensetracker.core.designsystem.rememberCountUp(moved.sumOf { it.leftPaise })),
+        line = count.takeIf { moved.isNotEmpty() },
         tag = "home-send-back",
         onOpen = { if (!editing) open = true },
     )
-    if (open) HomeSheet(title = HomeCard.SEND_BACK.title, tag = "send-back-sheet", onClose = { open = false }, seeAll = null, subtitle = "$count, from every month") {
+    if (open) HomeSheet(title = HomeCard.SEND_BACK.title, tag = "send-back-sheet", onClose = { open = false }, seeAll = "Mark more transfers", onSeeAll = onMarkTransfers, subtitle = "$count, from every month") {
         all.forEach { t ->
             // The sheet closes first, so Back lands on Home.
             Row(
@@ -521,7 +526,7 @@ private fun SendBackCard(viewModel: ListViewModel, editing: Boolean, onOpenEntry
                     // The way it has to go back.
                     Text("${t.toName} to ${t.fromName}", style = MaterialTheme.typography.bodyLarge)
                     Text(
-                        listOfNotNull(java.time.LocalDate.parse(t.date).format(SEND_BACK_DAY), t.note).joinToString(" · "),
+                        listOfNotNull(SendBack.dayText(java.time.LocalDate.parse(t.date).format(SEND_BACK_DAY), t.planned), t.note).joinToString(" · "),
                         style = MaterialTheme.typography.bodySmall, color = grey, maxLines = 1, overflow = TextOverflow.Ellipsis,
                     )
                 }
@@ -529,7 +534,7 @@ private fun SendBackCard(viewModel: ListViewModel, editing: Boolean, onOpenEntry
                     Text(Money.formatList(t.leftPaise), style = MaterialTheme.typography.titleSmall)
                     if (t.leftPaise != t.amountPaise) Text("of " + Money.formatList(t.amountPaise), style = MaterialTheme.typography.bodySmall, color = grey)
                 }
-                TextButton(onClick = { open = false; onSendBack(t.id) }, modifier = Modifier.testTag("send-back-now-${t.id}")) { Text("Send back") }
+                if (!t.planned) TextButton(onClick = { open = false; onSendBack(t.id) }, modifier = Modifier.testTag("send-back-now-${t.id}")) { Text("Send back") }
             }
         }
     }

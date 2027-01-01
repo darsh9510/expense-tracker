@@ -89,6 +89,41 @@ class SendBackTransfersTest {
         assertEquals(1, repo.observeMonth(YearMonth.of(2026, 11)).first().size)
     }
 
+    /** Darsh, 1 January 2027: entries made before this feature have to be easy to find and mark. */
+    @Test fun earlierTransfersAreListedAndMarkedInOneTap() = runTest {
+        val september = save(transfer("10000", "2026-09-03", marked = false))
+        val january = save(transfer("2500", "2027-01-05", marked = false))
+        suspend fun toMark() = repo.observeTransfersToMark { today }.first()
+        assertEquals(listOf(january to false, september to false), toMark().map { it.id to it.marked })
+
+        repo.markToSendBack(september, true)
+        repo.markToSendBack(september, true)
+        assertEquals(listOf(september), list().map { it.id })
+        assertTrue(repo.load(september)!!.sendBackLater)
+        // A return isn't a transfer to mark, and lowers what its own transfer has left.
+        sendBack(september, "4000")
+        assertEquals(listOf(january to null, september to 6_000_00L), toMark().map { it.id to it.leftPaise })
+
+        repo.markToSendBack(september, false)
+        assertTrue(list().isEmpty())
+        repo.markToSendBack(september, true)
+        assertEquals(listOf(6_000_00L), left())
+        repo.moveToTrash(september)
+        assertEquals(listOf(january), toMark().map { it.id })
+    }
+
+    /** Darsh's own case: a transfer dated a month ahead has to be reachable and markable now. */
+    @Test fun aTransferDatedAheadIsListedAsPlannedUntilItsDate() = runTest {
+        val ahead = save(transfer("10000", "2027-02-01", marked = false))
+        val now = save(transfer("2500", "2027-01-05"))
+        assertEquals(listOf(ahead to true, now to false), repo.observeTransfersToMark { today }.first().map { it.id to it.planned })
+        repo.markToSendBack(ahead, true)
+        assertEquals(listOf(now to false, ahead to true), list().map { it.id to it.planned })
+        val onItsDate = repo.observeToSendBack { LocalDate.of(2027, 2, 1) }.first()
+        assertTrue(onItsDate.none { it.planned })
+        assertEquals(12_500_00L, onItsDate.sumOf { it.leftPaise })
+    }
+
     @Test fun partLeavesTheRestAndTheRestEndsIt() = runTest {
         val id = save(transfer("10000", "2026-11-20"))
         sendBack(id, "4000")

@@ -52,6 +52,7 @@ import com.darsh.expensetracker.core.designsystem.PrimaryButton
 import com.darsh.expensetracker.core.designsystem.SecondaryButton
 import com.darsh.expensetracker.core.designsystem.SectionHeading
 import com.darsh.expensetracker.core.designsystem.Spacing
+import com.darsh.expensetracker.feature.transactions.domain.EntryForm
 import com.darsh.expensetracker.feature.transactions.domain.EntrySummaries
 import com.darsh.expensetracker.feature.transactions.domain.EntrySummary
 import com.darsh.expensetracker.feature.transactions.domain.EntryType
@@ -188,7 +189,8 @@ private fun Summary(
                         if (left > 0) SendBack.rowText(left) else "All sent back",
                         style = MaterialTheme.typography.titleSmall, modifier = Modifier.weight(1f).padding(end = Spacing.sm),
                     )
-                    if (left > 0) TextButton(onClick = { onSendBack(s.id) }) { Text("Send back") }
+                    // A planned transfer has nothing to send back until its date (spec 21.1).
+                    if (left > 0 && !EntryForm.isUpcoming(s.date, java.time.LocalDate.now().toString())) TextButton(onClick = { onSendBack(s.id) }) { Text("Send back") }
                 }
             }
         }

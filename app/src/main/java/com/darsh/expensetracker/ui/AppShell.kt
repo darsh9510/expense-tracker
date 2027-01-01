@@ -381,7 +381,10 @@ fun AppShell(viewModel: AppViewModel) {
                 // Tapping an account opens its page (spec 13.1); a card keeps its card page.
                 onEdit = { id -> route = "$ROUTE_ACCOUNT:$id" },
                 onOpenCard = { id -> route = "$ROUTE_CARD:$id" },
+                onTransfersToSendBack = { route = ROUTE_MARK_TRANSFERS },
             )
+            // Every transfer, to mark the ones to send back (spec 21.2).
+            r == ROUTE_MARK_TRANSFERS -> com.darsh.expensetracker.feature.transactions.ui.MarkTransfersScreen(listViewModel, onBack = { back() })
             // One account's page (spec 13.1).
             r.startsWith("$ROUTE_ACCOUNT:") -> {
                 val id = r.substringAfter(":")
@@ -962,6 +965,7 @@ fun AppShell(viewModel: AppViewModel) {
                         onAddForDay = { day -> route = "$ROUTE_ENTRY_DAY:$day" },
                         onAddEntry = { route = ROUTE_ENTRY_NEW },
                         onSendBack = { id -> route = "$ROUTE_ENTRY_SEND_BACK:$id" },
+                        onMarkTransfers = { route = ROUTE_MARK_TRANSFERS },
                         afterLatest = {
                             com.darsh.expensetracker.feature.reports.ui.YearReviewHomeLine(reportsViewModel) { y ->
                                 route = "${com.darsh.expensetracker.feature.reports.ui.ROUTE_YEAR_REVIEW}:$y"
@@ -1098,6 +1102,7 @@ private const val ROUTE_ENTRY_AGAIN = "entry_again"
 private const val ROUTE_WHERE_IT_WENT = "where_it_went"
 private const val ROUTE_ENTRY_REFUND = "entry_refund"
 private const val ROUTE_ENTRY_SEND_BACK = "entry_send_back"
+private const val ROUTE_MARK_TRANSFERS = "mark_transfers"
 private const val ROUTE_ENTRY_HISTORY = "entry_history"
 private const val ROUTE_TRASH = "trash"
 private const val ROUTE_SEARCH = "search"

@@ -14,6 +14,16 @@ object SendBack {
     /** "₹6,000 to send back", under a marked transfer in any list. */
     fun rowText(leftPaise: Long): String = Money.formatList(leftPaise) + " to send back"
 
+    /** "2 transfers", or "3 transfers, 1 planned" when some are dated ahead: their money hasn't moved yet. */
+    fun countText(count: Int, planned: Int): String = when {
+        planned == 0 -> HomeLines.count(count, "transfer", "transfers")
+        planned == count -> "$count planned"
+        else -> "$count transfers, $planned planned"
+    }
+
+    /** "1 Feb 2027", or "Planned for 1 Feb 2027" for a transfer dated ahead (spec 21.1). */
+    fun dayText(day: String, planned: Boolean): String = if (planned) "Planned for $day" else day
+
     /**
      * The line on the form while sending money back: "₹6,000 left to send back.", or how far [typedPaise] goes
      * past it. It never stops Save. Null until the amount left is known.
