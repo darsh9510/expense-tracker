@@ -34,6 +34,14 @@ interface TransactionDao {
     @Query("SELECT MIN(date) FROM transactions WHERE is_deleted = 0")
     fun observeFirstDate(): Flow<String?>
 
+    /** The date of the furthest entry that isn't in Trash, or null with none (spec 21.1). */
+    @Query("SELECT MAX(date) FROM transactions WHERE is_deleted = 0")
+    fun observeLastDate(): Flow<String?>
+
+    /** Planned entries after [today], up to [toDate], soonest first (spec 21.1). A balance fix isn't something coming up. */
+    @Query("SELECT * FROM transactions WHERE is_deleted = 0 AND type != 'ADJUSTMENT' AND date > :today AND date <= :toDate ORDER BY date, created_at")
+    suspend fun planned(today: String, toDate: String): List<TransactionEntity>
+
     /** Entries whose account is [accountId], between two dates, newest first (spec 13.1). */
     @Query(ROW_COLUMNS + " WHERE t.is_deleted = 0 AND t.account_id = :accountId AND t.date BETWEEN :fromDate AND :toDate" + ROW_ORDER)
     fun observeFromAccountBetween(accountId: String, fromDate: String, toDate: String): Flow<List<EntryListRow>>
@@ -59,17 +67,17 @@ interface TransactionDao {
                    WHEN t.type IN ('DEBT', 'ADJUSTMENT') AND t.direction = 'OUT' THEN -t.amount_paise
                    ELSE 0 END) AS changePaise
         FROM transactions t JOIN accounts a ON a.id = t.account_id
-        WHERE t.account_id = :accountId AND t.is_deleted = 0 AND t.date >= a.opening_date
+        WHERE t.account_id = :accountId AND t.is_deleted = 0 AND t.date >= a.opening_date AND t.date <= :today
         GROUP BY t.date
         UNION ALL
         SELECT t.date AS month, SUM(t.amount_paise) AS changePaise
         FROM transactions t JOIN accounts a ON a.id = t.to_account_id
-        WHERE t.to_account_id = :accountId AND t.type = 'TRANSFER' AND t.is_deleted = 0 AND t.date >= a.opening_date
+        WHERE t.to_account_id = :accountId AND t.type = 'TRANSFER' AND t.is_deleted = 0 AND t.date >= a.opening_date AND t.date <= :today
           AND (t.account_id IS NULL OR t.account_id != :accountId)
         GROUP BY t.date
         """,
     )
-    fun observeMonthChanges(accountId: String): Flow<List<MonthChange>>
+    fun observeMonthChanges(accountId: String, today: String): Flow<List<MonthChange>>
     @Upsert
     suspend fun upsert(transaction: TransactionEntity)
 

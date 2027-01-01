@@ -139,6 +139,7 @@ fun AccountButtons(a: AccountWithBalance, onAddEntry: () -> Unit, onTransfer: ()
 fun ColumnScope.AccountPageBody(viewModel: AccountPageViewModel, accountId: String, onOpenEntry: (String) -> Unit) {
     LaunchedEffect(accountId) { viewModel.start(accountId) }
     val month by viewModel.month.collectAsStateWithLifecycle()
+    val lastMonth by viewModel.lastMonth.collectAsStateWithLifecycle()
     val line by viewModel.balanceLine.collectAsStateWithLifecycle()
     val entries by viewModel.monthEntries.collectAsStateWithLifecycle()
     var picked by remember(line.size) { mutableStateOf<Int?>(null) }
@@ -166,12 +167,12 @@ fun ColumnScope.AccountPageBody(viewModel: AccountPageViewModel, accountId: Stri
         }
     }
 
-    MonthPicker(month, onPick = viewModel::setMonth)
+    MonthPicker(month, lastMonth, onPick = viewModel::setMonth)
     val haptics = LocalHaptics.current
     val drag = remember { Animatable(0f) }
     Column(
         Modifier.fillMaxWidth()
-            .monthSwipe(month, drag) { m -> haptics.perform(Feel.TICK); viewModel.setMonth(m) }
+            .monthSwipe(month, lastMonth, drag) { m -> haptics.perform(Feel.TICK); viewModel.setMonth(m) }
             .graphicsLayer { translationX = drag.value }
             .testTag("account-month"),
         verticalArrangement = Arrangement.spacedBy(Spacing.xs),

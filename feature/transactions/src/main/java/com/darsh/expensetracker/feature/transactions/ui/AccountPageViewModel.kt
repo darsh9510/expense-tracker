@@ -19,6 +19,7 @@ import kotlinx.coroutines.flow.filterNotNull
 import kotlinx.coroutines.flow.flatMapLatest
 import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.flow.map
+import kotlinx.coroutines.flow.onEach
 import kotlinx.coroutines.flow.stateIn
 import java.time.YearMonth
 import javax.inject.Inject
@@ -42,6 +43,11 @@ class AccountPageViewModel @Inject constructor(
     }
 
     fun setMonth(month: YearMonth) { _month.value = month }
+
+    /** The last month that can be opened: this month, or the furthest one with a planned entry (spec 21.1). */
+    val lastMonth: StateFlow<YearMonth> = entries.observeLastMonth()
+        .onEach { last -> if (_month.value > last) _month.value = com.darsh.expensetracker.core.common.PayMonth.now() }
+        .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), com.darsh.expensetracker.core.common.PayMonth.now())
 
     /** The account with its live balance, archived ones too. Null while loading or once it's gone. */
     val account: StateFlow<AccountWithBalance?> = combine(accounts.observeWithBalances(), _accountId) { list, id -> list.firstOrNull { it.id == id } }

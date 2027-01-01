@@ -44,4 +44,14 @@ class MonthSwipeTest {
         assertFalse(MonthSwipe.isSideways(dx = 10f, dy = 0f, slop = 18f))
         assertTrue(MonthSwipe.isSideways(dx = -40f, dy = 10f, slop = 18f))
     }
+
+    /** Spec 21.1. */
+    @Test fun swipingGoesOnToTheFurthestPlannedMonth() {
+        val jan = YearMonth.of(2027, 1)
+        val feb = YearMonth.of(2027, 2)
+        assertEquals(feb, MonthSwipe.target(jan, dragPx = -300f, thresholdPx = 200f, now = jan, last = feb))
+        assertTrue(MonthSwipe.canGo(jan, back = false, now = jan, last = feb))
+        assertNull(MonthSwipe.target(feb, dragPx = -300f, thresholdPx = 200f, now = jan, last = feb))
+        assertEquals(jan, MonthSwipe.target(feb, dragPx = 300f, thresholdPx = 200f, now = jan, last = feb))
+    }
 }

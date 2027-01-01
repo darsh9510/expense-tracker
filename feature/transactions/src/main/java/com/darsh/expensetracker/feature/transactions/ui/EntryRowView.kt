@@ -92,7 +92,7 @@ private fun EntryRowContent(e: EntryRow, taps: Modifier) {
             ).joinToString(" · ")
             Text(detail, style = MaterialTheme.typography.bodySmall, color = grey, maxLines = 1, overflow = TextOverflow.Ellipsis)
             if (EntryForm.isUpcoming(e.date, LocalDate.now().toString())) {
-                Text("Upcoming", style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.primary)
+                Text("Planned", style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.primary)
             }
         }
         Spacer(Modifier.width(Spacing.sm))

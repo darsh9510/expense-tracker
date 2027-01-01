@@ -92,4 +92,14 @@ class PlannerTest {
         assertEquals(-(8_000_00L + 2_000_00L + 199_00L), s.sharedPaise)
         assertEquals(s.totalPaise, s.accounts.sumOf { it.totalPaise } + s.sharedPaise)
     }
+
+    /** Spec 21.1: a planned expense is set aside in its own month; planned income is never counted early. */
+    @Test fun aPlannedExpenseIsSetAsideOnlyInItsMonth() {
+        val accounts = listOf(SpendAccount("hdfc", "BANK", 10_000_00, true))
+        val later = item(UpcomingKind.PLANNED, 5_000_00, "2027-01-02")
+        val income = item(UpcomingKind.PLANNED, 7_000_00, "2026-12-20", MoneyFlow.IN)
+        assertEquals(10_000_00L, Planner.safeToSpend(today, accounts, listOf(later, income), 0).totalPaise)
+        assertEquals(5_000_00L, Planner.safeToSpend(LocalDate.of(2027, 1, 1), accounts, listOf(later), 0).totalPaise)
+        assertEquals(6_000_00L, Planner.safeToSpend(today, accounts, listOf(item(UpcomingKind.PLANNED, 4_000_00, "2026-12-28")), 0).totalPaise)
+    }
 }

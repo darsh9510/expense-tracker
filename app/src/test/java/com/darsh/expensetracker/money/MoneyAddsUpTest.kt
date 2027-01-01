@@ -214,4 +214,32 @@ class MoneyAddsUpTest {
         check("deliberate", before, before - 1)
         assertEquals(1, problems.size)
     }
+
+    /** Spec 21.1: planned entries of every kind move no figure today, and the figures still agree with each other. */
+    @Test fun plannedEntriesMoveNothingUntilTheirDate() = runBlocking {
+        val now = LocalDate.now()
+        val due = now.plusDays(45).toString()
+        suspend fun balances() = db.accountDao().observeWithBalancesOnce().associate { it.id to it.balancePaise }
+        suspend fun owed() = people.observeAll().first().associate { it.id to it.balancePaise }
+        suspend fun worth() = netWorth.observeHistory(now).first().last().second
+        val before = Triple(balances(), owed(), worth())
+        val widgetBefore = widget.load(now).accounts
+
+        fun form(type: EntryType, amount: String, category: String? = null) =
+            EntryForm(type = type, amountText = amount, categoryId = category, accountId = "acc_hdfc", date = due)
+        entries.save(null, form(EntryType.EXPENSE, "5000", "cat_food")).getOrThrow()
+        entries.save(null, form(EntryType.EXPENSE, "900", "cat_food").copy(split = SplitForm(people = listOf("p_0", "p_1")))).getOrThrow()
+        entries.save(null, form(EntryType.TRANSFER, "3000").copy(toAccountId = "acc_cash")).getOrThrow()
+        entries.save(null, form(EntryType.EXPENSE, "1200", "cat_food").copy(accountId = "acc_card1")).getOrThrow()
+
+        assertEquals(before, Triple(balances(), owed(), worth()))
+        assertEquals(widgetBefore, widget.load(now).accounts)
+
+        // On the date they all count, and net worth drops by what left: your share of each bill.
+        val then = db.accountDao().observeWithBalancesOn(due).first().associate { it.id to it.balancePaise }
+        assertEquals(before.first.getValue("acc_hdfc") - 8_900_00, then.getValue("acc_hdfc"))
+        assertEquals(before.first.getValue("acc_cash") + 3_000_00, then.getValue("acc_cash"))
+        assertEquals(before.first.getValue("acc_card1") - 1_200_00, then.getValue("acc_card1"))
+        assertEquals(before.third.totalPaise - 6_500_00, netWorth.observeHistory(LocalDate.parse(due)).first().last().second.totalPaise)
+    }
 }

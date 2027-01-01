@@ -71,6 +71,7 @@ fun CategoryScreen(
     LaunchedEffect(categoryId) { viewModel.start(categoryId) }
     val category by viewModel.category.collectAsStateWithLifecycle()
     val month by viewModel.month.collectAsStateWithLifecycle()
+    val lastMonth by viewModel.lastMonth.collectAsStateWithLifecycle()
     val sub by viewModel.sub.collectAsStateWithLifecycle()
     val view by viewModel.view.collectAsStateWithLifecycle()
     Scaffold(
@@ -156,12 +157,12 @@ fun CategoryScreen(
                     }
                 }
             }
-            MonthPicker(month, onPick = viewModel::setMonth)
+            MonthPicker(month, lastMonth, onPick = viewModel::setMonth)
             val haptics = LocalHaptics.current
             val drag = remember { Animatable(0f) }
             Column(
                 Modifier.fillMaxWidth()
-                    .monthSwipe(month, drag) { m -> haptics.perform(Feel.TICK); viewModel.setMonth(m) }
+                    .monthSwipe(month, lastMonth, drag) { m -> haptics.perform(Feel.TICK); viewModel.setMonth(m) }
                     .graphicsLayer { translationX = drag.value }
                     .testTag("category-month"),
             ) {

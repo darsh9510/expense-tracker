@@ -30,4 +30,9 @@ class ThirdTotalTest {
         val over = summary.copy(spentPaise = 60_000_00)
         assertEquals(ThirdTotal("Left over", -10_000_00), EntryList.thirdTotal(YearMonth.of(2026, 11), now, over, null))
     }
+
+    /** Spec 21.1. */
+    @Test fun `a later month shows nothing, its entries are only planned`() {
+        assertNull(EntryList.thirdTotal(now.plusMonths(1), now, summary, 12_345_00))
+    }
 }

@@ -7,6 +7,7 @@ import androidx.compose.ui.semantics.SemanticsProperties
 import android.content.Context
 import android.os.Looper
 import androidx.compose.ui.test.swipeDown
+import androidx.compose.ui.test.swipeLeft
 import androidx.compose.ui.test.swipeUp
 import androidx.compose.ui.test.performTouchInput
 import androidx.compose.ui.test.hasClickAction
@@ -438,6 +439,25 @@ abstract class ScreenPictures(private val look: String, private val fontScale: F
         settle()
         val back = compose.onNode(hasTestTag("entries-header")).fetchSemanticsNode().boundsInRoot.top
         assertTrue("Header at $back should be back at $shown", kotlin.math.abs(back - shown) < 2f)
+    }
+
+    /** Spec 21.1: Entries opens the month of a planned entry by swiping, its row says Planned, and it goes no further. */
+    @Test fun plannedMonthOpens() {
+        withSample()
+        val next = com.darsh.expensetracker.core.common.PayMonth.now().plusMonths(1)
+        runBlocking { SampleData.planTransfer(db, next.atDay(10)) }
+        settle()
+        tab("Entries")
+        val name = next.format(java.time.format.DateTimeFormatter.ofPattern("MMMM yyyy"))
+        compose.onNode(hasTestTag("month-swipe")).performTouchInput { swipeLeft() }
+        settle()
+        if (compose.onAllNodes(hasText(name)).fetchSemanticsNodes().isEmpty()) throw AssertionError("$name didn't open. On screen: " + screenWords())
+        // The first total and the row.
+        assertTrue("Planned should show twice. On screen: " + screenWords(), compose.onAllNodes(hasText("Planned")).fetchSemanticsNodes().size >= 2)
+        picture("34-planned-month")
+        compose.onNode(hasTestTag("month-swipe")).performTouchInput { swipeLeft() }
+        settle()
+        compose.onNode(hasText(name)).assertExists()
     }
 
     @Test fun accountPage() {

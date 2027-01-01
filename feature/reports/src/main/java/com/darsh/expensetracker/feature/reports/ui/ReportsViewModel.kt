@@ -52,8 +52,9 @@ class ReportsViewModel @Inject constructor(
 ) : ViewModel() {
 
     /** Net worth at each of the last 12 month ends (spec 5.7). Filters never apply to it. */
+    @OptIn(kotlinx.coroutines.ExperimentalCoroutinesApi::class)
     val netWorth: StateFlow<List<Pair<YearMonth, NetWorth>>?> =
-        netWorthRepo.observeHistory().stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), null)
+        com.darsh.expensetracker.core.common.AppDay.days().flatMapLatest { netWorthRepo.observeHistory(it) }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), null)
 
     // Past month ends are saved the first time the screen opens, then each morning (spec 5.7).
     // This model is made when the app opens, so it waits until Home has loaded (issue 76).

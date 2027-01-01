@@ -31,12 +31,12 @@ interface CreditCardDao {
     @Upsert
     suspend fun upsert(card: CreditCardEntity)
 
-    /** Card entries on or after [since] (spec 9.5: only recent months need each entry). */
+    /** Card entries from [since] to [today], so planned ones wait for their date (spec 21.1; spec 9.5: only recent months need each entry). */
     @Query(CARD_ENTRIES)
-    fun observeEntries(since: String): Flow<List<CardEntryRow>>
+    fun observeEntries(since: String, today: String): Flow<List<CardEntryRow>>
 
     @Query(CARD_ENTRIES)
-    suspend fun entries(since: String): List<CardEntryRow>
+    suspend fun entries(since: String, today: String): List<CardEntryRow>
 }
 
 /**
@@ -59,4 +59,4 @@ private const val CARD_IN = """
     JOIN transactions t ON t.to_account_id = a.id
     WHERE c.is_deleted = 0 AND a.is_deleted = 0 AND t.is_deleted = 0 AND t.date >= a.opening_date
 """
-private const val CARD_ENTRIES = "$CARD_OUT AND t.date >= :since UNION ALL $CARD_IN AND t.date >= :since"
+private const val CARD_ENTRIES = "$CARD_OUT AND t.date BETWEEN :since AND :today UNION ALL $CARD_IN AND t.date BETWEEN :since AND :today"

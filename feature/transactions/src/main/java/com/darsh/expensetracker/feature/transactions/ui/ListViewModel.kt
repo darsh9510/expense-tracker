@@ -72,6 +72,11 @@ class ListViewModel @Inject constructor(
         viewModelScope.launch { com.darsh.expensetracker.core.common.PayMonth.day.drop(1).collect { _month.value = com.darsh.expensetracker.core.common.PayMonth.now() } }
     }
 
+    /** The last month that can be opened: this month, or the furthest one with a planned entry (spec 21.1). */
+    val lastMonth: StateFlow<YearMonth> = entries.observeLastMonth()
+        .onEach { last -> if (_month.value > last) _month.value = com.darsh.expensetracker.core.common.PayMonth.now() }
+        .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), com.darsh.expensetracker.core.common.PayMonth.now())
+
     val monthEntries: StateFlow<List<EntryRow>?> = _month.flatMapLatest { entries.observeMonth(it) }
         .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), null)
 

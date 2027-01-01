@@ -91,12 +91,14 @@ object EntryList {
 
     /**
      * The third total on the Entries tab (spec 10.4 item 1). This month: safe to spend, the same figure as Home
-     * ("Over by" when it's below zero), or nothing while it's still loading. A past or future month:
-     * what was left over, income minus spent.
+     * ("Over by" when it's below zero), or nothing while it's still loading. A past month: what was left over,
+     * income minus spent. A later month: nothing, because its entries are only planned (spec 21.1).
      */
     fun thirdTotal(month: YearMonth, thisMonth: YearMonth, summary: MonthSummary, safeToSpendPaise: Long?): ThirdTotal? =
         if (month == thisMonth) {
             safeToSpendPaise?.let { if (it < 0) ThirdTotal("Over by", -it) else ThirdTotal("Available", it) }
+        } else if (month > thisMonth) {
+            null
         } else {
             ThirdTotal("Left over", summary.incomePaise - summary.spentPaise)
         }

@@ -78,4 +78,16 @@ class PersonBalanceTest {
         entry("c", "EXPENSE", "2026-12-01", null); line("c", priya, -300_00, LedgerKind.SPLIT, "2026-12-01")
         assertEquals(3_450_00L to 300_00L, People.totals(people.observeAll().first()))
     }
+
+    /** Spec 21.1: a planned loan changes nothing until its date. */
+    @Test
+    fun aPlannedLoanWaitsForItsDate() = runTest {
+        val rahul = people.save(PersonForm("Rahul")).getOrThrow()
+        val day = java.time.LocalDate.now().plusDays(40).toString()
+        entry("lunch", "EXPENSE", "2026-12-01", "Lunch"); line("lunch", rahul, 400_00, LedgerKind.SPLIT, "2026-12-01")
+        entry("later", "DEBT", day, null); line("later", rahul, 2_000_00, LedgerKind.LOAN, day)
+        assertEquals(400_00L, people.get(rahul)!!.balancePaise)
+        assertEquals(listOf("Lunch"), ledger.observeHistory(rahul).first().map { it.title })
+        assertEquals(2_400_00L, db.personDao().observeAllOn(day).first().single().balancePaise)
+    }
 }

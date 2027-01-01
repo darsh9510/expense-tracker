@@ -4,7 +4,9 @@ import androidx.room.Dao
 import androidx.room.Query
 import androidx.room.Upsert
 import com.darsh.expensetracker.core.database.entity.EventEntity
+import com.darsh.expensetracker.core.common.AppDay
 import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.flatMapLatest
 
 /** One bill in an event. */
 data class EventBillRow(
@@ -73,7 +75,8 @@ interface EventDao {
 
     /**
      * Everyone in the event: their share of its bills, and their balance for it (its ledger lines:
-     * bills, refunds, loans and settle ups marked with the event). Entries in Trash don't count.
+     * bills, refunds, loans and settle ups marked with the event). Entries in Trash don't count,
+     * and a planned one changes the balance only from its own date (spec 21.1).
      */
     @Query(
         """
@@ -82,7 +85,7 @@ interface EventDao {
                 JOIN splits s ON s.id = sh.split_id JOIN transactions t ON t.id = s.transaction_id
                 WHERE sh.person_id = p.id AND sh.is_deleted = 0 AND s.event_id = :eventId AND s.is_deleted = 0 AND t.is_deleted = 0), 0) AS sharePaise,
             COALESCE((SELECT SUM(l.amount_paise) FROM ledger_entries l LEFT JOIN transactions t ON t.id = l.transaction_id
-                WHERE l.person_id = p.id AND l.event_id = :eventId AND l.is_deleted = 0 AND (l.transaction_id IS NULL OR t.is_deleted = 0)), 0) AS balancePaise
+                WHERE l.person_id = p.id AND l.event_id = :eventId AND l.is_deleted = 0 AND l.date <= :today AND (l.transaction_id IS NULL OR t.is_deleted = 0)), 0) AS balancePaise
         FROM people p
         WHERE p.is_deleted = 0 AND (
             p.id IN (SELECT sh.person_id FROM split_shares sh JOIN splits s ON s.id = sh.split_id
@@ -91,5 +94,8 @@ interface EventDao {
         ORDER BY p.name COLLATE NOCASE
         """,
     )
-    fun observePeople(eventId: String): Flow<List<EventPersonRow>>
+    fun observePeopleOn(eventId: String, today: String): Flow<List<EventPersonRow>>
+
+    @OptIn(kotlinx.coroutines.ExperimentalCoroutinesApi::class)
+    fun observePeople(eventId: String): Flow<List<EventPersonRow>> = AppDay.days().flatMapLatest { observePeopleOn(eventId, it.toString()) }
 }

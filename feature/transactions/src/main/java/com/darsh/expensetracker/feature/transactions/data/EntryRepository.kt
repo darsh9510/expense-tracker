@@ -1,6 +1,8 @@
 package com.darsh.expensetracker.feature.transactions.data
 
 import com.darsh.expensetracker.core.common.AccountMoney
+import com.darsh.expensetracker.core.common.AppDay
+import com.darsh.expensetracker.core.common.MonthChoice
 import com.darsh.expensetracker.core.common.PayMonth
 import com.darsh.expensetracker.core.common.SendBack
 import com.darsh.expensetracker.core.database.SettingsStore
@@ -32,6 +34,7 @@ import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.flatMapLatest
 import com.darsh.expensetracker.feature.transactions.domain.CleanUp
 import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.emitAll
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.flow
@@ -176,9 +179,22 @@ class EntryRepository @Inject constructor(
     fun observeFirstMonth(): Flow<YearMonth?> =
         kotlinx.coroutines.flow.combine(dao.observeFirstDate(), PayMonth.day) { d, start -> d?.let { PayMonth.of(java.time.LocalDate.parse(it), start) } }
 
-    /** Each month's net change on an account, for its balance line (spec 13.1). */
+    /**
+     * The last month Entries, the account page and the category page can open (spec 21.1): this month, or the month
+     * of the furthest planned entry. Follows the month start day and the date.
+     */
+    fun observeLastMonth(today: () -> LocalDate = { LocalDate.now() }): Flow<YearMonth> =
+        kotlinx.coroutines.flow.combine(dao.observeLastDate(), PayMonth.day, AppDay.days(today)) { d, start, day ->
+            val furthest = d?.let { runCatching { LocalDate.parse(it.take(10)) }.getOrNull() }
+            MonthChoice.last(furthest, PayMonth.of(day, start))
+        }.distinctUntilChanged()
+
+    /** Planned entries after [today] up to [to], soonest first, for Coming up (spec 21.1). */
+    suspend fun planned(today: LocalDate, to: LocalDate): List<TransactionEntity> = dao.planned(today.toString(), to.toString())
+
+    /** Each month's net change on an account up to today, for its balance line (spec 13.1). */
     fun observeAccountMonthChanges(accountId: String): Flow<Map<YearMonth, Long>> =
-        kotlinx.coroutines.flow.combine(dao.observeMonthChanges(accountId), PayMonth.day) { rows, start ->
+        kotlinx.coroutines.flow.combine(AppDay.days().flatMapLatest { dao.observeMonthChanges(accountId, it.toString()) }, PayMonth.day) { rows, start ->
             rows.groupBy { PayMonth.of(java.time.LocalDate.parse(it.month), start) }.mapValues { (_, v) -> v.sumOf { it.changePaise } }
         }
 

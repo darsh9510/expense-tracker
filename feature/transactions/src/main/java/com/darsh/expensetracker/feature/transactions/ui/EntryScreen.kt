@@ -399,7 +399,7 @@ fun EntryScreen(
                     PickRowCard(
                         icon = AppIcon.Calendar,
                         tint = tints.date,
-                        label = if (EntryForm.isUpcoming(form.date, EntryViewModel.today())) "When · Upcoming" else "When",
+                        label = if (EntryForm.isUpcoming(form.date, EntryViewModel.today())) "When · Planned" else "When",
                         value = EntryLayout.whenText(day, todayDate, form.time?.let { ClockStyle.time(LocalTime.parse(it)) }),
                         placeholder = "",
                         onClick = { sheet = Sheet.WHEN },

@@ -145,10 +145,10 @@ interface ReportDao {
     @Query(
         """
         SELECT account_id AS accountId, to_account_id AS toAccountId, type, direction, amount_paise AS amountPaise, date
-        FROM transactions WHERE is_deleted = 0
+        FROM transactions WHERE is_deleted = 0 AND date <= :today
         """,
     )
-    fun observeNwMoves(): Flow<List<NwMoveRow>>
+    fun observeNwMoves(today: String): Flow<List<NwMoveRow>>
 
     /** Ledger lines that count: not deleted, and their entry (if any) isn't in Trash, the same as person balances. */
     @Query(
@@ -157,10 +157,10 @@ interface ReportDao {
         FROM ledger_entries l
         LEFT JOIN transactions t ON t.id = l.transaction_id
         JOIN people p ON p.id = l.person_id AND p.is_deleted = 0
-        WHERE l.is_deleted = 0 AND (l.transaction_id IS NULL OR t.is_deleted = 0)
+        WHERE l.is_deleted = 0 AND l.date <= :today AND (l.transaction_id IS NULL OR t.is_deleted = 0)
         """,
     )
-    fun observeNwLines(): Flow<List<NwLineRow>>
+    fun observeNwLines(today: String): Flow<List<NwLineRow>>
 
     @Query("SELECT * FROM net_worth_snapshots WHERE is_deleted = 0")
     suspend fun snapshots(): List<NetWorthSnapshotEntity>
