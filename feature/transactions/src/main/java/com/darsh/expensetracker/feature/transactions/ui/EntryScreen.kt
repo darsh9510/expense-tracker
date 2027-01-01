@@ -195,7 +195,7 @@ fun EntryScreen(
 
     val ready = loadedId == entryId
     var moreShown by remember(ready) {
-        mutableStateOf(EntryLayout.startsOpen(moreOpen, editing = entryId != null, hasSplit = form.split != null, tags = form.tags.size))
+        mutableStateOf(EntryLayout.startsOpen(moreOpen, editing = entryId != null, hasSplit = form.split != null, tags = if (form.type == EntryType.TRANSFER) 0 else form.tags.size))
     }
     val leave = { if (viewModel.hasChanges) askDiscard = true else onClose() }
     BackHandler(onBack = leave)
@@ -442,7 +442,7 @@ fun EntryScreen(
 
             // 4. Everything else, one tap away (spec 9.8). Opens by itself when an entry being edited uses any of it.
             val canSplit = form.type == EntryType.EXPENSE && (showSplit || form.split != null)
-            val summary = EntryLayout.moreSummary(splitPeople = form.split?.people?.size, tags = form.tags.size)
+            val summary = EntryLayout.moreSummary(splitPeople = form.split?.people?.size, tags = if (form.type == EntryType.TRANSFER) 0 else form.tags.size)
             Row(
                 Modifier.fillMaxWidth().clip(MaterialTheme.shapes.large)
                     .border(1.dp, MaterialTheme.colorScheme.outlineVariant, MaterialTheme.shapes.large)
