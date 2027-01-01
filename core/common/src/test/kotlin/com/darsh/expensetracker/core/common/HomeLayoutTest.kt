@@ -12,7 +12,7 @@ class HomeLayoutTest {
     @Test fun noSavedLayoutIsTheV10Home() {
         val l = HomeLayout.decode("")
         assertEquals(
-            listOf(HomeCard.SAFE, HomeCard.TOTALS, HomeCard.WHERE, HomeCard.UPCOMING, HomeCard.ACCOUNTS, HomeCard.LATEST),
+            listOf(HomeCard.SAFE, HomeCard.TOTALS, HomeCard.WHERE, HomeCard.UPCOMING, HomeCard.ACCOUNTS, HomeCard.SEND_BACK, HomeCard.LATEST),
             l.visible(),
         )
         assertEquals(listOf(HomeCard.BUDGETS, HomeCard.PEOPLE, HomeCard.GOALS), l.cards.filter { !it.shown }.map { it.card })

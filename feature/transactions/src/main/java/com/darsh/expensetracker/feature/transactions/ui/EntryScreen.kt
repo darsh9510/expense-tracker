@@ -73,13 +73,16 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
+import androidx.compose.foundation.selection.toggleable
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.darsh.expensetracker.core.common.Money
+import com.darsh.expensetracker.core.common.SendBack
 import com.darsh.expensetracker.core.database.dao.AccountWithBalance
 import com.darsh.expensetracker.core.database.entity.TransactionEntity
 import com.darsh.expensetracker.core.designsystem.AppTheme
@@ -140,13 +143,15 @@ fun EntryScreen(
     fromTemplate: String? = null,
     /** Add again (spec 12.7): a new entry filled from this one. */
     copyOf: String? = null,
+    /** Send back (spec 21.2): a transfer the other way round for what is left of this one. */
+    sendBack: String? = null,
     /** Shows Save and add another next to Save (spec 12.8): only for a plain new entry. */
     addAnother: Boolean = false,
     /** Each entry saved with Save and add another (the form stays open). */
     onAddedAnother: (SavedEntry) -> Unit = {},
 ) {
-    LaunchedEffect(entryId, refundOf, fromRule, payCard, prefill, template, fromTemplate, copyOf) {
-        if (template != null) viewModel.startTemplate(template.id) else viewModel.start(entryId, refundOf, fromRule, payCard, prefill, fromTemplate, copyOf)
+    LaunchedEffect(entryId, refundOf, fromRule, payCard, prefill, template, fromTemplate, copyOf, sendBack) {
+        if (template != null) viewModel.startTemplate(template.id) else viewModel.start(entryId, refundOf, fromRule, payCard, prefill, fromTemplate, copyOf, sendBack)
     }
     val templateNameText by viewModel.templateName.collectAsStateWithLifecycle()
     val recentExpenses by viewModel.recentExpenses.collectAsStateWithLifecycle()
@@ -277,7 +282,7 @@ fun EntryScreen(
             }
             // Quick templates for a new entry (spec 2.8): one "Use a template" button at the top opens a list, so
             // more templates don't crowd the form (D-63). Tap a name to fill the form; the + beside it adds it now.
-            if (template == null && entryId == null && refundOf == null && templates.isNotEmpty()) {
+            if (template == null && entryId == null && refundOf == null && sendBack == null && templates.isNotEmpty()) {
                 TemplatePicker(
                     templates,
                     onUse = { t -> viewModel.useTemplate(t) },
@@ -292,6 +297,16 @@ fun EntryScreen(
                 modifier = Modifier.padding(vertical = Spacing.lg).focusRequester(amountFocus),
                 sums = template == null,
             )
+            // Sending a transfer back: what is left of it, or how far over this goes (spec 21.2). Never stops Save.
+            val sendBackLeft by viewModel.sendBackLeft.collectAsStateWithLifecycle()
+            if (form.type == EntryType.TRANSFER && form.refundOfId != null) {
+                SendBack.formLine(com.darsh.expensetracker.core.common.AmountSum.paise(form.amountText), sendBackLeft)?.let { line ->
+                    Text(
+                        line, style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        textAlign = TextAlign.Center, modifier = Modifier.fillMaxWidth().padding(bottom = Spacing.sm).testTag("send-back-left"),
+                    )
+                }
+            }
             // Saved twice? (spec 15.5): never stops Save.
             val twice by viewModel.savedTwice.collectAsStateWithLifecycle()
             if (template == null) twice?.let { (text, id) ->
@@ -392,6 +407,28 @@ fun EntryScreen(
                     RowDivider()
                 }
                 NoteRow(form.note, tints.note) { v -> viewModel.update { it.copy(note = v) } }
+            }
+
+            // A transfer you mean to return stays in To send back until it has gone back (spec 21.2). A return itself has no switch.
+            if (form.type == EntryType.TRANSFER && template == null && form.refundOfId == null) {
+                AppCard {
+                    Row(
+                        Modifier.fillMaxWidth().toggleable(
+                            value = form.sendBackLater, role = Role.Switch,
+                            onValueChange = { on -> haptics.perform(Feel.TAP); viewModel.update { it.withSendBack(on) } },
+                        ).padding(Spacing.md).testTag("send-back-switch"),
+                        verticalAlignment = Alignment.CenterVertically,
+                    ) {
+                        Column(Modifier.weight(1f).padding(end = Spacing.md)) {
+                            Text("Send this back later", style = MaterialTheme.typography.bodyLarge)
+                            Text(
+                                "Keeps it under To send back on Home until the money has gone back.",
+                                style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant,
+                            )
+                        }
+                        androidx.compose.material3.Switch(checked = form.sendBackLater, onCheckedChange = null)
+                    }
+                }
             }
 
             // Dated before an account's opening date: say so, and offer both fixes (spec 10.1).

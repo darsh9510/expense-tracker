@@ -1,5 +1,7 @@
 package com.darsh.expensetracker.feature.transactions.domain
 
+import com.darsh.expensetracker.core.common.SendBack
+
 /**
  * What the read-only summary page shows for one entry (spec 10.4 item 2). Built from the saved rows by
  * [EntrySummaries.build], so it can be checked without a phone. Amounts are paise.
@@ -28,14 +30,16 @@ data class EntrySummary(
     val shares: List<ShareLine>,
     /** Someone else paid the bill (spec 3.4). */
     val paidByName: String?,
-    /** Refunds of this expense (spec 2.6). */
+    /** Refunds of this expense (spec 2.6), or the transfers that sent this one back (spec 21.2). */
     val refunds: List<LinkedEntry>,
-    /** The expense this refund belongs to. */
+    /** The expense this refund belongs to, or the transfer this one sends back. */
     val refundOf: LinkedEntry?,
     /** "Made by a recurring schedule" and so on, or null when typed by hand. */
     val source: String?,
     /** How many times it was changed after it was made. */
     val edits: Int,
+    /** A transfer marked to send back (spec 21.2): what is left to send, 0 when it has all gone back. Null when not marked. */
+    val sendBackLeftPaise: Long? = null,
 ) {
     val isSplit: Boolean get() = shares.isNotEmpty()
 }
@@ -71,6 +75,7 @@ data class SummaryRows(
     val incomeSourceId: String?,
     /** Rows in the edit history, the first being "Created". */
     val historyRows: Int,
+    val sendBackLeftPaise: Long? = null,
 )
 
 object EntrySummaries {
@@ -103,7 +108,8 @@ object EntrySummaries {
             accountId = rows.accountId,
             toAccountId = rows.toAccountId,
             note = rows.note?.takeIf { it.isNotBlank() },
-            tags = rows.tags,
+            // The mark has its own line on the page (spec 21.2).
+            tags = if (rows.sendBackLeftPaise != null) rows.tags.filterNot(SendBack::isTag) else rows.tags,
             shares = shares,
             paidByName = rows.paidByPersonId?.let { peopleNames[it] ?: "Someone removed" },
             refunds = rows.refunds,
@@ -116,6 +122,7 @@ object EntrySummaries {
                 else -> null
             },
             edits = (rows.historyRows - 1).coerceAtLeast(0),
+            sendBackLeftPaise = rows.sendBackLeftPaise,
         )
     }
 

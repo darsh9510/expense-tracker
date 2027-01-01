@@ -355,7 +355,10 @@ fun AppShell(viewModel: AppViewModel) {
     androidx.compose.runtime.SideEffect { selection.allowed = selectable }
     // Leaving the screen stops choosing, without changing anything.
     LaunchedEffect(route, currentName) { selection.stop(); selectManyViewModel.clearLine() }
+    // What is left to send back shows on a marked transfer's row in every list (spec 21.2).
+    val toSendBack by listViewModel.toSendBack.collectAsStateWithLifecycle()
     CompositionLocalProvider(
+        com.darsh.expensetracker.feature.transactions.ui.LocalToSendBack provides remember(toSendBack) { toSendBack.associate { it.id to it.leftPaise } },
         com.darsh.expensetracker.core.designsystem.LocalEntryActions provides entryActions,
         com.darsh.expensetracker.core.designsystem.LocalEntrySelection provides selection,
     ) {
@@ -740,6 +743,11 @@ fun AppShell(viewModel: AppViewModel) {
                 onOpenHistory = { id -> route = "$ROUTE_ENTRY_HISTORY:$id" },
                 onAddAgain = { id -> route = "$ROUTE_ENTRY_AGAIN:$id" },
                 onOpenAccount = { id -> route = "$ROUTE_ACCOUNT:$id" },
+                onSendBack = { id -> route = "$ROUTE_ENTRY_SEND_BACK:$id" },
+            )
+            // Sending a transfer back (spec 21.2): the same accounts the other way round. Saving goes back to where you were.
+            r.startsWith("$ROUTE_ENTRY_SEND_BACK:") -> EntryScreen(
+                entryViewModel, entryId = null, onSaved = afterSave, onClose = { back() }, sendBack = r.substringAfter(":"),
             )
             // Add again (spec 12.7): a new entry filled from this one, dated now. Saving goes back to where you were.
             r.startsWith("$ROUTE_ENTRY_AGAIN:") -> EntryScreen(
@@ -953,6 +961,7 @@ fun AppShell(viewModel: AppViewModel) {
                         onOpenReports = { if (!listViewModel.editingHome.value) currentName = Screen.Reports.name },
                         onAddForDay = { day -> route = "$ROUTE_ENTRY_DAY:$day" },
                         onAddEntry = { route = ROUTE_ENTRY_NEW },
+                        onSendBack = { id -> route = "$ROUTE_ENTRY_SEND_BACK:$id" },
                         afterLatest = {
                             com.darsh.expensetracker.feature.reports.ui.YearReviewHomeLine(reportsViewModel) { y ->
                                 route = "${com.darsh.expensetracker.feature.reports.ui.ROUTE_YEAR_REVIEW}:$y"
@@ -1088,6 +1097,7 @@ private const val ROUTE_ENTRY_VIEW = "entry_view"
 private const val ROUTE_ENTRY_AGAIN = "entry_again"
 private const val ROUTE_WHERE_IT_WENT = "where_it_went"
 private const val ROUTE_ENTRY_REFUND = "entry_refund"
+private const val ROUTE_ENTRY_SEND_BACK = "entry_send_back"
 private const val ROUTE_ENTRY_HISTORY = "entry_history"
 private const val ROUTE_TRASH = "trash"
 private const val ROUTE_SEARCH = "search"

@@ -174,6 +174,10 @@ class ListViewModel @Inject constructor(
     val accounts: StateFlow<List<AccountWithBalance>> = entries.observeAccounts().onEach { StartupTimes.mark("Home: account balances") }
         .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), emptyList())
 
+    /** Transfers still to send back, of any month (spec 21.2): the Home card, and the line on their rows in every list. */
+    val toSendBack: StateFlow<List<com.darsh.expensetracker.feature.transactions.data.ToSendBack>> = entries.observeToSendBack()
+        .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), emptyList())
+
     /** Each card's bill line for Home, by account id (spec 4.2). */
     val cardLines: StateFlow<Map<String, String>> = cards.observe().onEach { StartupTimes.mark("Home: card bills") }
         .map { views -> views.mapValues { (_, v) -> com.darsh.expensetracker.core.common.CardCycle.billedText(v.status) } }
