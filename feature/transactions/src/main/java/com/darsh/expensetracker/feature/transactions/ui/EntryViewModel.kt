@@ -199,6 +199,8 @@ class EntryViewModel @Inject constructor(
         fromTemplate: String? = null,
         /** Add again (spec 12.7): the new entry is filled from this one, dated now. */
         copyOf: String? = null,
+        /** Send back (spec 21.2): a transfer the other way round for what is left of this one. */
+        sendBack: String? = null,
     ) {
         fromRuleId = null
         _message.value = null
@@ -206,6 +208,7 @@ class EntryViewModel @Inject constructor(
         addedCount = 0
         _loadedId.value = LOADING
         _refundInfo.value = null
+        _sendBackLeft.value = null
         viewModelScope.launch {
             _recentExpenses.value = entries.recentExpenses()
             _categoryUse.value = listOf(EntryType.EXPENSE, EntryType.INCOME).associateWith { entries.categoryUse(it) }
@@ -227,6 +230,7 @@ class EntryViewModel @Inject constructor(
                         )
                     } ?: blank
                     refundOf != null -> refundFormFor(blank, refundOf)
+                    sendBack != null -> sendBackForm(blank, sendBack, active)
                     payCard != null -> payCardForm(blank, payCard.first, payCard.second, active)
                     prefill != null -> blank.withType(prefill.type).copy(
                         amountText = if (prefill.amountPaise > 0) EntryForm.amountText(prefill.amountPaise) else "",
@@ -243,6 +247,7 @@ class EntryViewModel @Inject constructor(
             if (id != null && f.type == EntryType.EXPENSE) {
                 entries.get(id)?.let { _refundInfo.value = entries.refundedSoFar(id) to it.amountPaise }
             }
+            _sendBackLeft.value = f.refundOfId?.takeIf { f.type == EntryType.TRANSFER }?.let { entries.leftToSendBack(it, exceptReturnId = id) }
             opened = f
             _form.value = f
             _loadedId.value = id
@@ -255,6 +260,21 @@ class EntryViewModel @Inject constructor(
             ?: active.firstOrNull { it.type != "CREDIT_CARD" }?.id
         return base.withType(EntryType.TRANSFER).copy(
             accountId = from, toAccountId = cardId, amountText = EntryForm.amountText(paise), note = "Card bill",
+        )
+    }
+
+    private val _sendBackLeft = MutableStateFlow<Long?>(null)
+    /** While the form sends a transfer back: how much of it is left, without this entry (spec 21.2). */
+    val sendBackLeft: StateFlow<Long?> = _sendBackLeft.asStateFlow()
+
+    /** Sending transfer [id] back (spec 21.2): its accounts swapped and what is left. An archived account is left to pick again. */
+    private suspend fun sendBackForm(base: EntryForm, id: String, active: List<AccountWithBalance>): EntryForm {
+        val t = entries.load(id)?.takeIf { it.type == EntryType.TRANSFER } ?: return base.withType(EntryType.TRANSFER)
+        val live = active.map { it.id }.toSet()
+        val left = entries.leftToSendBack(id) ?: 0
+        return base.withType(EntryType.TRANSFER).copy(
+            accountId = t.toAccountId?.takeIf { it in live }, toAccountId = t.accountId?.takeIf { it in live },
+            amountText = if (left > 0) EntryForm.amountText(left) else "", refundOfId = id,
         )
     }
 
@@ -381,6 +401,7 @@ class EntryViewModel @Inject constructor(
         addedCount = 0
         _loadedId.value = LOADING
         _refundInfo.value = null
+        _sendBackLeft.value = null
         viewModelScope.launch {
             _categoryUse.value = listOf(EntryType.EXPENSE, EntryType.INCOME).associateWith { entries.categoryUse(it) }
             val t = id?.let { templateRepo.get(it) }

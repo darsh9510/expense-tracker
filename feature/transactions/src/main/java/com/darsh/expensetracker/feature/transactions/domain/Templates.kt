@@ -36,7 +36,8 @@ object Templates {
         accountId = form.accountId,
         toAccountId = if (form.type == EntryType.TRANSFER) form.toAccountId else null,
         note = form.note.trim().ifEmpty { null },
-        tags = EntryForm.cleanTags(form.tags),
+        // A template or recurring transfer starts unmarked (spec 21.2).
+        tags = if (form.type == EntryType.TRANSFER) emptyList() else EntryForm.cleanTags(form.tags),
         split = form.split?.takeIf { form.type == EntryType.EXPENSE }?.toPlan(com.darsh.expensetracker.core.common.AmountSum.paise(form.amountText) ?: 0),
     )
 

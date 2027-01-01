@@ -69,8 +69,9 @@ fun HomeSheet(
     title: String,
     tag: String,
     onClose: () -> Unit,
-    seeAll: String,
-    onSeeAll: () -> Unit,
+    /** The button for the full page, or null when the sheet already holds everything. */
+    seeAll: String?,
+    onSeeAll: () -> Unit = {},
     subtitle: String? = null,
     content: @Composable ColumnScope.() -> Unit,
 ) {
@@ -87,7 +88,7 @@ fun HomeSheet(
             subtitle?.let { Text(it, style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant) }
             Spacer(Modifier.height(Spacing.xs))
             content()
-            OutlinedButton(onClick = { onClose(); onSeeAll() }, modifier = Modifier.fillMaxWidth().padding(top = Spacing.sm).testTag("$tag-all")) {
+            if (seeAll != null) OutlinedButton(onClick = { onClose(); onSeeAll() }, modifier = Modifier.fillMaxWidth().padding(top = Spacing.sm).testTag("$tag-all")) {
                 Text(seeAll)
             }
             Spacer(Modifier.height(Spacing.lg))

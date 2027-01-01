@@ -92,6 +92,9 @@ class MoneyAddsUpTest {
         entries.save(null, form(EntryType.EXPENSE, "1200", "2026-12-05", null).copy(split = SplitForm(people = listOf("p_2"), paidBy = "p_2"))).getOrThrow()
         // A transfer, a standalone cashback, a card spend across the statement date, and odd paise.
         entries.save(null, form(EntryType.TRANSFER, "5000", "2026-12-06", "acc_hdfc", null).copy(toAccountId = "acc_cash")).getOrThrow()
+        // A transfer marked to send back, and part of it sent back (spec 21.2): plain transfers to every figure.
+        val lent = entries.save(null, form(EntryType.TRANSFER, "3000", "2026-11-28", "acc_hdfc", null).copy(toAccountId = "acc_cash").withSendBack(true)).getOrThrow().id
+        entries.save(null, form(EntryType.TRANSFER, "1250.50", "2026-12-06", "acc_cash", null).copy(toAccountId = "acc_hdfc", refundOfId = lent)).getOrThrow()
         entries.save(null, form(EntryType.REFUND, "49.50", "2026-12-06", "acc_card1", null)).getOrThrow()
         entries.save(null, form(EntryType.EXPENSE, "0.01", "2026-12-07", "acc_card1")).getOrThrow()
         entries.save(null, form(EntryType.EXPENSE, "99999.99", "2026-12-09", "acc_card2", "cat_shopping")).getOrThrow()

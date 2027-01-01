@@ -899,6 +899,14 @@ Build choices are in D-92. Darsh won't test with a second phone for now (D-91), 
 - [ ] Every check in spec 21.1 passes on CI.
 - [ ] Darsh has checked the test build on his phone.
 
+## v1.11 Transfers to send back
+
+**Goal:** see every transfer you still have to send back in one list, whatever its month (D-97). Spec `specs/v1.11/21.2-transfers-to-send-back.md`. No database change.
+
+### Done when
+- [ ] Every check in spec 21.2 passes on CI.
+- [ ] Darsh has checked the test build on his phone.
+
 ## Done when, checked again
 
 Every earlier *Done when* line (v0.2 to v0.9), sorted into what an automatic test checks on every change and what needs your phone. The automatic ones are ticked in their release above.

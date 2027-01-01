@@ -2,6 +2,7 @@ package com.darsh.expensetracker.feature.transactions.data
 
 import com.darsh.expensetracker.core.common.AccountMoney
 import com.darsh.expensetracker.core.common.PayMonth
+import com.darsh.expensetracker.core.common.SendBack
 import com.darsh.expensetracker.core.database.SettingsStore
 import com.darsh.expensetracker.core.database.accounts.moveOpeningDate
 import com.darsh.expensetracker.core.database.dao.AccountDao
@@ -31,7 +32,9 @@ import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.flatMapLatest
 import com.darsh.expensetracker.feature.transactions.domain.CleanUp
 import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.flow.emitAll
 import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.flow.flow
 import kotlinx.coroutines.flow.map
 import java.time.LocalDate
 import java.time.YearMonth
@@ -65,6 +68,12 @@ data class SavedEntry(
 const val FIX_TYPE = "ADJUSTMENT"
 
 data class AccountEntry(val row: EntryRow, val changePaise: Long)
+
+/** A transfer still to send back (spec 21.2): [fromName] to [toName] is the way it went. */
+data class ToSendBack(
+    val id: String, val date: String, val amountPaise: Long, val leftPaise: Long,
+    val fromName: String, val toName: String, val note: String?,
+)
 
 data class TrashItem(
     val row: EntryRow,
@@ -211,6 +220,30 @@ class EntryRepository @Inject constructor(
         fromDate = request.fromDate, toDate = request.toDate, type = request.type, limit = Search.LIMIT,
     ).map { rows -> rows.map { it.toRow() } }
 
+    /**
+     * Every marked transfer with money still to go back, of any month, oldest first (spec 21.2).
+     * One that has fully gone back is left out, and returns if its return is moved to Trash.
+     */
+    fun observeToSendBack(today: () -> LocalDate = { LocalDate.now() }): Flow<List<ToSendBack>> = flow {
+        emitAll(
+            dao.observeMarkedTransfers(SendBack.TAG, today().toString()).map { rows ->
+                rows.map {
+                    ToSendBack(
+                        it.id, it.date, it.amountPaise, SendBack.left(it.amountPaise, it.returnedPaise),
+                        it.accountName ?: "-", it.toAccountName ?: "-", it.note,
+                    )
+                }.filter { it.leftPaise > 0 }
+            },
+        )
+    }
+
+    /** What is left to send back of transfer [id], leaving out [exceptReturnId] (the return being edited). Null if it's gone. */
+    suspend fun leftToSendBack(id: String, exceptReturnId: String? = null, today: LocalDate = LocalDate.now()): Long? {
+        val t = dao.get(id)?.takeIf { !it.isDeleted && it.type == EntryType.TRANSFER.name } ?: return null
+        val returned = dao.returnsOf(id).filter { it.id != exceptReturnId && it.date <= today.toString() }.sumOf { it.amountPaise }
+        return SendBack.left(t.amountPaise, returned)
+    }
+
     private fun EntryListRow.toRow() = EntryRow(
         id, type, amountPaise, mySharePaise, date, time, note, refundOfId, categoryId, categoryName, subcategoryName,
         categoryIcon, categoryColor, accountName, toAccountName, recurringRuleId, direction, personName, paidByName, debtKind,
@@ -225,15 +258,22 @@ class EntryRepository @Inject constructor(
         if (t.isDeleted) return null
         val tagNames = tags.observe().first().associate { it.id to it.name }
         val link = { e: TransactionEntity -> LinkedEntry(e.id, e.date, e.amountPaise) }
+        val names = tags.tagIdsOf(id).mapNotNull(tagNames::get)
+        val isTransfer = t.type == EntryType.TRANSFER.name
         return SummaryRows(
             id = t.id, type = t.type, amountPaise = t.amountPaise, mySharePaise = t.mySharePaise, date = t.date, time = t.time,
             categoryId = t.categoryId, subcategoryId = t.subcategoryId, accountId = t.accountId, toAccountId = t.toAccountId,
-            note = t.note, tags = tags.tagIdsOf(id).mapNotNull(tagNames::get),
+            note = t.note, tags = names,
             shares = splits.shares(id), paidByPersonId = t.paidByPersonId,
-            refunds = if (t.type == "EXPENSE") dao.refundsOf(id).sortedBy { it.date }.map(link) else emptyList(),
-            refundOf = t.refundOfId?.let { dao.get(it) }?.takeIf { !it.isDeleted }?.let(link),
+            refunds = when {
+                t.type == "EXPENSE" -> dao.refundsOf(id).sortedBy { it.date }.map(link)
+                isTransfer -> dao.returnsOf(id).map(link)
+                else -> emptyList()
+            },
+            refundOf = t.refundOfId?.let { dao.get(it) }?.takeIf { !it.isDeleted && (!isTransfer || it.type == t.type) }?.let(link),
             recurringRuleId = t.recurringRuleId, sipId = t.sipId, subscriptionId = t.subscriptionId, incomeSourceId = t.incomeSourceId,
             historyRows = history.observe(id).first().size,
+            sendBackLeftPaise = if (isTransfer && names.any(SendBack::isTag)) leftToSendBack(id) else null,
         )
     }
 
@@ -398,7 +438,8 @@ class EntryRepository @Inject constructor(
         val t = dao.get(id) ?: return
         if (!t.isDeleted) return
         val group = mutableListOf(t)
-        val original = t.refundOfId?.let { dao.get(it) }?.takeIf { it.isDeleted }
+        // A return belongs to its transfer but stands on its own: only a refund brings its expense back (spec 21.2).
+        val original = t.refundOfId?.takeIf { t.type == EntryType.REFUND.name }?.let { dao.get(it) }?.takeIf { it.isDeleted }
         if (original != null) group += original
         val expense = original ?: t.takeIf { it.type == "EXPENSE" }
         if (expense?.deletedAt != null) group += dao.refundsTrashedWith(expense.id, expense.deletedAt!!)
@@ -411,7 +452,7 @@ class EntryRepository @Inject constructor(
 
     /** Entries in Trash, most recently deleted first. */
     fun observeTrash(): Flow<List<TrashItem>> = combine(dao.observeTrash(), settings.observeString(SettingsStore.Key.TrashKeepDays)) { rows, keep ->
-        val goes = CleanUp.goesAt(rows.map { CleanUp.Trashed(it.id, it.deletedAt, it.refundOfId) }, CleanUp.parse(keep))
+        val goes = CleanUp.goesAt(rows.map { CleanUp.Trashed(it.id, it.deletedAt, it.refundOfId.takeIf { _ -> it.type == EntryType.REFUND.name }) }, CleanUp.parse(keep))
         rows.map {
             TrashItem(
                 EntryRow(
@@ -434,6 +475,10 @@ class EntryRepository @Inject constructor(
         val t = dao.get(id) ?: return
         if (!t.isDeleted) return
         val rows = listOf(t) + if (t.type == "EXPENSE") dao.allRefundsOf(id) else emptyList()
+        // Money sent back did move, so the returns stay, no longer linked to a transfer that's gone (spec 21.2).
+        if (t.type == EntryType.TRANSFER.name) dao.allReturnsOf(id).forEach {
+            dao.upsert(it.copy(refundOfId = null, updatedAt = now, syncStatus = SyncStatus.PENDING))
+        }
         rows.forEach { row ->
             splits.remove(row.id, now)
             dao.tagLinkIds(row.id).forEach { history.insertTombstone(SyncTombstoneEntity("transaction_tags", it, now)) }

@@ -25,6 +25,7 @@ import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.material3.TopAppBarDefaults
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
@@ -40,6 +41,7 @@ import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.darsh.expensetracker.core.common.ClockStyle
 import com.darsh.expensetracker.core.common.Money
+import com.darsh.expensetracker.core.common.SendBack
 import com.darsh.expensetracker.core.designsystem.AppCard
 import com.darsh.expensetracker.core.designsystem.AppIcon
 import com.darsh.expensetracker.core.designsystem.AppIconView
@@ -75,6 +77,8 @@ fun EntrySummaryScreen(
     onAddAgain: (String) -> Unit = {},
     /** Tapping an account's name opens its page (spec 13.1). */
     onOpenAccount: (String) -> Unit = {},
+    /** Send back (spec 21.2): opens the transfer the other way round. */
+    onSendBack: (String) -> Unit = {},
 ) {
     LaunchedEffect(entryId) { viewModel.show(entryId) }
     val state by viewModel.state.collectAsStateWithLifecycle()
@@ -95,7 +99,7 @@ fun EntrySummaryScreen(
                 modifier = Modifier.padding(padding).padding(Spacing.md),
             )
             shown == null -> LoadingRows(Modifier.padding(padding))
-            else -> Summary(shown, Modifier.padding(padding), onEdit, onOpenEntry, onOpenHistory, onAddAgain, onOpenAccount)
+            else -> Summary(shown, Modifier.padding(padding), onEdit, onOpenEntry, onOpenHistory, onAddAgain, onOpenAccount, onSendBack)
         }
     }
 }
@@ -109,6 +113,7 @@ private fun Summary(
     onOpenHistory: (String) -> Unit,
     onAddAgain: (String) -> Unit,
     onOpenAccount: (String) -> Unit,
+    onSendBack: (String) -> Unit,
 ) {
     // After an edit, the values that changed glow (spec 12.10).
     val changed = remember(s) { SavedGlow.changedOnSummary(s.id, summaryValues(s)) }
@@ -175,13 +180,26 @@ private fun Summary(
             }
         }
 
+        // A marked transfer: what is left to send back, and the way to do it (spec 21.2).
+        s.sendBackLeftPaise?.let { left ->
+            AppCard {
+                Row(Modifier.fillMaxWidth().padding(Spacing.md).testTag("summary-send-back"), verticalAlignment = Alignment.CenterVertically) {
+                    Text(
+                        if (left > 0) SendBack.rowText(left) else "All sent back",
+                        style = MaterialTheme.typography.titleSmall, modifier = Modifier.weight(1f).padding(end = Spacing.sm),
+                    )
+                    if (left > 0) TextButton(onClick = { onSendBack(s.id) }) { Text("Send back") }
+                }
+            }
+        }
+        val transfer = s.type == EntryType.TRANSFER
         if (s.refunds.isNotEmpty()) {
-            SectionHeading("Refunds")
-            AppCard { Column(Modifier.padding(vertical = Spacing.xs)) { s.refunds.forEach { r -> Linked(r, "Refund", onOpenEntry) } } }
+            SectionHeading(if (transfer) "Sent back" else "Refunds")
+            AppCard { Column(Modifier.padding(vertical = Spacing.xs)) { s.refunds.forEach { r -> Linked(r, if (transfer) "Transfer" else "Refund", onOpenEntry) } } }
         }
         s.refundOf?.let { r ->
-            SectionHeading("Refund of")
-            AppCard { Column(Modifier.padding(vertical = Spacing.xs)) { Linked(r, "Expense", onOpenEntry) } }
+            SectionHeading(if (transfer) "Sends back" else "Refund of")
+            AppCard { Column(Modifier.padding(vertical = Spacing.xs)) { Linked(r, if (transfer) "Transfer" else "Expense", onOpenEntry) } }
         }
 
         EntrySummaries.editsText(s.edits)?.let { text ->

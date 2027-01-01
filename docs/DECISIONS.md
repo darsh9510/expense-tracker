@@ -9,6 +9,19 @@ Every important decision, newest first. Each entry says what was decided, why, a
 
 ---
 
+## D-97: Transfers to send back approved (v1.11, spec 21.2)
+**Date:** 1 January 2027 · **Status:** Active
+
+**Decision:** Darsh asked to see the transfers marked to be transferred again, overall and not by month, and approved spec 21.2 ("Yes, build it"). A transfer gets a "Send this back later" switch. Home gets a To send back card, there only while something is marked, whose sheet lists every marked transfer of any month. Send back opens the transfer the other way round for what is left, so it can go back in parts.
+
+**Build choices:** the mark is an ordinary tag, "Send back", as Bank charge is, and a return points to its transfer through `refund_of_id`, so neither the phone nor the cloud database changes. Renaming or deleting that tag on the Tags page therefore clears the marks. A return stays when its transfer goes to Trash, because that money did move. (D-96 is planned entries, on its own pull request.)
+
+**Why:** nothing in the app could mark a transfer before, and every list is by month, so money borrowed from one of your own accounts was easy to forget.
+
+**Affects:** `SendBack` and `HomeLayout` in `core/common`, `TransactionDao`, `EntryRepository`, `EntryForm`, the entry form, the entry's page, Home.
+
+---
+
 ## D-96: Future-dated entries become planned entries
 **Date:** 1 January 2027 · **Status:** Active · **Replaces:** the "Future months can't be picked" line of D-33
 

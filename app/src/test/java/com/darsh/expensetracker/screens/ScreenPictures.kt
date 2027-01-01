@@ -38,6 +38,7 @@ import com.github.takahirom.roborazzi.captureRoboImage
 import dagger.hilt.android.testing.HiltAndroidRule
 import dagger.hilt.android.testing.HiltAndroidTest
 import dagger.hilt.android.testing.HiltTestApplication
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.runBlocking
 import org.junit.Before
 import org.junit.Rule
@@ -87,6 +88,7 @@ abstract class ScreenPictures(private val look: String, private val fontScale: F
     @Inject lateinit var categories: CategoryRepository
     @Inject lateinit var settings: SettingsStore
     @Inject lateinit var templates: TemplateRepository
+    @Inject lateinit var entries: com.darsh.expensetracker.feature.transactions.data.EntryRepository
 
     @Before fun inject() {
         hilt.inject()
@@ -104,6 +106,14 @@ abstract class ScreenPictures(private val look: String, private val fontScale: F
             shadowOf(Looper.getMainLooper()).idle()
             compose.mainClock.advanceTimeBy(500)
         }
+    }
+
+    /** Settles until the page with [tag] is up: an entry opens in two steps, each waiting for the database. */
+    private fun waitFor(tag: String) {
+        val node = compose.onAllNodes(hasTestTag(tag))
+        settle()
+        repeat(6) { if (node.fetchSemanticsNodes().isEmpty()) settle() }
+        if (node.fetchSemanticsNodes().isEmpty()) throw AssertionError("No $tag. On screen: " + screenWords())
     }
 
     private fun withSample() {
@@ -527,6 +537,74 @@ abstract class ScreenPictures(private val look: String, private val fontScale: F
         compose.onAllNodes(hasContentDescription("Close")).onFirst().performSemanticsAction(SemanticsActions.OnClick)
         settle()
         compose.onAllNodes(hasTestTag("year-review-open")).onFirst().assertExists()
+    }
+
+    /** Spec 21.2: marked transfers of every month are in one list on Home, and Send back fills in the way back. */
+    @Test fun transfersToSendBack() {
+        withSample()
+        compose.onNode(hasTestTag("home-send-back")).assertDoesNotExist()
+        val today = java.time.LocalDate.now()
+        fun transfer(amount: String, date: java.time.LocalDate, from: String, to: String) = runBlocking {
+            entries.save(null, com.darsh.expensetracker.feature.transactions.domain.EntryForm(
+                type = EntryType.TRANSFER, amountText = amount, accountId = from, toAccountId = to, date = date.toString(), note = "Rent",
+            ).withSendBack(true)).getOrThrow().id
+        }
+        val old = transfer("10000", today.minusDays(40), "acc_hdfc", "acc_gpay")
+        transfer("500", today, "acc_hdfc", "acc_cash")
+        runBlocking {
+            entries.save(null, com.darsh.expensetracker.feature.transactions.domain.EntryForm(
+                type = EntryType.TRANSFER, amountText = "4000", accountId = "acc_gpay", toAccountId = "acc_hdfc", date = today.toString(), refundOfId = old,
+            )).getOrThrow()
+        }
+        val card = compose.onAllNodes(hasTestTag("home-send-back"))
+        repeat(5) { if (card.fetchSemanticsNodes().isEmpty()) settle() }
+        if (card.fetchSemanticsNodes().isEmpty()) throw AssertionError("No To send back card. On screen: " + screenWords())
+        card.onFirst().performSemanticsAction(SemanticsActions.OnClick)
+        settle()
+        compose.onNode(hasTestTag("send-back-sheet")).assertExists()
+        compose.onAllNodes(hasText("₹6,000"), useUnmergedTree = true).onFirst().assertExists()
+        compose.onAllNodes(hasText("of ₹10,000"), useUnmergedTree = true).onFirst().assertExists()
+        picture("39-send-back-sheet")
+        compose.onNode(hasTestTag("send-back-now-$old")).performSemanticsAction(SemanticsActions.OnClick)
+        settle()
+        val line = compose.onAllNodes(hasTestTag("send-back-left"))
+        repeat(5) { if (line.fetchSemanticsNodes().isEmpty()) settle() }
+        if (line.fetchSemanticsNodes().isEmpty()) throw AssertionError("No send back form. On screen: " + screenWords())
+        picture("40-send-back-form")
+        compose.onNode(hasTestTag("send-back-switch")).assertDoesNotExist()
+        compose.onAllNodes(hasText("Save transfer") and hasClickAction()).onFirst().performSemanticsAction(SemanticsActions.OnClick)
+        settle()
+        settle()
+        val left = runBlocking { entries.observeToSendBack().first() }
+        assertEquals(listOf(500_00L), left.map { it.leftPaise })
+    }
+
+    /** Spec 21.2: the transfer form and the transfer's page. */
+    @Test fun markATransferToSendBack() {
+        withSample()
+        val id = runBlocking {
+            entries.save(null, com.darsh.expensetracker.feature.transactions.domain.EntryForm(
+                type = EntryType.TRANSFER, amountText = "10000", accountId = "acc_hdfc", toAccountId = "acc_gpay",
+                date = java.time.LocalDate.now().toString(), time = "23:59", note = "For rent",
+            )).getOrThrow().id
+        }
+        val row = compose.onAllNodes(hasText("For rent", substring = true) and hasClickAction())
+        repeat(5) { if (row.fetchSemanticsNodes().isEmpty()) settle() }
+        row.onFirst().performSemanticsAction(SemanticsActions.OnClick)
+        waitFor("summary-edit")
+        compose.onNode(hasTestTag("summary-edit")).performSemanticsAction(SemanticsActions.OnClick)
+        waitFor("send-back-switch")
+        compose.onNode(hasTestTag("send-back-switch")).performSemanticsAction(SemanticsActions.OnClick)
+        settle()
+        picture("41-send-back-switch")
+        compose.onAllNodes(hasText("Save transfer") and hasClickAction()).onFirst().performSemanticsAction(SemanticsActions.OnClick)
+        settle()
+        settle()
+        assertEquals(listOf(id), runBlocking { entries.observeToSendBack().first() }.map { it.id })
+        val page = compose.onAllNodes(hasTestTag("summary-send-back"))
+        repeat(5) { if (page.fetchSemanticsNodes().isEmpty()) settle() }
+        if (page.fetchSemanticsNodes().isEmpty()) throw AssertionError("The page doesn't say what's left. On screen: " + screenWords())
+        picture("42-send-back-page")
     }
 
     /** Spec 18.6: a person's page lists what's pending, item by item. */
