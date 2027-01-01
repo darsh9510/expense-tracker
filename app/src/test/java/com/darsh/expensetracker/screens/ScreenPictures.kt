@@ -416,6 +416,8 @@ abstract class ScreenPictures(private val look: String, private val fontScale: F
     /** Darsh, 22 Dec 2026 (D-85): the month header slides away while scrolling down, and comes back on a swipe the other way. */
     @Test fun entriesHeaderHidesWhileScrolling() {
         withSample()
+        runBlocking { SampleData.fillLongMonth(db) }
+        settle()
         tab("Entries")
         val shown = compose.onNode(hasTestTag("entries-header")).fetchSemanticsNode().boundsInRoot.top
         compose.onNode(hasTestTag("month-swipe")).performTouchInput { swipeUp(startY = bottom * 0.8f, endY = bottom * 0.3f) }

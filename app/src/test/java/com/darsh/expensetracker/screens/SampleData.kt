@@ -43,6 +43,12 @@ object SampleData {
         ).forEach { db.transactionDao().upsert(it) }
     }
 
+    /** Twelve more entries on the 1st of this month, so Entries is long enough to scroll even on the first days of a month. */
+    suspend fun fillLongMonth(db: AppDatabase, today: LocalDate = LocalDate.now()) {
+        val first = today.withDayOfMonth(1).toString()
+        (1..12).forEach { n -> db.transactionDao().upsert(entry("long$n", "EXPENSE", n * 10_00L, first, "acc_cash", "cat_food", "Snack $n")) }
+    }
+
     private fun account(id: String, name: String, type: String, icon: String, color: String, opening: Long, date: String, order: Int) =
         AccountEntity(id, createdAt = 1, updatedAt = 1, name = name, type = type, icon = icon, color = color, openingBalancePaise = opening,
             openingDate = date, includeInNetWorth = true, isArchived = false, sortOrder = order)
