@@ -9,6 +9,17 @@ Every important decision, newest first. Each entry says what was decided, why, a
 
 ---
 
+## D-96: Future-dated entries become planned entries
+**Date:** 1 January 2027 · **Status:** Active · **Replaces:** the "Future months can't be picked" line of D-33
+
+**Decision:** An entry dated after today stays allowed and becomes a planned entry: you can open its month, it shows in Coming up, and it stays out of balances until its date. The month wheels list only months that can be opened. Darsh chose this ("Go with the first one") over only opening up the months, or not allowing future dates. The details are in spec 21.1 (v1.11), which waits for Darsh's OK before any code.
+
+**Why:** Darsh could save an entry in a future month but not go there, and the wheels could rest on December 2027 in January 2027. Future entries also changed today's balance as soon as they were saved.
+
+**Affects:** `MonthChoice`, `MonthSwipe`, `MonthPicker`, Reports' month wheels, the balance queries, people's balances, net worth, Coming up, Safe to spend.
+
+---
+
 ## D-95: The pending message is shown on the person's page, not a Copy button on People
 **Date:** 23 December 2026 · **Status:** Active · **Replaces:** the People line of D-93
 

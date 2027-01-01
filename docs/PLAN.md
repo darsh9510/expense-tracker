@@ -891,6 +891,14 @@ Build choices are in D-92. Darsh won't test with a second phone for now (D-91), 
 - [x] Every check passes on CI.
 - [x] Darsh said "Looks good" on test build 720 (23 Dec 2026).
 
+## v1.11 Planned entries
+
+**Goal:** an entry dated in the future can be found again and doesn't change today's balance (D-96). Spec `specs/v1.11/21.1-planned-entries.md`, waiting for Darsh's OK. No database change.
+
+### Done when
+- [ ] Every check in spec 21.1 passes on CI.
+- [ ] Darsh has checked the test build on his phone.
+
 ## Done when, checked again
 
 Every earlier *Done when* line (v0.2 to v0.9), sorted into what an automatic test checks on every change and what needs your phone. The automatic ones are ticked in their release above.
