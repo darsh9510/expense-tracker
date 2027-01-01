@@ -422,7 +422,7 @@ fun EntryScreen(
                         Column(Modifier.weight(1f).padding(end = Spacing.md)) {
                             Text("Send this back later", style = MaterialTheme.typography.bodyLarge)
                             Text(
-                                "Keeps it under To send back on Home until the money has gone back.",
+                                "Stays on Home until it's sent back.",
                                 style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant,
                             )
                         }
