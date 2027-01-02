@@ -29,6 +29,14 @@ class SendBackTest {
         assertEquals("₹6,000 to send back", SendBack.rowText(6_000_00))
     }
 
+    @Test fun plannedTransfersAreCountedApart() {
+        assertEquals("1 transfer", SendBack.countText(1, 0))
+        assertEquals("3 transfers, 1 planned", SendBack.countText(3, 1))
+        assertEquals("2 planned", SendBack.countText(2, 2))
+        assertEquals("Planned for 1 Feb 2027", SendBack.dayText("1 Feb 2027", planned = true))
+        assertEquals("1 Feb 2027", SendBack.dayText("1 Feb 2027", planned = false))
+    }
+
     @Test fun homeShowsTheCardEvenWithALayoutSavedBeforeItExisted() {
         val old = HomeLayout.decode("cards=safe:1,accounts:1,latest:1,goals:0;latestCount=3")
         assertEquals(listOf(HomeCard.SAFE, HomeCard.ACCOUNTS, HomeCard.SEND_BACK, HomeCard.LATEST), old.visible())

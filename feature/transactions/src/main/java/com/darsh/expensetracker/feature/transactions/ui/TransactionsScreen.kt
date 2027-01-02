@@ -175,6 +175,16 @@ fun TransactionsScreen(
                 }
                 // This month only: how it compares with this time last month (spec 13.4).
                 if (month == com.darsh.expensetracker.core.common.PayMonth.now()) VsLastMonthLine(viewModel, onOpenReports)
+                // Only the month's transfers (spec 21.3). Not there when the month has none, to keep the page calm.
+                val transfers = list.count { it.isTransfer }
+                if (transfers > 0 || filter == TotalFilter.TRANSFERS) {
+                    androidx.compose.material3.FilterChip(
+                        selected = filter == TotalFilter.TRANSFERS,
+                        onClick = { filter = TotalFilter.tap(filter, TotalFilter.TRANSFERS) },
+                        label = { Text("Transfers ($transfers)") },
+                        modifier = Modifier.testTag("filter-transfers"),
+                    )
+                }
             }
             val shown = EntryList.filtered(list, filter)
             filter?.let { f ->

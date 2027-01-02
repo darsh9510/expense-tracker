@@ -76,7 +76,17 @@ data class AccountEntry(val row: EntryRow, val changePaise: Long)
 data class ToSendBack(
     val id: String, val date: String, val amountPaise: Long, val leftPaise: Long,
     val fromName: String, val toName: String, val note: String?,
+    /** Dated ahead: it's listed so it can be found, but its money hasn't moved, so there is nothing to send back yet. */
+    val planned: Boolean = false,
 )
+
+/** Any transfer on the page where earlier ones are marked (spec 21.2). [leftPaise] is null while it isn't marked. */
+data class TransferToMark(
+    val id: String, val date: String, val amountPaise: Long, val leftPaise: Long?,
+    val fromName: String, val toName: String, val note: String?, val planned: Boolean = false,
+) {
+    val marked: Boolean get() = leftPaise != null
+}
 
 data class TrashItem(
     val row: EntryRow,
@@ -241,16 +251,38 @@ class EntryRepository @Inject constructor(
      * One that has fully gone back is left out, and returns if its return is moved to Trash.
      */
     fun observeToSendBack(today: () -> LocalDate = { LocalDate.now() }): Flow<List<ToSendBack>> = flow {
+        val day = today().toString()
         emitAll(
-            dao.observeMarkedTransfers(SendBack.TAG, today().toString()).map { rows ->
+            dao.observeMarkedTransfers(SendBack.TAG, day).map { rows ->
                 rows.map {
                     ToSendBack(
                         it.id, it.date, it.amountPaise, SendBack.left(it.amountPaise, it.returnedPaise),
-                        it.accountName ?: "-", it.toAccountName ?: "-", it.note,
+                        it.accountName ?: "-", it.toAccountName ?: "-", it.note, EntryForm.isUpcoming(it.date, day),
                     )
                 }.filter { it.leftPaise > 0 }
             },
         )
+    }
+
+    /** Every transfer of any month, newest first, marked or not, so earlier ones can be marked (spec 21.2). Returns are left out. */
+    fun observeTransfersToMark(today: () -> LocalDate = { LocalDate.now() }): Flow<List<TransferToMark>> = flow {
+        val day = today().toString()
+        emitAll(
+            dao.observeTransfersToMark(SendBack.TAG, day).map { rows ->
+                rows.map {
+                    TransferToMark(
+                        it.id, it.date, it.amountPaise, if (it.marked) SendBack.left(it.amountPaise, it.returnedPaise) else null,
+                        it.accountName ?: "-", it.toAccountName ?: "-", it.note, EntryForm.isUpcoming(it.date, day),
+                    )
+                }
+            },
+        )
+    }
+
+    /** Marks a saved transfer to send back, or takes the mark off (spec 21.2). Like the form's switch, it's an edit in its history. */
+    suspend fun markToSendBack(id: String, on: Boolean) {
+        if (dao.get(id)?.type != EntryType.TRANSFER.name) return
+        bulkTag(listOf(id), tags.findOrCreate(SendBack.TAG) ?: return, on)
     }
 
     /** What is left to send back of transfer [id], leaving out [exceptReturnId] (the return being edited). Null if it's gone. */

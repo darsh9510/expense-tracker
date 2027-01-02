@@ -10,6 +10,7 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
@@ -33,6 +34,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
@@ -57,6 +59,8 @@ fun AccountsScreen(
     onEdit: (String) -> Unit,
     /** A credit card opens its bill (spec 4.2). */
     onOpenCard: (String) -> Unit = onEdit,
+    /** Opens every transfer, to mark the ones to send back (spec 21.2). Always here, as Home's card shows only once one is marked. */
+    onTransfersToSendBack: () -> Unit = {},
 ) {
     val accounts by viewModel.accounts.collectAsStateWithLifecycle()
     val cards by viewModel.cardViews.collectAsStateWithLifecycle()
@@ -96,6 +100,16 @@ fun AccountsScreen(
                 Column(Modifier.fillMaxWidth().padding(bottom = Spacing.md)) {
                     Text("Total", style = MaterialTheme.typography.labelLarge, color = MaterialTheme.colorScheme.onSurfaceVariant)
                     Text(Money.formatList(active.sumOf { it.balancePaise }), style = MaterialTheme.typography.headlineMedium)
+                }
+            }
+            if (active.size > 1 && !reordering) item(key = "send-back") {
+                Row(
+                    Modifier.fillMaxWidth().clip(MaterialTheme.shapes.medium).clickable(onClick = onTransfersToSendBack)
+                        .heightIn(min = 48.dp).padding(horizontal = Spacing.sm).testTag("accounts-send-back"),
+                    verticalAlignment = Alignment.CenterVertically,
+                ) {
+                    Text("Transfers to send back", style = MaterialTheme.typography.bodyLarge, modifier = Modifier.weight(1f))
+                    AppIconView(AppIcon.ChevronRight, contentDescription = null, size = 20.dp, tint = MaterialTheme.colorScheme.onSurfaceVariant)
                 }
             }
             if (reordering) {

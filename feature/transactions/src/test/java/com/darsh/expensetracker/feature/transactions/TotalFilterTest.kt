@@ -42,10 +42,15 @@ class TotalFilterTest {
         assertEquals(month, EntryList.filtered(month, null))
     }
 
-    @Test fun `transfers loans and settle ups never show under a filter`() {
-        TotalFilter.entries.forEach { f ->
+    @Test fun `transfers loans and settle ups never show under spent or income`() {
+        listOf(TotalFilter.SPENT, TotalFilter.INCOME).forEach { f ->
             assertTrue(EntryList.filtered(month, f).none { it.type == "TRANSFER" || it.type == "DEBT" })
         }
+    }
+
+    /** Spec 21.3. */
+    @Test fun `transfers shows only transfers, not loans or settle ups`() {
+        assertEquals(listOf("to-savings"), EntryList.filtered(month, TotalFilter.TRANSFERS).map { it.id })
     }
 
     @Test fun `tapping the same total again turns the filter off`() {

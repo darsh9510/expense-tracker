@@ -183,6 +183,12 @@ class ListViewModel @Inject constructor(
     val toSendBack: StateFlow<List<com.darsh.expensetracker.feature.transactions.data.ToSendBack>> = entries.observeToSendBack()
         .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), emptyList())
 
+    /** Every transfer, to mark earlier ones (spec 21.2). Null until read. */
+    val transfersToMark: StateFlow<List<com.darsh.expensetracker.feature.transactions.data.TransferToMark>?> = entries.observeTransfersToMark()
+        .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), null)
+
+    fun markToSendBack(id: String, on: Boolean) { viewModelScope.launch { entries.markToSendBack(id, on) } }
+
     /** Each card's bill line for Home, by account id (spec 4.2). */
     val cardLines: StateFlow<Map<String, String>> = cards.observe().onEach { StartupTimes.mark("Home: card bills") }
         .map { views -> views.mapValues { (_, v) -> com.darsh.expensetracker.core.common.CardCycle.billedText(v.status) } }

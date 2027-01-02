@@ -455,6 +455,11 @@ abstract class ScreenPictures(private val look: String, private val fontScale: F
         // The first total and the row.
         assertTrue("Planned should show twice. On screen: " + screenWords(), compose.onAllNodes(hasText("Planned")).fetchSemanticsNodes().size >= 2)
         picture("34-planned-month")
+        // Only transfers (spec 21.3): the chip turns on, and the planned transfer stays.
+        compose.onNode(hasTestTag("filter-transfers")).performClick()
+        settle()
+        compose.onNode(hasText("Showing transfers only")).assertExists()
+        picture("35-transfers-only")
         compose.onNode(hasTestTag("month-swipe")).performTouchInput { swipeLeft() }
         settle()
         compose.onNode(hasText(name)).assertExists()
@@ -625,6 +630,34 @@ abstract class ScreenPictures(private val look: String, private val fontScale: F
         repeat(5) { if (page.fetchSemanticsNodes().isEmpty()) settle() }
         if (page.fetchSemanticsNodes().isEmpty()) throw AssertionError("The page doesn't say what's left. On screen: " + screenWords())
         picture("42-send-back-page")
+    }
+
+    /** Spec 21.2: a transfer from an earlier month is found from Accounts, with nothing marked, and marked there. */
+    @Test fun markAnEarlierTransfer() {
+        withSample()
+        fun transfer(amount: String, date: java.time.LocalDate) = runBlocking {
+            entries.save(null, com.darsh.expensetracker.feature.transactions.domain.EntryForm(
+                type = EntryType.TRANSFER, amountText = amount, accountId = "acc_hdfc", toAccountId = "acc_gpay", date = date.toString(), note = "For rent",
+            )).getOrThrow().id
+        }
+        val id = transfer("10000", java.time.LocalDate.now().minusDays(70))
+        val ahead = transfer("3000", java.time.LocalDate.now().plusDays(31))
+        settle()
+        compose.onNode(hasTestTag("home-send-back")).assertDoesNotExist()
+        compose.onAllNodes(hasTestTag("home-accounts")).onFirst().performSemanticsAction(SemanticsActions.OnClick)
+        settle()
+        compose.onAllNodes(hasTestTag("accounts-sheet-all")).onFirst().performSemanticsAction(SemanticsActions.OnClick)
+        waitFor("accounts-send-back")
+        picture("43-accounts-send-back")
+        compose.onNode(hasTestTag("accounts-send-back")).performSemanticsAction(SemanticsActions.OnClick)
+        waitFor("mark-$id")
+        compose.onNode(hasTestTag("mark-$id")).performSemanticsAction(SemanticsActions.OnClick)
+        settle()
+        // Dated a month ahead: it's at the top, and can be marked too.
+        compose.onNode(hasTestTag("mark-$ahead")).performSemanticsAction(SemanticsActions.OnClick)
+        settle()
+        picture("44-mark-transfers")
+        assertEquals(listOf(id, ahead), runBlocking { entries.observeToSendBack().first() }.map { it.id })
     }
 
     /** Spec 18.6: a person's page lists what's pending, item by item. */

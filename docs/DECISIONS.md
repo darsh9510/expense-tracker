@@ -9,6 +9,30 @@ Every important decision, newest first. Each entry says what was decided, why, a
 
 ---
 
+## D-99: Transfers only, on Entries
+**Date:** 2 January 2027 · **Status:** Active
+
+**Decision:** Darsh asked to see only the transfers ("Need that filter as well"). Entries gets a Transfers chip under the month's totals (spec 21.3). It shows only when the month has transfers, and stays on while changing month, like the Spent and Income filters. Search can already show transfers from every month.
+
+**Why:** transfers were mixed in with everything else, and only Spent and Income could be tapped to filter.
+
+**Affects:** `TotalFilter` and `EntryList.filtered`, `TransactionsScreen`.
+
+---
+
+## D-98: Earlier transfers get their own list to mark from (v1.11, spec 21.2)
+**Date:** 1 January 2027 · **Status:** Active
+
+**Decision:** on the first test build Darsh couldn't see transfers made before it. They showed only after opening each one, tapping Edit and turning the switch on. The Accounts page now has Transfers to send back: every saved transfer of any month, newest first, each with a switch. The Home sheet opens it too.
+
+**Dated ahead:** Darsh's own transfer is dated a month ahead, which Entries couldn't reach. The list includes those, marked "Planned for 1 Feb 2027". Until that date they stay out of the total and have no Send back button, because the money hasn't moved (spec 21.1).
+
+**Why:** the app can't know which earlier transfers have to go back, so you still choose, but choosing should be one tap and easy to find. It is on Accounts because Home's card stays hidden while nothing is marked.
+
+**Affects:** `MarkTransfersScreen`, `EntryRepository`, `TransactionDao`, the Accounts page, Home's To send back sheet.
+
+---
+
 ## D-97: Transfers to send back approved (v1.11, spec 21.2)
 **Date:** 1 January 2027 · **Status:** Active
 
