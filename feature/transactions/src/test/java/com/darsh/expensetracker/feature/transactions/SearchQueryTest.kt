@@ -58,13 +58,13 @@ class SearchQueryTest {
 
     private suspend fun entry(
         id: String, paise: Long, date: String, note: String? = null, type: String = "EXPENSE",
-        cat: String? = "cat_food", sub: String? = null, account: String = "cash", deleted: Boolean = false,
+        cat: String? = "cat_food", sub: String? = null, account: String = "cash", to: String? = null, deleted: Boolean = false,
     ) {
         db.transactionDao().upsert(
             TransactionEntity(
                 id = id, createdAt = ++created, updatedAt = 1, isDeleted = deleted, deletedAt = if (deleted) 5 else null,
                 type = type, amountPaise = paise, mySharePaise = paise, date = date, time = null, accountId = account,
-                toAccountId = null, categoryId = cat, subcategoryId = sub, note = note, direction = null, personId = null,
+                toAccountId = to, categoryId = cat, subcategoryId = sub, note = note, direction = null, personId = null,
                 paidByPersonId = null, refundOfId = null, recurringRuleId = null, subscriptionId = null,
                 incomeSourceId = null, sipId = null,
             ),
@@ -121,6 +121,17 @@ class SearchQueryTest {
         entry("a", 100_00, "2026-11-01")
         entry("b", 100_00, "2026-11-02", type = "INCOME", cat = "cat_salary")
         assertEquals(listOf("b"), find(SearchForm(minText = "1", type = EntryType.INCOME)))
+    }
+
+    /** Spec 21.4: a transfer is found from either of its accounts, and two accounts find the entries of both. */
+    @Test fun theAccountFilterFindsBothSidesOfATransfer() = runTest {
+        entry("c", 100_00, "2026-11-01")
+        entry("h", 100_00, "2026-11-02", account = "hdfc")
+        entry("t", 100_00, "2026-11-03", type = "TRANSFER", cat = null, account = "cash", to = "hdfc")
+        assertEquals(listOf("t", "h"), find(SearchForm(accountIds = setOf("hdfc"))))
+        assertEquals(listOf("t", "c"), find(SearchForm(accountIds = setOf("cash"))))
+        assertEquals(listOf("t", "h", "c"), find(SearchForm(accountIds = setOf("cash", "hdfc"))))
+        assertEquals(listOf("t"), find(SearchForm(type = EntryType.TRANSFER, accountIds = setOf("hdfc"))))
     }
 
     @Test fun entriesInTrashAreNeverFound() = runTest {

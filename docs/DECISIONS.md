@@ -9,6 +9,17 @@ Every important decision, newest first. Each entry says what was decided, why, a
 
 ---
 
+## D-100: Filters get their own button on Entries, and accounts
+**Date:** 2 January 2027 · **Status:** Active
+
+**Decision:** Darsh asked for accounts in the filter list, and said that having the filters inside search isn't intuitive. Entries gets a filter button next to the search button (spec 21.4). It opens the same page with the filters unfolded and no keyboard. Several accounts can be picked, and a transfer is found from either of its accounts. Show N entries folds the filters into one line.
+
+**Why:** the filters could only be found by opening search first, and they pushed the results off the screen.
+
+**Affects:** `SearchForm`, `SearchScreen`, `SearchViewModel`, `TransactionDao.search`, the top bar on Entries.
+
+---
+
 ## D-99: Transfers only, on Entries
 **Date:** 2 January 2027 · **Status:** Active
 

@@ -215,6 +215,7 @@ interface TransactionDao {
      * full text index ([ftsQuery], e.g. `dmart* groc*`) or as part of a word ([like], e.g. `%mart%`),
      * its category, subcategory, account or tag names ([like]), or its exact amount ([textAmount]).
      * [ftsQuery] must always be a valid full text query, even when [hasText] is 0.
+     * Unless [anyAccount] is 1, one of [accountIds] must be the entry's account, on either side of a transfer (spec 21.4).
      */
     @Query(
         """
@@ -247,6 +248,7 @@ interface TransactionDao {
           AND (:fromDate IS NULL OR t.date >= :fromDate)
           AND (:toDate IS NULL OR t.date <= :toDate)
           AND (:type IS NULL OR t.type = :type)
+          AND (:anyAccount = 1 OR t.account_id IN (:accountIds) OR t.to_account_id IN (:accountIds))
         ORDER BY t.date DESC, (t.time IS NULL) ASC, t.time DESC, t.created_at DESC
         LIMIT :limit
         """,
@@ -261,6 +263,8 @@ interface TransactionDao {
         fromDate: String?,
         toDate: String?,
         type: String?,
+        anyAccount: Int,
+        accountIds: List<String>,
         limit: Int,
     ): Flow<List<EntryListRow>>
 

@@ -893,7 +893,7 @@ Build choices are in D-92. Darsh won't test with a second phone for now (D-91), 
 
 ## v1.11 Planned entries
 
-**Goal:** an entry dated in the future can be found again and doesn't change today's balance (D-96). Spec `specs/v1.11/21.1-planned-entries.md`. No database change. The test build also has Transfers to send back (spec 21.2).
+**Goal:** an entry dated in the future can be found again and doesn't change today's balance (D-96). Spec `specs/v1.11/21.1-planned-entries.md`. No database change. The test build also has Transfers to send back (spec 21.2), the Transfers chip (spec 21.3) and filters on Entries (spec 21.4).
 
 ### Done when
 - [ ] Every check in spec 21.1 passes on CI.

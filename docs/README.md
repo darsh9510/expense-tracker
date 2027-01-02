@@ -51,6 +51,7 @@ This file is the reference for the app's functional requirements. Requirements w
 ## 2. Search
 
 - Search across all entries by text, amount range and date, from a search button on every tab.
+- Filter by amount, date, type and accounts, from a filter button on Entries.
 
 ## 3. Credit cards
 

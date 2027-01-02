@@ -465,6 +465,26 @@ abstract class ScreenPictures(private val look: String, private val fontScale: F
         compose.onNode(hasText(name)).assertExists()
     }
 
+    /** Spec 21.4: Entries has its own filter button, the filters list the accounts, and Show folds them into one line. */
+    @Test fun filtersOpenFromEntries() {
+        withSample()
+        tab("Entries")
+        compose.onNode(hasTestTag("top-filter")).performClick()
+        settle()
+        val account = compose.onAllNodes(hasTestTag("filter-account") and hasText("HDFC Savings"))
+        repeat(10) { if (account.fetchSemanticsNodes().isEmpty()) settle() }
+        if (account.fetchSemanticsNodes().isEmpty()) throw AssertionError("No accounts in the filters. On screen: " + screenWords())
+        account.onFirst().performSemanticsAction(SemanticsActions.OnClick)
+        val show = compose.onAllNodes(hasTestTag("filters-show"))
+        repeat(10) { if (show.fetchSemanticsNodes().isEmpty()) settle() }
+        picture("36-filters")
+        if (show.fetchSemanticsNodes().isEmpty()) throw AssertionError("No Show button. On screen: " + screenWords())
+        show.onFirst().performSemanticsAction(SemanticsActions.OnClick)
+        settle()
+        compose.onNode(hasTestTag("filter-words")).assertExists()
+        picture("37-filtered-entries")
+    }
+
     @Test fun accountPage() {
         withSample()
         tab("Plan")

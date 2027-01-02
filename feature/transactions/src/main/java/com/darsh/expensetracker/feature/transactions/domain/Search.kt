@@ -3,6 +3,7 @@ package com.darsh.expensetracker.feature.transactions.domain
 import com.darsh.expensetracker.core.common.Money
 import java.time.LocalDate
 import java.time.YearMonth
+import java.time.format.DateTimeFormatter
 
 /** What the person typed and picked on the search screen (spec 2.12). Empty text means "no text". */
 data class SearchForm(
@@ -12,9 +13,15 @@ data class SearchForm(
     val fromDate: LocalDate? = null,
     val toDate: LocalDate? = null,
     val type: EntryType? = null,
+    /** Accounts to keep (spec 21.4). Empty means every account. */
+    val accountIds: Set<String> = emptySet(),
 ) {
-    val hasFilters: Boolean get() = minText.isNotBlank() || maxText.isNotBlank() || fromDate != null || toDate != null || type != null
+    val hasFilters: Boolean
+        get() = minText.isNotBlank() || maxText.isNotBlank() || fromDate != null || toDate != null || type != null || accountIds.isNotEmpty()
     val isEmpty: Boolean get() = text.isBlank() && !hasFilters
+
+    /** The same words with every filter off. */
+    fun withoutFilters() = SearchForm(text = text)
 }
 
 /** A search ready for the database. Null fields are ignored. */
@@ -28,6 +35,7 @@ data class SearchRequest(
     val fromDate: String?,
     val toDate: String?,
     val type: String?,
+    val accountIds: List<String> = emptyList(),
 )
 
 /** One month of results, newest month first. */
@@ -84,8 +92,28 @@ object Search {
             fromDate = form.fromDate?.toString(),
             toDate = form.toDate?.toString(),
             type = form.type?.name,
+            accountIds = form.accountIds.sorted(),
         )
     }
+
+    /** The filters in a few words for the folded list, such as "Transfer · HDFC Savings" (spec 21.4). Empty when none are on. */
+    fun filterWords(form: SearchForm, accountNames: Map<String, String>): String {
+        fun range(from: String?, to: String?): String? = when {
+            from != null && to != null -> "$from to $to"
+            from != null -> "From $from"
+            to != null -> "Up to $to"
+            else -> null
+        }
+        fun amount(text: String) = text.takeIf { it.isNotBlank() }?.let { t -> Money.parse(t)?.let(Money::formatList) ?: t }
+        return listOfNotNull(
+            form.type?.label,
+            form.accountIds.mapNotNull(accountNames::get).sorted().joinToString(", ").ifEmpty { null },
+            range(amount(form.minText), amount(form.maxText)),
+            range(form.fromDate?.format(DAY), form.toDate?.format(DAY)),
+        ).joinToString(" · ")
+    }
+
+    private val DAY: DateTimeFormatter = DateTimeFormatter.ofPattern("d MMM yyyy")
 
     /** What an entry adds to "received": income and refunds. Transfers count as neither. */
     fun receivedBy(e: EntryRow): Long = if (e.type == "INCOME" || e.type == "REFUND") e.mySharePaise else 0

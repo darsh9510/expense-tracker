@@ -121,6 +121,10 @@ class EntryRepository @Inject constructor(
     suspend fun moveOpeningDate(accountIds: List<String>, date: String, now: Long = System.currentTimeMillis()) =
         accounts.moveOpeningDate(accountIds, date, now)
 
+    /** Every account's id and name for the search filters (spec 21.4), archived ones last because their entries are still found. */
+    fun observeAccountsToFilter(): Flow<List<Pair<String, String>>> =
+        accounts.observeWithBalances().map { list -> list.sortedBy { it.isArchived }.map { it.id to it.name } }.distinctUntilChanged()
+
     /** Accounts that can take a new entry: not archived. */
     fun observeAccounts(): Flow<List<AccountWithBalance>> = accounts.observeWithBalances().map { list -> list.filter { !it.isArchived } }
 
@@ -243,7 +247,8 @@ class EntryRepository @Inject constructor(
     fun search(request: SearchRequest): Flow<List<EntryRow>> = dao.search(
         hasText = if (request.hasText) 1 else 0, ftsQuery = request.ftsQuery, like = request.like,
         textAmount = request.textAmount, minPaise = request.minPaise, maxPaise = request.maxPaise,
-        fromDate = request.fromDate, toDate = request.toDate, type = request.type, limit = Search.LIMIT,
+        fromDate = request.fromDate, toDate = request.toDate, type = request.type,
+        anyAccount = if (request.accountIds.isEmpty()) 1 else 0, accountIds = request.accountIds, limit = Search.LIMIT,
     ).map { rows -> rows.map { it.toRow() } }
 
     /**
