@@ -27,6 +27,8 @@ object AddAgain {
             accountId = original.accountId?.takeIf { it in liveAccountIds },
             toAccountId = original.toAccountId?.takeIf { it in liveAccountIds },
             refundOfId = null,
+            // A new transfer starts unmarked (spec 21.2).
+            tags = if (original.type == EntryType.TRANSFER) emptyList() else original.tags,
             date = date,
             time = time,
             split = original.split?.let { s -> s.copy(eventId = s.eventId?.takeIf { it in activeEventIds }) },

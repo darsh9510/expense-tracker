@@ -14,6 +14,7 @@ import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -22,6 +23,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import com.darsh.expensetracker.core.common.Money
+import com.darsh.expensetracker.core.common.SendBack
 import com.darsh.expensetracker.core.designsystem.AppIcon
 import com.darsh.expensetracker.core.designsystem.AppTheme
 import com.darsh.expensetracker.core.designsystem.EntryHold
@@ -31,6 +33,9 @@ import com.darsh.expensetracker.core.designsystem.Spacing
 import com.darsh.expensetracker.feature.transactions.domain.EntryForm
 import com.darsh.expensetracker.feature.transactions.domain.EntryRow
 import java.time.LocalDate
+
+/** What is left to send back of each marked transfer, by id (spec 21.2), for the line on its row. */
+val LocalToSendBack = staticCompositionLocalOf { emptyMap<String, Long>() }
 
 /**
  * One entry in a list: category icon, category, note and account, and the amount
@@ -76,6 +81,8 @@ private fun EntryRowContent(e: EntryRow, taps: Modifier) {
             }
             Text(title, style = MaterialTheme.typography.bodyLarge, fontWeight = FontWeight.Medium, maxLines = 1, overflow = TextOverflow.Ellipsis)
             val detail = listOfNotNull(
+                // First, so a long note never cuts it off (spec 21.2).
+                if (e.isTransfer) LocalToSendBack.current[e.id]?.let(SendBack::rowText) else null,
                 e.note,
                 when {
                     e.isTransfer -> "${e.accountName} to ${e.toAccountName}"

@@ -165,8 +165,8 @@ interface TransactionDao {
     @Query("SELECT id FROM transactions WHERE is_deleted = 1")
     suspend fun trashIds(): List<String>
 
-    /** Every entry in Trash with when it went there, for the clean up (spec 9.4). */
-    @Query("SELECT id, deleted_at AS deletedAt, refund_of_id AS refundOfId FROM transactions WHERE is_deleted = 1")
+    /** Every entry in Trash with when it went there, for the clean up (spec 9.4). Only refunds follow another entry. */
+    @Query("SELECT id, deleted_at AS deletedAt, CASE WHEN type = 'REFUND' THEN refund_of_id END AS refundOfId FROM transactions WHERE is_deleted = 1")
     suspend fun trashClocks(): List<TrashClock>
 
     /** Refunds of an expense that went to Trash in the same step as it ([deletedAt]). */
@@ -319,7 +319,78 @@ interface TransactionDao {
         """,
     )
     suspend fun recentExpenses(toDate: String, limit: Int): List<TransactionEntity>
+
+    /**
+     * Every transfer carrying the tag [tag], of any month, oldest first, with what has gone back of it up to
+     * [today] (spec 21.2). A return in Trash, or dated later than today, doesn't count.
+     */
+    @Query(
+        """
+        SELECT t.id, t.date, t.amount_paise AS amountPaise, t.note, a.name AS accountName, b.name AS toAccountName,
+               (SELECT COALESCE(SUM(r.amount_paise), 0) FROM transactions r
+                 WHERE r.refund_of_id = t.id AND r.type = 'TRANSFER' AND r.is_deleted = 0 AND r.date <= :today) AS returnedPaise
+        FROM transactions t
+        LEFT JOIN accounts a ON a.id = t.account_id
+        LEFT JOIN accounts b ON b.id = t.to_account_id
+        WHERE t.is_deleted = 0 AND t.type = 'TRANSFER'
+          AND t.id IN (SELECT tt.transaction_id FROM transaction_tags tt JOIN tags g ON g.id = tt.tag_id
+                       WHERE tt.is_deleted = 0 AND g.is_deleted = 0 AND g.name = :tag COLLATE NOCASE)
+        ORDER BY t.date, (t.time IS NULL) ASC, t.time, t.created_at
+        """,
+    )
+    fun observeMarkedTransfers(tag: String, today: String): Flow<List<MarkedTransferRow>>
+
+    /**
+     * Every transfer that isn't itself a return, of any month, newest first, each saying whether it carries the tag
+     * [tag] and what has gone back of it up to [today] (spec 21.2): the page where earlier transfers are marked.
+     */
+    @Query(
+        """
+        SELECT t.id, t.date, t.amount_paise AS amountPaise, t.note, a.name AS accountName, b.name AS toAccountName,
+               (SELECT COALESCE(SUM(r.amount_paise), 0) FROM transactions r
+                 WHERE r.refund_of_id = t.id AND r.type = 'TRANSFER' AND r.is_deleted = 0 AND r.date <= :today) AS returnedPaise,
+               t.id IN (SELECT tt.transaction_id FROM transaction_tags tt JOIN tags g ON g.id = tt.tag_id
+                        WHERE tt.is_deleted = 0 AND g.is_deleted = 0 AND g.name = :tag COLLATE NOCASE) AS marked
+        FROM transactions t
+        LEFT JOIN accounts a ON a.id = t.account_id
+        LEFT JOIN accounts b ON b.id = t.to_account_id
+        WHERE t.is_deleted = 0 AND t.type = 'TRANSFER' AND t.refund_of_id IS NULL
+        ORDER BY t.date DESC, (t.time IS NULL) ASC, t.time DESC, t.created_at DESC
+        """,
+    )
+    fun observeTransfersToMark(tag: String, today: String): Flow<List<TransferToMarkRow>>
+
+    /** The transfers that sent [transferId] back and aren't in Trash, oldest first (spec 21.2). */
+    @Query("SELECT * FROM transactions WHERE refund_of_id = :transferId AND type = 'TRANSFER' AND is_deleted = 0 ORDER BY date, created_at")
+    suspend fun returnsOf(transferId: String): List<TransactionEntity>
+
+    /** Every transfer that sent [transferId] back, live or in Trash. */
+    @Query("SELECT * FROM transactions WHERE refund_of_id = :transferId AND type = 'TRANSFER'")
+    suspend fun allReturnsOf(transferId: String): List<TransactionEntity>
 }
+
+/** A transfer marked to send back, with how much of it has gone back (spec 21.2). */
+data class MarkedTransferRow(
+    val id: String,
+    val date: String,
+    val amountPaise: Long,
+    val note: String?,
+    val accountName: String?,
+    val toAccountName: String?,
+    val returnedPaise: Long,
+)
+
+/** Any transfer, and whether it is marked to send back (spec 21.2). */
+data class TransferToMarkRow(
+    val id: String,
+    val date: String,
+    val amountPaise: Long,
+    val note: String?,
+    val accountName: String?,
+    val toAccountName: String?,
+    val returnedPaise: Long,
+    val marked: Boolean,
+)
 
 /** One row of the entry list, with the names it shows (spec 2.13). */
 data class EntryListRow(

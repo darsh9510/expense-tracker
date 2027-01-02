@@ -11,6 +11,8 @@ enum class HomeCard(val key: String, val title: String) {
     WHERE("where", "Where it went"),
     UPCOMING("upcoming", "Coming up"),
     ACCOUNTS("accounts", "Accounts"),
+    /** Transfers still to send back (spec 21.2). Home leaves it out while nothing is marked. */
+    SEND_BACK("sendback", "To send back"),
     LATEST("latest", "Latest"),
     BUDGETS("budgets", "Budgets"),
     PEOPLE("people", "People"),
@@ -166,7 +168,14 @@ data class HomeLayout(val cards: List<HomeCardSetting>, val options: HomeOptions
             "goalsShowAmounts" to { it.goalsShowAmounts },
         )
 
-        val DEFAULT = HomeLayout(HomeCard.entries.map { HomeCardSetting(it, it in HomeCard.V10) })
+        val DEFAULT = HomeLayout(HomeCard.entries.map { HomeCardSetting(it, it in HomeCard.V10 || it == HomeCard.SEND_BACK) })
+
+        /** A layout saved before To send back existed gets it shown, under Accounts: it only appears when something is marked (spec 21.2). */
+        private fun withSendBack(saved: List<HomeCardSetting>): List<HomeCardSetting> {
+            if (saved.any { it.card == HomeCard.SEND_BACK }) return saved
+            val at = saved.indexOfFirst { it.card == HomeCard.ACCOUNTS }.let { if (it < 0) saved.size else it + 1 }
+            return saved.toMutableList().apply { add(at, HomeCardSetting(HomeCard.SEND_BACK, true)) }
+        }
 
         fun decode(text: String): HomeLayout {
             if (text.isBlank()) return DEFAULT
@@ -179,7 +188,7 @@ data class HomeLayout(val cards: List<HomeCardSetting>, val options: HomeOptions
                 HomeCard.of(key.trim())?.let { HomeCardSetting(it, shown.trim() != "0") }
             }.distinctBy { it.card }
             val cards = if (saved.isEmpty()) DEFAULT.cards
-            else saved + HomeCard.entries.filter { c -> saved.none { it.card == c } }.map { HomeCardSetting(it, false) }
+            else withSendBack(saved) + HomeCard.entries.filter { c -> c != HomeCard.SEND_BACK && saved.none { it.card == c } }.map { HomeCardSetting(it, false) }
             val d = HomeOptions()
             fun bool(k: String, def: Boolean) = map[k]?.toBooleanStrictOrNull() ?: def
             fun int(k: String, def: Int, allowed: List<Int>) = map[k]?.toIntOrNull()?.takeIf { it in allowed } ?: def

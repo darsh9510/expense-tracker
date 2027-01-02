@@ -9,6 +9,32 @@ Every important decision, newest first. Each entry says what was decided, why, a
 
 ---
 
+## D-98: Earlier transfers get their own list to mark from (v1.11, spec 21.2)
+**Date:** 1 January 2027 · **Status:** Active
+
+**Decision:** on the first test build Darsh couldn't see transfers made before it. They showed only after opening each one, tapping Edit and turning the switch on. The Accounts page now has Transfers to send back: every saved transfer of any month, newest first, each with a switch. The Home sheet opens it too.
+
+**Dated ahead:** Darsh's own transfer is dated a month ahead, which Entries couldn't reach. The list includes those, marked "Planned for 1 Feb 2027". Until that date they stay out of the total and have no Send back button, because the money hasn't moved (spec 21.1).
+
+**Why:** the app can't know which earlier transfers have to go back, so you still choose, but choosing should be one tap and easy to find. It is on Accounts because Home's card stays hidden while nothing is marked.
+
+**Affects:** `MarkTransfersScreen`, `EntryRepository`, `TransactionDao`, the Accounts page, Home's To send back sheet.
+
+---
+
+## D-97: Transfers to send back approved (v1.11, spec 21.2)
+**Date:** 1 January 2027 · **Status:** Active
+
+**Decision:** Darsh asked to see the transfers marked to be transferred again, overall and not by month, and approved spec 21.2 ("Yes, build it"). A transfer gets a "Send this back later" switch. Home gets a To send back card, there only while something is marked, whose sheet lists every marked transfer of any month. Send back opens the transfer the other way round for what is left, so it can go back in parts.
+
+**Build choices:** the mark is an ordinary tag, "Send back", as Bank charge is, and a return points to its transfer through `refund_of_id`, so neither the phone nor the cloud database changes. Renaming or deleting that tag on the Tags page therefore clears the marks. A return stays when its transfer goes to Trash, because that money did move. (D-96 is planned entries, on its own pull request.)
+
+**Why:** nothing in the app could mark a transfer before, and every list is by month, so money borrowed from one of your own accounts was easy to forget.
+
+**Affects:** `SendBack` and `HomeLayout` in `core/common`, `TransactionDao`, `EntryRepository`, `EntryForm`, the entry form, the entry's page, Home.
+
+---
+
 ## D-95: The pending message is shown on the person's page, not a Copy button on People
 **Date:** 23 December 2026 · **Status:** Active · **Replaces:** the People line of D-93
 

@@ -57,7 +57,7 @@ class BackupTest {
         db.accountDao().upsert(account("cash", "Cash", 500_00))
         db.transactionDao().upsert(entry("e1", "EXPENSE", 450_00, "hdfc", "Weekly DMart run"))
         db.transactionDao().upsert(entry("e2", "INCOME", 50_000_00, "hdfc", "Salary"))
-        db.transactionDao().upsert(entry("e3", "EXPENSE", 40_00, "cash", null).copy(isDeleted = true, deletedAt = 9))
+        db.transactionDao().upsert(entry("e3", "EXPENSE", 40_00, "cash", null).copy(isDeleted = true, deletedAt = 9, refundOfId = "e1"))
         db.tagDao().upsert(TagEntity(id = "t1", createdAt = 1, updatedAt = 1, name = "Groceries", color = null, taxSection = null))
         db.tagDao().upsertLink(TransactionTagEntity(id = "l1", createdAt = 1, updatedAt = 1, transactionId = "e1", tagId = "t1"))
         db.historyDao().insert(
@@ -96,6 +96,8 @@ class BackupTest {
         assertEquals(1, count(newPhone, "SELECT COUNT(*) FROM transaction_tags"))
         assertEquals(1, count(newPhone, "SELECT COUNT(*) FROM tags"))
         assertEquals(1, count(newPhone, "SELECT COUNT(*) FROM transaction_history"))
+        // The link from a refund, or a transfer sent back (spec 21.2), comes along.
+        assertEquals("e1", newPhone.transactionDao().get("e3")!!.refundOfId)
         // Restored rows count as changed now, so they win over the cloud copy (spec 7.3).
         assertEquals(newPhone.transactionDao().get("e1")!!.copy(updatedAt = 1), phone.transactionDao().get("e1"))
         // The search index covers the restored notes.

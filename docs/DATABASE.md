@@ -201,7 +201,7 @@ The heart of the app. Every movement of money is one row.
 | `direction` | text, optional | Debts: `OUT` (you paid a person) or `IN` (a person paid you). Balance fixes: `OUT` lowers the account, `IN` raises it. |
 | `person_id` | link to `people`, optional | Debts only: who the money went to or came from. |
 | `paid_by_person_id` | link to `people`, optional | Set when **someone else** paid the bill (README section 4). Empty means you paid. |
-| `refund_of_id` | link to `transactions`, optional | Refunds only: the original expense this reduces. Empty for standalone cashback. |
+| `refund_of_id` | link to `transactions`, optional | Refunds: the original expense this reduces, empty for standalone cashback. Transfers: the transfer this one sends back (spec 21.2). Refund totals read `REFUND` entries only. |
 | `recurring_rule_id` | link to `recurring_rules`, optional | Set when a recurring rule created it. |
 | `subscription_id` | link to `subscriptions`, optional | Set for a subscription renewal. |
 | `income_source_id` | link to `income_sources`, optional | Set for salary or allowance. |
@@ -569,6 +569,8 @@ Added in v1.8, with no new table or column (still version 5):
 | `year_review_hidden` | `DEVICE` | empty | The year whose "in review is ready" line was closed on Home (spec 18.5). |
 
 Bank charges (spec 18.4) use an ordinary tag called "Bank charge" in `tags` and `transaction_tags`.
+
+Transfers to send back (spec 21.2, v1.11) use an ordinary tag called "Send back" in the same way, and it is the only tag the transfer form keeps. A transfer that sends money back points to the first one through `refund_of_id`. `home_layout` gets one more card, `sendback`, shown by default. No new table or column (still version 5).
 
 Added in v1.9, with no new table or column (still version 5):
 

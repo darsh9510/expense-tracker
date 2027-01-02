@@ -1,6 +1,7 @@
 package com.darsh.expensetracker.feature.transactions.domain
 
 import com.darsh.expensetracker.core.common.Money
+import com.darsh.expensetracker.core.common.SendBack
 import com.darsh.expensetracker.feature.splits.domain.SplitForm
 
 /** The kinds of entry the entry screen makes: expense and income (spec 2.4), transfer (spec 2.5). */
@@ -29,7 +30,10 @@ data class EntryForm(
     val accountId: String? = null,
     /** Only for transfers: the account the money goes to. [accountId] is where it comes from. */
     val toAccountId: String? = null,
-    /** Only for refunds: the expense being refunded, or null for cashback on its own. */
+    /**
+     * For refunds: the expense being refunded, or null for cashback on its own.
+     * For transfers: the transfer this one sends back, or null (spec 21.2).
+     */
     val refundOfId: String? = null,
     val date: String,
     val time: String? = null,
@@ -56,7 +60,7 @@ data class EntryForm(
             type == EntryType.TRANSFER && accountId == null -> Result.Invalid("Pick the account the money comes from.")
             type == EntryType.TRANSFER && toAccountId == null -> Result.Invalid("Pick the account the money goes to.")
             type == EntryType.TRANSFER && toAccountId == accountId -> Result.Invalid("From and To must be different accounts.")
-            type == EntryType.TRANSFER -> Result.Valid(paise, note.trim().ifEmpty { null }, emptyList())
+            type == EntryType.TRANSFER -> Result.Valid(paise, note.trim().ifEmpty { null }, listOfNotNull(SendBack.TAG.takeIf { sendBackLater }))
             type == EntryType.REFUND && accountId == null -> Result.Invalid("Pick the account the money came back to.")
             type == EntryType.REFUND -> Result.Valid(paise, note.trim().ifEmpty { null }, cleanTags(tags))
             categoryId == null -> Result.Invalid("Pick a category.")
@@ -67,15 +71,15 @@ data class EntryForm(
 
     /**
      * Switching type clears the category, which belongs to one kind only.
-     * Leaving Transfer clears the To account; a transfer has no category or tags.
+     * Leaving Transfer clears the To account and the Send back mark; a transfer has no category or other tags.
      */
     fun withType(newType: EntryType): EntryForm =
         if (newType == type) this
         else copy(
             type = newType, categoryId = null, subcategoryId = null,
             toAccountId = if (newType == EntryType.TRANSFER) toAccountId else null,
-            refundOfId = if (newType == EntryType.REFUND) refundOfId else null,
-            tags = if (newType == EntryType.TRANSFER) emptyList() else tags,
+            refundOfId = null,
+            tags = if (newType == EntryType.TRANSFER) emptyList() else if (type == EntryType.TRANSFER) tags.filterNot(SendBack::isTag) else tags,
             split = if (newType == EntryType.EXPENSE) split else null,
         )
 
@@ -100,6 +104,11 @@ data class EntryForm(
     }
 
     fun withoutTag(name: String): EntryForm = copy(tags = tags.filterNot { TagRules.sameName(it, name) })
+
+    /** "Send this back later" is on: the transfer stays in To send back until the money has gone back (spec 21.2). */
+    val sendBackLater: Boolean get() = type == EntryType.TRANSFER && tags.any(SendBack::isTag)
+
+    fun withSendBack(on: Boolean): EntryForm = copy(tags = tags.filterNot(SendBack::isTag) + listOfNotNull(SendBack.TAG.takeIf { on }))
 
     companion object {
         /** The category standalone cashback goes under (spec 2.6). */
