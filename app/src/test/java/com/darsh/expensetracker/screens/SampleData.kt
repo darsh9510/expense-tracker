@@ -49,6 +49,11 @@ object SampleData {
         (1..12).forEach { n -> db.transactionDao().upsert(entry("long$n", "EXPENSE", n * 10_00L, first, "acc_cash", "cat_food", "Snack $n")) }
     }
 
+    /** A transfer planned for [date] (spec 21.1). */
+    suspend fun planTransfer(db: AppDatabase, date: LocalDate) = db.transactionDao().upsert(
+        entry("planned", "TRANSFER", 5_000_00, date.toString(), "acc_hdfc", "cat_food", "Back to Cash").copy(toAccountId = "acc_cash", categoryId = null),
+    )
+
     private fun account(id: String, name: String, type: String, icon: String, color: String, opening: Long, date: String, order: Int) =
         AccountEntity(id, createdAt = 1, updatedAt = 1, name = name, type = type, icon = icon, color = color, openingBalancePaise = opening,
             openingDate = date, includeInNetWorth = true, isArchived = false, sortOrder = order)

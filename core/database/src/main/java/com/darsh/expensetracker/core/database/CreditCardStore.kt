@@ -9,7 +9,9 @@ import com.darsh.expensetracker.core.database.dao.CardEntryRow
 import com.darsh.expensetracker.core.database.dao.CreditCardDao
 import com.darsh.expensetracker.core.database.entity.CreditCardEntity
 import com.darsh.expensetracker.core.database.entity.SyncStatus
+import com.darsh.expensetracker.core.common.AppDay
 import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.flatMapLatest
 import kotlinx.coroutines.flow.combine
 import java.time.LocalDate
 import java.util.UUID
@@ -26,17 +28,21 @@ class CreditCardStore @Inject constructor(private val cards: CreditCardDao, priv
     suspend fun forAccount(accountId: String): CreditCardEntity? = cards.forAccount(accountId)
 
     /** Every card with a cycle, worked out for [today]. */
+    @OptIn(kotlinx.coroutines.ExperimentalCoroutinesApi::class)
     fun observe(today: () -> LocalDate = { LocalDate.now() }): Flow<Map<String, CardView>> {
-        val since = sinceFor(today())
-        return combine(accounts.observeWithBalances(), cards.observeAll(), cards.observeEntries(since.toString())) { a, c, e ->
-            build(a, c, e, since, today())
+        // Balances and entries stop at the same day, or planned entries would look like older debt (spec 21.1).
+        return AppDay.days(today).flatMapLatest { day ->
+            val since = sinceFor(day)
+            combine(accounts.observeWithBalancesOn(day.toString()), cards.observeAll(), cards.observeEntries(since.toString(), day.toString())) { a, c, e ->
+                build(a, c, e, since, day)
+            }
         }
     }
 
     /** The same, read once (for the background reminder job). */
     suspend fun current(today: LocalDate): Map<String, CardView> {
         val since = sinceFor(today)
-        return build(accounts.cardsWithBalancesOnce(), cards.all(), cards.entries(since.toString()), since, today)
+        return build(accounts.cardsWithBalancesOnce(today.toString()), cards.all(), cards.entries(since.toString(), today.toString()), since, today)
     }
 
     /** Saves a card's cycle. Both days null removes it. */

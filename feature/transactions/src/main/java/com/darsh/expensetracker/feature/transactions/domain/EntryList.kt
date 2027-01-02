@@ -67,9 +67,9 @@ data class MonthSummary(val spentPaise: Long, val incomePaise: Long, val topCate
 /** The third total on the Entries tab (10.4 item 1): a label and an amount in paise. */
 data class ThirdTotal(val label: String, val paise: Long)
 
-/** The totals on Entries that can be tapped to filter the list (spec 10.4 item 5). */
+/** What the list on Entries can be narrowed to: a tapped total (spec 10.4 item 5), or transfers (spec 21.3). */
 enum class TotalFilter(val label: String) {
-    SPENT("spent"), INCOME("income");
+    SPENT("spent"), INCOME("income"), TRANSFERS("transfers");
 
     companion object {
         /** What tapping [tapped] does when [current] is on: the same one again turns the filter off. */
@@ -81,22 +81,26 @@ object EntryList {
 
     /**
      * The entries behind a total (spec 10.4 item 5), in the same order. Spent: expenses and the refunds that lower
-     * them. Income: income and standalone cashback, the same rule as [summary]. Null shows everything.
+     * them. Income: income and standalone cashback, the same rule as [summary]. Transfers: money moved between your
+     * own accounts (spec 21.3). Null shows everything.
      */
     fun filtered(entries: List<EntryRow>, filter: TotalFilter?): List<EntryRow> = when (filter) {
         null -> entries
         TotalFilter.SPENT -> entries.filter { it.type == "EXPENSE" || (it.isRefund && it.refundOfId != null) }
         TotalFilter.INCOME -> entries.filter { it.type == "INCOME" || (it.isRefund && it.refundOfId == null) }
+        TotalFilter.TRANSFERS -> entries.filter { it.isTransfer }
     }
 
     /**
      * The third total on the Entries tab (spec 10.4 item 1). This month: safe to spend, the same figure as Home
-     * ("Over by" when it's below zero), or nothing while it's still loading. A past or future month:
-     * what was left over, income minus spent.
+     * ("Over by" when it's below zero), or nothing while it's still loading. A past month: what was left over,
+     * income minus spent. A later month: nothing, because its entries are only planned (spec 21.1).
      */
     fun thirdTotal(month: YearMonth, thisMonth: YearMonth, summary: MonthSummary, safeToSpendPaise: Long?): ThirdTotal? =
         if (month == thisMonth) {
             safeToSpendPaise?.let { if (it < 0) ThirdTotal("Over by", -it) else ThirdTotal("Available", it) }
+        } else if (month > thisMonth) {
+            null
         } else {
             ThirdTotal("Left over", summary.incomePaise - summary.spentPaise)
         }

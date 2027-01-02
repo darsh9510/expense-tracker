@@ -17,6 +17,7 @@ import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.flatMapLatest
 import kotlinx.coroutines.flow.flowOf
+import kotlinx.coroutines.flow.onEach
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
 import java.time.YearMonth
@@ -50,6 +51,11 @@ class CategoryPageViewModel @Inject constructor(
 
     fun setMonth(m: YearMonth) { _month.value = m }
     fun setSub(name: String?) { _sub.value = name }
+
+    /** The last month that can be opened: this month, or the furthest one with a planned entry (spec 21.1). */
+    val lastMonth: StateFlow<YearMonth> = entries.observeLastMonth()
+        .onEach { last -> if (_month.value > last) _month.value = com.darsh.expensetracker.core.common.PayMonth.now() }
+        .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), com.darsh.expensetracker.core.common.PayMonth.now())
 
     /** Everything the page shows for the month on screen. */
     data class View(

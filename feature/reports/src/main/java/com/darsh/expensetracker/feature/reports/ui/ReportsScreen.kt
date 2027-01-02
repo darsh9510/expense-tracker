@@ -247,22 +247,22 @@ private fun PeriodWheels(period: Period, today: LocalDate, onPick: (Period) -> U
     val now = com.darsh.expensetracker.core.common.PayMonth.of(today)
     val years = MonthChoice.years(now)
     val weeks = remember(today) { Period.recentWeeks(today) }
-    var monthIndex by remember { mutableIntStateOf(period.start.monthValue - 1) }
+    // The month on show by its name, which a payday month start can move (spec 18.1). Never past this month.
+    var month by remember { mutableStateOf(minOf(com.darsh.expensetracker.core.common.PayMonth.of(period.start), now)) }
     var year by remember { mutableIntStateOf(period.start.year.coerceIn(years.first(), years.last())) }
     var week by remember { mutableIntStateOf(weeks.indexOfFirst { it.start == period.start }.let { if (it < 0) weeks.lastIndex else it }) }
     AlertDialog(
         onDismissRequest = onClose,
         title = { Text(if (period.kind == PeriodKind.WEEK) "Show week" else if (period.kind == PeriodKind.YEAR) "Show year" else "Show month") },
         text = {
-            WheelFrame {
-                when (period.kind) {
-                    PeriodKind.WEEK -> WheelPicker(weeks.map { it.label() }, week, loop = false, name = "Week", widthFactor = 5.2f) { week = it }
-                    PeriodKind.YEAR -> WheelPicker(years.map { it.toString() }, years.indexOf(year), loop = false, name = "Year", widthFactor = 2.2f) { year = years[it] }
-                    else -> {
-                        WheelPicker(MonthChoice.monthNames, monthIndex, loop = true, name = "Month", widthFactor = 3.6f) { monthIndex = it }
-                        WheelPicker(years.map { it.toString() }, years.indexOf(year), loop = false, name = "Year", widthFactor = 2.2f) { year = years[it] }
-                    }
+            when (period.kind) {
+                PeriodKind.WEEK -> WheelFrame {
+                    WheelPicker(weeks.map { it.label() }, week, loop = false, name = "Week", widthFactor = 5.2f) { week = it }
                 }
+                PeriodKind.YEAR -> WheelFrame {
+                    WheelPicker(years.map { it.toString() }, years.indexOf(year), loop = false, name = "Year", widthFactor = 2.2f) { year = years[it] }
+                }
+                else -> com.darsh.expensetracker.core.designsystem.MonthWheels(month, now, now) { month = it }
             }
         },
         confirmButton = {
@@ -271,7 +271,7 @@ private fun PeriodWheels(period: Period, today: LocalDate, onPick: (Period) -> U
                     when (period.kind) {
                         PeriodKind.WEEK -> weeks[week]
                         PeriodKind.YEAR -> Period.of(PeriodKind.YEAR, LocalDate.of(year, 1, 1))
-                        else -> Period.of(PeriodKind.MONTH, com.darsh.expensetracker.core.common.PayMonth.start(MonthChoice.pick(year, monthIndex, now)))
+                        else -> Period.of(PeriodKind.MONTH, com.darsh.expensetracker.core.common.PayMonth.start(month))
                     },
                 )
             }) { Text("Show") }

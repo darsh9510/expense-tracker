@@ -350,7 +350,7 @@ fun AppShell(viewModel: AppViewModel) {
     }
     // Choosing many entries works on Entries, search, an account's page and a category's page (spec 13.8).
     val selection = remember { com.darsh.expensetracker.core.designsystem.EntrySelection() }
-    val selectable = (route == null && current == Screen.Transactions) || route == ROUTE_SEARCH ||
+    val selectable = (route == null && current == Screen.Transactions) || route == ROUTE_SEARCH || route == ROUTE_FILTERS ||
         route?.startsWith("$ROUTE_ACCOUNT:") == true || route?.startsWith("$ROUTE_CARD:") == true || route?.startsWith("$ROUTE_CATEGORY_PAGE:") == true
     androidx.compose.runtime.SideEffect { selection.allowed = selectable }
     // Leaving the screen stops choosing, without changing anything.
@@ -812,8 +812,9 @@ fun AppShell(viewModel: AppViewModel) {
             r.startsWith("$ROUTE_ENTRY_TEMPLATE:") -> EntryScreen(
                 entryViewModel, entryId = null, onSaved = afterSave, onClose = { route = null }, fromTemplate = r.substringAfter(":"), addAnother = true,
             )
-            r == ROUTE_SEARCH -> SearchScreen(
+            r == ROUTE_SEARCH || r == ROUTE_FILTERS -> SearchScreen(
                 searchViewModel,
+                keyboard = r != ROUTE_FILTERS,
                 onBack = { back() },
                 onOpen = { id -> route = "$ROUTE_OPEN:$id" },
             )
@@ -861,8 +862,14 @@ fun AppShell(viewModel: AppViewModel) {
                         // Search on every tab (spec 12.6), hidden like the gear while the Home editor is open.
                         val editingHomeNow by listViewModel.editingHome.collectAsStateWithLifecycle()
                         val editing = current == Screen.Home && editingHomeNow
+                        // Filters have their own button on Entries, so they aren't hidden inside search (spec 21.4).
+                        if (current == Screen.Transactions) {
+                            IconButton(onClick = { searchViewModel.openFilters(true); route = ROUTE_FILTERS }, modifier = androidx.compose.ui.Modifier.testTag("top-filter")) {
+                                AppIconView(AppIcon.Filter, contentDescription = "Filters")
+                            }
+                        }
                         if (current != Screen.Settings && !editing) {
-                            IconButton(onClick = { route = ROUTE_SEARCH }, modifier = androidx.compose.ui.Modifier.testTag("top-search")) {
+                            IconButton(onClick = { searchViewModel.openFilters(false); route = ROUTE_SEARCH }, modifier = androidx.compose.ui.Modifier.testTag("top-search")) {
                                 AppIconView(AppIcon.Search, contentDescription = "Search")
                             }
                         }
@@ -1106,6 +1113,7 @@ private const val ROUTE_MARK_TRANSFERS = "mark_transfers"
 private const val ROUTE_ENTRY_HISTORY = "entry_history"
 private const val ROUTE_TRASH = "trash"
 private const val ROUTE_SEARCH = "search"
+private const val ROUTE_FILTERS = "search_filters"
 private const val ROUTE_TEMPLATES = "templates"
 private const val ROUTE_TEMPLATE_NEW = "template_new"
 private const val ROUTE_TEMPLATE_EDIT = "template_edit"

@@ -8,6 +8,12 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.clickable
+import androidx.compose.material3.Button
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.platform.testTag
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
@@ -34,7 +40,6 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
-import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -58,17 +63,21 @@ import java.time.LocalDate
 import java.time.ZoneOffset
 import java.time.format.DateTimeFormatter
 
-/** Search from Transactions (spec 2.12): words, amount range, dates and type. */
+/**
+ * Search from Transactions (spec 2.12): words, amount range, dates, type and accounts.
+ * The filter button on Entries opens it with the filters unfolded and no [keyboard] (spec 21.4).
+ */
 @OptIn(ExperimentalMaterial3Api::class, androidx.compose.foundation.layout.ExperimentalLayoutApi::class)
 @Composable
-fun SearchScreen(viewModel: SearchViewModel, onBack: () -> Unit, onOpen: (String) -> Unit) {
+fun SearchScreen(viewModel: SearchViewModel, onBack: () -> Unit, onOpen: (String) -> Unit, keyboard: Boolean = true) {
     val form by viewModel.form.collectAsStateWithLifecycle()
     val results by viewModel.results.collectAsStateWithLifecycle()
-    var showFilters by rememberSaveable { mutableStateOf(false) }
+    val accounts by viewModel.accounts.collectAsStateWithLifecycle()
+    val showFilters by viewModel.filtersOpen.collectAsStateWithLifecycle()
     var pickingDate by remember { mutableStateOf<String?>(null) }
     val focus = remember { FocusRequester() }
     val today = LocalDate.now()
-    LaunchedEffect(Unit) { focus.requestFocus() }
+    LaunchedEffect(Unit) { if (keyboard) focus.requestFocus() }
 
     Scaffold(
         topBar = {
@@ -93,7 +102,7 @@ fun SearchScreen(viewModel: SearchViewModel, onBack: () -> Unit, onOpen: (String
                     if (form.text.isNotEmpty()) {
                         IconButton(onClick = { viewModel.update { it.copy(text = "") } }) { AppIconView(AppIcon.Close, "Clear text") }
                     }
-                    IconButton(onClick = { showFilters = !showFilters }) {
+                    IconButton(onClick = { viewModel.openFilters(!showFilters) }) {
                         BadgedBox(badge = { if (form.hasFilters) Badge() }) { AppIconView(AppIcon.Filter, "Filters") }
                     }
                 },
@@ -130,19 +139,62 @@ fun SearchScreen(viewModel: SearchViewModel, onBack: () -> Unit, onOpen: (String
                                 )
                             }
                         }
+                        if (accounts.isNotEmpty()) {
+                            Text("Account", style = MaterialTheme.typography.labelLarge)
+                            FlowRow(horizontalArrangement = Arrangement.spacedBy(Spacing.sm)) {
+                                FilterChip(
+                                    selected = form.accountIds.isEmpty(),
+                                    onClick = { viewModel.update { it.copy(accountIds = emptySet()) } },
+                                    label = { Text("All") },
+                                )
+                                accounts.forEach { (id, name) ->
+                                    FilterChip(
+                                        selected = id in form.accountIds,
+                                        onClick = { viewModel.update { it.copy(accountIds = if (id in it.accountIds) it.accountIds - id else it.accountIds + id) } },
+                                        label = { Text(name, maxLines = 1, overflow = TextOverflow.Ellipsis) },
+                                        modifier = Modifier.testTag("filter-account"),
+                                    )
+                                }
+                            }
+                        }
                         Search.filterError(form)?.let { Text(it, color = MaterialTheme.colorScheme.error, style = MaterialTheme.typography.bodyMedium) }
                         if (form.hasFilters) {
-                            TextButton(onClick = {
-                                viewModel.update { it.copy(minText = "", maxText = "", fromDate = null, toDate = null, type = null) }
-                            }) { Text("Clear filters") }
+                            Row(verticalAlignment = Alignment.CenterVertically) {
+                                TextButton(onClick = { viewModel.update { it.withoutFilters() } }) { Text("Clear filters") }
+                                Spacer(Modifier.weight(1f))
+                                // Folds the filters away so the results have the whole screen (spec 21.4).
+                                results?.takeIf { it.count > 0 }?.let { r ->
+                                    Button(onClick = { viewModel.openFilters(false) }, modifier = Modifier.testTag("filters-show")) {
+                                        Text(if (r.count == 1) "Show 1 entry" else "Show ${r.count} entries")
+                                    }
+                                }
+                            }
                         }
+                    }
+                }
+            }
+            if (!showFilters && form.hasFilters) {
+                item(key = "filter-words") {
+                    // What is filtered, in one line. Tapping it opens the filters again.
+                    Row(
+                        Modifier.fillMaxWidth().clip(MaterialTheme.shapes.medium).clickable { viewModel.openFilters(true) }.heightIn(min = 48.dp).testTag("filter-words"),
+                        verticalAlignment = Alignment.CenterVertically,
+                    ) {
+                        Text(
+                            Search.filterWords(form, accounts.toMap()),
+                            style = MaterialTheme.typography.bodyMedium,
+                            maxLines = 2,
+                            overflow = TextOverflow.Ellipsis,
+                            modifier = Modifier.weight(1f),
+                        )
+                        AppIconView(AppIcon.ExpandMore, "Change filters")
                     }
                 }
             }
             val found = results
             when {
                 form.isEmpty -> item(key = "hint") {
-                    Hint("Type a word from a note, a category, account or tag, or an amount like 500. Use the filter button for amount ranges, dates and type.")
+                    Hint("Type a word from a note, a category, account or tag, or an amount like 500. Use the filter button for amounts, dates, type and accounts.")
                 }
                 found == null -> item(key = "loading") { LoadingRows(rows = 4) }
                 found.count == 0 -> item(key = "none") { EmptyState(AppIcon.Search, "Nothing matches. Entries in Trash aren't searched.", actionLabel = "Clear search", onAction = viewModel::clear) }

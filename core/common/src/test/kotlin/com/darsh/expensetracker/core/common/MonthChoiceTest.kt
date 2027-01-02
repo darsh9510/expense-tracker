@@ -24,4 +24,25 @@ class MonthChoiceTest {
         assertEquals(2011, years.first())
         assertEquals(12, MonthChoice.monthNames.size)
     }
+
+    // Spec 21.1: planned entries open up their months.
+    private val jan = YearMonth.of(2027, 1)
+
+    @Test fun theLastMonthIsTheFurthestPlannedEntrys() {
+        assertEquals(jan, MonthChoice.last(null, jan))
+        assertEquals(jan, MonthChoice.last(java.time.LocalDate.of(2026, 12, 20), jan))
+        assertEquals(YearMonth.of(2027, 2), MonthChoice.last(java.time.LocalDate.of(2027, 2, 10), jan))
+    }
+
+    @Test fun theMonthWheelStopsAtTheLastMonth() {
+        assertEquals(listOf("January"), MonthChoice.months(2027, jan))
+        assertEquals(listOf("January", "February"), MonthChoice.months(2027, YearMonth.of(2027, 2)))
+        assertEquals(12, MonthChoice.months(2026, jan).size)
+    }
+
+    @Test fun theYearWheelReachesThePlannedYearAndKeepsTheOldest() {
+        val years = MonthChoice.years(YearMonth.of(2028, 3), jan)
+        assertEquals(2028, years.last())
+        assertEquals(2012, years.first())
+    }
 }

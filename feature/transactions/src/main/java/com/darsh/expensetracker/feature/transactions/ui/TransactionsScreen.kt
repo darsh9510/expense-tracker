@@ -16,15 +16,12 @@ import kotlinx.coroutines.launch
 import com.darsh.expensetracker.core.designsystem.LoadingRows
 import com.darsh.expensetracker.core.designsystem.EmptyState
 import com.darsh.expensetracker.core.designsystem.LocalTopBarSpace
-import com.darsh.expensetracker.core.common.MonthChoice
-import com.darsh.expensetracker.core.designsystem.WheelPicker
-import com.darsh.expensetracker.core.designsystem.WheelFrame
+import com.darsh.expensetracker.core.designsystem.MonthWheels
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.rotate
 import androidx.compose.runtime.setValue
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.mutableStateOf
-import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.material3.AlertDialog
@@ -91,6 +88,7 @@ fun TransactionsScreen(
 ) {
     val month by viewModel.month.collectAsStateWithLifecycle()
     val entries by viewModel.monthEntries.collectAsStateWithLifecycle()
+    val lastMonth by viewModel.lastMonth.collectAsStateWithLifecycle()
     val refunds by viewModel.monthRefunds.collectAsStateWithLifecycle()
     val today = LocalDate.now()
     // Tapping Spent or Income shows only those entries (spec 10.4 item 5).
@@ -125,7 +123,7 @@ fun TransactionsScreen(
     Box(Modifier.fillMaxSize().nestedScroll(hideOnScroll)) {
         Box(
             Modifier.fillMaxSize()
-                .monthSwipe(month, drag, onSwipeMonth)
+                .monthSwipe(month, lastMonth, drag, onSwipeMonth)
                 .graphicsLayer { translationX = drag.value }
                 .testTag("month-swipe"),
         ) {
@@ -151,8 +149,10 @@ fun TransactionsScreen(
         LazyColumn(state = listState, contentPadding = PaddingValues(start = Spacing.md, end = Spacing.md, top = listTop, bottom = LocalBottomBarSpace.current + 96.dp)) {
             item(key = "totals") {
                 Row(Modifier.fillMaxWidth().padding(vertical = Spacing.sm)) {
+                    // Nothing in a later month has been spent yet (spec 21.1).
+                    val later = month > com.darsh.expensetracker.core.common.PayMonth.now()
                     Total(
-                        "Spent", Money.formatList(summary.spentPaise), AppTheme.money.expense, Modifier.weight(1f).testTag("total-spent"),
+                        if (later) "Planned" else "Spent", Money.formatList(summary.spentPaise), AppTheme.money.expense, Modifier.weight(1f).testTag("total-spent"),
                         selected = filter == TotalFilter.SPENT, onClick = { filter = TotalFilter.tap(filter, TotalFilter.SPENT) },
                     )
                     Total(
@@ -175,6 +175,16 @@ fun TransactionsScreen(
                 }
                 // This month only: how it compares with this time last month (spec 13.4).
                 if (month == com.darsh.expensetracker.core.common.PayMonth.now()) VsLastMonthLine(viewModel, onOpenReports)
+                // Only the month's transfers (spec 21.3). Not there when the month has none, to keep the page calm.
+                val transfers = list.count { it.isTransfer }
+                if (transfers > 0 || filter == TotalFilter.TRANSFERS) {
+                    androidx.compose.material3.FilterChip(
+                        selected = filter == TotalFilter.TRANSFERS,
+                        onClick = { filter = TotalFilter.tap(filter, TotalFilter.TRANSFERS) },
+                        label = { Text("Transfers ($transfers)") },
+                        modifier = Modifier.testTag("filter-transfers"),
+                    )
+                }
             }
             val shown = EntryList.filtered(list, filter)
             filter?.let { f ->
@@ -252,12 +262,12 @@ fun TransactionsScreen(
                 .graphicsLayer { translationY = headerShift }
                 .background(androidx.compose.ui.graphics.Brush.verticalGradient(0f to bg, 0.85f to bg, 1f to bg.copy(alpha = 0f)))
                 .padding(top = topSpace)
-                .monthSwipe(month, drag, onSwipeMonth)
+                .monthSwipe(month, lastMonth, drag, onSwipeMonth)
                 .onSizeChanged { headerHeight = with(density) { it.height.toDp() } }
                 .testTag("entries-header"),
         ) {
             // Search moved up to the top bar, the same place on every tab (spec 12.6).
-            MonthPicker(month, onPick = viewModel::setMonth)
+            MonthPicker(month, lastMonth, onPick = viewModel::setMonth)
             // Saved into another month (spec 12.10): "Saved in October 2026 · Show". Gone when you leave Entries.
             var elsewhere by remember { mutableStateOf(com.darsh.expensetracker.core.designsystem.SavedGlow.savedElsewhere(month)) }
             elsewhere?.takeIf { it != month }?.let { m ->
@@ -274,13 +284,13 @@ fun TransactionsScreen(
 /**
  * Spec 12.9: a sideways drag moves the list with the finger; let go past a third of the screen (or a quick flick
  * past 96 dp) and [onMonth] gets the month before or after. A drag that is mostly up and down is left to the list,
- * so scrolling never changes the month. Past this month or the oldest, the list only stretches and bounces back.
+ * so scrolling never changes the month. Past [last] (spec 21.1) or the oldest, the list only stretches and bounces back.
  */
-internal fun Modifier.monthSwipe(month: YearMonth, drag: Animatable<Float, AnimationVector1D>, onMonth: (YearMonth) -> Unit): Modifier =
+internal fun Modifier.monthSwipe(month: YearMonth, last: YearMonth, drag: Animatable<Float, AnimationVector1D>, onMonth: (YearMonth) -> Unit): Modifier =
     composed {
         val scope = rememberCoroutineScope()
         val now = com.darsh.expensetracker.core.common.PayMonth.now()
-        pointerInput(month) {
+        pointerInput(month, last) {
             val slop = viewConfiguration.touchSlop
             val threshold = minOf(size.width / 3f, 96.dp.toPx())
             awaitEachGesture {
@@ -306,13 +316,13 @@ internal fun Modifier.monthSwipe(month: YearMonth, drag: Animatable<Float, Anima
                     if (sideways) {
                         change.consume()
                         // No month that way: the list only stretches a little.
-                        val canGo = MonthSwipe.canGo(month, back = moved > 0, now = now)
+                        val canGo = MonthSwipe.canGo(month, back = moved > 0, now = now, last = last)
                         val shown = if (canGo) moved else moved / 4
                         scope.launch { drag.snapTo(shown) }
                     }
                 }
                 if (sideways) {
-                    val to = MonthSwipe.target(month, moved, threshold, now)
+                    val to = MonthSwipe.target(month, moved, threshold, now, last)
                     scope.launch {
                         if (to != null) {
                             onMonth(to)
@@ -330,10 +340,11 @@ private val MONTH: DateTimeFormatter = DateTimeFormatter.ofPattern("MMMM yyyy")
 
 /**
  * The month shown on Entries, with its year (D-33). Tap it to pick another month with wheels.
- * There are no previous and next arrows, and no future months.
+ * There are no previous and next arrows. The wheels list months up to [last]: this month, or the furthest one
+ * with a planned entry (spec 21.1).
  */
 @Composable
-internal fun MonthPicker(month: YearMonth, onPick: (YearMonth) -> Unit, onSearch: (() -> Unit)? = null) {
+internal fun MonthPicker(month: YearMonth, last: YearMonth, onPick: (YearMonth) -> Unit, onSearch: (() -> Unit)? = null) {
     var picking by remember { mutableStateOf(false) }
     Row(Modifier.fillMaxWidth().padding(horizontal = Spacing.md), verticalAlignment = Alignment.CenterVertically) {
         Row(
@@ -356,20 +367,15 @@ internal fun MonthPicker(month: YearMonth, onPick: (YearMonth) -> Unit, onSearch
     }
     if (picking) {
         val now = com.darsh.expensetracker.core.common.PayMonth.now()
-        val years = MonthChoice.years(now)
-        var monthIndex by remember { mutableIntStateOf(month.monthValue - 1) }
-        var year by remember { mutableIntStateOf(month.year) }
+        var picked by remember { mutableStateOf(month) }
         AlertDialog(
             onDismissRequest = { picking = false },
             title = { Text("Show month") },
             text = {
-                WheelFrame {
-                    WheelPicker(MonthChoice.monthNames, month.monthValue - 1, loop = true, name = "Month", widthFactor = 3.6f) { monthIndex = it }
-                    WheelPicker(years.map { it.toString() }, years.indexOf(month.year).coerceAtLeast(0), loop = false, name = "Year", widthFactor = 2.2f) { year = years[it] }
-                }
+                MonthWheels(month, last, now) { picked = it }
             },
             confirmButton = {
-                TextButton(onClick = { onPick(MonthChoice.pick(year, monthIndex, now)); picking = false }) { Text("Show") }
+                TextButton(onClick = { onPick(picked); picking = false }) { Text("Show") }
             },
             dismissButton = {
                 TextButton(onClick = { onPick(now); picking = false }) { Text("This month") }

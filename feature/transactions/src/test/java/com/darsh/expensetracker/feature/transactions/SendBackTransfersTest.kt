@@ -67,7 +67,8 @@ class SendBackTransfersTest {
         save(EntryForm(type = EntryType.TRANSFER, amountText = amount, accountId = "sbi", toAccountId = "sav", date = date, refundOfId = id))
     private suspend fun list() = repo.observeToSendBack { today }.first()
     private suspend fun left() = list().map { it.leftPaise }
-    private suspend fun balances() = db.accountDao().observeWithBalances().first().associate { it.id to it.balancePaise }
+    /** At the end of 2027, so every transfer here has happened (spec 21.1). */
+    private suspend fun balances() = db.accountDao().observeWithBalancesOn("2027-12-31").first().associate { it.id to it.balancePaise }
 
     @Test fun marksFromEveryMonthAreInOneListOldestFirst() = runTest {
         val january = save(transfer("2500", "2027-01-05"))

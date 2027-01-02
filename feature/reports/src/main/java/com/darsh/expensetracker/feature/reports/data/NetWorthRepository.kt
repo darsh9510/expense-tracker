@@ -32,9 +32,10 @@ import javax.inject.Singleton
 @Singleton
 class NetWorthRepository @Inject constructor(private val dao: ReportDao) {
 
-    /** The last 12 month ends, oldest first, the current month as of now. Worked out from entries, so always correct. */
+    /** The last 12 month ends, oldest first, the current month as of now. Worked out from entries
+     * up to today, so always correct; planned ones wait for their date (spec 21.1). */
     fun observeHistory(today: LocalDate = LocalDate.now()): Flow<List<Pair<YearMonth, NetWorth>>> =
-        combine(dao.observeNwAccounts(), dao.observeNwMoves(), dao.observeNwLines(), dao.observeNwHoldings(), dao.observeNwNavs()) { a, m, l, h, n ->
+        combine(dao.observeNwAccounts(), dao.observeNwMoves(today.toString()), dao.observeNwLines(today.toString()), dao.observeNwHoldings(), dao.observeNwNavs()) { a, m, l, h, n ->
             NetWorthMath.history(
                 today, a.map { it.toAccount() }, m.map { it.toMove() }, l.map { it.toLine() },
                 holdings = h.map { NwHolding(it.accountId, it.fundId, it.kind == "SELL", LocalDate.parse(it.date), it.unitsX10000, it.amountPaise) },

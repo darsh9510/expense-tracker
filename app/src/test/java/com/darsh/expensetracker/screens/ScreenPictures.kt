@@ -7,6 +7,7 @@ import androidx.compose.ui.semantics.SemanticsProperties
 import android.content.Context
 import android.os.Looper
 import androidx.compose.ui.test.swipeDown
+import androidx.compose.ui.test.swipeLeft
 import androidx.compose.ui.test.swipeUp
 import androidx.compose.ui.test.performTouchInput
 import androidx.compose.ui.test.hasClickAction
@@ -438,6 +439,50 @@ abstract class ScreenPictures(private val look: String, private val fontScale: F
         settle()
         val back = compose.onNode(hasTestTag("entries-header")).fetchSemanticsNode().boundsInRoot.top
         assertTrue("Header at $back should be back at $shown", kotlin.math.abs(back - shown) < 2f)
+    }
+
+    /** Spec 21.1: Entries opens the month of a planned entry by swiping, its row says Planned, and it goes no further. */
+    @Test fun plannedMonthOpens() {
+        withSample()
+        val next = com.darsh.expensetracker.core.common.PayMonth.now().plusMonths(1)
+        runBlocking { SampleData.planTransfer(db, next.atDay(10)) }
+        settle()
+        tab("Entries")
+        val name = next.format(java.time.format.DateTimeFormatter.ofPattern("MMMM yyyy"))
+        compose.onNode(hasTestTag("month-swipe")).performTouchInput { swipeLeft() }
+        settle()
+        if (compose.onAllNodes(hasText(name)).fetchSemanticsNodes().isEmpty()) throw AssertionError("$name didn't open. On screen: " + screenWords())
+        // The first total and the row.
+        assertTrue("Planned should show twice. On screen: " + screenWords(), compose.onAllNodes(hasText("Planned")).fetchSemanticsNodes().size >= 2)
+        picture("34-planned-month")
+        // Only transfers (spec 21.3): the chip turns on, and the planned transfer stays.
+        compose.onNode(hasTestTag("filter-transfers")).performClick()
+        settle()
+        compose.onNode(hasText("Showing transfers only")).assertExists()
+        picture("35-transfers-only")
+        compose.onNode(hasTestTag("month-swipe")).performTouchInput { swipeLeft() }
+        settle()
+        compose.onNode(hasText(name)).assertExists()
+    }
+
+    /** Spec 21.4: Entries has its own filter button, the filters list the accounts, and Show folds them into one line. */
+    @Test fun filtersOpenFromEntries() {
+        withSample()
+        tab("Entries")
+        compose.onNode(hasTestTag("top-filter")).performClick()
+        settle()
+        val account = compose.onAllNodes(hasTestTag("filter-account") and hasText("HDFC Savings"))
+        repeat(10) { if (account.fetchSemanticsNodes().isEmpty()) settle() }
+        if (account.fetchSemanticsNodes().isEmpty()) throw AssertionError("No accounts in the filters. On screen: " + screenWords())
+        account.onFirst().performSemanticsAction(SemanticsActions.OnClick)
+        val show = compose.onAllNodes(hasTestTag("filters-show"))
+        repeat(10) { if (show.fetchSemanticsNodes().isEmpty()) settle() }
+        picture("36-filters")
+        if (show.fetchSemanticsNodes().isEmpty()) throw AssertionError("No Show button. On screen: " + screenWords())
+        show.onFirst().performSemanticsAction(SemanticsActions.OnClick)
+        settle()
+        compose.onNode(hasTestTag("filter-words")).assertExists()
+        picture("37-filtered-entries")
     }
 
     @Test fun accountPage() {

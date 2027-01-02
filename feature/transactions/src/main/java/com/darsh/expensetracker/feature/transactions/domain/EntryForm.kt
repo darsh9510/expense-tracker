@@ -123,7 +123,7 @@ data class EntryForm(
         fun cleanTags(tags: List<String>): List<String> =
             tags.map(TagRules::clean).filter { it.isNotEmpty() }.distinctBy { it.lowercase() }
 
-        /** A date after today is a planned entry and shows "Upcoming". Dates are "yyyy-MM-dd", so text order is date order. */
+        /** A date after today is a planned entry and shows "Planned" (spec 21.1). Dates are "yyyy-MM-dd", so text order is date order. */
         fun isUpcoming(date: String, today: String): Boolean = date > today
 
         /** Amount text for editing a saved entry: "250" or "250.5" style, no grouping commas. */

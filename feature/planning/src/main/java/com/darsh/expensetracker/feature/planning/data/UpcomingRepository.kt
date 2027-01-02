@@ -1,18 +1,19 @@
 package com.darsh.expensetracker.feature.planning.data
 
+import com.darsh.expensetracker.core.common.AppDay
 import com.darsh.expensetracker.core.common.Upcoming
 import com.darsh.expensetracker.core.common.UpcomingPay
 import com.darsh.expensetracker.core.common.UpcomingSource
 import com.darsh.expensetracker.core.database.AppDatabase
 import com.darsh.expensetracker.feature.planning.domain.Planner
 import kotlinx.coroutines.flow.Flow
-import kotlinx.coroutines.flow.map
+import kotlinx.coroutines.flow.combine
 import java.time.LocalDate
 import javax.inject.Inject
 import javax.inject.Singleton
 
 /**
- * The next 30 days (spec 6.4): card payments, subscriptions, SIPs and recurring entries. Each feature works out its
+ * The next 30 days (spec 6.4): card payments, subscriptions, SIPs, recurring entries and planned entries (spec 21.1). Each feature works out its
  * own dates, so the rules live in one place. Worked out again whenever one of their tables changes.
  */
 @Singleton
@@ -26,7 +27,7 @@ class UpcomingRepository @Inject constructor(
     }
 
     fun observe(today: () -> LocalDate = { LocalDate.now() }): Flow<List<Upcoming>> =
-        db.invalidationTracker.createFlow(*TABLES).map { list(today()) }
+        combine(db.invalidationTracker.createFlow(*TABLES), AppDay.days(today)) { _, day -> list(day) }
 
     companion object {
         val TABLES = arrayOf(

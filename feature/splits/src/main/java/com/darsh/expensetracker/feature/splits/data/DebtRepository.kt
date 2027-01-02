@@ -50,7 +50,7 @@ class DebtRepository @Inject constructor(
     suspend fun kindOf(id: String): LedgerKind? = ledger.linesOf(id).firstOrNull()?.kind
 
     /** This settle up's own effect on the balance, so an edit can leave it out. */
-    suspend fun ownEffect(id: String): Long = ledger.linesOf(id).sumOf { it.amountPaise }
+    suspend fun ownEffect(id: String): Long = ledger.linesOf(id).filter { it.date <= java.time.LocalDate.now().toString() }.sumOf { it.amountPaise }
 
     /** Saves a new settle up or loan ([id] null) or changes one. Returns its id, or why it can't be saved. */
     suspend fun saveSettle(id: String?, form: SettleForm, now: Long = System.currentTimeMillis()): Result<String> {

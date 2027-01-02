@@ -30,6 +30,8 @@ This file is the reference for the app's functional requirements. Requirements w
 - **Fields:** amount, date, time, category with subcategory, account, note and tags.
 - **Categories:** editable, with subcategories, an icon and a colour. Each category has its own page: this month against last month and its usual, six months of bars, its subcategories, its budget and its entries.
 - **Accounts:** editable, with an icon and a colour. Each account has its own page: its balance, a balance line over the months, money in and out for each month, and its entries, with Add entry and Transfer from there.
+- **Transfers only:** on Entries, tap Transfers under the month's totals to see only that month's transfers.
+- **Planned entries:** an entry can be dated in the future. Its month can be opened, it shows in Coming up, and it changes balances only on its date.
 - **To send back:** mark a transfer between your own accounts as one to send back later. Home then lists every marked transfer, from any month, with the amount left, until the money has gone back in full or in parts. Transfers saved earlier can be marked from one list on the Accounts page.
 - **Fix a wrong balance:** type an account's real balance and the app adds one balance fix entry for the difference. It changes the balance only, never spending or income.
   - Types: cash, bank, credit card, UPI wallet and investment.
@@ -49,6 +51,7 @@ This file is the reference for the app's functional requirements. Requirements w
 ## 2. Search
 
 - Search across all entries by text, amount range and date, from a search button on every tab.
+- Filter by amount, date, type and accounts, from a filter button on Entries.
 
 ## 3. Credit cards
 

@@ -9,6 +9,28 @@ Every important decision, newest first. Each entry says what was decided, why, a
 
 ---
 
+## D-100: Filters get their own button on Entries, and accounts
+**Date:** 2 January 2027 · **Status:** Active
+
+**Decision:** Darsh asked for accounts in the filter list, and said that having the filters inside search isn't intuitive. Entries gets a filter button next to the search button (spec 21.4). It opens the same page with the filters unfolded and no keyboard. Several accounts can be picked, and a transfer is found from either of its accounts. Show N entries folds the filters into one line.
+
+**Why:** the filters could only be found by opening search first, and they pushed the results off the screen.
+
+**Affects:** `SearchForm`, `SearchScreen`, `SearchViewModel`, `TransactionDao.search`, the top bar on Entries.
+
+---
+
+## D-99: Transfers only, on Entries
+**Date:** 2 January 2027 · **Status:** Active
+
+**Decision:** Darsh asked to see only the transfers ("Need that filter as well"). Entries gets a Transfers chip under the month's totals (spec 21.3). It shows only when the month has transfers, and stays on while changing month, like the Spent and Income filters. Search can already show transfers from every month.
+
+**Why:** transfers were mixed in with everything else, and only Spent and Income could be tapped to filter.
+
+**Affects:** `TotalFilter` and `EntryList.filtered`, `TransactionsScreen`.
+
+---
+
 ## D-98: Earlier transfers get their own list to mark from (v1.11, spec 21.2)
 **Date:** 1 January 2027 · **Status:** Active
 
@@ -32,6 +54,17 @@ Every important decision, newest first. Each entry says what was decided, why, a
 **Why:** nothing in the app could mark a transfer before, and every list is by month, so money borrowed from one of your own accounts was easy to forget.
 
 **Affects:** `SendBack` and `HomeLayout` in `core/common`, `TransactionDao`, `EntryRepository`, `EntryForm`, the entry form, the entry's page, Home.
+
+---
+
+## D-96: Future-dated entries become planned entries
+**Date:** 1 January 2027 · **Status:** Active · **Replaces:** the "Future months can't be picked" line of D-33
+
+**Decision:** An entry dated after today stays allowed and becomes a planned entry: you can open its month, it shows in Coming up, and it stays out of balances until its date. The month wheels list only months that can be opened. Darsh chose this ("Go with the first one") over only opening up the months, or not allowing future dates. The details are in spec 21.1 (v1.11).
+
+**Why:** Darsh could save an entry in a future month but not go there, and the wheels could rest on December 2027 in January 2027. Future entries also changed today's balance as soon as they were saved.
+
+**Affects:** `MonthChoice`, `MonthSwipe`, `MonthPicker`, Reports' month wheels, the balance queries, people's balances, net worth, Coming up, Safe to spend.
 
 ---
 

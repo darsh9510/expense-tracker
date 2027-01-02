@@ -4,7 +4,10 @@ import androidx.room.Dao
 import androidx.room.Query
 import androidx.room.Upsert
 import com.darsh.expensetracker.core.database.entity.AccountEntity
+import com.darsh.expensetracker.core.common.AppDay
 import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.flatMapLatest
+import java.time.LocalDate
 
 /** An account with its live balance, worked out by the database (spec 2.1). */
 data class AccountWithBalance(
@@ -39,11 +42,11 @@ private const val BALANCES_OF = """
                    WHEN t.type IN ('DEBT', 'ADJUSTMENT') AND t.direction = 'OUT' THEN -t.amount_paise
                    ELSE 0 END)
                FROM transactions t
-               WHERE t.account_id = a.id AND t.date >= a.opening_date AND t.is_deleted = 0
+               WHERE t.account_id = a.id AND t.date >= a.opening_date AND t.date <= :today AND t.is_deleted = 0
            ), 0) + COALESCE((
                SELECT SUM(t.amount_paise)
                FROM transactions t
-               WHERE t.to_account_id = a.id AND t.type = 'TRANSFER' AND t.date >= a.opening_date AND t.is_deleted = 0
+               WHERE t.to_account_id = a.id AND t.type = 'TRANSFER' AND t.date >= a.opening_date AND t.date <= :today AND t.is_deleted = 0
                  AND (t.account_id IS NULL OR t.account_id != a.id)
            ), 0) AS balancePaise,
            (SELECT COUNT(*) FROM transactions t2 WHERE t2.account_id = a.id AND t2.is_deleted = 0) +
@@ -76,18 +79,23 @@ interface AccountDao {
     /**
      * Every account that isn't in Trash, with its live balance (spec 2.1):
      * opening balance, plus income, refunds, transfers in and debts in, minus expenses,
-     * transfers out and debts out. Only entries on or after the opening date that aren't in Trash count.
+     * transfers out and debts out. Only entries on or after the opening date that aren't in Trash count, and a
+     * planned entry only from its own date (spec 21.1).
      */
+    @OptIn(kotlinx.coroutines.ExperimentalCoroutinesApi::class)
+    fun observeWithBalances(): Flow<List<AccountWithBalance>> = AppDay.days().flatMapLatest { observeWithBalancesOn(it.toString()) }
+
+    /** The balances at the end of [today] ("yyyy-MM-dd"). */
     @Query(BALANCES)
-    fun observeWithBalances(): Flow<List<AccountWithBalance>>
+    fun observeWithBalancesOn(today: String): Flow<List<AccountWithBalance>>
 
     /** The same list, read once (for background jobs). */
     @Query(BALANCES)
-    suspend fun observeWithBalancesOnce(): List<AccountWithBalance>
+    suspend fun observeWithBalancesOnce(today: String = LocalDate.now().toString()): List<AccountWithBalance>
 
     /** Credit cards only, with their live balance, read once. */
     @Query(CARD_BALANCES)
-    suspend fun cardsWithBalancesOnce(): List<AccountWithBalance>
+    suspend fun cardsWithBalancesOnce(today: String = LocalDate.now().toString()): List<AccountWithBalance>
 
     @Query("SELECT * FROM accounts WHERE id = :id")
     suspend fun get(id: String): AccountEntity?

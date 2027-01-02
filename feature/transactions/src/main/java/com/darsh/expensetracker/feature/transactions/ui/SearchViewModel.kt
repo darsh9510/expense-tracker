@@ -37,6 +37,16 @@ class SearchViewModel @Inject constructor(entries: EntryRepository) : ViewModel(
         .flatMapLatest { request -> if (request == null) flowOf(null) else entries.search(request).map(Search::results) }
         .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), null)
 
+    /** Accounts offered in the filters, id and name (spec 21.4). */
+    val accounts: StateFlow<List<Pair<String, String>>> = entries.observeAccountsToFilter()
+        .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), emptyList())
+
+    /** Whether the filters are unfolded. Kept here so that coming back from an entry finds them as they were left. */
+    private val _filtersOpen = MutableStateFlow(false)
+    val filtersOpen: StateFlow<Boolean> = _filtersOpen.asStateFlow()
+
+    fun openFilters(open: Boolean) { _filtersOpen.value = open }
+
     fun update(change: (SearchForm) -> SearchForm) { _form.value = change(_form.value) }
 
     fun clear() { _form.value = SearchForm() }

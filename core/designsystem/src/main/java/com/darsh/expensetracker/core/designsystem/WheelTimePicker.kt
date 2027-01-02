@@ -21,6 +21,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -37,6 +38,8 @@ import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
+import com.darsh.expensetracker.core.common.MonthChoice
+import java.time.YearMonth
 import kotlin.math.abs
 
 /** The sums behind the time wheels (spec 9.6b), kept apart so they can be tested. */
@@ -113,6 +116,28 @@ fun WheelFrame(modifier: Modifier = Modifier, content: @Composable androidx.comp
         Box(Modifier.fillMaxWidth().height(row * VISIBLE).background(
             Brush.verticalGradient(0f to bg, 0.3f to Color.Transparent, 0.7f to Color.Transparent, 1f to bg),
         ))
+    }
+}
+
+/**
+ * Month and year wheels that list only months up to [last] (spec 21.1): with its year chosen, the month wheel stops
+ * at its month. [now] is this month, which the oldest year counts from. [onPicked] gets the month under the band.
+ */
+@Composable
+fun MonthWheels(month: YearMonth, last: YearMonth, now: YearMonth, onPicked: (YearMonth) -> Unit) {
+    val years = MonthChoice.years(last, now)
+    val start = minOf(month, last)
+    var year by remember { mutableIntStateOf(start.year.coerceIn(years.first(), years.last())) }
+    var monthIndex by remember { mutableIntStateOf(start.monthValue - 1) }
+    val months = MonthChoice.months(year, last)
+    val pick by rememberUpdatedState(onPicked)
+    LaunchedEffect(year, monthIndex, last) { pick(MonthChoice.pick(year, monthIndex, last)) }
+    WheelFrame {
+        // A new wheel when the list gets shorter or longer, on the same month or the last one it still has.
+        key(months.size) {
+            WheelPicker(months, monthIndex.coerceAtMost(months.lastIndex), loop = months.size == 12, name = "Month", widthFactor = 3.6f) { monthIndex = it }
+        }
+        WheelPicker(years.map { it.toString() }, years.indexOf(year), loop = false, name = "Year", widthFactor = 2.2f) { year = years[it] }
     }
 }
 

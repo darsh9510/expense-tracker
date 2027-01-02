@@ -89,4 +89,20 @@ class SearchRulesTest {
         assertEquals(1_000_00L + 20_00L, res.receivedPaise)
         assertEquals(5, res.count)
     }
+
+    /** Spec 21.4. */
+    @Test fun accountsCountAsAFilterAndClearLeavesTheWords() {
+        val form = SearchForm(text = "chai", type = EntryType.TRANSFER, accountIds = setOf("b", "a"))
+        assertEquals(true, SearchForm(accountIds = setOf("a")).hasFilters)
+        assertEquals(listOf("a", "b"), Search.request(form)!!.accountIds)
+        assertEquals(SearchForm(text = "chai"), form.withoutFilters())
+    }
+
+    @Test fun theFiltersReadAsOneLine() {
+        val names = mapOf("a" to "SBI Savings", "b" to "HDFC Salary")
+        assertEquals("", Search.filterWords(SearchForm(text = "chai"), names))
+        assertEquals("Transfer · HDFC Salary, SBI Savings", Search.filterWords(SearchForm(type = EntryType.TRANSFER, accountIds = setOf("a", "b")), names))
+        assertEquals("From 1 Oct 2026", Search.filterWords(SearchForm(fromDate = LocalDate.of(2026, 10, 1)), names))
+        assertEquals("Up to 31 Oct 2026", Search.filterWords(SearchForm(toDate = LocalDate.of(2026, 10, 31)), names))
+    }
 }

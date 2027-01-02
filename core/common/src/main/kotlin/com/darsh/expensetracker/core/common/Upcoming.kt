@@ -2,8 +2,8 @@ package com.darsh.expensetracker.core.common
 
 import java.time.LocalDate
 
-/** What an upcoming item is (spec 6.4). */
-enum class UpcomingKind { CARD, SUBSCRIPTION, SIP, RECURRING }
+/** What an upcoming item is (spec 6.4). PLANNED is an entry already saved for a later date (spec 21.1). */
+enum class UpcomingKind { CARD, SUBSCRIPTION, SIP, RECURRING, PLANNED }
 
 /** Whether money leaves you, comes in, or only moves between your accounts. */
 enum class MoneyFlow { OUT, IN, MOVE }
@@ -11,7 +11,7 @@ enum class MoneyFlow { OUT, IN, MOVE }
 /**
  * Something due on a day in the next 30 days: a card payment, a subscription, a SIP instalment or a recurring entry.
  * [openRoute] is the app screen a tap opens. [icon] is an AppIcon name. [payRoute] is what the row's Paid button
- * opens (spec 14.3), or null for no button (a rule that adds itself).
+ * opens (spec 14.3), or null for no button (a rule that adds itself, a planned entry).
  */
 data class Upcoming(
     val kind: UpcomingKind,

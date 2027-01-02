@@ -21,6 +21,7 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.darsh.expensetracker.core.common.Money
 import com.darsh.expensetracker.core.common.MoneyFlow
 import com.darsh.expensetracker.core.common.Upcoming
+import com.darsh.expensetracker.core.common.UpcomingKind
 import com.darsh.expensetracker.core.designsystem.AppCard
 import com.darsh.expensetracker.core.designsystem.AppIconView
 import com.darsh.expensetracker.core.designsystem.AppTheme
@@ -39,7 +40,7 @@ internal fun UpcomingRow(item: Upcoming, accountName: String?, onOpen: (String) 
         AppIconView(iconByName(item.icon), null, tint = MaterialTheme.colorScheme.primary)
         Column(Modifier.weight(1f).padding(horizontal = Spacing.sm)) {
             Text(item.name, maxLines = 1, overflow = TextOverflow.Ellipsis, style = MaterialTheme.typography.bodyLarge)
-            val sub = listOfNotNull(showDate?.let { Planner.dayLabel(item.date, it) }, accountName).joinToString(" · ")
+            val sub = listOfNotNull(showDate?.let { Planner.dayLabel(item.date, it) }, if (item.kind == UpcomingKind.PLANNED) "Planned" else null, accountName).joinToString(" · ")
             if (sub.isNotEmpty()) Text(sub, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
         }
         Text(
@@ -69,7 +70,7 @@ internal fun UpcomingSection(items: List<Upcoming>, names: Map<String, String>, 
         }
         if (items.isEmpty()) {
             Text(
-                "Nothing due. Card payments, subscriptions, SIPs and recurring entries show here.",
+                "Nothing due. Card payments, subscriptions, SIPs, recurring and planned entries show here.",
                 style = MaterialTheme.typography.bodyMedium,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
             )
